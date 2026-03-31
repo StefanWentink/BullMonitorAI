@@ -1,0 +1,88 @@
+<Project>
+
+  <PropertyGroup Label="Defaults and helpers">
+    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <IsTestProject Condition="$(MSBuildProjectName.EndsWith('Tests'))">true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup Label="Default Analyzers">
+    <!-- Code Helpers -->
+    <PackageReference Include="JetBrains.Annotations"/>
+
+    <!-- Meta Package for all MS Analyzers -->
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <PackageReference Include="Microsoft.CodeAnalysis.Metrics">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <PackageReference Include="SonarAnalyzer.CSharp">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Label="Test Projects" Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="FluentAssertions"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+    <PackageReference Include="Moq"/>
+
+    <!-- xunit Stuff -->
+    <PackageReference Include="xunit"/>
+    <PackageReference Include="xunit.abstractions" />
+    <PackageReference Include="xunit.skippableFact" />
+    <PackageReference Include="xunit.analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!-- Analyzers -->
+  <PropertyGroup Label="Analyzer Settings">
+    <!-- Disable SDK supplied netanalyzers as we reference them from nugets instead -->
+    <EnableNetAnalyzers>false</EnableNetAnalyzers>
+    <RunAnalyzers>true</RunAnalyzers>
+
+    <!-- Disable Legacy Analyzers -->
+    <!-- Disable FxCop. -->
+    <RunCodeAnalysis>false</RunCodeAnalysis>
+
+    <TreatWarningsAsErrors Condition="'$(IsTestProject)' == 'true'">false</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors Condition="'$(IsTestProject)' != 'true'">false</TreatWarningsAsErrors>
+    <WarningsAsErrors>$(TreatWarningsAsErrors)</WarningsAsErrors>
+    <CodeAnalysisTreatWarningsAsErrors>$(TreatWarningsAsErrors)</CodeAnalysisTreatWarningsAsErrors>
+
+    <!-- Experimental -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- SonarQube/Cloud specific -->
+    <SonarQubeTestProject>$(IsTestProject)</SonarQubeTestProject>
+
+    <!-- Warnings as Errors to Ignore -->
+    <NoError>CS0618;S1135</NoError>
+
+    <!-- Override Warnings Here -->
+    <!-- CA2007 - Do not directly await a Task -->
+    <!-- CA1848 - Performance: Use logger delegates: we're not in high performance scenarios , https://docs.microsoft.com/en-us/aspnet/core/fundamentals/logging/loggermessage?view=aspnetcore-6.0 -->
+    <!-- CA2254 - The logging message template should not vary between calls : Our logs are more free-form -->
+    <!-- CA1014 - Mark assemblies with CLSCompliantAttribute, we don't mix programming languages (yet) -->
+    <!-- CA1873 - Evaluation of this argument may be expensive and unnecessary if logging is disabled -->
+    <IgnoredWarnings>CA2007;CA1848;CA2254;CA1014;CA1873</IgnoredWarnings>
+    <NoWarn>$(NoWarn);$(IgnoredWarnings)</NoWarn>
+    <!-- Less warning for test projects -->
+    <NoWarn Condition="'$(IsTestProject)' == 'true'">$(NoWarn);$(IgnoredWarnings);CA1707;CA1852</NoWarn>
+  </PropertyGroup>
+</Project>

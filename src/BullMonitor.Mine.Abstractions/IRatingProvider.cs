@@ -1,0 +1,16 @@
+namespace BullMonitor.Mine.Abstractions;
+
+/// <summary>
+/// Interface for fetching stock ratings from external sources
+/// </summary>
+public interface IRatingProvider : IExternalDataProvider
+{
+    Task<RatingResult> GetRatingHistory(
+        string symbol,
+        DateTime? startDate,
+        CancellationToken cancellationToken);
+
+    Task<RatingConsensus?> GetCurrentConsensus(
+        string symbol,
+        CancellationToken cancellationToken);
+}

@@ -1,0 +1,53 @@
+namespace BullMonitor.Mine.YahooFinance;
+
+/// <summary>
+/// Configuration options for Yahoo Finance provider
+/// </summary>
+public sealed class YahooFinanceOptions
+{
+    /// <summary>
+    /// Base URL for Yahoo Finance API (default: https://query1.finance.yahoo.com or query2.finance.yahoo.com)
+    /// </summary>
+    public string BaseUrl { get; set; } = "https://query2.finance.yahoo.com";
+
+    /// <summary>
+    /// Maximum number of requests per minute. Yahoo Finance's unofficial API tolerates
+    /// roughly 20–40 req/min before returning 429s.
+    /// </summary>
+    public int MaxRequestsPerMinute { get; set; } = 60;
+
+    /// <summary>
+    /// Timeout for HTTP requests in seconds (default: 30)
+    /// </summary>
+    public int TimeoutSeconds { get; set; } = 30;
+
+    /// <summary>
+    /// Enable retry policy with exponential backoff
+    /// </summary>
+    public bool EnableRetry { get; set; } = true;
+
+    /// <summary>
+    /// Maximum number of retry attempts
+    /// </summary>
+    public int MaxRetryAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Enable response caching (recommended to reduce API calls)
+    /// </summary>
+    public bool EnableCaching { get; set; } = true;
+
+    /// <summary>
+    /// Cache duration in minutes for price data
+    /// </summary>
+    public int PriceCacheDurationMinutes { get; set; } = 5;
+
+    /// <summary>
+    /// Cache duration in hours for rating data
+    /// </summary>
+    public int RatingCacheDurationHours { get; set; } = 24;
+
+    /// <summary>
+    /// User agent string to identify the application
+    /// </summary>
+    public string UserAgent { get; set; } = "BullMonitor/1.0 (Educational Project)";
+}

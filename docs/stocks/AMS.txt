@@ -1,0 +1,125 @@
+No Symbol Name MarketCap StockPrice CHangePercentage Revenue
+25	WKL	Wolters Kluwer N.V.	13.99B	62.32	-2.56%	6.13B
+61	WHA	Wereldhave N.V.	948.44M	20.45	-0.97%	215.86M
+99	VVY	Vivoryon Therapeutics N.V.	38.79M	1.310	-0.76%	-3.62M
+36	VPK	Koninklijke Vopak N.V.	5.28B	46.10	-0.52%	1.31B
+44	VLK	Van Lanschot Kempen NV	2.47B	58.10	-0.85%	763.24M
+90	VALUE	Value8 N.V.	60.98M	6.35	-1.55%	20.32M
+3	UNA	Unilever PLC	112.84B	51.95	-0.44%	50.50B
+13	UMG	Universal Music Group N.V.	28.53B	15.56	-0.13%	12.51B
+53	TWEKA	TKH Group N.V.	1.48B	37.14	-1.69%	1.76B
+72	TRIO	Triodos Bank N.V.	403.63M	27.90	-2.11%	370.89M
+68	TOM2	TomTom N.V.	538.56M	4.326	-2.70%	554.69M
+47	THEON	Theon International Plc	2.24B	28.50	-1.21%	383.71M
+65	SLIGR	Sligro Food Group N.V.	579.62M	13.14	-3.52%	2.67B
+79	SIFG	Sif Holding N.V.	183.22M	6.13	-3.16%	597.04M
+2	SHELL	Shell plc	226.57B	40.15	-0.03%	227.31B
+35	SBMO	SBM Offshore N.V.	5.89B	34.64	-2.20%	5.03B
+6	REN	RELX PLC	49.46B	27.82	-0.14%	10.99B
+37	REINA	Reinet Investments S.C.A.	5.09B	28.00	0.72%	137.00M
+41	RAND	Randstad N.V.	4.01B	22.91	-2.80%	23.08B
+87	QEVT	SPEAR Investments I B.V.	117.25M	0.0100	-	28.93M
+86	QEV	SPEAR Investments I B.V.	117.25M	6.70	-	28.93M
+4	PRX	Prosus N.V.	90.42B	38.72	-1.98%	5.82B
+116	PPLAB	PPLA Participations Ltd.	73.03K	0.300	-	160.00
+115	PPLAA	PPLA Participations Ltd.	73.03K	0.300	-	160.00
+105	PORF	B.V. Delftsch Aardewerkfabriek "De Porceleyne Fles Anno 1653"	15.04M	14.50	0.69%	9.85M
+67	PNL	PostNL N.V.	544.29M	1.070	-2.55%	3.32B
+17	PHIA	Koninklijke Philips N.V.	22.34B	23.48	-1.01%	17.83B
+60	PHARM	Pharming Group N.V.	974.97M	1.423	0.07%	320.35M
+104	PBH	PB Holding N.V.	19.26M	3.600	-	-
+64	OCI	OCI N.V.	708.76M	3.360	1.21%	924.95M
+85	NXFIL	NX Filtration N.V.	143.97M	2.480	0.41%	12.68M
+73	NSI	NSI N.V.	332.61M	17.04	-0.35%	87.66M
+113	NSE	New Sources Energy N.V.	4.13M	0.0350	-2.78%	-
+40	NRP	NEPI Rockcastle N.V.	4.92B	6.80	-3.41%	930.66M
+20	NN	NN Group N.V.	17.26B	65.84	-0.27%	14.34B
+108	NEDSE	MKB Nedsense N.V.	9.53M	0.0850	-6.08%	-552.00K
+69	NEDAP	Nedap N.V.	518.27M	78.40	-1.01%	279.81M
+96	NAITR	New Amsterdam Invest N.V.	46.65M	0.0400	-	544.00K
+95	NAI	New Amsterdam Invest N.V.	46.65M	8.90	-	544.00K
+84	MTRK	MotorK plc	147.92M	3.090	-	40.94M
+11	MT	ArcelorMittal S.A.	33.12B	43.51	-2.20%	52.25B
+94	MORE	Morefield Group N.V.	48.36M	0.780	-3.70%	101.04M
+32	MICC	The Magnum Ice Cream Company N.V.	7.79B	12.72	-0.76%	7.91B
+112	LVIDE	Lavide Holding N.V.	4.18M	0.479	5.04%	-
+48	LIGHT	Signify N.V.	2.17B	18.26	-	5.77B
+19	KPN	Koninklijke KPN N.V.	18.07B	4.732	0.21%	5.80B
+77	KENDR	Kendrion N.V.	259.95M	16.64	-2.80%	249.90M
+22	JDEP	JDE Peet's N.V.	15.38B	31.74	0.32%	9.92B
+33	INPST	InPost S.A.	7.51B	15.04	-0.07%	3.49B
+16	INPHI	Koninklijke Philips N.V.	22.34B	29.40	-	17.83B
+5	INGA	ING Groep N.V.	62.49B	21.72	-0.96%	24.46B
+39	IMCD	IMCD N.V.	5.02B	85.00	2.21%	4.81B
+76	HYDRA	Hydratec Industries NV	278.17M	214.00	-	263.13M
+111	HWK	Hawick Data N.V.	8.65M	2.200	-	2.45M
+89	HOLCO	Holland Colours N.V.	75.71M	88.00	-4.35%	112.34M
+21	HEIO	Heineken Holding N.V.	16.78B	60.55	-1.30%	28.75B
+50	HEIJM	Koninklijke Heijmans N.V.	2.04B	74.25	-3.13%	2.77B
+8	HEIA	Heineken N.V.	36.23B	65.16	-1.36%	28.75B
+54	HAVAS	Havas N.V.	1.47B	15.02	-0.91%	2.91B
+23	HAL	HAL Trust	15.25B	168.80	-0.71%	13.56B
+124	GOLD	Amundi Physical Metals plc	-	179.49	3.11%	5.91M
+52	GLPG	Galapagos NV	1.67B	25.36	-4.01%	1.11B
+57	FUR	Fugro N.V.	1.13B	10.18	-2.86%	1.85B
+56	FLOW	Flow Traders Ltd.	1.20B	27.62	-0.93%	798.22M
+66	FFARM	ForFarmers N.V.	562.17M	6.35	-1.55%	3.15B
+63	FERGR	Ferrari Group PLC	724.01M	7.93	-4.46%	355.25M
+7	FER	Ferrovial SE	39.39B	54.54	-0.69%	9.63B
+71	FAST	Fastned B.V.	422.37M	21.70	-1.14%	139.18M
+27	EXO	Exor N.V.	12.89B	63.75	-1.62%	-3.52B
+110	ERC	ER Capital N.V.	8.75M	2.380	-	3.16M
+75	ENVI	Envipco Holding N.V.	306.00M	4.630	-4.73%	90.35M
+107	ECT	Eurocastle Investment Limited	12.16M	12.10	-1.63%	1.27M
+55	ECMPA	Eurocommercial Properties N.V.	1.38B	25.25	-0.79%	284.00M
+92	EBUS	Ebusco Holding N.V.	55.29M	0.286	-3.12%	848.00K
+109	EAS2P	Ease2pay N.V.	8.95M	0.380	1.88%	3.28M
+106	EARTH	Green Earth Group N.V.	12.19M	1.095	-5.60%	274.00K
+24	DSFIR	DSM-Firmenich AG	15.21B	60.50	-0.33%	9.03B
+29	CVC	CVC Capital Partners plc	11.51B	10.89	-1.18%	1.85B
+34	CTPNV	CTP N.V.	6.89B	14.20	-1.66%	972.50M
+100	CTAC	Ctac N.V.	37.64M	2.660	-3.97%	125.71M
+15	CSG	CSG N.V.	23.39B	23.39	-9.06%	6.74B
+59	CRBN	Corbion N.V.	1.07B	18.61	-3.02%	1.27B
+80	CMCOM	CM.com N.V.	175.47M	5.29	-2.04%	259.39M
+9	CCEP	Coca-Cola Europacific Partners PLC	36.06B	80.80	-0.62%	20.90B
+91	CABLE	Global InterConnection Group Limited	60.42M	2.800	-	1.59K
+97	CABKA	Cabka N.V.	44.48M	1.800	-	185.20M
+70	BSGR	B&S Group S.A.	492.44M	5.85	4.46%	2.46B
+74	BRNL	Brunel International N.V.	324.42M	6.43	-0.77%	1.22B
+42	BNJ	Banijay Group N.V.	3.66B	8.65	0.58%	4.88B
+51	BFIT	Basic-Fit N.V.	1.93B	29.84	-3.74%	1.42B
+98	BEVER	Bever Holding NV	42.64M	2.500	-	2.00K
+26	BESI	BE Semiconductor Industries N.V.	13.85B	174.85	-5.69%	591.33M
+49	BAMNB	Koninklijke BAM Groep nv	2.17B	8.45	-4.74%	7.04B
+93	BACE	BM3EAC Corp.	54.25M	10.00	-	340.60K
+88	AZRN	Azerion Group N.V.	91.40M	0.748	-4.10%	540.60M
+81	AXS	Accsys Technologies PLC	170.40M	0.720	0.70%	140.48M
+82	AVTX	Avantium N.V.	164.88M	6.54	-1.60%	14.59M
+28	ASRNL	ASR Nederland N.V.	11.86B	58.00	-0.45%	17.12B
+1	ASML	ASML Holding N.V.	441.67B	1,146.40	-1.66%	32.67B
+12	ASM	ASM International NV	31.80B	650.60	-4.30%	3.17B
+101	ARCPF	Arcona Property Fund N.V.	26.87M	6.78	-	10.58M
+46	ARCAD	Arcadis NV	2.33B	27.26	-0.66%	4.88B
+45	APAM	Aperam S.A.	2.46B	34.00	-2.07%	6.08B
+103	AMUND	Almunda Professionals N.V.	19.40M	0.970	-	27.55M
+58	AMG	AMG Critical Materials N.V.	1.10B	34.04	2.16%	1.45B
+102	ALX	Alumexx N.V.	21.97M	1.480	-0.67%	39.87M
+38	ALLFG	Allfunds Group plc	5.07B	8.34	-1.01%	621.90M
+78	ALFEN	Alfen N.V.	192.12M	8.84	-2.11%	435.62M
+31	AKZA	Akzo Nobel N.V.	8.40B	49.08	-1.07%	10.16B
+83	AJAX	AFC Ajax NV	155.83M	8.50	-0.93%	178.13M
+30	AGN	Aegon Ltd.	9.15B	6.05	-1.11%	12.19B
+114	AGIL	Agility Capital Holding Inc.	1.67M	2.340	-	14.88M
+14	ADYEN	Adyen N.V.	26.98B	855.50	-2.54%	2.38B
+10	AD	Koninklijke Ahold Delhaize N.V.	34.80B	39.79	-0.87%	92.35B
+62	ACOMO	Acomo N.V.	774.70M	26.15	-0.76%	1.46B
+18	ABN	ABN AMRO Bank N.V.	21.94B	26.65	-0.93%	8.70B
+43	AALB	Aalberts N.V.	3.21B	29.92	-0.93%	3.09B
+123	3CRM	Leverage Shares Public Limited Company	-	0.870	-	393.50M
+122	3AMZ	Leverage Shares Public Limited Company	-	4.425	-15.71%	393.50M
+121	2GS	Leverage Shares Public Limited Company	-	67.68	-	393.50M
+120	2GOO	Leverage Shares Public Limited Company	-	145.68	-8.01%	393.50M
+119	2FB	Leverage Shares Public Limited Company	-	21.90	-18.91%	393.50M
+118	2AMZ	Leverage Shares Public Limited Company - Leverage Shares 2X Amazon ETP	-	53.26	-23.31%	-
+117	2AMD	Leverage Shares Public Limited Company	-	35.98	3.81%	393.50M

@@ -1,0 +1,30 @@
+root = true
+
+[*]
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+trim_trailing_whitespace = true
+indent_size = 4
+indent_style = space
+insert_final_newline = true
+
+[**/*Request.cs]
+# disable the 'Auto-property can be made get-only (non-private accessibility)' inspection for request classes
+resharper_auto_property_can_be_made_get_only_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+dotnet_diagnostic.CA2227.severity = none
+
+[*.{yaml,yml}]
+indent_style = space
+indent_size = 2
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true

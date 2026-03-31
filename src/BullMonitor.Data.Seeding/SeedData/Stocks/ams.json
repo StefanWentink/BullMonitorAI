@@ -1,0 +1,746 @@
+[
+  {
+    "symbol": "WKL",
+    "name": "Wolters Kluwer N.V.",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "WHA",
+    "name": "Wereldhave N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "VVY",
+    "name": "Vivoryon Therapeutics N.V.",
+    "sector": "Health Care",
+    "industry": "Biotechnology"
+  },
+  {
+    "symbol": "VPK",
+    "name": "Koninklijke Vopak N.V.",
+    "sector": "Industrials",
+    "industry": "Transportation"
+  },
+  {
+    "symbol": "VLK",
+    "name": "Van Lanschot Kempen NV",
+    "sector": "Finance",
+    "industry": "Capital Markets"
+  },
+  {
+    "symbol": "VALUE",
+    "name": "Value8 N.V.",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "UNA",
+    "name": "Unilever PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food & Beverages"
+  },
+  {
+    "symbol": "UMG",
+    "name": "Universal Music Group N.V.",
+    "sector": "Communication Services",
+    "industry": "Media & Entertainment"
+  },
+  {
+    "symbol": "TWEKA",
+    "name": "TKH Group N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "TRIO",
+    "name": "Triodos Bank N.V.",
+    "sector": "Finance",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "TOM2",
+    "name": "TomTom N.V.",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "THEON",
+    "name": "Theon International Plc",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense"
+  },
+  {
+    "symbol": "SLIGR",
+    "name": "Sligro Food Group N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Staples Retailing"
+  },
+  {
+    "symbol": "SIFG",
+    "name": "Sif Holding N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "SHELL",
+    "name": "Shell plc",
+    "sector": "Energy",
+    "industry": "Oil & Gas Exploration & Production"
+  },
+  {
+    "symbol": "SBMO",
+    "name": "SBM Offshore N.V.",
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services"
+  },
+  {
+    "symbol": "REN",
+    "name": "RELX PLC",
+    "sector": "Communication Services",
+    "industry": "Media & Entertainment"
+  },
+  {
+    "symbol": "REINA",
+    "name": "Reinet Investments S.C.A.",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "RAND",
+    "name": "Randstad N.V.",
+    "sector": "Industrials",
+    "industry": "Commercial & Professional Services"
+  },
+  {
+    "symbol": "QEVT",
+    "name": "SPEAR Investments I B.V.",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "QEV",
+    "name": "SPEAR Investments I B.V.",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "PRX",
+    "name": "Prosus N.V.",
+    "sector": "Technology",
+    "industry": "Internet Services & Infrastructure"
+  },
+  {
+    "symbol": "PPLAB",
+    "name": "PPLA Participations Ltd.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PPLAA",
+    "name": "PPLA Participations Ltd.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PORF",
+    "name": "B.V. Delftsch Aardewerkfabriek \"De Porceleyne Fles Anno 1653\"",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PNL",
+    "name": "PostNL N.V.",
+    "sector": "Industrials",
+    "industry": "Air Freight & Logistics"
+  },
+  {
+    "symbol": "PHIA",
+    "name": "Koninklijke Philips N.V.",
+    "sector": "Health Care",
+    "industry": "Healthcare Equipment & Supplies"
+  },
+  {
+    "symbol": "PHARM",
+    "name": "Pharming Group N.V.",
+    "sector": "Health Care",
+    "industry": "Pharmaceuticals"
+  },
+  {
+    "symbol": "PBH",
+    "name": "PB Holding N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "OCI",
+    "name": "OCI N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "NXFIL",
+    "name": "NX Filtration N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "NSI",
+    "name": "NSI N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "NSE",
+    "name": "New Sources Energy N.V.",
+    "sector": "Utilities",
+    "industry": "Electric Utilities"
+  },
+  {
+    "symbol": "NRP",
+    "name": "NEPI Rockcastle N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "NN",
+    "name": "NN Group N.V.",
+    "sector": "Finance",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "NEDSE",
+    "name": "MKB Nedsense N.V.",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "NEDAP",
+    "name": "Nedap N.V.",
+    "sector": "Technology",
+    "industry": "Technology Hardware"
+  },
+  {
+    "symbol": "NAITR",
+    "name": "New Amsterdam Invest N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NAI",
+    "name": "New Amsterdam Invest N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MTRK",
+    "name": "MotorK plc",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "MT",
+    "name": "ArcelorMittal S.A.",
+    "sector": "Basic Materials",
+    "industry": "Metals & Mining"
+  },
+  {
+    "symbol": "MORE",
+    "name": "Morefield Group N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MICC",
+    "name": "The Magnum Ice Cream Company N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Beverages"
+  },
+  {
+    "symbol": "LVIDE",
+    "name": "Lavide Holding N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LIGHT",
+    "name": "Signify N.V.",
+    "sector": "Technology",
+    "industry": "Technology Hardware"
+  },
+  {
+    "symbol": "KPN",
+    "name": "Koninklijke KPN N.V.",
+    "sector": "Telecommunications",
+    "industry": "Telecommunication Services"
+  },
+  {
+    "symbol": "KENDR",
+    "name": "Kendrion N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "JDEP",
+    "name": "JDE Peet's N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Beverages"
+  },
+  {
+    "symbol": "INPST",
+    "name": "InPost S.A.",
+    "sector": "Industrials",
+    "industry": "Air Freight & Logistics"
+  },
+  {
+    "symbol": "INPHI",
+    "name": "Koninklijke Philips N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "INGA",
+    "name": "ING Groep N.V.",
+    "sector": "Finance",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "IMCD",
+    "name": "IMCD N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "HYDRA",
+    "name": "Hydratec Industries NV",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "HWK",
+    "name": "Hawick Data N.V.",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "HOLCO",
+    "name": "Holland Colours N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "HEIO",
+    "name": "Heineken Holding N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Beverages"
+  },
+  {
+    "symbol": "HEIJM",
+    "name": "Koninklijke Heijmans N.V.",
+    "sector": "Industrials",
+    "industry": "Construction & Engineering"
+  },
+  {
+    "symbol": "HEIA",
+    "name": "Heineken N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Beverages"
+  },
+  {
+    "symbol": "HAVAS",
+    "name": "Havas N.V.",
+    "sector": "Communication Services",
+    "industry": "Media & Entertainment"
+  },
+  {
+    "symbol": "HAL",
+    "name": "HAL Trust",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "GOLD",
+    "name": "Amundi Physical Metals plc",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GLPG",
+    "name": "Galapagos NV",
+    "sector": "Health Care",
+    "industry": "Biotechnology"
+  },
+  {
+    "symbol": "FUR",
+    "name": "Fugro N.V.",
+    "sector": "Industrials",
+    "industry": "Construction & Engineering"
+  },
+  {
+    "symbol": "FLOW",
+    "name": "Flow Traders Ltd.",
+    "sector": "Finance",
+    "industry": "Capital Markets"
+  },
+  {
+    "symbol": "FFARM",
+    "name": "ForFarmers N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Beverages"
+  },
+  {
+    "symbol": "FERGR",
+    "name": "Ferrari Group PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Automobiles & Components"
+  },
+  {
+    "symbol": "FER",
+    "name": "Ferrovial SE",
+    "sector": "Industrials",
+    "industry": "Construction & Engineering"
+  },
+  {
+    "symbol": "FAST",
+    "name": "Fastned B.V.",
+    "sector": "Utilities",
+    "industry": "Electric Utilities"
+  },
+  {
+    "symbol": "EXO",
+    "name": "Exor N.V.",
+    "sector": "Finance",
+    "industry": "Investment Managers"
+  },
+  {
+    "symbol": "ERC",
+    "name": "ER Capital N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ENVI",
+    "name": "Envipco Holding N.V.",
+    "sector": "Industrials",
+    "industry": "Commercial & Professional Services"
+  },
+  {
+    "symbol": "ECT",
+    "name": "Eurocastle Investment Limited",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "ECMPA",
+    "name": "Eurocommercial Properties N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "EBUS",
+    "name": "Ebusco Holding N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "EAS2P",
+    "name": "Ease2pay N.V.",
+    "sector": "Technology",
+    "industry": "Software"
+  },
+  {
+    "symbol": "EARTH",
+    "name": "Green Earth Group N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DSFIR",
+    "name": "DSM-Firmenich AG",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "CVC",
+    "name": "CVC Capital Partners plc",
+    "sector": "Finance",
+    "industry": "Capital Markets"
+  },
+  {
+    "symbol": "CTPNV",
+    "name": "CTP N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Management & Development"
+  },
+  {
+    "symbol": "CTAC",
+    "name": "Ctac N.V.",
+    "sector": "Technology",
+    "industry": "IT Services"
+  },
+  {
+    "symbol": "CSG",
+    "name": "CSG N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CRBN",
+    "name": "Corbion N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "CMCOM",
+    "name": "CM.com N.V.",
+    "sector": "Technology",
+    "industry": "IT Services"
+  },
+  {
+    "symbol": "CCEP",
+    "name": "Coca-Cola Europacific Partners PLC",
+    "sector": "Consumer Staples",
+    "industry": "Beverages"
+  },
+  {
+    "symbol": "CABLE",
+    "name": "Global InterConnection Group Limited",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CABKA",
+    "name": "Cabka N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "BSGR",
+    "name": "B&S Group S.A.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Staples Retailing"
+  },
+  {
+    "symbol": "BRNL",
+    "name": "Brunel International N.V.",
+    "sector": "Industrials",
+    "industry": "Commercial & Professional Services"
+  },
+  {
+    "symbol": "BNJ",
+    "name": "Banijay Group N.V.",
+    "sector": "Communication Services",
+    "industry": "Media & Entertainment"
+  },
+  {
+    "symbol": "BFIT",
+    "name": "Basic-Fit N.V.",
+    "sector": "Consumer Discretionary",
+    "industry": "Hotels Restaurants & Leisure"
+  },
+  {
+    "symbol": "BEVER",
+    "name": "Bever Holding NV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BESI",
+    "name": "BE Semiconductor Industries N.V.",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "symbol": "BAMNB",
+    "name": "Koninklijke BAM Groep nv",
+    "sector": "Industrials",
+    "industry": "Construction & Engineering"
+  },
+  {
+    "symbol": "BACE",
+    "name": "BM3EAC Corp.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AZRN",
+    "name": "Azerion Group N.V.",
+    "sector": "Technology",
+    "industry": "Internet Services & Infrastructure"
+  },
+  {
+    "symbol": "AXS",
+    "name": "Accsys Technologies PLC",
+    "sector": "Basic Materials",
+    "industry": "Construction Materials"
+  },
+  {
+    "symbol": "AVTX",
+    "name": "Avantium N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "ASRNL",
+    "name": "ASR Nederland N.V.",
+    "sector": "Finance",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "ASML",
+    "name": "ASML Holding N.V.",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "symbol": "ASM",
+    "name": "ASM International NV",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "symbol": "ARCPF",
+    "name": "Arcona Property Fund N.V.",
+    "sector": "Real Estate",
+    "industry": "Real Estate Investment Trusts"
+  },
+  {
+    "symbol": "ARCAD",
+    "name": "Arcadis NV",
+    "sector": "Industrials",
+    "industry": "Construction & Engineering"
+  },
+  {
+    "symbol": "APAM",
+    "name": "Aperam S.A.",
+    "sector": "Basic Materials",
+    "industry": "Metals & Mining"
+  },
+  {
+    "symbol": "AMUND",
+    "name": "Almunda Professionals N.V.",
+    "sector": "Technology",
+    "industry": "IT Services"
+  },
+  {
+    "symbol": "AMG",
+    "name": "AMG Critical Materials N.V.",
+    "sector": "Basic Materials",
+    "industry": "Metals & Mining"
+  },
+  {
+    "symbol": "ALX",
+    "name": "Alumexx N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "ALLFG",
+    "name": "Allfunds Group plc",
+    "sector": "Finance",
+    "industry": "Capital Markets"
+  },
+  {
+    "symbol": "ALFEN",
+    "name": "Alfen N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "AKZA",
+    "name": "Akzo Nobel N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "AJAX",
+    "name": "AFC Ajax NV",
+    "sector": "Consumer Discretionary",
+    "industry": "Hotels Restaurants & Leisure"
+  },
+  {
+    "symbol": "AGN",
+    "name": "Aegon Ltd.",
+    "sector": "Finance",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "AGIL",
+    "name": "Agility Capital Holding Inc.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ADYEN",
+    "name": "Adyen N.V.",
+    "sector": "Finance",
+    "industry": "Capital Markets"
+  },
+  {
+    "symbol": "AD",
+    "name": "Koninklijke Ahold Delhaize N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Staples Retailing"
+  },
+  {
+    "symbol": "ACOMO",
+    "name": "Acomo N.V.",
+    "sector": "Consumer Staples",
+    "industry": "Food & Beverages"
+  },
+  {
+    "symbol": "ABN",
+    "name": "ABN AMRO Bank N.V.",
+    "sector": "Finance",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "AALB",
+    "name": "Aalberts N.V.",
+    "sector": "Industrials",
+    "industry": "Machinery"
+  },
+  {
+    "symbol": "3CRM",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "3AMZ",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "2GS",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "2GOO",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "2FB",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "2AMZ",
+    "name": "Leverage Shares Public Limited Company - Leverage Shares 2X Amazon ETP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "2AMD",
+    "name": "Leverage Shares Public Limited Company",
+    "sector": null,
+    "industry": null
+  }
+]

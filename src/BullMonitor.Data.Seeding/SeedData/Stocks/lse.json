@@ -1,0 +1,5996 @@
+[
+  {
+    "symbol": "AV.",
+    "name": "AVIVA PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "DGE",
+    "name": "DIAGEO PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "BA.",
+    "name": "BAE SYSTEMS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "BATS",
+    "name": "BRITISH AMERICAN TOBACCO PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "STAN",
+    "name": "STANDARD CHARTERED PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "IMB",
+    "name": "IMPERIAL BRANDS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "HSBA",
+    "name": "HSBC HLDGS PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "LGEN",
+    "name": "LEGAL & GENERAL GROUP PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "ABF",
+    "name": "ASSOCIATED BRITISH FOODS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "PRU",
+    "name": "PRUDENTIAL PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "RIO",
+    "name": "RIO TINTO PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "BP.",
+    "name": "BP PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "LLOY",
+    "name": "LLOYDS BANKING GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "TSCO",
+    "name": "TESCO PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "GSK",
+    "name": "GLAXOSMITHKLINE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AZN",
+    "name": "ASTRAZENECA PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "BT.A",
+    "name": "BT GROUP PLC",
+    "sector": "Telecommunications",
+    "industry": "Telecommunications"
+  },
+  {
+    "symbol": "BARC",
+    "name": "BARCLAYS PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "RDSA",
+    "name": "ROYAL DUTCH SHELL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RDSB",
+    "name": "ROYAL DUTCH SHELL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LSE",
+    "name": "LONDON STOCK EXCHANGE GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ULVR",
+    "name": "UNILEVER PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "EXPN",
+    "name": "EXPERIAN PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CRH",
+    "name": "CRH PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "AAL",
+    "name": "ANGLO AMERICAN PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "RB.",
+    "name": "RECKITT BENCKISER GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "REL",
+    "name": "RELX PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "GLEN",
+    "name": "GLENCORE PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "RBS",
+    "name": "ROYAL BANK OF SCOTLAND GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VOD",
+    "name": "VODAFONE GROUP PLC",
+    "sector": "Telecommunications",
+    "industry": "Telecommunications"
+  },
+  {
+    "symbol": "NG.",
+    "name": "NATIONAL GRID PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "CPG",
+    "name": "COMPASS GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "BHP",
+    "name": "BHP GROUP PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "ANTO",
+    "name": "ANTOFAGASTA PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "AHT",
+    "name": "ASHTEAD GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "BDEV",
+    "name": "BARRATT DEVELOPMENTS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BLND",
+    "name": "BRITISH LAND CO PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SDR",
+    "name": "SCHRODERS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HLMA",
+    "name": "HALMA PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MGGT",
+    "name": "MEGGITT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MRW",
+    "name": "MORRISON(WM.)SUPERMARKETS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PSON",
+    "name": "PEARSON PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "PSN",
+    "name": "PERSIMMON PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "STJ",
+    "name": "ST.JAMES'S PLACE PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SSE",
+    "name": "SSE PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "SMDS",
+    "name": "SMITH (DS) PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TW.",
+    "name": "TAYLOR WIMPEY PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "SN.",
+    "name": "SMITH & NEPHEW PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "CCL",
+    "name": "CARNIVAL PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "ITRK",
+    "name": "INTERTEK GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "BRBY",
+    "name": "BURBERRY GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "NXT",
+    "name": "NEXT PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "KGF",
+    "name": "KINGFISHER PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "ITV",
+    "name": "ITV PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "SBRY",
+    "name": "SAINSBURY(J) PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "ADM",
+    "name": "ADMIRAL GROUP PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "BKG",
+    "name": "BERKELEY GROUP HOLDINGS (THE) PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "CNA",
+    "name": "CENTRICA PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "BNZL",
+    "name": "BUNZL PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "RTO",
+    "name": "RENTOKIL INITIAL PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HIK",
+    "name": "HIKMA PHARMACEUTICALS PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "SVT",
+    "name": "SEVERN TRENT PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "WTB",
+    "name": "WHITBREAD PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "HL.",
+    "name": "HARGREAVES LANSDOWN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SMIN",
+    "name": "SMITHS GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "DCC",
+    "name": "DCC PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MNDI",
+    "name": "MONDI PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "III",
+    "name": "3I GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "UU.",
+    "name": "UNITED UTILITIES GROUP PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "SGRO",
+    "name": "SEGRO PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "OCDO",
+    "name": "OCADO GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "IAG",
+    "name": "INTL CONSOLIDATED AIRLINES GROUP SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RR.",
+    "name": "ROLLS-ROYCE HOLDINGS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "POLY",
+    "name": "POLYMETAL INTERNATIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EVR",
+    "name": "EVRAZ PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "EZJ",
+    "name": "EASYJET PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "NMC",
+    "name": "NMC HEALTH PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WPP",
+    "name": "WPP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "CCH",
+    "name": "COCA-COLA HBC AG",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "SGE",
+    "name": "SAGE GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "AVV",
+    "name": "AVEVA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RSA",
+    "name": "RSA INSURANCE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SMT",
+    "name": "SCOTTISH MORTGAGE INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "INF",
+    "name": "INFORMA PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "TUI",
+    "name": "TUI AG",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AUTO",
+    "name": "AUTO TRADER GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "SPX",
+    "name": "SPIRAX-SARCO ENGINEERING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JMAT",
+    "name": "JOHNSON MATTHEY PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "MRO",
+    "name": "MELROSE INDUSTRIES PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "FLTR",
+    "name": "FLUTTER ENTERTAINMENT PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "SKG",
+    "name": "SMURFIT KAPPA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JD.",
+    "name": "JD SPORTS FASHION PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "LAND",
+    "name": "LAND SECURITIES GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "RMV",
+    "name": "RIGHTMOVE  PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SLA",
+    "name": "STANDARD LIFE ABERDEEN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PHNX",
+    "name": "PHOENIX GROUP HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "IHG",
+    "name": "INTERCONTINENTAL HOTELS GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "CRDA",
+    "name": "CRODA INTERNATIONAL PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "FERG",
+    "name": "FERGUSON PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MNG",
+    "name": "M&G PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JET",
+    "name": "JUST EAT TAKEAWAY.COM N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CLSN",
+    "name": "CALISEN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HVPD",
+    "name": "HARBOURVEST GLOBAL PRIVATE EQUITY L",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CSRT",
+    "name": "CONSORT MEDICAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "XAR",
+    "name": "XAAR PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "LWB",
+    "name": "LOW & BONAR PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CLLN",
+    "name": "CARILLION PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MTC",
+    "name": "MOTHERCARE PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "WIL",
+    "name": "WILMINGTON PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "NANO",
+    "name": "NANOCO GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "BERI",
+    "name": "BLACKROCK ENERGY & RES. INC.TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GLB",
+    "name": "GLANBIA PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "TPOU",
+    "name": "THIRD POINT OFFSHORE INVESTORS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PEY",
+    "name": "PRINCESS PRIVATE EQUITY HOLDING LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AFRB",
+    "name": "AFI DEVELOPMENT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "STB",
+    "name": "SECURE TRUST BANK PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "HBRN",
+    "name": "HIBERNIA REIT P.L.C.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GMS",
+    "name": "GULF MARINE SERVICES PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "RM.",
+    "name": "RM PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "NOG",
+    "name": "NOSTRUM OIL & GAS PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "SCS",
+    "name": "SCS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BIRG",
+    "name": "BANK OF IRELAND GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "PEYS",
+    "name": "PRINCESS PRIVATE EQUITY HOLDING LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PSHD",
+    "name": "PERSHING SQUARE HOLDINGS LTD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "MGCI",
+    "name": "M&G CREDIT INCOME INVESTMENT TRUST",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ORIT",
+    "name": "OCTOPUS RENEWABLES INFRASTRUCTURE T",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CWD",
+    "name": "COUNTRYWIDE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ANW",
+    "name": "ABERDEEN NEW THAI INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CYN",
+    "name": "CQS NATURAL RES GROWTH & INCOME PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ALY",
+    "name": "ASHLEY(LAURA)HLDGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CAR",
+    "name": "CARCLO PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CGS",
+    "name": "CASTINGS PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "MMC",
+    "name": "MANAGEMENT CONSULTING GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CTO",
+    "name": "TCLARKE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RE.",
+    "name": "R.E.A.HLDGS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "DNE",
+    "name": "DUNEDIN ENTERPRISE INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MOSB",
+    "name": "MOSS BROS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MTVW",
+    "name": "MOUNTVIEW ESTATES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "CAY",
+    "name": "CHARLES STANLEY GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SHRS",
+    "name": "SHIRES INCOME PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HOT",
+    "name": "HENDERSON OPPORTUNITIES TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BEE",
+    "name": "BARING EMERGING EUROPE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FCCN",
+    "name": "FRENCH CONNECTION GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ALTN",
+    "name": "ALTYN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IGC",
+    "name": "INDIA CAPITAL GROWTH FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LMS",
+    "name": "LMS CAPITAL PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "LSR",
+    "name": "LOCAL SHOPPING REIT (THE) PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BHMU",
+    "name": "BH MACRO LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HSD",
+    "name": "HANSARD GLOBAL PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "GIF",
+    "name": "GULF INVESTMENT FUND PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "REC",
+    "name": "RECORD PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SPO",
+    "name": "SPORTECH PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BHGU",
+    "name": "BH GLOBAL LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AEMC",
+    "name": "ABERDEEN EMERG MTKS INV CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ALAI",
+    "name": "ABERDEEN LATIN AMERICAN INC FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NBLU",
+    "name": "NB GLOBAL FLOATING RATE INCOME FD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CCPE",
+    "name": "CVC CREDIT PARTNERS EUROPEAN OPPORT",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JUKG",
+    "name": "JUPITER UK GROWTH INVEST.TRST.PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ICGC",
+    "name": "IRISH CONTINENTAL GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HSS",
+    "name": "HSS HIRE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RBG",
+    "name": "REVOLUTION BARS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RDL",
+    "name": "RDL REALISATION PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ALF",
+    "name": "ALTERNATIVE LIQUIDITY FUND LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HWSL",
+    "name": "HADRIAN'S WALL SECURED INVEST. LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AIR",
+    "name": "AIR PARTNER PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "UPGS",
+    "name": "UP GLOBAL SOURCING HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MATE",
+    "name": "JPMORGAN MULTI-ASSET TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "USA",
+    "name": "BAILLIE GIFFORD US GROWTH TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "OIT",
+    "name": "ODYSSEAN INVESTMENT TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "GSF",
+    "name": "GORE STREET ENERGY STORAGE FUND PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BOXE",
+    "name": "TRITAX EUROBOX PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WRKS",
+    "name": "THEWORKS.CO.UK PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "MMIT",
+    "name": "MOBIUS INVESTMENT TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "NBPU",
+    "name": "NB PRIVATE EQUITY PARTNERS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AJOT",
+    "name": "AVI JAPAN OPPORTUNITY TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "WINV",
+    "name": "WORSLEY INVESTORS LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "AERS",
+    "name": "AQUILA EUROPEAN RENEWABLES INCOME F",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AERI",
+    "name": "AQUILA EUROPEAN RENEWABLES INCOME F",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AGOU",
+    "name": "ASHMORE GLOBAL OPP. LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AGOL",
+    "name": "ASHMORE GLOBAL OPP. LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HAN",
+    "name": "HANSA INVESTMENT COMPANY LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JARA",
+    "name": "JPMORGAN GLOBAL CORE REAL ASSETS LI",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EXI",
+    "name": "EXILLON ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KYGA",
+    "name": "KERRY GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "KGP",
+    "name": "KINGSPAN GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JE.",
+    "name": "JUST EAT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AIBG",
+    "name": "AIB GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "CGEO",
+    "name": "GEORGIA CAPITAL PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "TPOS",
+    "name": "THIRD POINT OFFSHORE INVESTORS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IOM",
+    "name": "IOMART GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "NFC",
+    "name": "NEXT FIFTEEN COMMUNICATIONS GRP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EMIS",
+    "name": "EMIS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "REDD",
+    "name": "REDDE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GAMA",
+    "name": "GAMMA COMMUNICATIONS PLC",
+    "sector": "Telecommunications",
+    "industry": "Telecommunications"
+  },
+  {
+    "symbol": "RWS",
+    "name": "RWS HOLDINGS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MIDW",
+    "name": "MIDWICH GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "GROW",
+    "name": "DRAPER ESPRIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DGOC",
+    "name": "DIVERSIFIED GAS & OIL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "YNGA",
+    "name": "YOUNG & CO'S BREWERY PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "YNGN",
+    "name": "YOUNG & CO'S BREWERY PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "TFW",
+    "name": "THORPE(F.W.) PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "SIR",
+    "name": "SECURE INCOME REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "INDI",
+    "name": "INDUS GAS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LEK",
+    "name": "LEKOIL LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PXOG",
+    "name": "PROSPEX OIL AND GAS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KEFI",
+    "name": "KEFI MINERALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TENG",
+    "name": "TEN LIFESTYLE GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "GHH",
+    "name": "GOOCH & HOUSEGO PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "PAF",
+    "name": "PAN AFRICAN RESOURCES PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "AMS",
+    "name": "ADVANCED MEDICAL SOLUTIONS GRP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JSG",
+    "name": "JOHNSON SERVICE GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "IPX",
+    "name": "IMPAX ASSET MANAGEMENT GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "RNWH",
+    "name": "RENEW HOLDINGS PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "NICL",
+    "name": "NICHOLS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "GBG",
+    "name": "GB GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "SCPA",
+    "name": "SCAPA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MPE",
+    "name": "M. P. EVANS GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "IQE",
+    "name": "IQE PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "ASC",
+    "name": "ASOS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "APH",
+    "name": "ALLIANCE PHARMA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FDP",
+    "name": "FIRST DERIVATIVES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NUM",
+    "name": "NUMIS CORPORATION PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRK",
+    "name": "BROOKS MACDONALD GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SQZ",
+    "name": "SERICA ENERGY PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "CTH",
+    "name": "CARETECH HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JHD",
+    "name": "JAMES HALSTEAD PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "DTG",
+    "name": "DART GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "POLR",
+    "name": "POLAR CAPITAL HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "CVSG",
+    "name": "CVS GROUP PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "CAML",
+    "name": "CENTRAL ASIA METALS PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "ABC",
+    "name": "ABCAM PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LTG",
+    "name": "LEARNING TECHNOLOGIES GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SMS",
+    "name": "SMART METERING SYSTEMS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CLIN",
+    "name": "CLINIGEN GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SLN",
+    "name": "SILENCE THERAPEUTICS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KWS",
+    "name": "KEYWORDS STUDIOS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FDEV",
+    "name": "FRONTIER DEVELOPMENTS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "HUR",
+    "name": "HURRICANE ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FEVR",
+    "name": "FEVERTREE DRINKS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "MAB1",
+    "name": "MORTGAGE ADVICE BUREAU (HLDGS) PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "PURP",
+    "name": "PURPLEBRICKS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PRSM",
+    "name": "BLUE PRISM GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WJG",
+    "name": "WATKIN JONES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "WHR",
+    "name": "WAREHOUSE REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CWR",
+    "name": "CERES POWER HOLDINGS PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "IDOX",
+    "name": "IDOX PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "VLX",
+    "name": "VOLEX PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "EKF",
+    "name": "EKF DIAGNOSTICS HOLDINGS PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "RPT",
+    "name": "REGAL PETROLEUM PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HGM",
+    "name": "HIGHLAND GOLD MINING LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IMM",
+    "name": "IMMUPHARMA PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "ITM",
+    "name": "ITM POWER PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "SAA",
+    "name": "M&C SAATCHI PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "WINE",
+    "name": "NAKED WINES PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "STAF",
+    "name": "STAFFLINE GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "BLVN",
+    "name": "BOWLEVEN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TCM",
+    "name": "TELIT COMMUNICATIONS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BOR",
+    "name": "BORDERS & SOUTHERN PETROLEUM PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "RKH",
+    "name": "ROCKHOPPER EXPLORATION PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "QFI",
+    "name": "QUADRISE FUELS INTERNATIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VLS",
+    "name": "VELOCYS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PANR",
+    "name": "PANTHEON RESOURCES PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "HAT",
+    "name": "H&T GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AFC",
+    "name": "AFC ENERGY PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "VTU",
+    "name": "VERTU MOTORS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "AMC",
+    "name": "AMUR MINERALS CORPORATION",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CGH",
+    "name": "CHAARAT GOLD HOLDINGS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IOF",
+    "name": "IOFINA PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "CHAR",
+    "name": "CHARIOT OIL & GAS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BUR",
+    "name": "BURFORD CAPITAL LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SEY",
+    "name": "STERLING ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ZIOC",
+    "name": "ZANAGA IRON",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WAND",
+    "name": "WANDISCO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PGR",
+    "name": "PHOENIX GLOBAL RESOURCES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SOU",
+    "name": "SOUND ENERGY PLC",
+    "sector": "",
+    "industry": ""
+  },
+  {
+    "symbol": "POL",
+    "name": "POLO RESOURCES LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RCN",
+    "name": "REDCENTRIC PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "GMR",
+    "name": "GAMING REALMS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "TUNG",
+    "name": "TUNGSTEN CORPORATION PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JAY",
+    "name": "BLUEJAY MINING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SFE",
+    "name": "SAFESTYLE UK PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PMG",
+    "name": "PARKMEAD GROUP (THE) PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "CIR",
+    "name": "CIRCASSIA PHARMACEUTICALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BOO",
+    "name": "BOOHOO GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "XSG",
+    "name": "XEROS TECHNOLOGY GROUP",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HZD",
+    "name": "HORIZON DISCOVERY GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FLO",
+    "name": "FLOWTECH FLUIDPOWER PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "NAH",
+    "name": "NAHL GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MYSL",
+    "name": "MYSALE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EPWN",
+    "name": "EPWIN GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SAVP",
+    "name": "SAVANNAH PETROLEUM PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VOG",
+    "name": "VICTORIA OIL & GAS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MTFB",
+    "name": "MOTIF BIO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SLE",
+    "name": "SAN LEON ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WTG",
+    "name": "WATCHSTONE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JOUL",
+    "name": "JOULES GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IGAS",
+    "name": "IGAS ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GRP",
+    "name": "GREENCOAT RENEWABLES PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "QUIZ",
+    "name": "QUIZ PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KETL",
+    "name": "STRIX GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SUMO",
+    "name": "SUMO GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SBIZ",
+    "name": "THE SIMPLYBIZ GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "YCA",
+    "name": "YELLOW CAKE PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "LIT",
+    "name": "LITIGATION CAPITAL MANAGEMENT LTD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HCM",
+    "name": "HUTCHISON CHINA MEDITECH LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CAM",
+    "name": "CAMELLIA PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "PRM",
+    "name": "PROTEOME SCIENCES PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "MUL",
+    "name": "MULBERRY GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "APP",
+    "name": "APPRECIATE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ARBB",
+    "name": "ARBUTHNOT BANKING GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "TRB",
+    "name": "TRIBAL GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "BEG",
+    "name": "BEGBIES TRAYNOR GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "UKR",
+    "name": "UKRPRODUCT GROUP LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HSP",
+    "name": "HARGREAVES SERVICES PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "GATC",
+    "name": "GATTACA PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "TAN",
+    "name": "TANFIELD GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CPP",
+    "name": "CPPGROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "RMP",
+    "name": "RED EMPEROR RESOURCES NL",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DDDD",
+    "name": "4D PHARMA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ULS",
+    "name": "ULS TECHNOLOGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CBP",
+    "name": "CURTIS BANKS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MCL",
+    "name": "MORSES CLUB PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "OBD",
+    "name": "OXFORD BIODYNAMICS PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "TAM",
+    "name": "TATTON ASSET MANAGEMENT PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "KGH",
+    "name": "KNIGHTS GROUP HOLDINGS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "AGFX",
+    "name": "ARGENTEX GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RNO",
+    "name": "RENOLD PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PHC",
+    "name": "PLANT HEALTH CARE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PXS",
+    "name": "PROVEXIS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "DUPD",
+    "name": "DRAGON-UKRAINIAN PROP. & DEV. PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TMT",
+    "name": "TMT INVESTMENTS",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "LIV",
+    "name": "LIVERMORE INVESTMENTS GROUP LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GWI",
+    "name": "GLOBALWORTH REAL ESTATE INVESTMENTS",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "CNG",
+    "name": "CHINA NONFERROUS GOLD LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AGTA",
+    "name": "AGRITERRA LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PDL",
+    "name": "PETRA DIAMONDS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TED",
+    "name": "TED BAKER PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KIE",
+    "name": "KIER GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "INTU",
+    "name": "INTU PROPERTIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RWI",
+    "name": "RENEWI PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HFD",
+    "name": "HALFORDS GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "STOB",
+    "name": "STOBART GROUP LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "STVG",
+    "name": "STV GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "SDRY",
+    "name": "SUPERDRY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NBLS",
+    "name": "NB GLOBAL FLOATING RATE INCOME FD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RSE",
+    "name": "RIVERSTONE ENERGY LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "CARD",
+    "name": "CARD FACTORY PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "SAGA",
+    "name": "SAGA PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "SPI",
+    "name": "SPIRE HEALTHCARE GROUP PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "INDV",
+    "name": "INDIVIOR PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "OTB",
+    "name": "ON THE BEACH GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "MTRO",
+    "name": "METRO BANK PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "GYS",
+    "name": "GAMESYS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IHR",
+    "name": "IMPACT HEALTHCARE REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ALFA",
+    "name": "ALFA FINANCIAL SOFTWARE HOLDINGS PL",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EBOX",
+    "name": "TRITAX EUROBOX PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RDI",
+    "name": "RDI REIT P.L.C.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DSCV",
+    "name": "DISCOVERIE GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SDY",
+    "name": "SPEEDY HIRE PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "AEP",
+    "name": "ANGLO-EASTERN PLANTATIONS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BIOG",
+    "name": "BIOTECH GROWTH TRUST (THE) PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "AVON",
+    "name": "AVON RUBBER PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "UAI",
+    "name": "U AND I GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DVO",
+    "name": "DEVRO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DGN",
+    "name": "ASIA DRAGON TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TOWN",
+    "name": "TOWN CENTRE SECURITIES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "ATT",
+    "name": "ALLIANZ TECHNOLOGY TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HEAD",
+    "name": "HEADLAM GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "MTO",
+    "name": "MITIE GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "KLR",
+    "name": "KELLER GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "MCKS",
+    "name": "MCKAY SECURITIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MER",
+    "name": "MEARS GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MCB",
+    "name": "MCBRIDE PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "MNZS",
+    "name": "MENZIES(JOHN) PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PRV",
+    "name": "PORVAIR PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "RCDO",
+    "name": "RICARDO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LIO",
+    "name": "LIONTRUST ASSET MANAGEMENT PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "RPS",
+    "name": "RPS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KCT",
+    "name": "KIN AND CARTA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MGNS",
+    "name": "MORGAN SINDALL GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "RWA",
+    "name": "ROBERT WALTERS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PHTM",
+    "name": "PHOTO-ME INTERNATIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TTG",
+    "name": "TT ELECTRONICS PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "TRI",
+    "name": "TRIFAST PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "RCH",
+    "name": "REACH PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "VTC",
+    "name": "THE VITEC GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SDL",
+    "name": "SDL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ZTF",
+    "name": "ZOTEFOAMS PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "WIN",
+    "name": "WINCANTON PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "POG",
+    "name": "PETROPAVLOVSK PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DIA",
+    "name": "DIALIGHT PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "BMY",
+    "name": "BLOOMSBURY PUBLISHING PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "SLI",
+    "name": "STANDARD LIFE INV PROP INC TST LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CSN",
+    "name": "CHESNARA PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "NCC",
+    "name": "NCC GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "HNT",
+    "name": "HUNTSWORTH PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RAV",
+    "name": "RAVEN PROPERTY GROUP LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HLCL",
+    "name": "HELICAL PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "STEM",
+    "name": "STHREE PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CLIG",
+    "name": "CITY OF LONDON INVESTMENT GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "LOOK",
+    "name": "LOOKERS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CNCT",
+    "name": "CONNECT GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TPT",
+    "name": "TOPPS TILES PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "LAM",
+    "name": "LAMPRELL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LSL",
+    "name": "LSL PROPERTY SERVICES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "PDG",
+    "name": "PENDRAGON PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BWNG",
+    "name": "BROWN(N.)GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BVC",
+    "name": "BATM ADVANCED COMMUNICATIONS LD",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "XPP",
+    "name": "XP POWER LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GEMD",
+    "name": "GEM DIAMONDS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IPF",
+    "name": "INTERNATIONAL PERSONAL FINANCE PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "FSTA",
+    "name": "FULLER,SMITH & TURNER PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "SFR",
+    "name": "SEVERFIELD PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "PURE",
+    "name": "PURECIRCLE LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TYMN",
+    "name": "TYMAN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DLAR",
+    "name": "DE LA RUE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NTG",
+    "name": "NORTHGATE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ENQ",
+    "name": "ENQUEST PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "COST",
+    "name": "COSTAIN GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "PHAR",
+    "name": "PHAROS ENERGY PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "BRFI",
+    "name": "BLACKROCK FR",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CHG",
+    "name": "CHEMRING GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PFD",
+    "name": "PREMIER FOODS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "CCPG",
+    "name": "CVC CREDIT PARTNERS EUROPEAN OPPORT",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FOXT",
+    "name": "FOXTONS GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "ARW",
+    "name": "ARROW GLOBAL GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "STCK",
+    "name": "STOCK SPIRITS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MCLS",
+    "name": "MCCOLL'S RETAIL GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AO.",
+    "name": "AO WORLD PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "CREI",
+    "name": "CUSTODIAN REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TET",
+    "name": "TREATT PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "UANC",
+    "name": "URBAN&CIVIC PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CLG",
+    "name": "CLIPPER LOGISTICS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FAN",
+    "name": "VOLUTION GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "ALM",
+    "name": "ALLIED MINDS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AA.",
+    "name": "AA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ESP",
+    "name": "EMPIRIC STUDENT PROPERTY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SQN",
+    "name": "SQN ASSET FINANCE INCOME FUND LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DTY",
+    "name": "DIGNITY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GLE",
+    "name": "MJ GLEESON PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "DFS",
+    "name": "DFS FURNITURE PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "SUPP",
+    "name": "SCHRODER UK PUBLIC PRIVATE TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PSDL",
+    "name": "PHOENIX SPREE DEUTSCHLAND LIMITED",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "NXR",
+    "name": "NORCROS PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "HSW",
+    "name": "HOSTELWORLD GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "RGL",
+    "name": "REGIONAL REIT LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GHG",
+    "name": "GEORGIA HEALTHCARE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GYM",
+    "name": "THE GYM GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "CMCX",
+    "name": "CMC MARKETS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "FORT",
+    "name": "FORTERRA PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "HWG",
+    "name": "HARWORTH GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "MOTR",
+    "name": "MOTORPOINT GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "KMR",
+    "name": "KENMARE RESOURCES PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "BOWL",
+    "name": "HOLLYWOOD BOWL GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "BIFF",
+    "name": "BIFFA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LUCE",
+    "name": "LUCECO PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "GOCO",
+    "name": "GOCO GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CSH",
+    "name": "CIVITAS SOCIAL HOUSING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MGP",
+    "name": "MEDICA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TEG",
+    "name": "TEN ENTERTAINMENT GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DPEU",
+    "name": "DP EURASIA N.V.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JTC",
+    "name": "JTC PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "UEM",
+    "name": "UTILICO EMERGING MARKETS TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BGS",
+    "name": "BAILLIE GIFFORD SHIN NIPPON PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "OXB",
+    "name": "OXFORD BIOMEDICA PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "AMGO",
+    "name": "AMIGO HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ASAI",
+    "name": "ASA INTERNATIONAL GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "FCH",
+    "name": "FUNDING CIRCLE HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "EWI",
+    "name": "EDINBURGH WORLDWIDE INV TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EAT",
+    "name": "EUROPEAN ASSETS TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "THRL",
+    "name": "TARGET HEALTHCARE REIT PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "APTD",
+    "name": "APTITUDE SOFTWARE GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "VEC",
+    "name": "VECTURA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CAL",
+    "name": "CAPITAL & REGIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AAS",
+    "name": "ABERDEEN STANDARD ASIA FOCUS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IIT",
+    "name": "INDEPENDENT INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BOOT",
+    "name": "BOOT (HENRY) PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "HAST",
+    "name": "HENDERSON ALTERNATIVE STRAT.TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ADIG",
+    "name": "ABERDEEN DIVERSIFIED INC & GWTH TST",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JAI",
+    "name": "JPMORGAN ASIAN INVESTMENT TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BUT",
+    "name": "BRUNNER INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CGT",
+    "name": "CAPITAL GEARING TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JMF",
+    "name": "JPMORGAN MID CAP INV TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SLS",
+    "name": "STANDARD LIFE UK SMALL.CO'S TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ELTA",
+    "name": "ELECTRA PRIVATE EQUITY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JPS",
+    "name": "JPMORGAN JAPAN SMALLER CO TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BGEU",
+    "name": "BAILLIE GIFFORD EUROPEAN GROWTH TRU",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FJV",
+    "name": "FIDELITY JAPAN TRUST PLC",
+    "sector": "",
+    "industry": ""
+  },
+  {
+    "symbol": "DIG",
+    "name": "DUNEDIN INCOME GROWTH INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JCH",
+    "name": "JPMORGAN CLAVERHOUSE IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JCGI",
+    "name": "JPMORGAN CHINA GROWTH & INCOME PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BCI",
+    "name": "BMO CAPITAL & INCOME INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JUS",
+    "name": "JUPITER US SMALLER COMPANIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IVI",
+    "name": "INVESCO INCOME GROWTH TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WPC",
+    "name": "WITAN PACIFIC INVESTMENT TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TIGT",
+    "name": "TROY INCOME & GROWTH TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GDWN",
+    "name": "GOODWIN PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HNE",
+    "name": "HENDERSON EUROTRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ATS",
+    "name": "ARTEMIS ALPHA TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IAT",
+    "name": "INVESCO ASIA TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MTE",
+    "name": "MONTANARO EUROPEAN SMALLER C.TSTPLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IBT",
+    "name": "INTERNATIONAL BIOTECHNOLOGY TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KIT",
+    "name": "KEYSTONE INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRLA",
+    "name": "BLACKROCK LATIN AMERICAN INV TSTPLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HEFT",
+    "name": "HENDERSON EUROPEAN FOCUS TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LWI",
+    "name": "LOWLAND INV CO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MNP",
+    "name": "MARTIN CURRIE GLB PORTFOLIO TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MACF",
+    "name": "MACFARLANE GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MAJE",
+    "name": "MAJEDIE INV PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MRCH",
+    "name": "MERCHANTS TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ASEI",
+    "name": "ABERDEEN STANDARD EQTY INC. TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ANII",
+    "name": "ABERDEEN NEW INDIA INV TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SCP",
+    "name": "SCHRODER UK MID CAP FD PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MUT",
+    "name": "MURRAY INCOME TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "NAS",
+    "name": "NORTH ATLANTIC SMALL CO INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PHI",
+    "name": "PACIFIC HORIZON INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PAC",
+    "name": "PACIFIC ASSETS TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SUS",
+    "name": "S & U PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SST",
+    "name": "SCOTTISH ORIENTAL SMLR CO TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SAIN",
+    "name": "SCOTTISH AMERICAN INV CO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BGUK",
+    "name": "BAILLIE GIFFORD UK GROWTH FUND PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SCF",
+    "name": "SCHRODER INCOME GROWTH FUND PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SJG",
+    "name": "SCHRODER JAPAN GROWTH FUND PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VIN",
+    "name": "VALUE AND INCOME TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ATR",
+    "name": "SCHRODER ASIAN TOTAL RETURN INV CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "THRG",
+    "name": "BLACKROCK THROGMORTON TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "TRG",
+    "name": "TR EUROPEAN GROWTH TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VP.",
+    "name": "VP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HHI",
+    "name": "HENDERSON HIGH INCOME TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SLPE",
+    "name": "STANDARD LIFE PRIVATE EQTY TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BPET",
+    "name": "BMO PRIVATE EQUITY TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IEM",
+    "name": "IMPAX ENVIRONMENTAL MARKETS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "LTI",
+    "name": "LINDSELL TRAIN INVESTMENT TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JRS",
+    "name": "JPMORGAN RUSSIAN SECS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EPG",
+    "name": "EP GLOBAL OPPORTUNITIES TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BREI",
+    "name": "BMO REAL ESTATE INVESTMENTS LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RICA",
+    "name": "RUFFER INVESTMENT COMPANY LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SREI",
+    "name": "SCHRODER REAL ESTATE INV. TST. LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRGE",
+    "name": "BLACKROCK GREATER EURO INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "STS",
+    "name": "SECURITIES TRUST OF SCOTLAND PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SEC",
+    "name": "STRATEGIC EQUITY CAPITAL PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "RECI",
+    "name": "REAL ESTATE CREDIT INV. LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PCTN",
+    "name": "PICTON PROPERTY INCOME LD",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "AAIF",
+    "name": "ABERDEEN ASIAN INCOME FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HTCF",
+    "name": "HIGHBRIDGE TACTICAL CREDIT FUND LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MCT",
+    "name": "MIDDLEFIELD CANADIAN INC PCC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JETI",
+    "name": "JPMORGAN EUROPEAN INVEST TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JETG",
+    "name": "JPMORGAN EUROPEAN INVEST TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IPU",
+    "name": "INVESCO PERPETUAL UK SMLR CO IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BHMG",
+    "name": "BH MACRO LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HFEL",
+    "name": "HENDERSON FAR EAST INCOME LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NCYF",
+    "name": "CQS NEW CITY HIGH YIELD FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BHGG",
+    "name": "BH GLOBAL LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PCGH",
+    "name": "POLAR CAPITAL GLOBAL HEALTH.TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JEMI",
+    "name": "JPMORGAN GLOBAL EMERG. MKTS. IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DIVI",
+    "name": "DIVERSE INCOME TRUST (THE) PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "MWY",
+    "name": "MID WYND INTL INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AEFS",
+    "name": "ALCENTRA EUROPEAN FLTG RTE INC FD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CMHY",
+    "name": "CITY MERCHANTS HIGH YIELD TRUST LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRNA",
+    "name": "BLACKROCK NORTH AMERICANINC.TST.PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SWEF",
+    "name": "STARWOOD EUROPEAN REAL EST FIN LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LBOW",
+    "name": "ICG-LONGBOW SNR SEC. UK PTY DBT INV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TFIF",
+    "name": "TWENTYFOUR INCOME FUND LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "STU",
+    "name": "STUDIO RETAIL GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PCFT",
+    "name": "POLAR CAPITAL GLOBAL FIN. TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BSIF",
+    "name": "BLUEFIELD SOLAR INCOME FUND LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ABD",
+    "name": "ABERDEEN NEW DAWN INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PCA",
+    "name": "PALACE CAPITAL PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "JUSC",
+    "name": "JPMORGAN US SMALLER CO. INV TST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SMIF",
+    "name": "TWENTYFOUR SELECT MONTHLY INCOME FD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JLEN",
+    "name": "JLEN ENVIRONMENTAL ASSETS GROUP LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RIV",
+    "name": "RIVER AND MERCANTILE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FEET",
+    "name": "FUNDSMITH EMERGING EQUITIES TRUST P",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JESC",
+    "name": "JPMORGAN EURO SMALL CO. TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CARR",
+    "name": "CARR'S GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VSL",
+    "name": "VPC SPECIALTY LENDING INVESTMENTS",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "AEWU",
+    "name": "AEW UK REIT PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "GABI",
+    "name": "GCP ASSET BACKED INCOME FUND LTD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SERE",
+    "name": "SCHRODER EUROPEAN REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CCJI",
+    "name": "CC JAPAN INCOME & GROWTH TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JPGI",
+    "name": "JPMORGAN GLOBAL GWTH & INC PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EGL",
+    "name": "ECOFIN GLBL UTIL & INF TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BBH",
+    "name": "BB HEALTHCARE TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "XPS",
+    "name": "XPS PENSIONS GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HDIV",
+    "name": "HENDERSON DIVERSIFIED INC TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NBPE",
+    "name": "NB PRIVATE EQUITY PARTNERS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ASIT",
+    "name": "ABERFORTH SPLIT LEVEL INCOME TRUST",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RESI",
+    "name": "RESIDENTIAL SECURE INCOME PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SOHO",
+    "name": "TRIPLE POINT SOCIAL HOUSING REIT PL",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ASLI",
+    "name": "ABERDEEN STANDARD EUROPEAN LOGISTIC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SQNX",
+    "name": "SQN ASSET FINANCE INCOME FUND LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SONG",
+    "name": "HIPGNOSIS SONGS FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MPO",
+    "name": "MACAU PROPERTY OPP. FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MERI",
+    "name": "MERIAN CHRYSALIS INVESTMENT COMPANY",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JMI",
+    "name": "JPMORGAN SMALLER COS IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DWF",
+    "name": "DWF GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "NAIT",
+    "name": "NORTH AMERICAN INCOME TST (THE) PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SONC",
+    "name": "HIPGNOSIS SONGS FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SCRF",
+    "name": "SME CREDIT REALISATION FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MNL",
+    "name": "MANCHESTER & LONDON INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FAS",
+    "name": "FIDELITY ASIAN VALUES PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HINT",
+    "name": "HENDERSON INTERNATIONAL INC.TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EPIC",
+    "name": "EDISTON PROPERTY INVESTMENT COMPANY",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MTU",
+    "name": "MONTANARO UK SMLR COS INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SEIT",
+    "name": "SDCL ENERGY EFFICIENCY INCOME TRUST",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SXX",
+    "name": "SIRIUS MINERALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AXS",
+    "name": "ACCSYS TECHNOLOGIES PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "BNC",
+    "name": "BANCO SANTANDER S.A.",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "SDRC",
+    "name": "SCHRODERS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "APF",
+    "name": "ANGLO PACIFIC GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SOLG",
+    "name": "SOLGOLD PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "SIHL",
+    "name": "SYMPHONY INTERNATIONAL HLDGS LD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "GENL",
+    "name": "GENEL ENERGY PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "NSF",
+    "name": "NON-STANDARD FINANCE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IDHC",
+    "name": "INTEGRATED DIAGNOSTICS HOLDINGS PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "S32",
+    "name": "SOUTH32 LIMITED",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "CRN",
+    "name": "CAIRN HOMES PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "RYA",
+    "name": "RYANAIR HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RRE",
+    "name": "ROCKROSE ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GKP",
+    "name": "GULF KEYSTONE PETROLEUM LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BOCH",
+    "name": "BANK OF CYPRUS HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GLV",
+    "name": "GLENVEAGH PROPERTIES PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "LAHL",
+    "name": "LANDSCAPE ACQUISITION HOLDINGS LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "OMU",
+    "name": "OLD MUTUAL LIMITED",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "KOS",
+    "name": "KOSMOS ENERGY LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CCEP",
+    "name": "COCA-COLA EUROPEAN PARTNERS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DMGT",
+    "name": "DAILY MAIL & GENERAL TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BOE",
+    "name": "BOEING CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GEC",
+    "name": "GENERAL ELECTRIC COMPANY",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IBM",
+    "name": "INTERNATIONAL BUS MACH CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BVA",
+    "name": "BANCO BILBAO VIZCAYA ARGENTARIA S.A",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "TTA",
+    "name": "TOTAL SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "COD",
+    "name": "COMPAGNIE DE ST-GOBAIN",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ATMA",
+    "name": "ATLAS MARA LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DAL",
+    "name": "DALATA HOTEL GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SEPL",
+    "name": "SEPLAT PETROLEUM DEVELOPMENT CO.PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IL0A",
+    "name": "PERMANENT TSB GROUP HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "OOUT",
+    "name": "OCEAN OUTDOOR LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ADES",
+    "name": "ADES INTERNATIONAL HOLDING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GPH",
+    "name": "GLOBAL PORTS HOLDING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PVCS",
+    "name": "PV CRYSTALOX SOLAR PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RSG",
+    "name": "RESOLUTE MINING LIMITED",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "HANA",
+    "name": "HANSA INVESTMENT COMPANY LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JTWO",
+    "name": "API GROUP CORPORATION",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JTOW",
+    "name": "API GROUP CORPORATION",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ZAIM",
+    "name": "ZAIM CREDIT SYSTEMS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ADT1",
+    "name": "ADRIATIC METALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HDY",
+    "name": "HARDY OIL & GAS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BSD",
+    "name": "B.S.D CROWN LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KSK",
+    "name": "KSK POWER VENTUR PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "G3E",
+    "name": "G3 EXPLORATION LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PVG",
+    "name": "PREMIER VETERINARY GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AVM",
+    "name": "AVOCET MINING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LRE",
+    "name": "LANCASHIRE HOLDINGS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ASL",
+    "name": "ABERFORTH SMALLER COMPANIES TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JEO",
+    "name": "EUROPEAN OPPORTUNITIES TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BGFD",
+    "name": "BAILLIE GIFFORD JAPAN TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BNKR",
+    "name": "BANKERS INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BWY",
+    "name": "BELLWAY PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "BBY",
+    "name": "BALFOUR BEATTY PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "AGT",
+    "name": "AVI GLOBAL TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "TLW",
+    "name": "TULLOW OIL PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "JDW",
+    "name": "WETHERSPOON(J.D.) PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "CLDN",
+    "name": "CALEDONIA INVESTMENTS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "JFJ",
+    "name": "JPMORGAN JAPANESE INV. TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRW",
+    "name": "BREWIN DOLPHIN HLDGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DPLM",
+    "name": "DIPLOMA PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "VTY",
+    "name": "VISTRY GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "CTY",
+    "name": "CITY OF LONDON INVESTMENT TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "CKN",
+    "name": "CLARKSON PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "GNS",
+    "name": "GENUS PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "RAT",
+    "name": "RATHBONE BROS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CWK",
+    "name": "CRANSWICK PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "ELM",
+    "name": "ELEMENTIS PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "DJAN",
+    "name": "DAEJAN HLDGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DLN",
+    "name": "DERWENT LONDON PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "BYG",
+    "name": "BIG YELLOW GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "EDIN",
+    "name": "EDINBURGH INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ECM",
+    "name": "ELECTROCOMPONENTS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SXS",
+    "name": "SPECTRIS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WWH",
+    "name": "WORLDWIDE HEALTHCARE TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "FSJ",
+    "name": "FISHER(JAMES)& SONS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "JMG",
+    "name": "JPMORGAN EMERGING MKTS INV TRST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JII",
+    "name": "JPMORGAN INDIAN INV TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FGP",
+    "name": "FIRSTGROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "FCIT",
+    "name": "F&C INVESTMENT TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "GAW",
+    "name": "GAMES WORKSHOP GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "GOG",
+    "name": "GO-AHEAD GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HMSO",
+    "name": "HAMMERSON PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "PIN",
+    "name": "PANTHEON INTERNATIONAL PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HAS",
+    "name": "HAYS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PCT",
+    "name": "POLAR CAPITAL TECHNOLOGY TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "HRI",
+    "name": "HERALD INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HILS",
+    "name": "HILL & SMITH HLDGS PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "HTG",
+    "name": "HUNTING PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "HWDN",
+    "name": "HOWDEN JOINERY GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "MGAM",
+    "name": "MORGAN ADVANCED MATERIALS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MYI",
+    "name": "MURRAY INTERNATIONAL TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "NEX",
+    "name": "NATIONAL EXPRESS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PLI",
+    "name": "PERPETUAL INCOME&GROWTH INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PNL",
+    "name": "PERSONAL ASSETS TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ERM",
+    "name": "EUROMONEY INSTITUTIONAL INVEST.PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "UTG",
+    "name": "UNITE GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SMP",
+    "name": "ST.MODWEN PROPERTIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RSW",
+    "name": "RENISHAW PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "RCP",
+    "name": "RIT CAPITAL PARTNERS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "CBG",
+    "name": "CLOSE BROS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TPK",
+    "name": "TRAVIS PERKINS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "FGT",
+    "name": "FINSBURY GROWTH & INCOME TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SCIN",
+    "name": "SCOTTISH INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SDP",
+    "name": "SCHRODER ASIA PACIFIC FUND",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SNR",
+    "name": "SENIOR PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SRP",
+    "name": "SERCO GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SHB",
+    "name": "SHAFTESBURY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SHI",
+    "name": "SIG PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "TATE",
+    "name": "TATE & LYLE PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "TEP",
+    "name": "TELECOM PLUS PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "TMPL",
+    "name": "TEMPLE BAR INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TEM",
+    "name": "TEMPLETON EMERGING MARKETS IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TRY",
+    "name": "TR PROPERTY INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ULE",
+    "name": "ULTRA ELECTRONICS HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "VCT",
+    "name": "VICTREX PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "WEIR",
+    "name": "WEIR GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "DPH",
+    "name": "DECHRA PHARMACEUTICALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BAB",
+    "name": "BABCOCK INTERNATIONAL GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SYNT",
+    "name": "SYNTHOMER PLC",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "PAGE",
+    "name": "PAGEGROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "MNKS",
+    "name": "MONKS INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MKS",
+    "name": "MARKS & SPENCER GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WMH",
+    "name": "WILLIAM HILL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MSLH",
+    "name": "MARSHALLS PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "GFS",
+    "name": "G4S PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GRI",
+    "name": "GRAINGER PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "IGG",
+    "name": "IG GROUP HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ESNT",
+    "name": "ESSENTRA PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PFC",
+    "name": "PETROFAC LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "KAZ",
+    "name": "KAZ MINERALS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BVIC",
+    "name": "BRITVIC PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "QQ.",
+    "name": "QINETIQ GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "ATST",
+    "name": "ALLIANCE TRUST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IPO",
+    "name": "IP GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ASHM",
+    "name": "ASHMORE GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SVS",
+    "name": "SAVILLS PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "CINE",
+    "name": "CINEWORLD GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "INVP",
+    "name": "INVESTEC PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "INPP",
+    "name": "INTERNATIONAL PUBLIC PARTNERSHIP LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PNN",
+    "name": "PENNON GROUP PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "PZC",
+    "name": "PZ CUSSONS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "UKCM",
+    "name": "UK COMMERCIAL PROPERTY REIT LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DNLM",
+    "name": "DUNELM GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "MAB",
+    "name": "MITCHELLS & BUTLERS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "HOC",
+    "name": "HOCHSCHILD MINING PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "TCAP",
+    "name": "TP ICAP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "RNK",
+    "name": "RANK GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "SAFE",
+    "name": "SAFESTORE HOLDINGS PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "FRAS",
+    "name": "FRASERS GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "DRX",
+    "name": "DRAX GROUP PLC",
+    "sector": "Utilities",
+    "industry": "Utilities"
+  },
+  {
+    "symbol": "FXPO",
+    "name": "FERREXPO PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "888",
+    "name": "888 HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GNC",
+    "name": "GREENCORE GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "UDG",
+    "name": "UDG HEALTHCARE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GFTU",
+    "name": "GRAFTON GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CCR",
+    "name": "C&C GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "PFG",
+    "name": "PROVIDENT FINANCIAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MONY",
+    "name": "MONEYSUPERMARKET.COM GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CPI",
+    "name": "CAPITA PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PAG",
+    "name": "PARAGON BANKING GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "SMWH",
+    "name": "WH SMITH PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "FRES",
+    "name": "FRESNILLO PLC",
+    "sector": "Basic Materials",
+    "industry": "Basic Resources"
+  },
+  {
+    "symbol": "BOY",
+    "name": "BODYCOTE PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "GRG",
+    "name": "GREGGS PLC",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "BCPT",
+    "name": "BMO COMMERCIAL PROPERTY TRUST LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GSS",
+    "name": "GENESIS EMERGING MARKETS FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TALK",
+    "name": "TALKTALK TELECOM GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DC.",
+    "name": "DIXONS CARPHONE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FCSS",
+    "name": "FIDELITY CHINA SPEC. SITUATION PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CAPC",
+    "name": "CAPITAL & COUNTIES PROPERTIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "INCH",
+    "name": "INCHCAPE PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "GVC",
+    "name": "GVC HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JUP",
+    "name": "JUPITER FUND MANAGEMENT PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "GCP",
+    "name": "GCP INFRASTRUCTURE INVESTMENTS LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LMP",
+    "name": "LONDONMETRIC PROPERTY PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "PMO",
+    "name": "PREMIER OIL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WG.",
+    "name": "WOOD GROUP (JOHN) PLC",
+    "sector": "Energy",
+    "industry": "Energy"
+  },
+  {
+    "symbol": "COA",
+    "name": "COATS GROUP PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "WKP",
+    "name": "WORKSPACE GROUP PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SGC",
+    "name": "STAGECOACH GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BBGI",
+    "name": "BBGI SICAV S.A.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CEY",
+    "name": "CENTAMIN PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CNE",
+    "name": "CAIRN ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BAG",
+    "name": "BARR(A.G.) PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "PTEC",
+    "name": "PLAYTECH PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "SYNC",
+    "name": "SYNCONA LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "VSVS",
+    "name": "VESUVIUS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "CRST",
+    "name": "CREST NICHOLSON HOLDINGS PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "UKW",
+    "name": "GREENCOAT UK WIND PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "MDC",
+    "name": "MEDICLINIC INTERNATIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TRIG",
+    "name": "THE RENEWABLES INFRASTRUCTURE GROUP",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "RMG",
+    "name": "ROYAL MAIL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JUST",
+    "name": "JUST GROUP PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "BBOX",
+    "name": "TRITAX BIG BOX REIT PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "IMI",
+    "name": "IMI PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "PLP",
+    "name": "POLYPIPE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JAM",
+    "name": "JPMORGAN AMERICAN IT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AGK",
+    "name": "AGGREKO PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FEV",
+    "name": "FIDELITY EUROPEAN VALUES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "OSB",
+    "name": "ONESAVINGS BANK PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BME",
+    "name": "B&M EUROPEAN VALUE RETAIL S.A.",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "FDM",
+    "name": "FDM GROUP (HOLDINGS) PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HVPE",
+    "name": "HARBOURVEST GLOBAL PRIVATE EQUITY L",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AGR",
+    "name": "ASSURA PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "JLG",
+    "name": "JOHN LAING GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WIZZ",
+    "name": "WIZZ AIR HOLDINGS PLC.",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "CCC",
+    "name": "COMPUTACENTER PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "SEQI",
+    "name": "SEQUOIA ECONOMIC INFRASTRUCTURE INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HSX",
+    "name": "HISCOX LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SNN",
+    "name": "SANNE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ROR",
+    "name": "ROTORK PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SOPH",
+    "name": "SOPHOS GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DLG",
+    "name": "DIRECT LINE INSURANCE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HSV",
+    "name": "HOMESERVE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HSTG",
+    "name": "HASTINGS GROUP HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IBST",
+    "name": "IBSTOCK PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "EQN",
+    "name": "EQUINITI GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MCS",
+    "name": "MCCARTHY & STONE PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SCT",
+    "name": "SOFTCAT PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "VMUK",
+    "name": "VIRGIN MONEY UK PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ASCL",
+    "name": "ASCENTIAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "CSP",
+    "name": "COUNTRYSIDE PROPERTIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BEZ",
+    "name": "BEAZLEY PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "DOM",
+    "name": "DOMINO'S PIZZA GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "VEIL",
+    "name": "VIETNAM ENTERPRISE INVESTMENTS LIMI",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ICP",
+    "name": "INTERMEDIATE CAPITAL GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "TBCG",
+    "name": "TBC BANK GROUP PLC",
+    "sector": "Financials",
+    "industry": "Banks"
+  },
+  {
+    "symbol": "NRR",
+    "name": "NEWRIVER REIT PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "CTEC",
+    "name": "CONVATEC GROUP PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "IWG",
+    "name": "IWG PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PSH",
+    "name": "PERSHING SQUARE HOLDINGS LTD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "CLI",
+    "name": "CLS HOLDINGS PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "RHIM",
+    "name": "RHI MAGNESITA N.V.",
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
+  },
+  {
+    "symbol": "TIFS",
+    "name": "TI FLUID SYSTEMS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BAKK",
+    "name": "BAKKAVOR GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GLO",
+    "name": "CONTOURGLOBAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "IHP",
+    "name": "INTEGRAFIN HOLDINGS PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "3IN",
+    "name": "3I INFRASTRUCTURE PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "ENOG",
+    "name": "ENERGEAN OIL & GAS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "GPOR",
+    "name": "GREAT PORTLAND ESTATES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "BGEO",
+    "name": "BANK OF GEORGIA GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MRC",
+    "name": "MERCANTILE INVESTMENT TST (THE) PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "QLT",
+    "name": "QUILTER PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "AML",
+    "name": "ASTON MARTIN LAGONDA GLOBAL HOLDING",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HICL",
+    "name": "HICL INFRASTRUCTURE PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SSPG",
+    "name": "SSP GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "RDW",
+    "name": "REDROW PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MCRO",
+    "name": "MICRO FOCUS INTERNATIONAL PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "WTAN",
+    "name": "WITAN INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "EMG",
+    "name": "MAN GROUP PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BGSC",
+    "name": "BMO GLOBAL SMALLER COMPANIES PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SIG",
+    "name": "SIGNATURE AVIATION PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HYVE",
+    "name": "HYVE GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "ICGT",
+    "name": "ICG ENTERPRISE TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "SPT",
+    "name": "SPIRENT COMMUNICATIONS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "BRWM",
+    "name": "BLACKROCK WORLD MINING TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "BRSC",
+    "name": "BLACKROCK SMALLER COMPANIES TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FOUR",
+    "name": "4IMPRINT GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "OXIG",
+    "name": "OXFORD INSTRUMENTS PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "HSL",
+    "name": "HENDERSON SMALLER COS INV TST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "LWDB",
+    "name": "LAW DEBENTURE CORPORATION PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "PAY",
+    "name": "PAYPOINT PLC",
+    "sector": "Industrials",
+    "industry": "Industrial Goods and Services"
+  },
+  {
+    "symbol": "SOI",
+    "name": "SCHRODER ORIENTAL INCOME FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "RTN",
+    "name": "RESTAURANT GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "MARS",
+    "name": "MARSTON'S PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "EIG",
+    "name": "EI GROUP PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HFG",
+    "name": "HILTON FOOD GROUP PLC",
+    "sector": "Consumer Staples",
+    "industry": "Food, Beverage and Tobacco"
+  },
+  {
+    "symbol": "PPH",
+    "name": "PPHE HOTEL GROUP LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "DIGS",
+    "name": "GCP STUDENT LIVING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PLUS",
+    "name": "PLUS500 LTD",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "FSFL",
+    "name": "FORESIGHT SOLAR FUND LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PETS",
+    "name": "PETS AT HOME GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Retail"
+  },
+  {
+    "symbol": "NESF",
+    "name": "NEXTENERGY SOLAR FUND LIMITED",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "PSSL",
+    "name": "POLLEN STREET SECURED LENDING PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "APAX",
+    "name": "APAX GLOBAL ALPHA LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "PRTC",
+    "name": "PURETECH HEALTH PLC",
+    "sector": "Health Care",
+    "industry": "Health Care"
+  },
+  {
+    "symbol": "FSV",
+    "name": "FIDELITY SPECIAL VALUES PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "KNOS",
+    "name": "KAINOS GROUP PLC",
+    "sector": "Technology",
+    "industry": "Technology"
+  },
+  {
+    "symbol": "PHP",
+    "name": "PRIMARY HEALTH PROPERTIES PLC",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "VOF",
+    "name": "VINACAPITAL VIETNAM OPP. FUND  LD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FUTR",
+    "name": "FUTURE PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Media"
+  },
+  {
+    "symbol": "LXI",
+    "name": "LXI REIT PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SRE",
+    "name": "SIRIUS REAL ESTATE LD",
+    "sector": "Real Estate",
+    "industry": "Real Estate"
+  },
+  {
+    "symbol": "SBRE",
+    "name": "SABRE INSURANCE GROUP PLC",
+    "sector": "Financials",
+    "industry": "Insurance"
+  },
+  {
+    "symbol": "VVO",
+    "name": "VIVO ENERGY PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "AVST",
+    "name": "AVAST PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "SSON",
+    "name": "SMITHSON INVESTMENT TRUST PLC",
+    "sector": "",
+    "industry": ""
+  },
+  {
+    "symbol": "AJB",
+    "name": "AJ BELL PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "NETW",
+    "name": "NETWORK INTERNATIONAL HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "FIN",
+    "name": "FINABLR PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "HGT",
+    "name": "HG CAPITAL TRUST PLC",
+    "sector": "Financials",
+    "industry": "Financial Services"
+  },
+  {
+    "symbol": "WOSG",
+    "name": "WATCHES OF SWITZERLAND GROUP PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Consumer Products and Services"
+  },
+  {
+    "symbol": "TRN",
+    "name": "TRAINLINE PLC",
+    "sector": "Consumer Discretionary",
+    "industry": "Travel and Leisure"
+  },
+  {
+    "symbol": "AAF",
+    "name": "AIRTEL AFRICA PLC",
+    "sector": "Telecommunications",
+    "industry": "Telecommunications"
+  },
+  {
+    "symbol": "HTWS",
+    "name": "HELIOS TOWERS PLC",
+    "sector": "Telecommunications",
+    "industry": "Telecommunications"
+  },
+  {
+    "symbol": "GFRD",
+    "name": "GALLIFORD TRY HOLDINGS PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "MTMY",
+    "name": "MATOMY MEDIA GROUP LTD.",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0M8V",
+    "name": "PHILIP MORRIS INTERNATIONAL INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0NOF",
+    "name": "PROCTER & GAMBLE CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QAH",
+    "name": "MERCK & CO INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0P4F",
+    "name": "FORD MOTOR CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QOS",
+    "name": "PEPSICO INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Q1S",
+    "name": "VERIZON COMMUNICATIONS INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Q15",
+    "name": "ABBOTT LABORATORIES",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Q1N",
+    "name": "PFIZER INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Q16",
+    "name": "BANK OF AMERICA CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Q1F",
+    "name": "JPMORGAN CHASE & CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HCI",
+    "name": "ALIBABA GROUP HOLDING LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R1O",
+    "name": "AMAZON.COM INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R2V",
+    "name": "APPLE INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R1M",
+    "name": "EXXON MOBIL CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZI",
+    "name": "FACEBOOK INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QYP",
+    "name": "MICROSOFT CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R0X",
+    "name": "TESLA INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HD6",
+    "name": "ALPHABET INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0RIH",
+    "name": "ALPHABET INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZO",
+    "name": "WALT DISNEY CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QYI",
+    "name": "NETFLIX INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R9U",
+    "name": "PAYPAL HOLDINGS INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZB",
+    "name": "TWITTER INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZ1",
+    "name": "AT&T INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R0T",
+    "name": "AMGEN INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HL1",
+    "name": "BAIDU INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R37",
+    "name": "BERKSHIRE HATHAWAY INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R2Q",
+    "name": "CHEVRON CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R0K",
+    "name": "CISCO SYSTEMS INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZK",
+    "name": "COCA-COLA CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QYF",
+    "name": "COMCAST CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R0E",
+    "name": "GENERAL MOTORS CO",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R3G",
+    "name": "GOLDMAN SACHS GROUP INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R1G",
+    "name": "HOME DEPOT INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R24",
+    "name": "INTEL CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0JOQ",
+    "name": "JD.COM INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R34",
+    "name": "JOHNSON & JOHNSON",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R2Z",
+    "name": "MASTERCARD INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R16",
+    "name": "MCDONALD'S CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZ6",
+    "name": "NIKE INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R1Z",
+    "name": "ORACLE CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QYJ",
+    "name": "SALESFORCE.COM INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0RNH",
+    "name": "SNAP INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R0O",
+    "name": "UNITEDHEALTH GROUP INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0QZ0",
+    "name": "VISA INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R1W",
+    "name": "WAL-MART STORES INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0K6G",
+    "name": "NETEASE INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0R3D",
+    "name": "EBAY INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0M42",
+    "name": "ASML HOLDING NV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0K2P",
+    "name": "MOMO INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0K8D",
+    "name": "NOKIA OYJ",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0LQ0",
+    "name": "VIPSHOP HOLDINGS LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0Z3O",
+    "name": "SINA CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0LUG",
+    "name": "WEIBO CORP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HLE",
+    "name": "BANCO SANTANDER SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HLU",
+    "name": "BAOZUN INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HN0",
+    "name": "BERKSHIRE HATHAWAY INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0HX8",
+    "name": "CHINA MOBILE LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0K75",
+    "name": "NEW ORIENTAL EDUCATION & TECHNOLOGY",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0TD2",
+    "name": "ENI SPA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0W2Y",
+    "name": "BOOKING HOLDINGS INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0XWG",
+    "name": "IQIYI, INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0T3W",
+    "name": "BILIBILI INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A1U",
+    "name": "UBER TECHNOLOGIES INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A22",
+    "name": "ANHEUSER BUSCH INBEV NV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2B",
+    "name": "BANCO BILBAO VIZCAYA ARGENTARIA SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A32",
+    "name": "UP FINTECH HOLDING LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2D",
+    "name": "CRH PLC",
+    "sector": "Industrials",
+    "industry": "Construction and Materials"
+  },
+  {
+    "symbol": "0A2E",
+    "name": "CHINA LIFE INSURANCE CO LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2F",
+    "name": "CHINA UNICOM HONG KONG LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2G",
+    "name": "58.COM INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2H",
+    "name": "51JOB INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2K",
+    "name": "ING GROEP NV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2L",
+    "name": "INTERNATIONAL CONSOLIDATED AIRLINES",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2M",
+    "name": "KONINKLIJKE PHILIPS NV",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2P",
+    "name": "MELCO RESORTS & ENTERTAINMENT LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2Q",
+    "name": "ORANGE SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2R",
+    "name": "PETROCHINA CO LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2T",
+    "name": "QUDIAN INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2U",
+    "name": "RYANAIR HOLDINGS PLC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2V",
+    "name": "SANOFI SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2W",
+    "name": "SAP SE",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2X",
+    "name": "TAL EDUCATION GROUP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2Y",
+    "name": "TELEFONICA SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A30",
+    "name": "TOTAL SA",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A31",
+    "name": "UNILEVER NV",
+    "sector": "Consumer Staples",
+    "industry": "Personal Care, Drug and Grocery Stores"
+  },
+  {
+    "symbol": "0A33",
+    "name": "ZTO EXPRESS (CAYMAN) INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2I",
+    "name": "HUAZHU GROUP LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2S",
+    "name": "PINDUODUO INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2Z",
+    "name": "TENCENT MUSIC ENTERTAINMENT GROUP",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2O",
+    "name": "LYFT INC",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0A2C",
+    "name": "CNOOC LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0FUT",
+    "name": "FUTU HOLDINGS LIMITED",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0I50",
+    "name": "CTRIP.COM INTERNATIONAL LTD",
+    "sector": null,
+    "industry": null
+  },
+  {
+    "symbol": "0VVY",
+    "name": "JOYY INC",
+    "sector": null,
+    "industry": null
+  }
+]

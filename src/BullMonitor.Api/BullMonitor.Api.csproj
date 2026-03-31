@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Disable Native AOT for now (EF Core migrations need reflection) -->
+    <PublishAot>false</PublishAot>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BullMonitor.Data.EF\BullMonitor.Data.EF.csproj" />
+    <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.FinancialModelingPrep\BullMonitor.Mine.FinancialModelingPrep.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.YahooFinance\BullMonitor.Mine.YahooFinance.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.ZacksRank\BullMonitor.Mine.ZacksRank.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.TipRanks\BullMonitor.Mine.TipRanks.csproj" />
+    <ProjectReference Include="..\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
+  </ItemGroup>
+
+    <ItemGroup>
+    <!--
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+    </ItemGroup>
+
+</Project>

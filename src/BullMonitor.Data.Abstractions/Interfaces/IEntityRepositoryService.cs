@@ -1,0 +1,22 @@
+namespace BullMonitor.Data.Abstractions.Interfaces
+{
+    public interface IEntityRepositoryService<T>
+        where T : class
+    {
+        Task<T> Insert(
+            T value,
+            CancellationToken cancellationToken);
+
+        Task<List<T>> Insert(
+            List<T> value,
+            CancellationToken cancellationToken);
+
+        Task<T> Update(
+            T value,
+            CancellationToken cancellationToken);
+
+        Task<List<T>> Update(
+            List<T> value,
+            CancellationToken cancellationToken);
+    }
+}

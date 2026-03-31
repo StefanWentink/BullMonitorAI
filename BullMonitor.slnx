@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BullMonitor.Api/BullMonitor.Api.csproj" />
+    <Project Path="src/BullMonitor.Common/BullMonitor.Common.csproj" />
+    <Project Path="src/BullMonitor.Data.Abstractions/BullMonitor.Data.Abstractions.csproj" />
+    <Project Path="src/BullMonitor.Data.EF/BullMonitor.Data.EF.csproj" Id="023abe27-ae6b-446a-9569-b7488fcb403f" />
+    <Project Path="src/BullMonitor.Data.Seeding/BullMonitor.Data.Seeding.csproj" />
+    <Project Path="src/BullMonitor.Mine.Abstractions/BullMonitor.Mine.Abstractions.csproj" />
+    <Project Path="src/BullMonitor.Mine.FinancialModelingPrep/BullMonitor.Mine.FinancialModelingPrep.csproj" />
+    <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />`n    <Project Path="src/BullMonitor.Mine.ZacksRank/BullMonitor.Mine.ZacksRank.csproj" />
+    <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
+    <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="tst/BullMonitor.Mine.TipRanks.Tests/BullMonitor.Mine.TipRanks.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Mine.ZacksRank.Tests/BullMonitor.Mine.ZacksRank.Tests.csproj" />
+  </Folder>
+</Solution>
+

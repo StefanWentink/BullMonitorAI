@@ -1,0 +1,28 @@
+namespace BullMonitor.Data.Abstractions.Entities;
+
+public class Stock
+{
+    public int Id { get; set; }
+    public required string Symbol { get; set; }
+    public required string Name { get; set; }
+    public string? Isin { get; set; }
+    public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
+
+    public int StockMarketId { get; set; }
+    public StockMarket StockMarket { get; set; } = null!;
+
+    public int CurrencyId { get; set; }
+    public Currency Currency { get; set; } = null!;
+
+    public int IndustryId { get; set; }
+    public Industry Industry { get; set; } = null!;
+
+    public ICollection<StockPrice> Prices { get; set; } = [];
+    public ICollection<StockRating> Ratings { get; set; } = [];
+    public ICollection<ZacksSnapshot> ZacksSnapshots { get; set; } = [];
+    public ICollection<TipRanksSnapshot> TipRanksSnapshots { get; set; } = [];
+    public ICollection<StockProviderAvailability> ProviderAvailabilities { get; set; } = [];
+}
