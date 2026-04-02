@@ -1,5 +1,7 @@
 using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Zacks;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -11,13 +13,18 @@ public sealed class ZacksRatingProviderIntegrationTests(ITestOutputHelper output
 {
     private const string Symbol = "BMY";
 
-    [SkippableFact]
-    public async Task GetCurrentConsensus_ForBMY_ReturnsZacksRank()
-    {
-        var provider = new ZacksIntegrationFixture<IRatingProvider>().Create();
-        var consensus = await provider.GetCurrentConsensus(Symbol, CancellationToken.None);
+    private static ZacksIntegrationFixture<IExternalDataProvider<ProviderResult<ZacksData>>> CreateFixture()
+        => new();
 
-        Skip.If(consensus is null, "No consensus data returned from Zacks.");
+    [SkippableFact]
+    public async Task GetSnapshot_RatingConsensus_ReturnsZacksRank()
+    {
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
+
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var consensus = result.Result!.RatingConsensus!;
 
         output.WriteLine($"Consensus : {consensus.ConsensusRating}");
         output.WriteLine($"Buy       : {consensus.BuyCount}");
@@ -31,56 +38,57 @@ public sealed class ZacksRatingProviderIntegrationTests(ITestOutputHelper output
     }
 
     [SkippableFact]
-    public async Task GetCurrentConsensus_ConsensusRatingIsValidZacksLabel()
+    public async Task GetSnapshot_RatingConsensus_IsValidZacksLabel()
     {
-        var provider = new ZacksIntegrationFixture<IRatingProvider>().Create();
-        var consensus = await provider.GetCurrentConsensus(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(consensus is null, "No consensus data returned from Zacks.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
+        var consensus = result.Result!.RatingConsensus!;
         var validLabels = new[] { "strongBuy", "moderateBuy", "hold", "moderateSell", "strongSell" };
         consensus.ConsensusRating.Should().BeOneOf(validLabels);
     }
 
     [SkippableFact]
-    public async Task GetRatingHistory_ForBMY_ReturnsCurrentRankEvent()
+    public async Task GetSnapshot_RatingEvent_ReturnsCurrentRankEvent()
     {
-        var provider = new ZacksIntegrationFixture<IRatingProvider>().Create();
-        var result = await provider.GetRatingHistory(Symbol, startDate: null, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        output.WriteLine($"Provider : {result.ProviderName}");
-        output.WriteLine($"Events   : {result.Events.Count}");
+        var ev = result.Result!.RatingEvent!;
 
-        foreach (var e in result.Events)
-            output.WriteLine($"  [{e.Date:yyyy-MM-dd}] {e.AnalystFirm} — {e.NewRating} ({e.Action})");
+        output.WriteLine($"Provider  : {result.ProviderName}");
+        output.WriteLine($"Date      : {ev.Date:yyyy-MM-dd}");
+        output.WriteLine($"Firm      : {ev.AnalystFirm}");
+        output.WriteLine($"Rating    : {ev.NewRating} ({ev.Action})");
 
-        result.IsSuccess.Should().BeTrue();
         result.Symbol.Should().Be(Symbol);
-        result.Events.Should().NotBeEmpty();
+        ev.Should().NotBeNull();
     }
 
     [SkippableFact]
-    public async Task GetRatingHistory_AllEvents_HaveRequiredFields()
+    public async Task GetSnapshot_RatingEvent_HasRequiredFields()
     {
-        var provider = new ZacksIntegrationFixture<IRatingProvider>().Create();
-        var result = await provider.GetRatingHistory(Symbol, startDate: null, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        result.Events.Should().OnlyContain(e =>
-            !string.IsNullOrWhiteSpace(e.Symbol) &&
-            !string.IsNullOrWhiteSpace(e.AnalystFirm) &&
-            !string.IsNullOrWhiteSpace(e.NewRating));
+        var ev = result.Result!.RatingEvent!;
+        ev.Symbol.Should().NotBeNullOrWhiteSpace();
+        ev.AnalystFirm.Should().NotBeNullOrWhiteSpace();
+        ev.NewRating.Should().NotBeNullOrWhiteSpace();
     }
 
     [SkippableFact]
-    public async Task GetRatingHistory_ProviderNameIsZacksRank()
+    public async Task GetSnapshot_ProviderNameIsZacksRank()
     {
-        var provider = new ZacksIntegrationFixture<IRatingProvider>().Create();
-        var result = await provider.GetRatingHistory(Symbol, startDate: null, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
         result.ProviderName.Should().Be(ProviderName.ZacksRank);

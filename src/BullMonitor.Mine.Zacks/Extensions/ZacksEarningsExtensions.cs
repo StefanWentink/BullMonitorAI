@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BullMonitor.Common.Enums;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Zacks;
 using BullMonitor.Mine.Zacks.Dtos;
 
 namespace BullMonitor.Mine.Zacks.Extensions;

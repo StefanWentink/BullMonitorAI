@@ -17,10 +17,11 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IProviderAvailabilityService, ProviderAvailabilityService>();
 
         services.AddSingleton<IPriceImportService, StockPriceImportService>();
-        services.AddSingleton<IRatingImportService, StockRatingImportService>();
         services.AddSingleton<IStockImportService, StockImportService>();
-        services.AddSingleton<IZacksSnapshotImportService, ZacksSnapshotImportService>();
+        services.AddSingleton<IZacksSnapshotImportService, ZacksRatingImportService>();
         services.AddSingleton<ITipRanksRatingImportService, TipRanksRatingImportService>();
+        services.AddSingleton<IFmpSnapshotImportService, FmpRatingImportService>();
+        services.AddSingleton<IYahooFinanceSnapshotImportService, YahooRatingImportService>();
 
         return services;
     }

@@ -1,4 +1,6 @@
+using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Zacks;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -10,58 +12,66 @@ public sealed class ZacksEarningsProviderIntegrationTests(ITestOutputHelper outp
 {
     private const string Symbol = "MSFT";
 
-    [SkippableFact]
-    public async Task GetEarningsEstimates_ForBMY_ReturnsSuccess()
-    {
-        var provider = new ZacksIntegrationFixture<IEarningsEstimateProvider>().Create();
-        var result = await provider.GetEarningsEstimates(Symbol, CancellationToken.None);
+    private static ZacksIntegrationFixture<IExternalDataProvider<ProviderResult<ZacksData>>> CreateFixture()
+        => new();
 
+    [SkippableFact]
+    public async Task GetSnapshot_EarningsEstimate_ReturnsSuccess()
+    {
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
+
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        output.WriteLine($"Symbol          : {result.Symbol}");
-        output.WriteLine($"Forward P/E     : {result.ForwardPeRatio}");
-        output.WriteLine($"Trailing EPS    : {result.TrailingEps}");
-        output.WriteLine($"Dividend Yield  : {result.DividendYield}%");
-        output.WriteLine($"Market Cap      : {result.MarketCap:N0}");
-        output.WriteLine($"52w High        : {result.FiftyTwoWeekHigh}");
-        output.WriteLine($"52w Low         : {result.FiftyTwoWeekLow}");
-        output.WriteLine($"Volatility      : {result.Volatility}");
-        output.WriteLine($"Next Earnings   : {result.NextEarningsDate:yyyy-MM-dd}");
-        output.WriteLine($"After-Hrs Price : {result.AfterHoursPrice}");
-        output.WriteLine($"Forward years   : {result.ForwardEstimates.Count}");
-        output.WriteLine($"Surprise points : {result.SurpriseHistory.Count}");
+        var earnings = result.Result!.EarningsEstimate!;
 
-        result.IsSuccess.Should().BeTrue();
+        output.WriteLine($"Symbol          : {result.Symbol}");
+        output.WriteLine($"Forward P/E     : {earnings.ForwardPeRatio}");
+        output.WriteLine($"Trailing EPS    : {earnings.TrailingEps}");
+        output.WriteLine($"Dividend Yield  : {earnings.DividendYield}%");
+        output.WriteLine($"Market Cap      : {earnings.MarketCap:N0}");
+        output.WriteLine($"52w High        : {earnings.FiftyTwoWeekHigh}");
+        output.WriteLine($"52w Low         : {earnings.FiftyTwoWeekLow}");
+        output.WriteLine($"Volatility      : {earnings.Volatility}");
+        output.WriteLine($"Next Earnings   : {earnings.NextEarningsDate:yyyy-MM-dd}");
+        output.WriteLine($"After-Hrs Price : {earnings.AfterHoursPrice}");
+        output.WriteLine($"Forward years   : {earnings.ForwardEstimates.Count}");
+        output.WriteLine($"Surprise points : {earnings.SurpriseHistory.Count}");
+
         result.Symbol.Should().Be(Symbol);
     }
 
     [SkippableFact]
-    public async Task GetEarningsEstimates_ForwardEstimates_ContainCurrentAndFutureYears()
+    public async Task GetSnapshot_ForwardEstimates_ContainCurrentAndFutureYears()
     {
-        var provider = new ZacksIntegrationFixture<IEarningsEstimateProvider>().Create();
-        var result = await provider.GetEarningsEstimates(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
+        var estimates = result.Result!.EarningsEstimate!.ForwardEstimates;
+
         output.WriteLine("Forward EPS estimates:");
-        foreach (var year in result.ForwardEstimates)
+        foreach (var year in estimates)
             output.WriteLine($"  {year.Year}: latest={year.LatestEstimate}, history points={year.History.Count}");
 
-        result.ForwardEstimates.Should().NotBeEmpty();
-        result.ForwardEstimates.Should().Contain(y => y.Year >= DateTime.UtcNow.Year,
+        estimates.Should().NotBeEmpty();
+        estimates.Should().Contain(y => y.Year >= DateTime.UtcNow.Year,
             because: "at least one current or future fiscal year should be present");
-        result.ForwardEstimates.Should().OnlyContain(y => y.LatestEstimate.HasValue);
+        estimates.Should().OnlyContain(y => y.LatestEstimate.HasValue);
     }
 
     [SkippableFact]
-    public async Task GetEarningsEstimates_EpsEstimateHistory_IsOrderedNewestFirst()
+    public async Task GetSnapshot_EpsEstimateHistory_IsOrderedNewestFirst()
     {
-        var provider = new ZacksIntegrationFixture<IEarningsEstimateProvider>().Create();
-        var result = await provider.GetEarningsEstimates(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        foreach (var year in result.ForwardEstimates.Where(y => y.History.Count > 1))
+        var estimates = result.Result!.EarningsEstimate!.ForwardEstimates;
+
+        foreach (var year in estimates.Where(y => y.History.Count > 1))
         {
             year.History.Should().BeInDescendingOrder(p => p.Date,
                 because: $"estimate history for {year.Year} should be newest first");
@@ -69,34 +79,38 @@ public sealed class ZacksEarningsProviderIntegrationTests(ITestOutputHelper outp
     }
 
     [SkippableFact]
-    public async Task GetEarningsEstimates_SurpriseHistory_HasRecentData()
+    public async Task GetSnapshot_SurpriseHistory_HasRecentData()
     {
-        var provider = new ZacksIntegrationFixture<IEarningsEstimateProvider>().Create();
-        var result = await provider.GetEarningsEstimates(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
+        var surprises = result.Result!.EarningsEstimate!.SurpriseHistory;
+
         output.WriteLine("EPS Surprise history (last 8):");
-        foreach (var s in result.SurpriseHistory.Take(8))
+        foreach (var s in surprises.Take(8))
             output.WriteLine($"  {s.Date:yyyy-MM-dd}: {s.SurpriseValue:+0.000;-0.000}");
 
-        result.SurpriseHistory.Should().NotBeEmpty();
-        result.SurpriseHistory.Should().BeInDescendingOrder(s => s.Date);
+        surprises.Should().NotBeEmpty();
+        surprises.Should().BeInDescendingOrder(s => s.Date);
     }
 
     [SkippableFact]
-    public async Task GetEarningsEstimates_FundamentalData_IsPopulated()
+    public async Task GetSnapshot_FundamentalData_IsPopulated()
     {
-        var provider = new ZacksIntegrationFixture<IEarningsEstimateProvider>().Create();
-        var result = await provider.GetEarningsEstimates(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        result.ForwardPeRatio.Should().BeGreaterThan(0);
-        Skip.If(result.TrailingEps is null, "Trailing EPS not available.");
-        Skip.If(result.FiftyTwoWeekHigh is null || result.FiftyTwoWeekLow is null, "52-week range not available.");
-        result.FiftyTwoWeekHigh!.Value.Should().BeGreaterThan(result.FiftyTwoWeekLow!.Value);
-        result.NextEarningsDate.Should().NotBeNull();
-        result.MarketCap.Should().BeGreaterThan(0);
+        var earnings = result.Result!.EarningsEstimate!;
+
+        earnings.ForwardPeRatio.Should().BeGreaterThan(0);
+        Skip.If(earnings.TrailingEps is null, "Trailing EPS not available.");
+        Skip.If(earnings.FiftyTwoWeekHigh is null || earnings.FiftyTwoWeekLow is null, "52-week range not available.");
+        earnings.FiftyTwoWeekHigh!.Value.Should().BeGreaterThan(earnings.FiftyTwoWeekLow!.Value);
+        earnings.NextEarningsDate.Should().NotBeNull();
+        earnings.MarketCap.Should().BeGreaterThan(0);
     }
 }

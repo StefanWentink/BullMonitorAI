@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.TipRanks.Dtos;

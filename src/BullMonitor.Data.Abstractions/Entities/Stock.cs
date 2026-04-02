@@ -21,8 +21,9 @@ public class Stock
     public Industry Industry { get; set; } = null!;
 
     public ICollection<StockPrice> Prices { get; set; } = [];
-    public ICollection<StockRating> Ratings { get; set; } = [];
-    public ICollection<ZacksSnapshot> ZacksSnapshots { get; set; } = [];
+    public ICollection<ZacksRating> ZacksRatings { get; set; } = [];
     public ICollection<TipRanksRating> TipRanksRatings { get; set; } = [];
+    public ICollection<FmpRating> FmpRatings { get; set; } = [];
+    public ICollection<YahooRating> YahooRatings { get; set; } = [];
     public ICollection<StockProviderAvailability> ProviderAvailabilities { get; set; } = [];
 }

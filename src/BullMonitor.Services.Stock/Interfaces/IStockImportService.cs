@@ -24,14 +24,6 @@ public interface IStockImportService
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Imports historical ratings for a given symbol
-    /// </summary>
-    Task<StockImportResult> ImportRatings(
-        string symbol,
-        DateTime? startDate,
-        CancellationToken cancellationToken);
-
-    /// <summary>
     /// Imports stock metadata and ensures it exists in database
     /// </summary>
     Task<StockImportResult> ImportStockMetadata(

@@ -1,0 +1,33 @@
+namespace BullMonitor.Data.Abstractions.Entities;
+
+/// <summary>
+/// One FMP analyst-consensus snapshot per stock per calendar day.
+/// Captures the aggregated buy/hold/sell counts, price targets and latest
+/// close as of the sync date, derived from FMP upgrade/downgrade history.
+/// </summary>
+public class FmpRating
+{
+    public long Id { get; set; }
+    public int StockId { get; set; }
+    public DateTime RatingDate { get; set; }
+
+    // ── Consensus ──────────────────────────────────────────────────────────────
+    public int BuyCount { get; set; }
+    public int HoldCount { get; set; }
+    public int SellCount { get; set; }
+    public string? ConsensusRating { get; set; }
+
+    // ── Price targets ──────────────────────────────────────────────────────────
+    public decimal? AveragePriceTarget { get; set; }
+    public decimal? HighPriceTarget { get; set; }
+    public decimal? LowPriceTarget { get; set; }
+
+    // ── Meta ───────────────────────────────────────────────────────────────────
+    /// <summary>Total number of upgrade/downgrade events available from FMP for this symbol.</summary>
+    public int RatingEventCount { get; set; }
+    public decimal? LatestClose { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Stock Stock { get; set; } = null!;
+}

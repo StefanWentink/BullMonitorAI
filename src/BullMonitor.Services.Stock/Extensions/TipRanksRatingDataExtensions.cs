@@ -1,5 +1,6 @@
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.TipRanks;
 
 namespace BullMonitor.Services.Stock.Extensions;
 

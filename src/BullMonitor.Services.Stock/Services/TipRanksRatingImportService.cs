@@ -3,6 +3,7 @@ using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -13,13 +14,13 @@ public sealed class TipRanksRatingImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<TipRanksData>> SnapshotProvider,
-    ISnapshotService<TipRanksRating> SnapshotQuery,
+    IRatingQueryService<TipRanksRating> SnapshotQuery,
     IEntityRepositoryService<TipRanksRating> SnapshotRepository,
     IStockPriceService StockPriceQuery,
     IEntityRepositoryService<StockPrice> StockPriceRepository,
     IDateTimeProvider DateTimeProvider,
     ILogger<TipRanksRatingImportService> Logger)
-    : SnapshotImportServiceBase<TipRanksData, TipRanksSnapshotData, TipRanksRating>(
+    : RatingImportServiceBase<TipRanksData, TipRanksRating>(
         StockQuery,
         AvailabilityService,
         SnapshotProvider,
@@ -29,7 +30,7 @@ public sealed class TipRanksRatingImportService(
         Logger)
     , ITipRanksRatingImportService
 {
-    protected override TipRanksRating ToEntity(TipRanksData data, TipRanksSnapshotData snapshot, int stockId, DateTime date)
+    protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateTime date)
         => data.ToRatingEntity(stockId, date);
 
     protected override async Task AlsoSyncOne(

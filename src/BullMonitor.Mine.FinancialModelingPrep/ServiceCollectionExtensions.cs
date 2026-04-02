@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Fmp;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.FinancialModelingPrep.Providers;
 using Microsoft.Extensions.Configuration;
@@ -72,8 +74,7 @@ public static class ServiceCollectionExtensions
 
     internal static void AddFmpProviders(this IServiceCollection services)
     {
-        services.AddSingleton<IStockPriceProvider, FmpStockPriceProvider>();
-        services.AddSingleton<IRatingProvider, FmpRatingProvider>();
+        services.AddSingleton<IExternalDataProvider<ProviderResult<FmpData>>, FmpProvider>();
         services.AddSingleton<IStockListProvider, FmpStockListProvider>();
     }
 

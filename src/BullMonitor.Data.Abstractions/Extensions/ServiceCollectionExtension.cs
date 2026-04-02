@@ -15,9 +15,10 @@ public static class ServiceCollectionExtension
 
         services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<IStockPriceService, StockPriceService>();
-        services.AddSingleton<IStockRatingService, StockRatingService>();
-        services.AddSingleton<ISnapshotService<ZacksSnapshot>, ZacksSnapshotService>();
-        services.AddSingleton<ISnapshotService<TipRanksRating>, TipRanksRatingService>();
+        services.AddSingleton<IRatingQueryService<FmpRating>, FmpRatingService>();
+        services.AddSingleton<IRatingQueryService<TipRanksRating>, TipRanksRatingService>();
+        services.AddSingleton<IRatingQueryService<YahooRating>, YahooRatingService>();
+        services.AddSingleton<IRatingQueryService<ZacksRating>, ZacksRatingService>();
 
         return services;
     }

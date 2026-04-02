@@ -1,0 +1,59 @@
+using BullMonitor.Common.Interfaces;
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.YahooFinance;
+using BullMonitor.Services.Stock.Extensions;
+using BullMonitor.Services.Stock.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace BullMonitor.Services.Stock.Services;
+
+public sealed class YahooRatingImportService(
+    IStockService StockQuery,
+    IProviderAvailabilityService AvailabilityService,
+    IExternalDataProvider<ProviderResult<YahooFinanceData>> SnapshotProvider,
+    IRatingQueryService<YahooRating> SnapshotQuery,
+    IEntityRepositoryService<YahooRating> SnapshotRepository,
+    IStockPriceService StockPriceQuery,
+    IEntityRepositoryService<StockPrice> StockPriceRepository,
+    IDateTimeProvider DateTimeProvider,
+    ILogger<YahooRatingImportService> Logger)
+    : RatingImportServiceBase<YahooFinanceData, YahooRating>(
+        StockQuery,
+        AvailabilityService,
+        SnapshotProvider,
+        SnapshotQuery,
+        SnapshotRepository,
+        DateTimeProvider,
+        Logger)
+    , IYahooFinanceSnapshotImportService
+{
+    protected override YahooRating ToEntity(YahooFinanceData data, int stockId, DateTime date)
+        => data.ToEntity(stockId, date);
+
+    protected override async Task AlsoSyncOne(
+        YahooFinanceData data,
+        int stockId,
+        DateTime date,
+        CancellationToken cancellationToken)
+    {
+        if (data.LatestPrice is not null)
+        {
+            var existing = await StockPriceQuery.GetForStockOnDate(stockId, date, cancellationToken);
+            if (existing is null)
+            {
+                await StockPriceRepository.Insert(data.LatestPrice.ToStockPriceEntity(stockId), cancellationToken);
+                Logger.LogDebug("Saved Yahoo Finance price for stock {StockId}: {Price}", stockId, data.LatestPrice.Close);
+            }
+        }
+
+        foreach (var price in data.PriceHistory)
+        {
+            var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
+            if (existing is null)
+                await StockPriceRepository.Insert(price.ToStockPriceEntity(stockId), cancellationToken);
+        }
+    }
+}

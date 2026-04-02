@@ -1,5 +1,6 @@
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Zacks;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -11,15 +12,22 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
 {
     private const string Symbol = "BMY";
 
+    private static ZacksIntegrationFixture<IExternalDataProvider<ProviderResult<ZacksData>>> CreateFixture()
+        => new();
+
+    // ── Full payload ──────────────────────────────────────────────────────────
+
     [SkippableFact]
-    public async Task GetSnapshot_ForBMY_ReturnsNonNullSnapshot()
+    public async Task GetSnapshot_ForBMY_ReturnsSuccess()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned from Zacks.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        output.WriteLine($"Symbol       : {snapshot.Symbol}");
+        var snapshot = result.Result!.Snapshot!;
+
+        output.WriteLine($"Symbol       : {result.Symbol}");
         output.WriteLine($"ZacksRank    : {snapshot.ZacksRank} ({snapshot.ZacksRankText})");
         output.WriteLine($"Last         : {snapshot.Last}");
         output.WriteLine($"Change       : {snapshot.Change} ({snapshot.ChangePercent}%)");
@@ -32,16 +40,19 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
         output.WriteLine($"Volatility   : {snapshot.Volatility}");
         output.WriteLine($"NextEarnings : {snapshot.NextEarningsDate:yyyy-MM-dd}");
 
-        snapshot.Symbol.Should().Be(Symbol);
+        result.Symbol.Should().Be(Symbol);
     }
 
     [SkippableFact]
     public async Task GetSnapshot_ZacksRank_IsInValidRange()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned from Zacks.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var snapshot = result.Result!.Snapshot!;
+
         Skip.If(snapshot.ZacksRank is null, "ZacksRank is not present in response.");
 
         snapshot.ZacksRank.Should().BeInRange(1, 5,
@@ -51,10 +62,13 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
     [SkippableFact]
     public async Task GetSnapshot_ZacksRankText_MatchesRankNumber()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var snapshot = result.Result!.Snapshot!;
+
         Skip.If(snapshot.ZacksRank is null, "ZacksRank is not present.");
         Skip.If(snapshot.ZacksRankText is null, "ZacksRankText is not present.");
 
@@ -75,10 +89,13 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
     [SkippableFact]
     public async Task GetSnapshot_LastPrice_IsPositive()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var snapshot = result.Result!.Snapshot!;
+
         Skip.If(snapshot.Last is null, "Last price is not present.");
 
         snapshot.Last.Should().BeGreaterThan(0, because: "the last trade price must be positive");
@@ -87,10 +104,13 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
     [SkippableFact]
     public async Task GetSnapshot_FiftyTwoWeekRange_HighIsAtLeastLow()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var snapshot = result.Result!.Snapshot!;
+
         Skip.If(snapshot.FiftyTwoWeekHigh is null || snapshot.FiftyTwoWeekLow is null,
             "52-week high/low not present.");
 
@@ -102,13 +122,15 @@ public sealed class ZacksSnapshotProviderIntegrationTests(ITestOutputHelper outp
     [SkippableFact]
     public async Task GetSnapshot_Volatility_IsDecimalFraction()
     {
-        var provider = new ZacksIntegrationFixture<IExternalDataProvider<ZacksSnapshotData>>().Create();
-        var snapshot = await provider.GetSnapshot(Symbol, CancellationToken.None);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        Skip.If(snapshot is null, "No snapshot data returned.");
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var snapshot = result.Result!.Snapshot!;
+
         Skip.If(snapshot.Volatility is null, "Volatility is not present.");
 
-        // Stored as a fraction (e.g. 0.26 = 26%), so must be in (0, 1)
         snapshot.Volatility.Should().BeInRange(0.001m, 1.0m,
             because: "volatility is stored as a decimal fraction not a percentage");
     }

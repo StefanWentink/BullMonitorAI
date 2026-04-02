@@ -1,5 +1,6 @@
 using System.Globalization;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 
 namespace BullMonitor.Mine.TipRanks.Extensions;

@@ -1,4 +1,5 @@
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 
 namespace BullMonitor.Mine.TipRanks.Extensions;
@@ -29,9 +30,9 @@ internal static class TipRanksFundamentalsExtensions
             Yield = dto.Yield,
             YieldForward = dto.YieldForward,
             PayoutRatio = dto.PayoutRatio,
-            Score = dto.Score,
-            MarketCap = dto.MarketCap,
-            EnterpriseValue = dto.EnterpriseValue,
+            Score = (int?)dto.Score,
+            MarketCap = (long?)dto.MarketCap,
+            EnterpriseValue = (long?)dto.EnterpriseValue,
         };
     }
 }

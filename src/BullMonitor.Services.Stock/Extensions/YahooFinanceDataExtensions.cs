@@ -1,0 +1,23 @@
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Mine.Abstractions.YahooFinance;
+
+namespace BullMonitor.Services.Stock.Extensions;
+
+internal static class YahooFinanceDataExtensions
+{
+    internal static YahooRating ToEntity(this YahooFinanceData data, int stockId, DateTime date) =>
+        new()
+        {
+            StockId = stockId,
+            RatingDate = date,
+            BuyCount = data.Snapshot?.BuyCount ?? 0,
+            HoldCount = data.Snapshot?.HoldCount ?? 0,
+            SellCount = data.Snapshot?.SellCount ?? 0,
+            ConsensusRating = data.Snapshot?.ConsensusRating,
+            AveragePriceTarget = data.Snapshot?.AveragePriceTarget,
+            HighPriceTarget = data.Snapshot?.HighPriceTarget,
+            LowPriceTarget = data.Snapshot?.LowPriceTarget,
+            RatingEventCount = data.RatingEvents.Count,
+            LatestClose = data.LatestPrice?.Close,
+        };
+}

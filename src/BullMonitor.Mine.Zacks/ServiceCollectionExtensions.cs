@@ -1,5 +1,6 @@
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Zacks;
 using BullMonitor.Mine.Zacks.Providers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,8 +75,8 @@ public static class ServiceCollectionExtensions
 
     internal static void RegisterZacksRankProviders(this IServiceCollection services)
     {
-        services.AddSingleton<ZacksProvider>();
-        services.AddSingleton<IExternalDataProvider<ProviderResult<ZacksData>>>(sp => sp.GetRequiredService<ZacksProvider>());
+        services.AddSingleton<ZacksRatingProvider>();
+        services.AddSingleton<IExternalDataProvider<ProviderResult<ZacksData>>>(sp => sp.GetRequiredService<ZacksRatingProvider>());
     }
 
     private static IAsyncPolicy<HttpResponseMessage> BuildRetryPolicy(IServiceProvider sp)

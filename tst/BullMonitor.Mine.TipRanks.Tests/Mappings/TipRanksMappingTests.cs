@@ -1,3 +1,4 @@
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 using BullMonitor.Mine.TipRanks.Extensions;
 using FluentAssertions;
@@ -7,7 +8,7 @@ namespace BullMonitor.Mine.TipRanks.Tests.Mappings;
 
 /// <summary>
 /// Unit tests verifying that TipRanks payload DTOs map correctly to
-/// <see cref="BullMonitor.Mine.Abstractions.TipRanksSnapshotData"/>.
+/// <see cref="Abstractions.TipRanksSnapshotData"/>.
 /// Uses in-memory DTO instances matching the real API response shape — no network calls needed.
 /// </summary>
 public sealed class TipRanksMappingTests
@@ -17,21 +18,21 @@ public sealed class TipRanksMappingTests
     // ── DTO factories ─────────────────────────────────────────────────────────
 
     private static TipRanksPayloadModelsDto BuildModels(
-        int allBuy        = 12, int allHold = 5, int allSell = 3,
-        string allId      = "moderateBuy",
-        decimal allPt     = 61.50m, decimal allHigh = 75m, decimal allLow = 48m,
-        double allUpside  = 0.136,
-        int bestBuy       = 8, int bestHold = 2, int bestSell = 1,
-        string bestId     = "moderateBuy",
-        decimal bestPt    = 63m, double bestUpside = 0.163,
-        int aiScore       = 78, string aiRating = "outperform",
-        decimal price     = 54.12m, decimal priceChange = 0.27m,
+        int allBuy = 12, int allHold = 5, int allSell = 3,
+        string allId = "moderateBuy",
+        decimal allPt = 61.50m, decimal allHigh = 75m, decimal allLow = 48m,
+        double allUpside = 0.136,
+        int bestBuy = 8, int bestHold = 2, int bestSell = 1,
+        string bestId = "moderateBuy",
+        decimal bestPt = 63m, double bestUpside = 0.163,
+        int aiScore = 78, string aiRating = "outperform",
+        decimal price = 54.12m, decimal priceChange = 0.27m,
         double priceChangePct = 0.005, long volume = 12_000_000L,
-        int smartScore    = 8,
+        int smartScore = 8,
         double sentimentScore = 0.72, double sentimentPositive = 0.65,
         double sentimentNegative = 0.18, string sentimentLabel = "positive",
-        double buzzVal    = 1.4, int lastWeek = 35, int weeklyAvg = 25,
-        string ticker     = Symbol)
+        double buzzVal = 1.4, int lastWeek = 35, int weeklyAvg = 25,
+        string ticker = Symbol)
         => new()
         {
             Stocks =
@@ -137,11 +138,11 @@ public sealed class TipRanksMappingTests
     // ── Consensus label normalization ─────────────────────────────────────────
 
     [Theory]
-    [InlineData("strongBuy",    "Strong Buy")]
-    [InlineData("moderateBuy",  "Moderate Buy")]
-    [InlineData("hold",         "Hold")]
+    [InlineData("strongBuy", "Strong Buy")]
+    [InlineData("moderateBuy", "Moderate Buy")]
+    [InlineData("hold", "Hold")]
     [InlineData("moderateSell", "Moderate Sell")]
-    [InlineData("strongSell",   "Strong Sell")]
+    [InlineData("strongSell", "Strong Sell")]
     public void ToSnapshotData_ConsensusId_NormalisedToHumanLabel(string apiId, string expected)
     {
         var data = TipRanksSnapshotExtensions.ToSnapshotData(

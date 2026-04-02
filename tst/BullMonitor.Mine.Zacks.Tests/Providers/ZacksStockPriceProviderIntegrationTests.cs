@@ -1,4 +1,6 @@
+using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Zacks;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -10,13 +12,18 @@ public sealed class ZacksStockPriceProviderIntegrationTests(ITestOutputHelper ou
 {
     private const string Symbol = "BMY";
 
-    [SkippableFact]
-    public async Task GetLatestPrice_ForBMY_ReturnsValidPrice()
-    {
-        var provider = new ZacksIntegrationFixture<IStockPriceProvider>().Create();
-        var price = await provider.GetLatestPrice(Symbol, CancellationToken.None);
+    private static ZacksIntegrationFixture<IExternalDataProvider<ProviderResult<ZacksData>>> CreateFixture()
+        => new();
 
-        Skip.If(price is null, "No price data returned from Zacks.");
+    [SkippableFact]
+    public async Task GetSnapshot_LatestPrice_IsValid()
+    {
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
+
+        Skip.If(result is null, "No result returned from Zacks.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var price = result.Result!.LatestPrice!;
 
         output.WriteLine($"Symbol : {price.Symbol}");
         output.WriteLine($"Date   : {price.Date:yyyy-MM-dd}");
@@ -33,57 +40,49 @@ public sealed class ZacksStockPriceProviderIntegrationTests(ITestOutputHelper ou
     }
 
     [SkippableFact]
-    public async Task GetHistoricalPrices_ForBMY_ReturnsSuccess()
+    public async Task GetSnapshot_PriceHistory_IsNotEmpty()
     {
-        var provider = new ZacksIntegrationFixture<IStockPriceProvider>().Create();
-        var startDate = DateTime.UtcNow.AddYears(-1);
-        var endDate = DateTime.UtcNow;
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        var result = await provider.GetHistoricalPrices(Symbol, startDate, endDate, CancellationToken.None);
-
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
+
+        var history = result.Result!.PriceHistory;
 
         output.WriteLine($"Symbol : {result.Symbol}");
-        output.WriteLine($"Points : {result.Prices.Count}");
+        output.WriteLine($"Points : {history.Count}");
 
-        if (result.Prices.Count > 0)
+        if (history.Count > 0)
         {
-            output.WriteLine($"First  : {result.Prices[0].Date:yyyy-MM-dd} @ {result.Prices[0].Close}");
-            output.WriteLine($"Last   : {result.Prices[^1].Date:yyyy-MM-dd} @ {result.Prices[^1].Close}");
+            output.WriteLine($"First  : {history[0].Date:yyyy-MM-dd} @ {history[0].Close}");
+            output.WriteLine($"Last   : {history[^1].Date:yyyy-MM-dd} @ {history[^1].Close}");
         }
 
-        result.IsSuccess.Should().BeTrue();
-        result.Prices.Should().NotBeEmpty();
+        history.Should().NotBeEmpty();
     }
 
     [SkippableFact]
-    public async Task GetHistoricalPrices_AreOrderedByDateAscending()
+    public async Task GetSnapshot_PriceHistory_IsOrderedByDateAscending()
     {
-        var provider = new ZacksIntegrationFixture<IStockPriceProvider>().Create();
-        var startDate = DateTime.UtcNow.AddYears(-2);
-        var endDate = DateTime.UtcNow;
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        var result = await provider.GetHistoricalPrices(Symbol, startDate, endDate, CancellationToken.None);
-
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        result.Prices.Should().BeInAscendingOrder(p => p.Date);
+        result.Result!.PriceHistory.Should().BeInAscendingOrder(p => p.Date);
     }
 
     [SkippableFact]
-    public async Task GetHistoricalPrices_WithDateRange_RespectsFilter()
+    public async Task GetSnapshot_PriceHistory_AllClosePricesArePositive()
     {
-        var provider = new ZacksIntegrationFixture<IStockPriceProvider>().Create();
-        var startDate = new DateTime(2024, 1, 1);
-        var endDate = new DateTime(2024, 12, 31);
+        var result = await CreateFixture().Create().GetSnapshot(Symbol, CancellationToken.None);
 
-        var result = await provider.GetHistoricalPrices(Symbol, startDate, endDate, CancellationToken.None);
-
+        Skip.If(result is null, "No result returned from Zacks.");
         Skip.If(!result.IsSuccess, $"API call did not succeed: {result.ErrorMessage}");
 
-        output.WriteLine($"Prices in 2024: {result.Prices.Count}");
+        var history = result.Result!.PriceHistory;
+        output.WriteLine($"Prices in history: {history.Count}");
 
-        result.Prices.Should().OnlyContain(p => p.Date >= startDate && p.Date <= endDate);
-        result.Prices.Should().OnlyContain(p => p.Close > 0);
+        history.Should().OnlyContain(p => p.Close > 0);
     }
 }

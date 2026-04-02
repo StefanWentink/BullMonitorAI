@@ -1,5 +1,6 @@
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;

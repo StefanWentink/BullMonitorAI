@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksSnapshot>
+public class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating>
 {
-    public void Configure(EntityTypeBuilder<ZacksSnapshot> builder)
+    public void Configure(EntityTypeBuilder<ZacksRating> builder)
     {
         builder.ToTable("ZacksSnapshots");
 

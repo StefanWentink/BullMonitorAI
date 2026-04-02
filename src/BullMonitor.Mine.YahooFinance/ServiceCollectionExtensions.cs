@@ -1,4 +1,6 @@
+using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.YahooFinance;
 using BullMonitor.Mine.YahooFinance.Providers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,17 +74,10 @@ public static class ServiceCollectionExtensions
 
     internal static void AddYahooFinanceProviders(this IServiceCollection services)
     {
-        services.AddSingleton<IStockPriceProvider>(sp =>
-            new YahooFinanceStockPriceProvider(
+        services.AddSingleton<IExternalDataProvider<ProviderResult<YahooFinanceData>>>(sp =>
+            new YahooFinanceProvider(
                 sp.GetRequiredService<IHttpClientFactory>(),
-                sp.GetRequiredService<ILogger<YahooFinanceStockPriceProvider>>(),
-                sp.GetRequiredService<IOptions<YahooFinanceOptions>>(),
-                sp.GetRequiredService<BullMonitor.Common.Interfaces.IDateTimeProvider>()));
-
-        services.AddSingleton<IRatingProvider>(sp =>
-            new YahooFinanceRatingProvider(
-                sp.GetRequiredService<IHttpClientFactory>(),
-                sp.GetRequiredService<ILogger<YahooFinanceRatingProvider>>(),
+                sp.GetRequiredService<ILogger<YahooFinanceProvider>>(),
                 sp.GetRequiredService<IOptions<YahooFinanceOptions>>(),
                 sp.GetRequiredService<BullMonitor.Common.Interfaces.IDateTimeProvider>()));
     }
