@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Abstractions;
 
 /// <summary>
@@ -82,7 +84,7 @@ public class ConsensusSnapshot
 /// <summary>
 /// Result wrapper for rating queries
 /// </summary>
-public class RatingResult : ProviderRawResult, IProviderResultFactory<RatingResult>
+public class RatingResult : ProviderJsonResult, IProviderResultFactory<RatingResult>
 {
     public List<RatingEvent> Events { get; init; } = [];
     public RatingConsensus? Consensus { get; init; }

@@ -1,4 +1,4 @@
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Interfaces;
 
 /// <summary>
 /// Provides analyst price target history from external data sources.

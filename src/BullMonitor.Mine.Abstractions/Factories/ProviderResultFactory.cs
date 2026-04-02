@@ -1,6 +1,7 @@
 using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Abstractions.Interfaces;
 
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Factories;
 
 /// <summary>
 /// Creates typed provider result failures from either an existing <see cref="ProviderResult"/>

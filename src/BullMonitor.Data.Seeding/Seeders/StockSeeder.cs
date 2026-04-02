@@ -3,7 +3,7 @@ using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Seeding.Mappers;
 using BullMonitor.Data.Seeding.SeedData;
 using BullMonitor.Data.Seeding.Services;
-using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

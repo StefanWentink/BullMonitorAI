@@ -5,7 +5,7 @@ using BullMonitor.Data.Seeding.Mappers;
 using BullMonitor.Data.Seeding.Providers;
 using BullMonitor.Data.Seeding.Seeders;
 using BullMonitor.Data.Seeding.Services;
-using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

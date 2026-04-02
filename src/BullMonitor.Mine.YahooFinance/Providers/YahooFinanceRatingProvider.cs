@@ -9,6 +9,7 @@ namespace BullMonitor.Mine.YahooFinance.Providers;
 
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Common.Utilities;
+using BullMonitor.Mine.Abstractions.Interfaces;
 
 internal sealed class YahooFinanceRatingProvider : YahooFinanceProviderBase, IRatingProvider
 {

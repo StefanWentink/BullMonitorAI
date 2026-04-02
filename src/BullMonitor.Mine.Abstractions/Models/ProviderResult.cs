@@ -1,21 +1,14 @@
 using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Abstractions.Factories;
+using BullMonitor.Mine.Abstractions.Interfaces;
 
 namespace BullMonitor.Mine.Abstractions;
-
-/// <summary>
-/// Enables <see cref="ProviderResultFactory.CreateFailure{T}(ProviderResult)"/> to construct
-/// a typed failure result from any <see cref="ProviderResult"/> source.
-/// </summary>
-public interface IProviderResultFactory<T> where T : ProviderResult
-{
-    static abstract T CreateFailure(ProviderResult source);
-}
 
 /// <summary>
 /// Common base for all provider result wrappers.
 /// Contains the metadata fields shared by every query result.
 /// </summary>
-public class ProviderRawResult : ProviderResult
+public class ProviderJsonResult : ProviderResult
 {
     /// <summary>Raw JSON response from the provider, for diagnostics.</summary>
     public string? RawDataJson { get; init; }

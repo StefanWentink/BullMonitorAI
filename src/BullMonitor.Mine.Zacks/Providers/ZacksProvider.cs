@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Factories;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Zacks.Dtos;
 using BullMonitor.Mine.Zacks.Extensions;
 using Microsoft.Extensions.Logging;
@@ -153,10 +155,10 @@ internal sealed class ZacksProvider
             if (snapshot is null)
                 return ProviderResultFactory.CreateFailure<ProviderResult<ZacksData>>(symbol, ProviderName, "No data returned from Zacks quote feed", isNotFound: true);
 
-            var latestPrice    = raw.Result?.Quote?.ToLatestPrice(symbol);
-            var priceHistory   = raw.Result?.Chart?.ToPriceHistory(symbol, DateTime.MinValue, DateTime.MaxValue) ?? [];
+            var latestPrice = raw.Result?.Quote?.ToLatestPrice(symbol);
+            var priceHistory = raw.Result?.Chart?.ToPriceHistory(symbol, DateTime.MinValue, DateTime.MaxValue) ?? [];
             var ratingConsensus = raw.Result?.Quote?.ToRatingConsensus(symbol);
-            var ratingEvent    = raw.Result?.Quote?.ToRatingEvent(symbol);
+            var ratingEvent = raw.Result?.Quote?.ToRatingEvent(symbol);
             var earningsEstimate = raw.Result?.Quote?.ToEarningsEstimateResult(raw.Result.Chart, symbol, ProviderName);
 
             Logger.LogInformation(
@@ -169,11 +171,11 @@ internal sealed class ZacksProvider
                 ProviderName = ProviderName,
                 Result = new ZacksData
                 {
-                    Snapshot        = snapshot,
-                    LatestPrice     = latestPrice,
-                    PriceHistory    = priceHistory,
+                    Snapshot = snapshot,
+                    LatestPrice = latestPrice,
+                    PriceHistory = priceHistory,
                     RatingConsensus = ratingConsensus,
-                    RatingEvent     = ratingEvent,
+                    RatingEvent = ratingEvent,
                     EarningsEstimate = earningsEstimate,
                 },
                 IsSuccess = true

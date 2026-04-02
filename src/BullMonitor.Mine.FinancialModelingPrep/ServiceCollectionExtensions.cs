@@ -1,4 +1,4 @@
-using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.FinancialModelingPrep.Providers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,4 +1,4 @@
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Interfaces;
 
 /// <summary>
 /// Provides forward EPS estimates, EPS surprise history, and fundamental snapshot data.

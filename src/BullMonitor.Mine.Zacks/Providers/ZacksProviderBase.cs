@@ -1,6 +1,6 @@
 using BullMonitor.Common.Enums;
 using BullMonitor.Common.Utilities;
-using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

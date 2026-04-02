@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Abstractions;
 
 /// <summary>

@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Abstractions;
 
 /// <summary>
@@ -18,7 +20,7 @@ public class StockPriceData
 /// <summary>
 /// Result wrapper for stock price queries
 /// </summary>
-public class StockPriceResult : ProviderRawResult, IProviderResultFactory<StockPriceResult>
+public class StockPriceResult : ProviderJsonResult, IProviderResultFactory<StockPriceResult>
 {
     public List<StockPriceData> Prices { get; init; } = [];
 

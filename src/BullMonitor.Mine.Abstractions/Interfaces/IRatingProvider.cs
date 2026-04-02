@@ -1,4 +1,4 @@
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Interfaces;
 
 /// <summary>
 /// Interface for fetching stock ratings from external sources

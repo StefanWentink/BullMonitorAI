@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.FinancialModelingPrep.Dtos;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

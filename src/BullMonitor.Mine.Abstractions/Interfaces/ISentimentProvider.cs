@@ -1,4 +1,4 @@
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Interfaces;
 
 /// <summary>
 /// Provides news sentiment data from external data sources.

@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Abstractions;
 
 /// <summary>
@@ -16,7 +18,7 @@ public class PriceTargetSnapshot
 /// <summary>
 /// Result wrapper for price target history queries.
 /// </summary>
-public class PriceTargetResult : ProviderRawResult, IProviderResultFactory<PriceTargetResult>
+public class PriceTargetResult : ProviderJsonResult, IProviderResultFactory<PriceTargetResult>
 {
     public List<PriceTargetSnapshot> History { get; init; } = [];
 

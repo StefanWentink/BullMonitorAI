@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Abstractions;
 
 /// <summary>
@@ -48,7 +50,7 @@ public class SentimentData
 /// <summary>
 /// Result wrapper for sentiment queries.
 /// </summary>
-public class SentimentResult : ProviderRawResult, IProviderResultFactory<SentimentResult>
+public class SentimentResult : ProviderJsonResult, IProviderResultFactory<SentimentResult>
 {
     public SentimentData? Data { get; init; }
 

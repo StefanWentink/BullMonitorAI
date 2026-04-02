@@ -1,6 +1,6 @@
 using BullMonitor.Common.Enums;
 
-namespace BullMonitor.Mine.Abstractions;
+namespace BullMonitor.Mine.Abstractions.Interfaces;
 
 /// <summary>
 /// Marker interface shared by all external data provider interfaces.

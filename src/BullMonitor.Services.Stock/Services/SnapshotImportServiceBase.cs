@@ -1,6 +1,7 @@
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Models;
 using Microsoft.Extensions.Logging;
