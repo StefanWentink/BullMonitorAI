@@ -47,7 +47,9 @@ public sealed class YahooFinanceOptions
     public int RatingCacheDurationHours { get; set; } = 24;
 
     /// <summary>
-    /// User agent string to identify the application
+    /// User agent string to identify the application.
+    /// Yahoo Finance requires a browser-like user agent; the default matches Chrome 124.
     /// </summary>
-    public string UserAgent { get; set; } = "BullMonitor/1.0 (Educational Project)";
+    public string UserAgent { get; set; } =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 }

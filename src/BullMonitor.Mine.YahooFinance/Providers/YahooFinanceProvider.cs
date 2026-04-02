@@ -7,6 +7,7 @@ using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.YahooFinance;
 using BullMonitor.Mine.YahooFinance.Extensions;
+using BullMonitor.Mine.YahooFinance.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -20,8 +21,9 @@ internal sealed class YahooFinanceProvider
         IHttpClientFactory httpClientFactory,
         ILogger<YahooFinanceProvider> logger,
         IOptions<YahooFinanceOptions> options,
-        IDateTimeProvider dateTimeProvider)
-        : base(httpClientFactory, logger, options, dateTimeProvider) { }
+        IDateTimeProvider dateTimeProvider,
+        YahooCrumbService crumbService)
+        : base(httpClientFactory, logger, options, dateTimeProvider, crumbService) { }
 
     // ── IExternalDataProvider<ProviderResult<YahooFinanceData>> ───────────────
 
@@ -40,29 +42,35 @@ internal sealed class YahooFinanceProvider
                     symbol, ProviderName, $"Ticker '{symbol}' contains invalid characters.", isNotFound: true);
             }
 
+            var crumb = await CrumbService.GetCrumbAsync(cancellationToken);
+            if (crumb is null)
+                return ProviderResultFactory.CreateFailure<ProviderResult<YahooFinanceData>>(
+                    symbol, ProviderName, "Failed to obtain Yahoo Finance session crumb. Check connectivity.");
+
             var cleanSymbol = TickerSymbolUtilities.CleanUrlTicker(symbol);
 
             await EnforceRateLimit(cancellationToken);
-            var quoteSummaryTask = FetchQuoteSummary(cleanSymbol, symbol, cancellationToken);
+            var quoteSummaryTask = FetchQuoteSummary(cleanSymbol, symbol, crumb, cancellationToken);
+            var chartTask        = FetchChart(cleanSymbol, symbol, crumb, cancellationToken);
 
-            await EnforceRateLimit(cancellationToken);
-            var chartTask = FetchChart(cleanSymbol, symbol, cancellationToken);
+            var summaryResult = await quoteSummaryTask;
+            var chartResult   = await chartTask;
 
-            await Task.WhenAll(quoteSummaryTask, chartTask);
-
-            var summaryResult = quoteSummaryTask.Result;
-            var chartResult   = chartTask.Result;
+            // If either call returned 401 the crumb has expired; invalidate so
+            // the next invocation automatically fetches a fresh crumb.
+            if (IsUnauthorized(summaryResult) || IsUnauthorized(chartResult))
+                CrumbService.Invalidate();
 
             if (!summaryResult.IsSuccess && !chartResult.IsSuccess)
                 return ProviderResultFactory.MergeFailure<ProviderResult<YahooFinanceData>>(summaryResult, chartResult);
 
-            var summaryData     = summaryResult.Result;
-            var ratingEvents    = summaryData?.ToRatingEvents(symbol) ?? [];
+            var summaryData = summaryResult.Result;
+            var ratingEvents = summaryData?.ToRatingEvents(symbol) ?? [];
             var ratingConsensus = summaryData?.ToRatingConsensus(symbol);
 
-            var chartData    = chartResult.Result;
+            var chartData = chartResult.Result;
             var priceHistory = chartData?.ToStockPrices(symbol) ?? [];
-            var latestPrice  = ExtractLatestPrice(chartData, symbol);
+            var latestPrice = ExtractLatestPrice(chartData, symbol);
 
             Logger.LogInformation(
                 "Yahoo Finance snapshot for {Symbol}: {EventCount} rating events, {PriceCount} price points, consensus={Consensus}",
@@ -70,14 +78,14 @@ internal sealed class YahooFinanceProvider
 
             return new ProviderResult<YahooFinanceData>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = true,
-                Result       = new YahooFinanceData
+                IsSuccess = true,
+                Result = new YahooFinanceData
                 {
-                    Snapshot     = ratingConsensus,
+                    Snapshot = ratingConsensus,
                     RatingEvents = ratingEvents,
-                    LatestPrice  = latestPrice,
+                    LatestPrice = latestPrice,
                     PriceHistory = priceHistory,
                 }
             };
@@ -94,10 +102,13 @@ internal sealed class YahooFinanceProvider
     private async Task<ProviderResult<YahooQuoteSummaryResult>> FetchQuoteSummary(
         string cleanSymbol,
         string symbol,
+        string crumb,
         CancellationToken cancellationToken)
     {
         using var client = CreateClient();
-        var url = $"/v10/finance/quoteSummary/{cleanSymbol}?modules=upgradeDowngradeHistory,recommendationTrend,financialData";
+        var url = $"/v10/finance/quoteSummary/{cleanSymbol}"
+                + $"?modules=upgradeDowngradeHistory,recommendationTrend"
+                + $"&crumb={Uri.EscapeDataString(crumb)}";
 
         var response = await client.GetAsync(url, cancellationToken);
 
@@ -108,11 +119,11 @@ internal sealed class YahooFinanceProvider
                 response.StatusCode, symbol, error);
             return new ProviderResult<YahooQuoteSummaryResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
-                IsNotFound   = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {response.StatusCode}: {error}"
+                IsSuccess = false,
+                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
+                ErrorMessage = $"HTTP {(int)response.StatusCode}: {error}"
             };
         }
 
@@ -125,11 +136,11 @@ internal sealed class YahooFinanceProvider
 
             return new ProviderResult<YahooQuoteSummaryResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = result is not null,
+                IsSuccess = result is not null,
                 ErrorMessage = result is null ? "No data returned from Yahoo Finance quoteSummary" : null,
-                Result       = result
+                Result = result
             };
         }
         catch (JsonException ex)
@@ -137,9 +148,9 @@ internal sealed class YahooFinanceProvider
             Logger.LogError(ex, "Error deserializing Yahoo Finance quoteSummary for {Symbol}", symbol);
             return new ProviderResult<YahooQuoteSummaryResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
+                IsSuccess = false,
                 ErrorMessage = ex.Message
             };
         }
@@ -148,12 +159,15 @@ internal sealed class YahooFinanceProvider
     private async Task<ProviderResult<YahooChartResult>> FetchChart(
         string cleanSymbol,
         string symbol,
+        string crumb,
         CancellationToken cancellationToken)
     {
         using var client = CreateClient();
         var period2 = DateTimeProvider.UtcNow.ToUnixTimeSeconds();
         var period1 = DateTimeProvider.UtcNow.AddYears(-5).ToUnixTimeSeconds();
-        var url = $"/v8/finance/chart/{cleanSymbol}?period1={period1}&period2={period2}&interval=1d&events=history";
+        var url = $"/v8/finance/chart/{cleanSymbol}"
+                + $"?period1={period1}&period2={period2}&interval=1d&events=history"
+                + $"&crumb={Uri.EscapeDataString(crumb)}";
 
         var response = await client.GetAsync(url, cancellationToken);
 
@@ -164,11 +178,11 @@ internal sealed class YahooFinanceProvider
                 response.StatusCode, symbol, error);
             return new ProviderResult<YahooChartResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
-                IsNotFound   = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {response.StatusCode}: {error}"
+                IsSuccess = false,
+                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
+                ErrorMessage = $"HTTP {(int)response.StatusCode}: {error}"
             };
         }
 
@@ -181,11 +195,11 @@ internal sealed class YahooFinanceProvider
 
             return new ProviderResult<YahooChartResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = result is not null,
+                IsSuccess = result is not null,
                 ErrorMessage = result is null ? "No data returned from Yahoo Finance chart" : null,
-                Result       = result
+                Result = result
             };
         }
         catch (JsonException ex)
@@ -193,9 +207,9 @@ internal sealed class YahooFinanceProvider
             Logger.LogError(ex, "Error deserializing Yahoo Finance chart for {Symbol}", symbol);
             return new ProviderResult<YahooChartResult>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
+                IsSuccess = false,
                 ErrorMessage = ex.Message
             };
         }
@@ -208,14 +222,17 @@ internal sealed class YahooFinanceProvider
 
         return new StockPriceData
         {
-            Symbol        = symbol,
-            Date          = DateTime.UtcNow.Date,
-            Open          = chartResult.Meta.RegularMarketPrice ?? 0,
-            High          = chartResult.Meta.RegularMarketPrice ?? 0,
-            Low           = chartResult.Meta.RegularMarketPrice ?? 0,
-            Close         = chartResult.Meta.RegularMarketPrice ?? 0,
+            Symbol = symbol,
+            Date = DateTime.UtcNow.Date,
+            Open = chartResult.Meta.RegularMarketPrice ?? 0,
+            High = chartResult.Meta.RegularMarketPrice ?? 0,
+            Low = chartResult.Meta.RegularMarketPrice ?? 0,
+            Close = chartResult.Meta.RegularMarketPrice ?? 0,
             AdjustedClose = chartResult.Meta.RegularMarketPrice ?? 0,
-            Volume        = chartResult.Meta.RegularMarketVolume ?? 0
+            Volume = chartResult.Meta.RegularMarketVolume ?? 0
         };
     }
+
+    private static bool IsUnauthorized(ProviderResult result) =>
+        !result.IsSuccess && result.ErrorMessage?.StartsWith("HTTP 401", StringComparison.Ordinal) == true;
 }

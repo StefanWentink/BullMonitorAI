@@ -33,23 +33,20 @@ internal sealed class FmpProvider
             await EnforceRateLimit(cancellationToken);
             var upgradesTask = FetchUpgradesDowngrades(symbol, cancellationToken);
 
-            await EnforceRateLimit(cancellationToken);
             var quoteTask = FetchLatestQuote(symbol, cancellationToken);
 
-            await Task.WhenAll(upgradesTask, quoteTask);
-
-            var upgradesResult = upgradesTask.Result;
-            var quoteResult    = quoteTask.Result;
+            var upgradesResult = await upgradesTask;
+            var quoteResult = await quoteTask;
 
             if (!upgradesResult.IsSuccess && !quoteResult.IsSuccess)
                 return ProviderResultFactory.MergeFailure<ProviderResult<FmpData>>(upgradesResult, quoteResult);
 
-            var upgrades    = upgradesResult.Result ?? [];
+            var upgrades = upgradesResult.Result ?? [];
             var ratingEvents = upgrades.ToRatingEvents(symbol, null);
 
             // Compute consensus from recent events; fall back to price-target endpoint
-            var sixMonthsAgo    = DateTime.UtcNow.AddMonths(-6);
-            var recentUpgrades  = upgrades
+            var sixMonthsAgo = DateTime.UtcNow.AddMonths(-6);
+            var recentUpgrades = upgrades
                 .Where(u => u.PublishedDate.HasValue && u.PublishedDate.Value >= sixMonthsAgo)
                 .ToArray();
 
@@ -71,14 +68,14 @@ internal sealed class FmpProvider
 
             return new ProviderResult<FmpData>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = true,
-                Result       = new FmpData
+                IsSuccess = true,
+                Result = new FmpData
                 {
-                    Snapshot     = ratingConsensus,
+                    Snapshot = ratingConsensus,
                     RatingEvents = ratingEvents,
-                    LatestPrice  = latestPrice,
+                    LatestPrice = latestPrice,
                     PriceHistory = [],
                 }
             };
@@ -108,10 +105,10 @@ internal sealed class FmpProvider
                 response.StatusCode, symbol, error);
             return new ProviderResult<FmpUpgradeDowngrade[]>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
-                IsNotFound   = response.StatusCode == System.Net.HttpStatusCode.NotFound,
+                IsSuccess = false,
+                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
                 ErrorMessage = $"HTTP {response.StatusCode}: {error}"
             };
         }
@@ -123,10 +120,10 @@ internal sealed class FmpProvider
 
             return new ProviderResult<FmpUpgradeDowngrade[]>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = true,
-                Result       = upgrades ?? []
+                IsSuccess = true,
+                Result = upgrades ?? []
             };
         }
         catch (JsonException ex)
@@ -134,9 +131,9 @@ internal sealed class FmpProvider
             Logger.LogError(ex, "Error deserializing FMP upgrades-downgrades for {Symbol}", symbol);
             return new ProviderResult<FmpUpgradeDowngrade[]>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
+                IsSuccess = false,
                 ErrorMessage = ex.Message
             };
         }
@@ -156,10 +153,10 @@ internal sealed class FmpProvider
             Logger.LogWarning("FMP quote returned {StatusCode} for {Symbol}", response.StatusCode, symbol);
             return new ProviderResult<FmpQuote>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
-                IsNotFound   = response.StatusCode == System.Net.HttpStatusCode.NotFound,
+                IsSuccess = false,
+                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
                 ErrorMessage = $"HTTP {response.StatusCode}"
             };
         }
@@ -171,10 +168,10 @@ internal sealed class FmpProvider
 
             return new ProviderResult<FmpQuote>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = true,
-                Result       = quotes?.FirstOrDefault()
+                IsSuccess = true,
+                Result = quotes?.FirstOrDefault()
             };
         }
         catch (JsonException ex)
@@ -182,9 +179,9 @@ internal sealed class FmpProvider
             Logger.LogError(ex, "Error deserializing FMP quote for {Symbol}", symbol);
             return new ProviderResult<FmpQuote>
             {
-                Symbol       = symbol,
+                Symbol = symbol,
                 ProviderName = ProviderName,
-                IsSuccess    = false,
+                IsSuccess = false,
                 ErrorMessage = ex.Message
             };
         }

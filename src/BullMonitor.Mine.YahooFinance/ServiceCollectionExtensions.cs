@@ -2,6 +2,7 @@ using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.YahooFinance;
 using BullMonitor.Mine.YahooFinance.Providers;
+using BullMonitor.Mine.YahooFinance.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -55,13 +56,39 @@ public static class ServiceCollectionExtensions
 
     private static void AddYahooFinanceHttpClient(this IServiceCollection services)
     {
+        // YahooCrumbService is a singleton that owns the CookieContainer.
+        // It must be registered before the HttpClient so the handler factory can resolve it.
+        services.AddSingleton(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<YahooFinanceOptions>>().Value;
+            var logger  = sp.GetRequiredService<ILogger<YahooCrumbService>>();
+            return new YahooCrumbService(logger, options.UserAgent);
+        });
+
         services
             .AddHttpClient(YahooFinanceProviderBase.ClientName, (sp, client) =>
             {
                 var options = sp.GetRequiredService<IOptions<YahooFinanceOptions>>().Value;
                 client.BaseAddress = new Uri(options.BaseUrl);
-                client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
-                client.DefaultRequestHeaders.Add("User-Agent", options.UserAgent);
+                client.Timeout     = TimeSpan.FromSeconds(options.TimeoutSeconds);
+                client.DefaultRequestHeaders.Add("User-Agent",      options.UserAgent);
+                client.DefaultRequestHeaders.Add("Accept",          "application/json, text/plain, */*");
+                client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
+                client.DefaultRequestHeaders.Add("Referer",         "https://finance.yahoo.com/");
+            })
+            // Share the CookieContainer from YahooCrumbService so the session cookie
+            // obtained during crumb fetch is present on all subsequent API calls.
+            // When the factory rotates the handler (default: every 2 min), the new
+            // handler receives the same singleton container and the cookies are preserved.
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+            {
+                var crumbService = sp.GetRequiredService<YahooCrumbService>();
+                return new System.Net.Http.HttpClientHandler
+                {
+                    CookieContainer   = crumbService.CookieContainer,
+                    UseCookies        = true,
+                    AllowAutoRedirect = true,
+                };
             })
             .AddPolicyHandler((sp, _) =>
             {
@@ -79,7 +106,8 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IHttpClientFactory>(),
                 sp.GetRequiredService<ILogger<YahooFinanceProvider>>(),
                 sp.GetRequiredService<IOptions<YahooFinanceOptions>>(),
-                sp.GetRequiredService<BullMonitor.Common.Interfaces.IDateTimeProvider>()));
+                sp.GetRequiredService<BullMonitor.Common.Interfaces.IDateTimeProvider>(),
+                sp.GetRequiredService<YahooCrumbService>()));
     }
 
     private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts)

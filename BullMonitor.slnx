@@ -12,9 +12,12 @@
     <Project Path="src/BullMonitor.Mine.Zacks/BullMonitor.Mine.Zacks.csproj" />
     <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
   </Folder>
-  <Folder Name="/test/">
+  <Folder Name="/tst/">
+    <Project Path="tst/BullMonitor.Mine.FinancialModelingPrep.Tests/BullMonitor.Mine.FinancialModelingPrep.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.TipRanks.Tests/BullMonitor.Mine.TipRanks.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Mine.YahooFinance.Tests/BullMonitor.Mine.YahooFinance.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.Zacks.Tests/BullMonitor.Mine.Zacks.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Services.Stock.Tests/BullMonitor.Services.Stock.Tests.csproj" />
   </Folder>
 </Solution>
 

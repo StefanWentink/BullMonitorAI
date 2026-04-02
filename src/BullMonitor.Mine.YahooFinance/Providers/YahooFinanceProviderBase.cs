@@ -5,12 +5,14 @@ namespace BullMonitor.Mine.YahooFinance.Providers;
 
 using BullMonitor.Common.Enums;
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Mine.YahooFinance.Services;
 
 internal abstract class YahooFinanceProviderBase(
     IHttpClientFactory httpClientFactory,
     ILogger logger,
     IOptions<YahooFinanceOptions> options,
-    IDateTimeProvider dateTimeProvider)
+    IDateTimeProvider dateTimeProvider,
+    YahooCrumbService crumbService)
 {
     internal const string ClientName = "YahooFinance";
 
@@ -21,6 +23,7 @@ internal abstract class YahooFinanceProviderBase(
     protected readonly YahooFinanceOptions Options = options?.Value ?? throw new ArgumentNullException(nameof(options));
     protected readonly ILogger Logger = logger ?? throw new ArgumentNullException(nameof(logger));
     protected readonly IDateTimeProvider DateTimeProvider = dateTimeProvider ?? throw new ArgumentNullException(nameof(dateTimeProvider));
+    protected readonly YahooCrumbService CrumbService = crumbService ?? throw new ArgumentNullException(nameof(crumbService));
 
     public virtual ProviderName ProviderName => ProviderName.YahooFinance;
 
