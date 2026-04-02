@@ -18,7 +18,16 @@ public class StockPriceData
 /// <summary>
 /// Result wrapper for stock price queries
 /// </summary>
-public class StockPriceResult : ProviderResult
+public class StockPriceResult : ProviderRawResult, IProviderResultFactory<StockPriceResult>
 {
     public List<StockPriceData> Prices { get; init; } = [];
+
+    public static StockPriceResult CreateFailure(ProviderResult source) => new()
+    {
+        Symbol = source.Symbol,
+        ProviderName = source.ProviderName,
+        IsSuccess = false,
+        IsNotFound = source.IsNotFound,
+        ErrorMessage = source.ErrorMessage
+    };
 }

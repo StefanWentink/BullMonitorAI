@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BullMonitor.Common.Enums;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Mine.Abstractions;
 
@@ -9,11 +10,11 @@ internal static class RatingEventExtensions
     internal static StockRating ToEntity(
         this RatingEvent ratingEvent,
         int stockId,
-        int ratingSourceId) =>
+        ProviderName providerName) =>
         new()
         {
             StockId = stockId,
-            RatingSourceId = ratingSourceId,
+            ProviderName = providerName,
             RatingDate = ratingEvent.Date.Date,
             Rating = ratingEvent.NewRating,
             NumericScore = MapToNumericScore(ratingEvent.NewRating, ratingEvent.Action),

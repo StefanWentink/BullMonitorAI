@@ -21,7 +21,7 @@
     <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />
     <ProjectReference Include="..\BullMonitor.Mine.FinancialModelingPrep\BullMonitor.Mine.FinancialModelingPrep.csproj" />
     <ProjectReference Include="..\BullMonitor.Mine.YahooFinance\BullMonitor.Mine.YahooFinance.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.ZacksRank\BullMonitor.Mine.ZacksRank.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.Zacks\BullMonitor.Mine.Zacks.csproj" />
     <ProjectReference Include="..\BullMonitor.Mine.TipRanks\BullMonitor.Mine.TipRanks.csproj" />
     <ProjectReference Include="..\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
   </ItemGroup>

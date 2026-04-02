@@ -23,6 +23,6 @@ public class Stock
     public ICollection<StockPrice> Prices { get; set; } = [];
     public ICollection<StockRating> Ratings { get; set; } = [];
     public ICollection<ZacksSnapshot> ZacksSnapshots { get; set; } = [];
-    public ICollection<TipRanksSnapshot> TipRanksSnapshots { get; set; } = [];
+    public ICollection<TipRanksRating> TipRanksRatings { get; set; } = [];
     public ICollection<StockProviderAvailability> ProviderAvailabilities { get; set; } = [];
 }

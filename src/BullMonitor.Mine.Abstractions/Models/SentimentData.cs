@@ -48,7 +48,16 @@ public class SentimentData
 /// <summary>
 /// Result wrapper for sentiment queries.
 /// </summary>
-public class SentimentResult : ProviderResult
+public class SentimentResult : ProviderRawResult, IProviderResultFactory<SentimentResult>
 {
     public SentimentData? Data { get; init; }
+
+    public static SentimentResult CreateFailure(ProviderResult source) => new()
+    {
+        Symbol = source.Symbol,
+        ProviderName = source.ProviderName,
+        IsSuccess = false,
+        IsNotFound = source.IsNotFound,
+        ErrorMessage = source.ErrorMessage
+    };
 }

@@ -9,14 +9,16 @@ using Microsoft.Extensions.Logging;
 namespace BullMonitor.Services.Stock.Services;
 
 public sealed class ZacksSnapshotImportService(
-    IStockQuery StockQuery,
+    IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
-    IExternalDataProvider<ZacksSnapshotData> SnapshotProvider,
-    ISnapshotQuery<ZacksSnapshot> SnapshotQuery,
+    IExternalDataProvider<ProviderResult<ZacksData>> SnapshotProvider,
+    ISnapshotService<ZacksSnapshot> SnapshotQuery,
     IEntityRepositoryService<ZacksSnapshot> SnapshotRepository,
+    IStockPriceService StockPriceQuery,
+    IEntityRepositoryService<StockPrice> StockPriceRepository,
     IDateTimeProvider DateTimeProvider,
     ILogger<ZacksSnapshotImportService> Logger)
-    : SnapshotImportServiceBase<ZacksSnapshotData, ZacksSnapshot>(
+    : SnapshotImportServiceBase<ZacksData, ZacksSnapshotData, ZacksSnapshot>(
         StockQuery,
         AvailabilityService,
         SnapshotProvider,
@@ -26,6 +28,24 @@ public sealed class ZacksSnapshotImportService(
         Logger)
     , IZacksSnapshotImportService
 {
-    protected override ZacksSnapshot ToEntity(ZacksSnapshotData value, int stockId, DateTime date)
-        => value.ToEntity(stockId, date);
+    protected override ZacksSnapshot ToEntity(ZacksData data, ZacksSnapshotData snapshot, int stockId, DateTime date)
+        => snapshot.ToEntity(stockId, date);
+
+    protected override async Task AlsoSyncOne(
+        ZacksData data,
+        int stockId,
+        DateTime date,
+        CancellationToken cancellationToken)
+    {
+        foreach (var price in data.PriceHistory)
+        {
+            var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
+            if (existing is null)
+                await StockPriceRepository.Insert(price.ToEntity(stockId), cancellationToken);
+        }
+
+        Logger.LogDebug(
+            "Synced {Count} Zacks price points for stock {StockId}",
+            data.PriceHistory.Count, stockId);
+    }
 }

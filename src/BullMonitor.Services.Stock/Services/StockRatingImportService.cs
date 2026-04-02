@@ -12,10 +12,8 @@ namespace BullMonitor.Services.Stock.Services;
 
 public sealed class StockRatingImportService(
     IEnumerable<IRatingProvider> ratingProviders,
-    IStockQuery stockQuery,
-    IRatingSourceQuery ratingSourceQuery,
-    IEntityRepositoryService<RatingSource> ratingSourceRepository,
-    IStockRatingQuery stockRatingQuery,
+    IStockService stockQuery,
+    IStockRatingService stockRatingQuery,
     IEntityRepositoryService<StockRating> stockRatingRepository,
     IProviderAvailabilityService availabilityService,
     IDateTimeProvider dateTimeProvider,
@@ -46,37 +44,37 @@ public sealed class StockRatingImportService(
             {
                 try
                 {
-                    var availability = await availabilityService.GetAvailability(stock.Id, provider.GetProvider(), cancellationToken);
+                    var availability = await availabilityService.GetAvailability(stock.Id, provider.ProviderName, cancellationToken);
                     if (!availability.IsKnown)
                     {
                         logger.LogDebug(
                             "Skipping {Provider} for {Symbol} — marked as unavailable",
-                            provider.GetProvider(), symbol);
+                            provider.ProviderName, symbol);
                         totalSkipped++;
                         continue;
                     }
 
                     var lastTradingDay = dateTimeProvider.MostRecentWorkingDay;
-                    var latestRating = await stockRatingQuery.GetLatestForStockAndSource(
-                        stock.Id, provider.GetProviderName(), cancellationToken);
+                    var latestRating = await stockRatingQuery.GetLatestForStockAndProvider(
+                        stock.Id, provider.ProviderName, cancellationToken);
 
                     if (latestRating is not null
                         && latestRating.RatingDate.Date >= lastTradingDay.ToDateTime(TimeOnly.MinValue))
                     {
                         logger.LogDebug(
                             "Ratings from {Provider} for {Symbol} are already up to date (latest: {Date:yyyy-MM-dd})",
-                            provider.GetProviderName(), symbol, latestRating.RatingDate);
+                            provider.ProviderName, symbol, latestRating.RatingDate);
                         totalSkipped++;
                         continue;
                     }
 
-                    logger.LogDebug("Fetching ratings from {Provider} for {Symbol}", provider.GetProviderName(), symbol);
+                    logger.LogDebug("Fetching ratings from {Provider} for {Symbol}", provider.ProviderName, symbol);
 
                     var result = await provider.GetRatingHistory(symbol, startDate, cancellationToken);
 
                     if (result.IsNotFound)
                     {
-                        logger.LogWarning("Symbol {Symbol} not found at {Provider}", symbol, provider.GetProvider());
+                        logger.LogWarning("Symbol {Symbol} not found at {Provider}", symbol, provider.ProviderName);
                         await availabilityService.SetAvailability(availability, false, cancellationToken);
                         continue;
                     }
@@ -84,48 +82,34 @@ public sealed class StockRatingImportService(
                     if (!result.IsSuccess)
                     {
                         logger.LogWarning("Failed to fetch ratings from {Provider}: {Error}",
-                            provider.GetProviderName(), result.ErrorMessage);
+                            provider.ProviderName, result.ErrorMessage);
                         continue;
                     }
 
                     await availabilityService.SetAvailability(availability, true, cancellationToken);
 
-                    var providerName = provider.GetProviderName();
-                    var source = await ratingSourceQuery.GetByCode(providerName, cancellationToken);
-
-                    if (source is null)
-                    {
-                        source = new RatingSource
-                        {
-                            Code = providerName,
-                            Name = providerName,
-                            IsActive = true
-                        };
-                        await ratingSourceRepository.Insert(source, cancellationToken);
-                    }
-
                     var eventDates = result.Events.Select(e => e.Date.Date).ToList();
-                    var existingDates = await stockRatingQuery.GetExistingDatesForStockAndSource(
-                        stock.Id, source.Id, eventDates, cancellationToken);
+                    var existingDates = await stockRatingQuery.GetExistingDatesForStockAndProvider(
+                        stock.Id, provider.ProviderName, eventDates, cancellationToken);
 
                     var newRatings = result.Events
                         .Where(e => !existingDates.Contains(e.Date.Date))
                         .DistinctBy(e => e.Date.Date)
-                        .Select(e => e.ToEntity(stock.Id, source.Id))
+                        .Select(e => e.ToEntity(stock.Id, provider.ProviderName))
                         .ToList();
 
                     await stockRatingRepository.Insert(newRatings, cancellationToken);
 
                     totalImported += newRatings.Count;
-                    totalSkipped  += result.Events.Count - newRatings.Count;
+                    totalSkipped += result.Events.Count - newRatings.Count;
 
                     logger.LogDebug("Imported {Count} ratings from {Provider} for {Symbol}",
-                        result.Events.Count, providerName, symbol);
+                        result.Events.Count, provider.ProviderName, symbol);
                 }
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Error importing ratings from {Provider} for {Symbol}",
-                        provider.GetProviderName(), symbol);
+                        provider.ProviderName, symbol);
                 }
             }
 
@@ -141,4 +125,4 @@ public sealed class StockRatingImportService(
         }
     }
 
-    }
+}

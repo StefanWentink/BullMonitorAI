@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 namespace BullMonitor.Mine.YahooFinance.Providers;
 
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Common.Utilities;
 
 internal sealed class YahooFinanceRatingProvider : YahooFinanceProviderBase, IRatingProvider
 {
@@ -27,9 +28,8 @@ internal sealed class YahooFinanceRatingProvider : YahooFinanceProviderBase, IRa
         {
             Logger.LogInformation("Fetching rating history for {Symbol}", symbol);
 
-            if (symbol.Contains('/'))
+            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
             {
-                // Uri.EscapeDataString(ticker)
                 Logger.LogWarning("Yahoo Finance API will return null for {Symbol} with invalid character.",
                     symbol);
 
@@ -45,7 +45,7 @@ internal sealed class YahooFinanceRatingProvider : YahooFinanceProviderBase, IRa
             await EnforceRateLimit(cancellationToken);
 
             using var client = CreateClient();
-            var url = $"/v10/finance/quoteSummary/{Uri.EscapeDataString(symbol)}?modules=upgradeDowngradeHistory";
+            var url = $"/v10/finance/quoteSummary/{TickerSymbolUtilities.CleanUrlTicker(symbol)}?modules=upgradeDowngradeHistory";
 
             var response = await client.GetAsync(url, cancellationToken);
 

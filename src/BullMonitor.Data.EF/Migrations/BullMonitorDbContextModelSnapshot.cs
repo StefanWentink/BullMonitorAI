@@ -106,46 +106,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("Industries", (string)null);
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.RatingSource", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Website")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Code")
-                        .IsUnique();
-
-                    b.ToTable("RatingSources", (string)null);
-                });
-
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Sector", b =>
                 {
                     b.Property<int>("Id")
@@ -408,6 +368,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int>("ProviderName")
+                        .HasColumnType("int");
+
                     b.Property<string>("Rating")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -415,9 +378,6 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<DateTime>("RatingDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("RatingSourceId")
-                        .HasColumnType("int");
 
                     b.Property<string>("RawData")
                         .HasColumnType("nvarchar(max)");
@@ -444,16 +404,14 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasIndex("RatingDate");
 
-                    b.HasIndex("RatingSourceId");
-
-                    b.HasIndex("StockId", "RatingSourceId", "RatingDate")
+                    b.HasIndex("StockId", "ProviderName", "RatingDate")
                         .IsUnique()
                         .HasDatabaseName("IX_StockRating_Unique_Per_Stock_Source_Date");
 
                     b.ToTable("StockRatings", (string)null);
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksSnapshot", b =>
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksRating", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -461,152 +419,155 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<byte?>("AiEarningsCallScore")
-                        .HasColumnType("tinyint");
+                    b.Property<int?>("AiEarningsCallScore")
+                        .HasColumnType("int");
 
-                    b.Property<byte?>("AiFinancialScore")
-                        .HasColumnType("tinyint");
+                    b.Property<int?>("AiFinancialScore")
+                        .HasColumnType("int");
 
                     b.Property<string>("AiRating")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<byte?>("AiScore")
-                        .HasColumnType("tinyint");
-
-                    b.Property<byte?>("AiTechnicalScore")
-                        .HasColumnType("tinyint");
-
-                    b.Property<byte?>("AiValuationScore")
-                        .HasColumnType("tinyint");
-
-                    b.Property<int?>("AllBuyCount")
+                    b.Property<int?>("AiScore")
                         .HasColumnType("int");
 
-                    b.Property<string>("AllConsensus")
+                    b.Property<int?>("AiTechnicalScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AiValuationScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AnalystBuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AnalystConsensusLabel")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<decimal?>("AllHighPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("AllHoldCount")
+                    b.Property<int?>("AnalystHoldCount")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("AllLowPriceTarget")
+                    b.Property<decimal?>("AnalystPriceTarget")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<decimal?>("AllPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("AllSellCount")
+                    b.Property<int?>("AnalystSellCount")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("AllUpsidePercent")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("AnalystUpsidePercent")
+                        .HasColumnType("float");
 
-                    b.Property<int?>("BestBuyCount")
+                    b.Property<int?>("BloggerNegativeCount")
                         .HasColumnType("int");
 
-                    b.Property<string>("BestConsensus")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<decimal?>("BestHighPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("BestHoldCount")
+                    b.Property<int?>("BloggerPositiveCount")
                         .HasColumnType("int");
 
-                    b.Property<decimal?>("BestLowPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("BloggerRatioPositive")
+                        .HasColumnType("float");
 
-                    b.Property<decimal?>("BestPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("BestSellCount")
-                        .HasColumnType("int");
-
-                    b.Property<decimal?>("BestUpsidePercent")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("BuzzArticlesLastWeek")
-                        .HasColumnType("int");
-
-                    b.Property<decimal?>("BuzzRatio")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int?>("BuzzWeeklyAvg")
-                        .HasColumnType("int");
+                    b.Property<string>("BloggerSignal")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal?>("EpsEstimate")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("FundamentalScore")
+                        .HasColumnType("float");
 
-                    b.Property<decimal?>("EpsForecast")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("InvestorChange30Days")
+                        .HasColumnType("float");
 
-                    b.Property<decimal?>("EpsReported")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("InvestorChange7Days")
+                        .HasColumnType("float");
 
-                    b.Property<decimal?>("ForwardPeRatio")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<int?>("InvestorHolding")
+                        .HasColumnType("int");
 
-                    b.Property<decimal?>("ForwardPsRatio")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
+                    b.Property<double?>("InvestorScore")
+                        .HasColumnType("float");
 
-                    b.Property<DateTime?>("LastRatingDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("SentimentLabel")
+                    b.Property<string>("InvestorSentiment")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.Property<decimal?>("SentimentNegativeRatio")
-                        .HasPrecision(8, 6)
-                        .HasColumnType("decimal(8,6)");
+                    b.Property<long?>("MarketCap")
+                        .HasColumnType("bigint");
 
-                    b.Property<decimal?>("SentimentPositiveRatio")
-                        .HasPrecision(8, 6)
-                        .HasColumnType("decimal(8,6)");
+                    b.Property<double?>("NewsBuzzRatio")
+                        .HasColumnType("float");
 
-                    b.Property<decimal?>("SentimentScore")
-                        .HasPrecision(8, 6)
-                        .HasColumnType("decimal(8,6)");
+                    b.Property<string>("NewsSentimentLabel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<double?>("NewsSentimentScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Pe")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PegRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToBook")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToSales")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("RatingDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("ReturnOnEquity")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RevenueGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("SmartScore")
+                        .HasColumnType("int");
 
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("SyncDate")
-                        .HasColumnType("datetime2");
+                    b.Property<double?>("TechnicalMomentum12M")
+                        .HasColumnType("float");
+
+                    b.Property<string>("TechnicalRating")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("TechnicalScore")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("TechnicalSma200")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TechnicalSma21")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TechnicalSma50")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Yield")
+                        .HasColumnType("float");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AiScore");
 
-                    b.HasIndex("SyncDate");
+                    b.HasIndex("RatingDate");
 
-                    b.HasIndex("StockId", "SyncDate")
+                    b.HasIndex("SmartScore");
+
+                    b.HasIndex("StockId", "RatingDate")
                         .IsUnique()
-                        .HasDatabaseName("IX_TipRanksSnapshot_Unique_Per_Stock_Date");
+                        .HasDatabaseName("IX_TipRanksRating_Unique_Per_Stock_Date");
 
-                    b.ToTable("TipRanksSnapshots", (string)null);
+                    b.ToTable("TipRanksRatings", (string)null);
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.ZacksSnapshot", b =>
@@ -777,27 +738,19 @@ namespace BullMonitor.Data.EF.Migrations
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.StockRating", b =>
                 {
-                    b.HasOne("BullMonitor.Data.Abstractions.Entities.RatingSource", "RatingSource")
-                        .WithMany("Ratings")
-                        .HasForeignKey("RatingSourceId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("Ratings")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("RatingSource");
-
                     b.Navigation("Stock");
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksSnapshot", b =>
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksRating", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany("TipRanksSnapshots")
+                        .WithMany("TipRanksRatings")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -828,11 +781,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("Stocks");
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.RatingSource", b =>
-                {
-                    b.Navigation("Ratings");
-                });
-
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Sector", b =>
                 {
                     b.Navigation("Industries");
@@ -846,7 +794,7 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Navigation("Ratings");
 
-                    b.Navigation("TipRanksSnapshots");
+                    b.Navigation("TipRanksRatings");
 
                     b.Navigation("ZacksSnapshots");
                 });

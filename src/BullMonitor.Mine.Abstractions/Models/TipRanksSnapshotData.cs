@@ -10,6 +10,11 @@ public sealed class TipRanksSnapshotData
 {
     public required string Symbol { get; init; }
 
+    // ── Smart Score ───────────────────────────────────────────────────────────
+
+    /// <summary>TipRanks Smart Score 1–10 (10 = best). Composite of analyst ratings, insider activity, hedge-fund activity, blogger sentiment, news sentiment, fundamentals, and technicals.</summary>
+    public int? SmartScore { get; init; }
+
     // ── All-analyst consensus ─────────────────────────────────────────────────
 
     public int? AllBuyCount { get; init; }
@@ -61,7 +66,7 @@ public sealed class TipRanksSnapshotData
     /// <summary>Last-week articles / weekly-average buzz ratio.</summary>
     public double? BuzzRatio { get; init; }
     public int? BuzzArticlesLastWeek { get; init; }
-    public int? BuzzWeeklyAvg { get; init; }
+    public double? BuzzWeeklyAvg { get; init; }
 
     // ── Earnings snapshot ─────────────────────────────────────────────────────
 

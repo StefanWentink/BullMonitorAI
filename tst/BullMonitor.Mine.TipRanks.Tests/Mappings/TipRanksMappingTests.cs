@@ -16,7 +16,7 @@ public sealed class TipRanksMappingTests
 
     // ── DTO factories ─────────────────────────────────────────────────────────
 
-    private static TipRanksPayloadModelsDto ForecastModels(
+    private static TipRanksPayloadModelsDto BuildModels(
         int allBuy        = 12, int allHold = 5, int allSell = 3,
         string allId      = "moderateBuy",
         decimal allPt     = 61.50m, decimal allHigh = 75m, decimal allLow = 48m,
@@ -27,6 +27,10 @@ public sealed class TipRanksMappingTests
         int aiScore       = 78, string aiRating = "outperform",
         decimal price     = 54.12m, decimal priceChange = 0.27m,
         double priceChangePct = 0.005, long volume = 12_000_000L,
+        int smartScore    = 8,
+        double sentimentScore = 0.72, double sentimentPositive = 0.65,
+        double sentimentNegative = 0.18, string sentimentLabel = "positive",
+        double buzzVal    = 1.4, int lastWeek = 35, int weeklyAvg = 25,
         string ticker     = Symbol)
         => new()
         {
@@ -35,6 +39,7 @@ public sealed class TipRanksMappingTests
                 new TipRanksStockPayloadDto
                 {
                     Ticker = ticker,
+                    SmartScore = new TipRanksSmartScoreDto { Value = smartScore },
                     AnalystRatings = new TipRanksAnalystRatingsDto
                     {
                         All = new TipRanksRatingBreakdownDto
@@ -82,28 +87,12 @@ public sealed class TipRanksMappingTests
                             Change = new TipRanksQuoteChangeDto { Amount = priceChange, Percent = priceChangePct },
                         },
                     },
-                },
-            ],
-        };
-
-    private static TipRanksPayloadModelsDto NewsModels(
-        double score    = 0.72, double positive = 0.65, double negative = 0.18,
-        string label    = "positive",
-        double buzzVal  = 1.4,  int lastWeek = 35, int weeklyAvg = 25,
-        string ticker   = Symbol)
-        => new()
-        {
-            Stocks =
-            [
-                new TipRanksStockPayloadDto
-                {
-                    Ticker = ticker,
                     NewsSentiment = new TipRanksNewsSentimentDto
                     {
-                        Score     = score,
-                        Positive  = positive,
-                        Negative  = negative,
-                        Sentiment = label,
+                        Score     = sentimentScore,
+                        Positive  = sentimentPositive,
+                        Negative  = sentimentNegative,
+                        Sentiment = sentimentLabel,
                         Buzz = new TipRanksBuzzDto
                         {
                             Value     = buzzVal,
@@ -120,7 +109,7 @@ public sealed class TipRanksMappingTests
     [Fact]
     public void ToSnapshotData_AllAnalystConsensus_MapsCountsAndPriceTarget()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(), null)!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         data.AllBuyCount.Should().Be(12);
         data.AllHoldCount.Should().Be(5);
@@ -136,7 +125,7 @@ public sealed class TipRanksMappingTests
     [Fact]
     public void ToSnapshotData_BestAnalystConsensus_MapsCountsAndPriceTarget()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(), null)!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         data.BestBuyCount.Should().Be(8);
         data.BestHoldCount.Should().Be(2);
@@ -156,7 +145,7 @@ public sealed class TipRanksMappingTests
     public void ToSnapshotData_ConsensusId_NormalisedToHumanLabel(string apiId, string expected)
     {
         var data = TipRanksSnapshotExtensions.ToSnapshotData(
-            Symbol, ForecastModels(allId: apiId, bestId: apiId), null)!;
+            Symbol, BuildModels(allId: apiId, bestId: apiId))!;
 
         data.AllConsensus.Should().Be(expected);
         data.BestConsensus.Should().Be(expected);
@@ -167,7 +156,7 @@ public sealed class TipRanksMappingTests
     [Fact]
     public void ToSnapshotData_AiReport_MapsOverallAndComponentScores()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(aiScore: 78, aiRating: "outperform"), null)!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels(aiScore: 78, aiRating: "outperform"))!;
 
         data.AiScore.Should().Be(78);
         data.AiRating.Should().Be("outperform");
@@ -180,9 +169,9 @@ public sealed class TipRanksMappingTests
     // ── News sentiment ────────────────────────────────────────────────────────
 
     [Fact]
-    public void ToSnapshotData_NewsSentiment_MappedFromNewsPayload()
+    public void ToSnapshotData_NewsSentiment_MappedFromSinglePayload()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, null, NewsModels())!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         data.SentimentScore.Should().Be(0.72);
         data.SentimentPositiveRatio.Should().Be(0.65);
@@ -200,8 +189,7 @@ public sealed class TipRanksMappingTests
     {
         var data = TipRanksSnapshotExtensions.ToSnapshotData(
             Symbol,
-            ForecastModels(price: 54.12m, priceChange: 0.27m, priceChangePct: 0.005, volume: 12_000_000L),
-            null)!;
+            BuildModels(price: 54.12m, priceChange: 0.27m, priceChangePct: 0.005, volume: 12_000_000L))!;
 
         data.CurrentPrice.Should().Be(54.12m);
         data.PriceChange.Should().Be(0.27m);
@@ -214,7 +202,7 @@ public sealed class TipRanksMappingTests
     [Fact]
     public void ToSnapshotData_Earnings_MapsEpsAndRatios()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(), null)!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         data.EpsReported.Should().Be(0.89);
         data.EpsEstimate.Should().Be(0.85);
@@ -226,9 +214,9 @@ public sealed class TipRanksMappingTests
     // ── Combined forecast + news ──────────────────────────────────────────────
 
     [Fact]
-    public void ToSnapshotData_BothPayloads_MergesConsensusAndSentiment()
+    public void ToSnapshotData_SinglePayload_HasConsensusAndSentiment()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(), NewsModels())!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         // Consensus from forecast
         data.AllBuyCount.Should().BeGreaterThan(0);
@@ -242,7 +230,7 @@ public sealed class TipRanksMappingTests
     [Fact]
     public void ToSnapshotData_Symbol_AlwaysMatchesInput()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, ForecastModels(), NewsModels())!;
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, BuildModels())!;
 
         data.Symbol.Should().Be(Symbol);
     }
@@ -250,9 +238,9 @@ public sealed class TipRanksMappingTests
     // ── Null handling ─────────────────────────────────────────────────────────
 
     [Fact]
-    public void ToSnapshotData_BothPayloadsNull_ReturnsNull()
+    public void ToSnapshotData_ModelsNull_ReturnsNull()
     {
-        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, null, null);
+        var data = TipRanksSnapshotExtensions.ToSnapshotData(Symbol, null);
 
         data.Should().BeNull();
     }
@@ -262,7 +250,7 @@ public sealed class TipRanksMappingTests
     {
         // Stock list in the payload is for a different ticker
         var data = TipRanksSnapshotExtensions.ToSnapshotData(
-            Symbol, ForecastModels(ticker: "AAPL"), null)!;
+            Symbol, BuildModels(ticker: "AAPL"))!;
 
         data.Should().NotBeNull();
         data.AllBuyCount.Should().BeNull();

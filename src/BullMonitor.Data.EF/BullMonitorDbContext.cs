@@ -12,10 +12,9 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<Industry> Industries => Set<Industry>();
     public DbSet<Stock> Stocks => Set<Stock>();
     public DbSet<StockPrice> StockPrices => Set<StockPrice>();
-    public DbSet<RatingSource> RatingSources => Set<RatingSource>();
     public DbSet<StockRating> StockRatings => Set<StockRating>();
     public DbSet<ZacksSnapshot> ZacksSnapshots => Set<ZacksSnapshot>();
-    public DbSet<TipRanksSnapshot> TipRanksSnapshots => Set<TipRanksSnapshot>();
+    public DbSet<TipRanksRating> TipRanksRatings => Set<TipRanksRating>();
     public DbSet<StockProviderAvailability> StockProviderAvailabilities => Set<StockProviderAvailability>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -16,7 +16,16 @@ public class PriceTargetSnapshot
 /// <summary>
 /// Result wrapper for price target history queries.
 /// </summary>
-public class PriceTargetResult : ProviderResult
+public class PriceTargetResult : ProviderRawResult, IProviderResultFactory<PriceTargetResult>
 {
     public List<PriceTargetSnapshot> History { get; init; } = [];
+
+    public static PriceTargetResult CreateFailure(ProviderResult source) => new()
+    {
+        Symbol = source.Symbol,
+        ProviderName = source.ProviderName,
+        IsSuccess = false,
+        IsNotFound = source.IsNotFound,
+        ErrorMessage = source.ErrorMessage
+    };
 }

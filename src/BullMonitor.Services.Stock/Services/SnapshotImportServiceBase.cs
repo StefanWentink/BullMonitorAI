@@ -9,18 +9,19 @@ using StockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public abstract class SnapshotImportServiceBase<TExternal, TEntity>(
-    IStockQuery StockQuery,
+public abstract class SnapshotImportServiceBase<TData, TSnapshot, TEntity>(
+    IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
-    IExternalDataProvider<TExternal> SnapshotProvider,
-    ISnapshotQuery<TEntity> SnapshotQuery,
+    IExternalDataProvider<ProviderResult<TData>> SnapshotProvider,
+    ISnapshotService<TEntity> SnapshotQuery,
     IEntityRepositoryService<TEntity> SnapshotRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<SnapshotImportServiceBase<TExternal, TEntity>> Logger)
-    where TExternal : class
+    ILogger<SnapshotImportServiceBase<TData, TSnapshot, TEntity>> Logger)
+    where TData : class, IProviderData<TSnapshot>
+    where TSnapshot : class
     where TEntity : class
 {
-    protected abstract TEntity ToEntity(TExternal value, int stockId, DateTime date);
+    protected abstract TEntity ToEntity(TData data, TSnapshot snapshot, int stockId, DateTime date);
 
     public async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
     {
@@ -74,8 +75,8 @@ public abstract class SnapshotImportServiceBase<TExternal, TEntity>(
         if (!availability.IsKnown)
         {
             Logger.LogDebug(
-                "Skipping Zacks snapshot for {Symbol} — marked as unavailable",
-                stock.Symbol);
+                "Skipping {Provider} snapshot for {Symbol} — marked as unavailable",
+                SnapshotProvider.ProviderName, stock.Symbol);
             return (0, 1, 0);
         }
 
@@ -85,25 +86,36 @@ public abstract class SnapshotImportServiceBase<TExternal, TEntity>(
         if (await SnapshotQuery.HasSnapshotOnOrAfter(stock.Id, lastTradingDayDateTime, cancellationToken))
         {
             Logger.LogDebug(
-                "Zacks snapshot already exists for {Symbol} on or after {Date:yyyy-MM-dd} — skipping",
-                stock.Symbol, lastTradingDay);
+                "{Provider} snapshot already exists for {Symbol} on or after {Date:yyyy-MM-dd} — skipping",
+                SnapshotProvider.ProviderName, stock.Symbol, lastTradingDay);
             return (0, 1, 0);
         }
 
         var today = DateTimeProvider.Today.ToDateTime(TimeOnly.MinValue);
 
-        var snapshot = await SnapshotProvider.GetSnapshot(stock.Symbol, cancellationToken);
+        var snapshotResult = await SnapshotProvider.GetSnapshot(stock.Symbol, cancellationToken);
 
+        if (snapshotResult is null || !snapshotResult.IsSuccess)
+        {
+            Logger.LogWarning("Snapshot data is unsuccessful for {Symbol} — {Message}", stock.Symbol, snapshotResult?.ErrorMessage);
+            if (snapshotResult?.IsNotFound == true)
+            {
+                Logger.LogWarning("Snapshot data is unsuccessful for {Symbol} — marking as unavailable", stock.Symbol);
+                await AvailabilityService.SetAvailability(availability, false, cancellationToken);
+            }
+            return (0, 0, 1);
+        }
+
+        var snapshot = snapshotResult.Result!.Snapshot;
         if (snapshot is null)
         {
-            Logger.LogWarning("No Zacks data returned for {Symbol} — marking as unavailable", stock.Symbol);
-            await AvailabilityService.SetAvailability(availability, false, cancellationToken);
+            Logger.LogWarning("No snapshot data returned for {Symbol}", stock.Symbol);
             return (0, 0, 1);
         }
 
         await AvailabilityService.SetAvailability(availability, true, cancellationToken);
 
-        var entity = ToEntity(snapshot, stock.Id, today);
+        var entity = ToEntity(snapshotResult.Result!, snapshot, stock.Id, today);
 
         await SnapshotRepository.Insert(entity, cancellationToken);
 
@@ -111,13 +123,13 @@ public abstract class SnapshotImportServiceBase<TExternal, TEntity>(
             "Saved {ProviderName} snapshot for {Symbol}",
             SnapshotProvider.ProviderName.ToString(), stock.Symbol);
 
-        await AlsoSyncOne(snapshot, stock.Id, today, cancellationToken);
+        await AlsoSyncOne(snapshotResult.Result!, stock.Id, today, cancellationToken);
 
         return (1, 0, 0);
     }
 
     protected virtual Task AlsoSyncOne(
-        TExternal external,
+        TData data,
         int stockId,
         DateTime date,
         CancellationToken cancellationToken) => Task.CompletedTask;

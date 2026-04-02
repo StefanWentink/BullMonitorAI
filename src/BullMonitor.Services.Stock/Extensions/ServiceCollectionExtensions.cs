@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRatingImportService, StockRatingImportService>();
         services.AddSingleton<IStockImportService, StockImportService>();
         services.AddSingleton<IZacksSnapshotImportService, ZacksSnapshotImportService>();
-        services.AddSingleton<ITipRanksSnapshotImportService, TipRanksSnapshotImportService>();
+        services.AddSingleton<ITipRanksRatingImportService, TipRanksRatingImportService>();
 
         return services;
     }

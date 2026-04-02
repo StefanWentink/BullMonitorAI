@@ -1,0 +1,70 @@
+namespace BullMonitor.Data.Abstractions.Entities;
+
+/// <summary>
+/// One TipRanks rating per stock per calendar day. Flat, denormalized record with all major signals.
+/// </summary>
+public class TipRanksRating
+{
+    public long Id { get; set; }
+    public int StockId { get; set; }
+    public DateTime RatingDate { get; set; }
+
+    // ── Smart Score ──
+    public int? SmartScore { get; set; }
+
+    // ── Analyst consensus ──
+    public int? AnalystBuyCount { get; set; }
+    public int? AnalystHoldCount { get; set; }
+    public int? AnalystSellCount { get; set; }
+    public string? AnalystConsensusLabel { get; set; }
+    public decimal? AnalystPriceTarget { get; set; }
+    public double? AnalystUpsidePercent { get; set; }
+
+    // ── AI scores ──
+    public int? AiScore { get; set; }
+    public string? AiRating { get; set; }
+    public int? AiFinancialScore { get; set; }
+    public int? AiTechnicalScore { get; set; }
+    public int? AiValuationScore { get; set; }
+    public int? AiEarningsCallScore { get; set; }
+
+    // ── Technicals ──
+    public int? TechnicalScore { get; set; }
+    public string? TechnicalRating { get; set; }
+    public double? TechnicalMomentum12M { get; set; }
+    public double? TechnicalSma21 { get; set; }
+    public double? TechnicalSma50 { get; set; }
+    public double? TechnicalSma200 { get; set; }
+
+    // ── Fundamentals ──
+    public double? FundamentalScore { get; set; }
+    public double? Pe { get; set; }
+    public double? PegRatio { get; set; }
+    public double? PriceToBook { get; set; }
+    public double? PriceToSales { get; set; }
+    public double? Yield { get; set; }
+    public long? MarketCap { get; set; }
+    public double? ReturnOnEquity { get; set; }
+    public double? RevenueGrowth { get; set; }
+
+    // ── Sentiment ──
+    public double? NewsSentimentScore { get; set; }
+    public string? NewsSentimentLabel { get; set; }
+    public double? NewsBuzzRatio { get; set; }
+
+    // ── Blogger ──
+    public string? BloggerSignal { get; set; }
+    public int? BloggerPositiveCount { get; set; }
+    public int? BloggerNegativeCount { get; set; }
+    public double? BloggerRatioPositive { get; set; }
+
+    // ── Investor ──
+    public double? InvestorScore { get; set; }
+    public string? InvestorSentiment { get; set; }
+    public int? InvestorHolding { get; set; }
+    public double? InvestorChange7Days { get; set; }
+    public double? InvestorChange30Days { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public Stock Stock { get; set; } = null!;
+}

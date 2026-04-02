@@ -6,8 +6,9 @@ namespace BullMonitor.Common.Enums;
 /// </summary>
 public enum ProviderName
 {
-    TipRanks,
-    YahooFinance,
-    ZacksRank,
-    Fmp
+    None = 0,
+    TipRanks = 1,
+    YahooFinance = 2,
+    ZacksRank = 3,
+    Fmp = 4
 }

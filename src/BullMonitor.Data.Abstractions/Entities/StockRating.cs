@@ -1,10 +1,11 @@
+using BullMonitor.Common.Enums;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 public class StockRating
 {
     public long Id { get; set; }
     public int StockId { get; set; }
-    public int RatingSourceId { get; set; }
     public DateTime RatingDate { get; set; }
     public required string Rating { get; set; }
     /// <summary>Raw numeric score as reported by the provider (e.g. Zacks Rank 1–5).</summary>
@@ -23,6 +24,6 @@ public class StockRating
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Stock Stock { get; set; } = null!;
-    public RatingSource RatingSource { get; set; } = null!;
+    public ProviderName ProviderName { get; set; } = ProviderName.None;
 }
 

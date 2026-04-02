@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 namespace BullMonitor.Mine.YahooFinance.Providers;
 
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Common.Utilities;
 
 internal sealed class YahooFinanceStockPriceProvider
     : YahooFinanceProviderBase
@@ -37,7 +38,7 @@ internal sealed class YahooFinanceStockPriceProvider
             var period1 = new DateTimeOffset(startDate).ToUnixTimeSeconds();
             var period2 = new DateTimeOffset(endDate).ToUnixTimeSeconds();
 
-            if (symbol.Contains('/'))
+            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
             {
                 // Uri.EscapeDataString(ticker)
                 Logger.LogWarning("Yahoo Finance API will return null for {Symbol} with invalid character.",
@@ -53,7 +54,7 @@ internal sealed class YahooFinanceStockPriceProvider
                 };
             }
 
-            var url = $"/v8/finance/chart/{Uri.EscapeDataString(symbol)}?period1={period1}&period2={period2}&interval=1d&events=history";
+            var url = $"/v8/finance/chart/{TickerSymbolUtilities.CleanUrlTicker(symbol)}?period1={period1}&period2={period2}&interval=1d&events=history";
 
             var response = await client.GetAsync(url, cancellationToken);
 
@@ -124,7 +125,7 @@ internal sealed class YahooFinanceStockPriceProvider
         {
             Logger.LogInformation("Fetching latest price for {Symbol}", symbol);
 
-            if (symbol.Contains('/'))
+            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
             {
                 // Uri.EscapeDataString(ticker)
                 Logger.LogWarning("Yahoo Finance API will return null for {Symbol} with invalid character.",
@@ -135,7 +136,7 @@ internal sealed class YahooFinanceStockPriceProvider
             await EnforceRateLimit(cancellationToken);
 
             using var client = CreateClient();
-            var url = $"/v8/finance/chart/{Uri.EscapeDataString(symbol)}?interval=1d&range=1d";
+            var url = $"/v8/finance/chart/{TickerSymbolUtilities.CleanUrlTicker(symbol)}?interval=1d&range=1d";
 
             var response = await client.GetAsync(url, cancellationToken);
 

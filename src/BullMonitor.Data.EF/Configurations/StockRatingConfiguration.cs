@@ -34,7 +34,7 @@ public class StockRatingConfiguration : IEntityTypeConfiguration<StockRating>
             .HasMaxLength(500);
 
         builder
-            .HasIndex(x => new { x.StockId, x.RatingSourceId, x.RatingDate })
+            .HasIndex(x => new { x.StockId, x.ProviderName, x.RatingDate })
             .IsUnique()
             .HasDatabaseName("IX_StockRating_Unique_Per_Stock_Source_Date");
 

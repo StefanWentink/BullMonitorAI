@@ -36,7 +36,7 @@ public class EarningsSurprisePoint
 /// Result wrapper for earnings estimate queries. Includes forward EPS estimates per fiscal year,
 /// EPS surprise history, and a fundamental snapshot (PE, dividends, 52-week range, next earnings).
 /// </summary>
-public class EarningsEstimateResult : ProviderResult
+public class EarningsEstimateResult : ProviderRawResult, IProviderResultFactory<EarningsEstimateResult>
 {
     /// <summary>Forward EPS consensus estimates grouped by fiscal year, oldest year first.</summary>
     public List<EarningsConsensusYear> ForwardEstimates { get; init; } = [];
@@ -68,4 +68,13 @@ public class EarningsEstimateResult : ProviderResult
 
     /// <summary>After-hours / pre-market price.</summary>
     public decimal? AfterHoursPrice { get; init; }
+
+    public static EarningsEstimateResult CreateFailure(ProviderResult source) => new()
+    {
+        Symbol = source.Symbol,
+        ProviderName = source.ProviderName,
+        IsSuccess = false,
+        IsNotFound = source.IsNotFound,
+        ErrorMessage = source.ErrorMessage
+    };
 }

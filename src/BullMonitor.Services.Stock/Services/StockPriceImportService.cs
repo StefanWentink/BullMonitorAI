@@ -16,8 +16,8 @@ using StockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
 /// </summary>
 public sealed class StockPriceImportService(
     IEnumerable<IStockPriceProvider> priceProviders,
-    IStockQuery stockQuery,
-    IStockPriceQuery stockPriceQuery,
+    IStockService stockQuery,
+    IStockPriceService stockPriceQuery,
     IEntityRepositoryService<StockPrice> stockPriceRepository,
     IProviderAvailabilityService availabilityService,
     IDateTimeProvider dateTimeProvider,
@@ -47,7 +47,7 @@ public sealed class StockPriceImportService(
             var availability = await availabilityService
                 .GetAvailability(
                     stock.Id,
-                    _primaryProvider.GetProvider(),
+                    _primaryProvider.ProviderName,
                     cancellationToken);
 
             return await ImportHistoricalPricesCore(stock, startDate.Value, endDate.Value, availability, cancellationToken);
@@ -75,7 +75,7 @@ public sealed class StockPriceImportService(
             var availability = await availabilityService
                 .GetAvailability(
                     stock.Id,
-                    _primaryProvider.GetProvider(),
+                    _primaryProvider.ProviderName,
                     cancellationToken);
 
             return await UpdateLatestPriceCore(stock, availability, cancellationToken);
@@ -92,7 +92,7 @@ public sealed class StockPriceImportService(
         var stopwatch = Stopwatch.StartNew();
 
         var stocks = await stockQuery.GetAllActive(cancellationToken);
-        var availabilities = await availabilityService.GetAllAvailabilities(_primaryProvider.GetProvider(), cancellationToken);
+        var availabilities = await availabilityService.GetAllAvailabilities(_primaryProvider.ProviderName, cancellationToken);
         logger.LogInformation("Updating latest prices for {Count} active stocks", stocks.Count);
 
         int imported = 0, updated = 0, failed = 0;
@@ -100,7 +100,7 @@ public sealed class StockPriceImportService(
         foreach (var stock in stocks)
         {
             var availability = availabilities.GetValueOrDefault(stock.Id)
-                ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = _primaryProvider.GetProvider() };
+                ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = _primaryProvider.ProviderName };
 
             var result = await UpdateLatestPriceCore(stock, availability, cancellationToken);
 
@@ -134,7 +134,7 @@ public sealed class StockPriceImportService(
         endDate ??= dateTimeProvider.UtcNow.UtcDateTime;
 
         var stocks = await stockQuery.GetAllActive(cancellationToken);
-        var availabilities = await availabilityService.GetAllAvailabilities(_primaryProvider.GetProvider(), cancellationToken);
+        var availabilities = await availabilityService.GetAllAvailabilities(_primaryProvider.ProviderName, cancellationToken);
         logger.LogInformation(
             "Importing historical prices for {Count} active stocks ({Start:yyyy-MM-dd} → {End:yyyy-MM-dd})",
             stocks.Count, startDate.Value, endDate.Value);
@@ -144,7 +144,7 @@ public sealed class StockPriceImportService(
         foreach (var stock in stocks)
         {
             var availability = availabilities.GetValueOrDefault(stock.Id)
-                ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = _primaryProvider.GetProvider() };
+                ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = _primaryProvider.ProviderName };
 
             var result = await ImportHistoricalPricesCore(stock, startDate.Value, endDate.Value, availability, cancellationToken);
             if (result.IsSuccess)
@@ -185,7 +185,7 @@ public sealed class StockPriceImportService(
             {
                 logger.LogDebug(
                     "Skipping historical price import for {Symbol} — {Provider} has marked it as unavailable",
-                    stock.Symbol, _primaryProvider.GetProvider());
+                    stock.Symbol, _primaryProvider.ProviderName);
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
             }
 
@@ -215,16 +215,16 @@ public sealed class StockPriceImportService(
 
             logger.LogInformation(
                 "Importing prices for {Symbol} from {Provider} ({Start:yyyy-MM-dd} → {End:yyyy-MM-dd})",
-                stock.Symbol, _primaryProvider.GetProviderName(), effectiveStart, endDate);
+                stock.Symbol, _primaryProvider.ProviderName, effectiveStart, endDate);
 
             var result = await _primaryProvider.GetHistoricalPrices(
                 stock.Symbol, effectiveStart, endDate, cancellationToken);
 
             if (result.IsNotFound)
             {
-                logger.LogWarning("Symbol {Symbol} not found at {Provider}", stock.Symbol, _primaryProvider.GetProvider());
+                logger.LogWarning("Symbol {Symbol} not found at {Provider}", stock.Symbol, _primaryProvider.ProviderName);
                 await availabilityService.SetAvailability(availability, false, cancellationToken);
-                return StockImportResult.Failure($"Symbol {stock.Symbol} not found at {_primaryProvider.GetProvider()}");
+                return StockImportResult.Failure($"Symbol {stock.Symbol} not found at {_primaryProvider.ProviderName}");
             }
 
             if (!result.IsSuccess)
@@ -275,7 +275,7 @@ public sealed class StockPriceImportService(
             {
                 logger.LogDebug(
                     "Skipping latest price update for {Symbol} — {Provider} has marked it as unavailable",
-                    stock.Symbol, _primaryProvider.GetProvider());
+                    stock.Symbol, _primaryProvider.ProviderName);
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
             }
 

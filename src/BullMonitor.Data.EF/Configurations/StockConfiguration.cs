@@ -64,7 +64,7 @@ public class StockConfiguration : IEntityTypeConfiguration<Stock>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder
-            .HasMany(x => x.TipRanksSnapshots)
+            .HasMany(x => x.TipRanksRatings)
             .WithOne(x => x.Stock)
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);

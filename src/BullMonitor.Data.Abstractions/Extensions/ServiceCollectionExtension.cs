@@ -1,0 +1,25 @@
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.Abstractions.Services;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BullMonitor.Data.Abstractions.Extensions;
+
+public static class ServiceCollectionExtension
+{
+    public static IServiceCollection AddDataContext(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+
+        services.AddSingleton<IStockService, StockService>();
+        services.AddSingleton<IStockPriceService, StockPriceService>();
+        services.AddSingleton<IStockRatingService, StockRatingService>();
+        services.AddSingleton<ISnapshotService<ZacksSnapshot>, ZacksSnapshotService>();
+        services.AddSingleton<ISnapshotService<TipRanksRating>, TipRanksRatingService>();
+
+        return services;
+    }
+}
+

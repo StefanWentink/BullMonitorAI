@@ -35,6 +35,16 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
     private static string GetPayloadForecastUrl =>
         $"https://www.tipranks.com/stocks/{Ticker}/stock-forecast/payload.json";
 
+    // stock-news tab → models.stocks[].newsSentiment (sentiment score, buzz, positive/negative ratios)
+    private static string GetPayloadNewsUrl =>
+        $"https://www.tipranks.com/stocks/{Ticker}/stock-news/payload.json";
+
+    // stock-analysis tab — candidate to replace BOTH stock-forecast and stock-news in a single request.
+    // Needs verification: must contain models.ratings[], models.stocks[].analystRatings,
+    // models.stocks[].report (AI score) AND models.stocks[].newsSentiment.
+    private static string GetPayloadStockAnalysisUrl =>
+        $"https://www.tipranks.com/stocks/{Ticker}/stock-analysis/payload.json";
+
     private static string GetDataUrl =>
         $"https://www.tipranks.com/api/stocks/getData/?name={Ticker.ToLowerInvariant()}&benchmark=1&period=3&break={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
 
@@ -128,6 +138,123 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
         Assert.True(response.IsSuccessStatusCode,
             $"Expected 2xx but got {(int)response.StatusCode}");
         Assert.Contains("\"ratings\"", body, StringComparison.Ordinal);
+    }
+
+    // Dumps the stock-news payload so we can confirm which fields it carries
+    // vs. stock-forecast (specifically: does it carry newsSentiment?)
+    [Fact]
+    [Trait("Category", "Diagnostic")]
+    public async Task GetPayloadNews_WriteFullBodyToTempFile()
+    {
+        using var client = BuildClient(cookie: string.Empty);
+        var response = await client.GetAsync(GetPayloadNewsUrl);
+        var body = await response.Content.ReadAsStringAsync();
+
+        var path = Path.Combine(Path.GetTempPath(), "tipranks_stock-news.json");
+        await File.WriteAllTextAsync(path, body);
+
+        output.WriteLine($"Status       : {(int)response.StatusCode} {response.StatusCode}");
+        output.WriteLine($"Length       : {body.Length} chars");
+        output.WriteLine($"Written      : {path}");
+        output.WriteLine($"newsSentiment: {body.Contains("\"newsSentiment\"", StringComparison.Ordinal)}");
+        output.WriteLine($"ratings      : {body.Contains("\"ratings\"", StringComparison.Ordinal)}");
+        output.WriteLine($"report (AI)  : {body.Contains("\"report\"", StringComparison.Ordinal)}");
+        output.WriteLine($"Preview      : {(body.Length > 600 ? body[..600] : body)}");
+
+        Assert.True(response.IsSuccessStatusCode,
+            $"Expected 2xx but got {(int)response.StatusCode}");
+    }
+
+    // Key test: does stock-analysis/payload.json carry ALL fields from BOTH
+    // stock-forecast (ratings, analystRatings, report/AI score) AND
+    // stock-news (newsSentiment)?  If yes, both providers can be replaced by one call.
+    [Fact]
+    [Trait("Category", "Diagnostic")]
+    public async Task GetPayloadStockAnalysis_WriteFullBodyToTempFile()
+    {
+        using var client = BuildClient(cookie: string.Empty);
+        var response = await client.GetAsync(GetPayloadStockAnalysisUrl);
+        var body = await response.Content.ReadAsStringAsync();
+
+        var path = Path.Combine(Path.GetTempPath(), "tipranks_stock-analysis.json");
+        await File.WriteAllTextAsync(path, body);
+
+        // Report which of the critical keys are present so we can decide
+        // whether this single endpoint can replace both existing ones.
+        var hasRatings       = body.Contains("\"ratings\"",       StringComparison.Ordinal);
+        var hasReport        = body.Contains("\"report\"",        StringComparison.Ordinal);
+        var hasNewsSentiment = body.Contains("\"newsSentiment\"", StringComparison.Ordinal);
+        var hasStocksExtra   = body.Contains("\"stocks_extra\"",  StringComparison.Ordinal);
+
+        output.WriteLine($"Status           : {(int)response.StatusCode} {response.StatusCode}");
+        output.WriteLine($"Length           : {body.Length} chars");
+        output.WriteLine($"Written          : {path}");
+        output.WriteLine($"ratings []       : {hasRatings}      ← required (individual analyst ratings)");
+        output.WriteLine($"report (AI score): {hasReport}      ← required (AI score breakdown)");
+        output.WriteLine($"newsSentiment    : {hasNewsSentiment} ← required (sentiment + buzz)");
+        output.WriteLine($"stocks_extra []  : {hasStocksExtra}  ← required (consensus history)");
+        output.WriteLine($"Preview          : {(body.Length > 600 ? body[..600] : body)}");
+
+        Assert.True(response.IsSuccessStatusCode,
+            $"Expected 2xx but got {(int)response.StatusCode}");
+    }
+
+    [Fact]
+    [Trait("Category", "Diagnostic")]
+    public async Task ProbeAllCandidatePayloadEndpoints_WriteResultsToTempFiles()
+    {
+        // Tier 1 — high daily-signal value; strong candidates for a new provider
+        // Tier 2 — medium value; worth inspecting before deciding
+        // Tier 3 — lower priority / already covered by other sources
+        var endpoints = new (string Tab, string Tier, string Purpose)[]
+        {
+            // ── Tier 1 ────────────────────────────────────────────────────────
+            ("stock-aianalyst",          "1", "Detailed AI narrative + sub-scores (richer than stock-forecast report?)"),
+            ("stock-insider-trading",    "1", "Insider buy/sell transactions — strong alpha signal"),
+            ("stock-technical-analysis", "1", "RSI, MACD, moving averages, support/resistance levels"),
+            ("stock-statistics",         "1", "Key valuation stats: P/E, P/B, EV/EBITDA, short interest"),
+            // ── Tier 2 ────────────────────────────────────────────────────────
+            ("stock-hedge-funds",        "2", "Hedge-fund position changes — institutional flow"),
+            ("stock-investors",          "2", "All institutional ownership changes"),
+            ("stock-financials",         "2", "Income statement / balance sheet / cash flow"),
+            ("stock-ratios",             "2", "Historical financial ratios (P/E trend, ROE, etc.)"),
+            ("stock-earnings-calendar",  "2", "Upcoming earnings dates + EPS/revenue estimates"),
+            // ── Tier 3 ────────────────────────────────────────────────────────
+            ("stock-dividends",          "3", "Dividend history + forward yield"),
+            ("stock-buybacks",           "3", "Share buyback programmes"),
+            ("stock-marketcap",          "3", "Market-cap history (already derivable from price × shares)"),
+            ("stock-historical-prices",  "3", "Price history (already covered by Yahoo Finance + Zacks chart)"),
+            ("stock-revenue",            "3", "Revenue actuals + consensus estimates"),
+            ("stock-risk-factors",       "3", "AI-generated risk factor narrative"),
+            ("stock-options-activity",   "3", "Unusual options flow — put/call ratio"),
+            ("stock-ownership",          "3", "Institutional ownership % changes"),
+        };
+
+        using var client = BuildClient(cookie: string.Empty);
+        var tempDir = Path.GetTempPath();
+
+        output.WriteLine($"{"Tier",-4} {"Tab",-30} {"Status",-8} {"KB",6}  {"Purpose"}");
+        output.WriteLine(new string('-', 110));
+
+        foreach (var (tab, tier, purpose) in endpoints)
+        {
+            var url      = $"https://www.tipranks.com/stocks/{Ticker}/{tab}/payload.json";
+            var response = await client.GetAsync(url);
+            var body     = await response.Content.ReadAsStringAsync();
+            var kb       = body.Length / 1024;
+            var status   = (int)response.StatusCode;
+
+            if (response.IsSuccessStatusCode && body.Length > 2)
+            {
+                var fileName = $"tipranks_{tab}.json";
+                await File.WriteAllTextAsync(Path.Combine(tempDir, fileName), body);
+            }
+
+            output.WriteLine($"{tier,-4} {tab,-30} {status,-8} {kb,5}K  {purpose}");
+        }
+
+        // Reminder: open the temp files in a JSON viewer to inspect structure.
+        output.WriteLine($"\nAll files written to: {tempDir}tipranks_*.json");
     }
 
     [Fact]

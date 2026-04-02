@@ -70,11 +70,7 @@ public static class ServiceCollectionExtensions
     internal static void AddTipRanksProviders(this IServiceCollection services)
     {
         services.AddSingleton<TipRanksRatingProvider>();
-        services.AddSingleton<IRatingProvider>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
-        services.AddSingleton<IPriceTargetProvider>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
-        services.AddSingleton<ISentimentProvider>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
-        services.AddSingleton<IStockPriceProvider>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
-        services.AddSingleton<IExternalDataProvider<TipRanksSnapshotData>>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
+        services.AddSingleton<IExternalDataProvider<ProviderResult<TipRanksData>>>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
     }
 
     private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts)

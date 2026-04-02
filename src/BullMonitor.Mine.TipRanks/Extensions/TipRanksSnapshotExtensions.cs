@@ -6,34 +6,31 @@ namespace BullMonitor.Mine.TipRanks.Extensions;
 internal static class TipRanksSnapshotExtensions
 {
     /// <summary>
-    /// Builds a <see cref="TipRanksSnapshotData"/> from the stock-forecast and
-    /// stock-news payload models.  Either argument may be null; at least one must
-    /// be non-null for a meaningful result.
+    /// Builds a <see cref="TipRanksSnapshotData"/> from the stock-aianalyst payload models.
+    /// All data — analyst ratings, AI report, earnings, price, news sentiment and Smart Score —
+    /// are sourced from the single unified payload.
     /// </summary>
     internal static TipRanksSnapshotData? ToSnapshotData(
         string symbol,
-        TipRanksPayloadModelsDto? forecast,
-        TipRanksPayloadModelsDto? news)
+        TipRanksPayloadModelsDto? models)
     {
-        if (forecast is null && news is null) return null;
+        if (models is null) return null;
 
-        var stock = forecast?.Stocks?.FirstOrDefault(
-            s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
-
-        var newsStock = news?.Stocks?.FirstOrDefault(
+        var stock = models.Stocks?.FirstOrDefault(
             s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
         var ar      = stock?.AnalystRatings;
         var report  = stock?.Report;
         var earning = stock?.Earning;
-        var sent    = newsStock?.NewsSentiment;
+        var sent    = stock?.NewsSentiment;
 
         DateTime? lastRatingDate = ar?.LastRating?.Date is not null
             && DateTime.TryParse(ar.LastRating.Date, out var lrd) ? lrd : null;
 
         return new TipRanksSnapshotData
         {
-            Symbol = symbol,
+            Symbol     = symbol,
+            SmartScore = stock?.SmartScore?.Value,
 
             // ── All-analyst consensus ─────────────────────────────────────────
             AllBuyCount        = ar?.All?.Buy,
@@ -58,7 +55,7 @@ internal static class TipRanksSnapshotExtensions
             LastRatingDate = lastRatingDate,
 
             // ── AI report ─────────────────────────────────────────────────────
-            AiScore            = report?.Score,
+            AiScore            = (int?)report?.Score,
             AiRating           = report?.RatingId,
             AiFinancialScore   = report?.ScoreBreakdown?.FinancialPerformance?.Score,
             AiTechnicalScore   = report?.ScoreBreakdown?.TechnicalAnalysis?.Score,
@@ -72,7 +69,7 @@ internal static class TipRanksSnapshotExtensions
             SentimentLabel         = sent?.Sentiment,
             BuzzRatio              = sent?.Buzz?.Value,
             BuzzArticlesLastWeek   = sent?.Buzz?.LastWeek,
-            BuzzWeeklyAvg          = sent?.Buzz?.WeeklyAvg,
+            BuzzWeeklyAvg          = (int?)sent?.Buzz?.WeeklyAvg,
 
             // ── Earnings snapshot ─────────────────────────────────────────────
             EpsReported    = earning?.ReportedEps,

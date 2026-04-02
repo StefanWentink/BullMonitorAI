@@ -7,13 +7,14 @@
     <Project Path="src/BullMonitor.Data.Seeding/BullMonitor.Data.Seeding.csproj" />
     <Project Path="src/BullMonitor.Mine.Abstractions/BullMonitor.Mine.Abstractions.csproj" />
     <Project Path="src/BullMonitor.Mine.FinancialModelingPrep/BullMonitor.Mine.FinancialModelingPrep.csproj" />
-    <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />`n    <Project Path="src/BullMonitor.Mine.ZacksRank/BullMonitor.Mine.ZacksRank.csproj" />
+    <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />`n    
     <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
+    <Project Path="src/BullMonitor.Mine.Zacks/BullMonitor.Mine.Zacks.csproj" />
     <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
   </Folder>
   <Folder Name="/test/">
     <Project Path="tst/BullMonitor.Mine.TipRanks.Tests/BullMonitor.Mine.TipRanks.Tests.csproj" />
-    <Project Path="tst/BullMonitor.Mine.ZacksRank.Tests/BullMonitor.Mine.ZacksRank.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Mine.Zacks.Tests/BullMonitor.Mine.Zacks.Tests.csproj" />
   </Folder>
 </Solution>
 

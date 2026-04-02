@@ -34,14 +34,8 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IEntityQueryService<Sector>, EntityQueryCacheService<Sector>>();
         services.AddSingleton<IEntityQueryService<Industry>, EntityQueryCacheService<Industry>>();
         services.AddSingleton<IEntityQueryService<Stock>, EntityQueryCacheService<Stock>>();
-        services.AddSingleton<IEntityQueryService<RatingSource>, EntityQueryCacheService<RatingSource>>();
 
-        services.AddSingleton<IStockQuery, StockQuery>();
-        services.AddSingleton<IStockPriceQuery, StockPriceQuery>();
         services.AddSingleton<IStockRatingQuery, StockRatingQuery>();
-        services.AddSingleton<IRatingSourceQuery, RatingSourceQuery>();
-        services.AddSingleton<ISnapshotQuery<ZacksSnapshot>, ZacksSnapshotQuery>();
-        services.AddSingleton<ISnapshotQuery<TipRanksSnapshot>, TipRanksSnapshotQuery>();
 
         return services;
     }

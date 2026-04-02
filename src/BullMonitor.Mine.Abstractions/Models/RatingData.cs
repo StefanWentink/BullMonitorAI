@@ -82,10 +82,19 @@ public class ConsensusSnapshot
 /// <summary>
 /// Result wrapper for rating queries
 /// </summary>
-public class RatingResult : ProviderResult
+public class RatingResult : ProviderRawResult, IProviderResultFactory<RatingResult>
 {
     public List<RatingEvent> Events { get; init; } = [];
     public RatingConsensus? Consensus { get; init; }
     /// <summary>Monthly historical consensus snapshots, newest first.</summary>
     public List<ConsensusSnapshot> ConsensusHistory { get; init; } = [];
+
+    public static RatingResult CreateFailure(ProviderResult source) => new()
+    {
+        Symbol = source.Symbol,
+        ProviderName = source.ProviderName,
+        IsSuccess = false,
+        IsNotFound = source.IsNotFound,
+        ErrorMessage = source.ErrorMessage
+    };
 }
