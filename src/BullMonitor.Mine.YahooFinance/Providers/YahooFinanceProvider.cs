@@ -25,8 +25,6 @@ internal sealed class YahooFinanceProvider
         YahooCrumbService crumbService)
         : base(httpClientFactory, logger, options, dateTimeProvider, crumbService) { }
 
-    // ── IExternalDataProvider<ProviderResult<YahooFinanceData>> ───────────────
-
     public async Task<ProviderResult<YahooFinanceData>?> GetSnapshot(
         string symbol,
         CancellationToken cancellationToken)
@@ -51,10 +49,10 @@ internal sealed class YahooFinanceProvider
 
             await EnforceRateLimit(cancellationToken);
             var quoteSummaryTask = FetchQuoteSummary(cleanSymbol, symbol, crumb, cancellationToken);
-            var chartTask        = FetchChart(cleanSymbol, symbol, crumb, cancellationToken);
+            var chartTask = FetchChart(cleanSymbol, symbol, crumb, cancellationToken);
 
             var summaryResult = await quoteSummaryTask;
-            var chartResult   = await chartTask;
+            var chartResult = await chartTask;
 
             // If either call returned 401 the crumb has expired; invalidate so
             // the next invocation automatically fetches a fresh crumb.
@@ -96,8 +94,6 @@ internal sealed class YahooFinanceProvider
             return ProviderResultFactory.CreateFailure<ProviderResult<YahooFinanceData>>(symbol, ProviderName, ex.Message);
         }
     }
-
-    // ── Private fetch helpers ─────────────────────────────────────────────────
 
     private async Task<ProviderResult<YahooQuoteSummaryResult>> FetchQuoteSummary(
         string cleanSymbol,

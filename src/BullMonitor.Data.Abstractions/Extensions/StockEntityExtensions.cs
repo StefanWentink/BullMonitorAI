@@ -1,0 +1,19 @@
+using BullMonitor.Data.Abstractions.Models;
+
+using stockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
+
+namespace BullMonitor.Data.Abstractions.Extensions;
+
+public static class StockEntityExtensions
+{
+    public static StockAnalysisData ToStockAnalysisData(this stockEntity stock)
+        => new()
+        {
+            Stock = stock,
+            LatestZacks = stock.ZacksRatings.FirstOrDefault(),
+            LatestTipRanks = stock.TipRanksRatings.FirstOrDefault(),
+            LatestPrice = stock.Prices.FirstOrDefault(),
+            LatestFmp = stock.FmpRatings.FirstOrDefault(),
+            LatestYahoo = stock.YahooRatings.FirstOrDefault(),
+        };
+}

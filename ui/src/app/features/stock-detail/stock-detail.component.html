@@ -1,0 +1,308 @@
+@if (loading()) {
+  <div class="centered"><mat-spinner /></div>
+} @else if (error()) {
+  <div class="error">{{ error() }}</div>
+} @else {
+@let s = stock()!;
+
+<div class="detail-page">
+
+  <!-- ── Back button ── -->
+  <a mat-button routerLink="/stocks" class="back-btn">
+    <mat-icon>arrow_back</mat-icon> All Stocks
+  </a>
+
+  <!-- ── Header card ── -->
+  <mat-card class="header-card">
+    <div class="header-main">
+      <div>
+        <h1 class="symbol">{{ s.symbol }}</h1>
+        <p class="company-name">{{ s.name }}</p>
+        <p class="meta">{{ s.sector }} &bull; {{ s.industry }} &bull; {{ s.exchange }}</p>
+      </div>
+      <div class="header-metrics">
+        <div class="metric" matTooltip="Most recent closing price" matTooltipPosition="above">
+          <span class="metric-label">Price</span>
+          <span class="metric-value price">
+            {{ s.currentPrice != null ? '$' + (s.currentPrice | number:'1.2-2') : '–' }}
+          </span>
+        </div>
+        <div class="metric" matTooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell" matTooltipPosition="above">
+          <span class="metric-label">Zacks Rank</span>
+          <span class="metric-value" [class]="'rank-' + s.zacksRank">{{ s.zacksRank ?? '–' }}</span>
+        </div>
+        <div class="metric" matTooltip="TipRanks SmartScore 1–10" matTooltipPosition="above">
+          <span class="metric-label">SmartScore</span>
+          <span class="metric-value">{{ s.smartScore ?? '–' }} / 10</span>
+        </div>
+        <div class="metric"
+             [matTooltip]="'Raw analyst consensus target from ' + s.analystCount + ' analysts'"
+             matTooltipPosition="above">
+          <span class="metric-label">Analyst Target</span>
+          <span class="metric-value">
+            {{ s.analystPriceTarget != null ? '$' + (s.analystPriceTarget | number:'1.2-2') : '–' }}
+            <small>({{ s.analystCount }})</small>
+          </span>
+        </div>
+        <div class="metric"
+             matTooltip="Analyst target upside vs current price"
+             matTooltipPosition="above">
+          <span class="metric-label">Analyst Upside</span>
+          <span class="metric-value"
+                [class.positive]="(s.analystUpsidePercent ?? 0) > 0"
+                [class.negative]="(s.analystUpsidePercent ?? 0) < 0">
+            {{ s.analystUpsidePercent != null ? (s.analystUpsidePercent | percent:'1.1-1') : '–' }}
+          </span>
+        </div>
+        <div class="metric"
+             matTooltip="Dividend yield (Zacks preferred, TipRanks fallback)"
+             matTooltipPosition="above">
+          <span class="metric-label">Yield</span>
+          <span class="metric-value">
+            {{ s.dividendYield != null ? (s.dividendYield | percent:'1.2-2') : '–' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buy advice chip -->
+    <div class="advice-row">
+      <span class="advice-chip advice-{{ adviceClass(s.scores.buyAdvice) }}"
+            matTooltip="Derived from Overall Score" matTooltipPosition="right">
+        {{ s.scores.buyAdvice }}
+      </span>
+      <span class="data-dates">
+        Zacks: {{ s.zacksDataDate ?? '–' }} &nbsp;|&nbsp;
+        TipRanks: {{ s.tipRanksDataDate ?? '–' }} &nbsp;|&nbsp;
+        Price: {{ s.priceDataDate ?? '–' }}
+      </span>
+    </div>
+  </mat-card>
+
+  <!-- ── Score overview grid ── -->
+  <h2 class="section-title">Score Overview</h2>
+  <div class="score-grid">
+    @for (key of scoreKeys; track key) {
+      @if (metaFor(key); as meta) {
+        <mat-card class="score-card" [matTooltip]="meta.tooltip" matTooltipPosition="above">
+          <div class="score-card-label">{{ meta.label }}</div>
+          <div class="score-card-value {{ scoreClass(scoreOf(key)) }}">
+            {{ scoreOf(key) != null ? (scoreOf(key)! | number:'1.0-1') : '–' }}
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="scoreOf(key) ?? 0"
+            [class]="scoreClass(scoreOf(key))"
+          />
+          @if (meta.weight) {
+            <div class="score-weight">{{ meta.weight | percent }} of Overall</div>
+          }
+        </mat-card>
+      }
+    }
+
+    <!-- Expected price card -->
+    <mat-card class="score-card"
+              [matTooltip]="scoreMeta['expectedPrice']?.tooltip ?? ''"
+              matTooltipPosition="above">
+      <div class="score-card-label">Expected Price</div>
+      <div class="score-card-value price">
+        {{ s.scores.expectedPrice != null ? '$' + (s.scores.expectedPrice | number:'1.2-2') : '–' }}
+      </div>
+      <div class="score-sub"
+           [class.positive]="(s.scores.expectedUpsidePercentage ?? 0) > 0"
+           [class.negative]="(s.scores.expectedUpsidePercentage ?? 0) < 0"
+           [matTooltip]="scoreMeta['expectedUpsidePercentage']?.tooltip ?? ''"
+           matTooltipPosition="above">
+        Upside: {{ s.scores.expectedUpsidePercentage != null
+          ? (s.scores.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
+      </div>
+    </mat-card>
+  </div>
+
+  <!-- ── Score breakdown accordion ── -->
+  <h2 class="section-title">Score Breakdown</h2>
+  <mat-accordion multi>
+    @for (key of scoreKeys; track key) {
+      @if (metaFor(key); as meta) {
+        @if (meta.components && meta.components.length > 0) {
+          <mat-expansion-panel>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <bm-score-badge [value]="scoreOf(key)" />
+                <span class="panel-label">&nbsp; {{ meta.label }}</span>
+              </mat-panel-title>
+              <mat-panel-description [matTooltip]="meta.tooltip" matTooltipPosition="above">
+                {{ meta.tooltip | slice:0:80 }}{{ meta.tooltip.length > 80 ? '…' : '' }}
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="component-list">
+              @for (comp of meta.components; track comp.label) {
+                <div class="component-row">
+                  <div class="comp-header">
+                    <span class="comp-label"
+                          [matTooltip]="comp.tooltip"
+                          matTooltipPosition="right">
+                      {{ comp.label }}
+                      <mat-icon class="info-icon">info_outline</mat-icon>
+                    </span>
+                    <span class="comp-weight">weight {{ comp.weight | percent }}</span>
+                  </div>
+                  @if (rawValueOf(comp); as raw) {
+                    <span class="comp-raw">
+                      Raw: <code>{{ raw }}</code>
+                    </span>
+                  }
+                  <mat-progress-bar mode="determinate" [value]="(comp.weight / 1) * 100" class="weight-bar" />
+                </div>
+                <mat-divider />
+              }
+            </div>
+          </mat-expansion-panel>
+        }
+      }
+    }
+  </mat-accordion>
+
+  <!-- ── Raw provider data ── -->
+  <h2 class="section-title">Provider Data</h2>
+  <mat-accordion>
+
+    @if (s.latestZacks; as z) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Zacks</mat-panel-title>
+          <mat-panel-description>{{ s.zacksDataDate }}</mat-panel-description>
+        </mat-expansion-panel-header>
+        <div class="raw-grid">
+          <bm-detail-row label="Rank" [value]="z.zacksRank"
+            tooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell. Based on earnings estimate revisions." />
+          <bm-detail-row label="Last Price" [value]="z.last" prefix="$"
+            tooltip="Last recorded price from Zacks." />
+          <bm-detail-row label="Day Change %" [value]="z.changePercent" suffix="%"
+            tooltip="Single-day price change. Used as a 10%-weight momentum input." />
+          <bm-detail-row label="Forward P/E" [value]="z.forwardPeRatio"
+            tooltip="Zacks forward P/E ratio. Used when TipRanks trailing P/E is unavailable." />
+          <bm-detail-row label="Dividend Yield" [value]="z.dividendYield" suffix="%"
+            tooltip="Annual dividend yield. Primary source for IncomeScore." />
+          <bm-detail-row label="Volatility" [value]="z.volatility"
+            tooltip="Price volatility proxy. High volatility lowers the IncomeScore stability component." />
+          <bm-detail-row label="Trailing EPS" [value]="z.trailingEps" prefix="$"
+            tooltip="Trailing EPS. Positive → dividend likely sustainable (0.8 pts); negative → at risk (0.1 pts)." />
+          <bm-detail-row label="EPS Current Yr Est." [value]="z.epsCurrentYearEstimate" prefix="$"
+            tooltip="Current-year EPS estimate used to compute forward EPS growth." />
+          <bm-detail-row label="EPS Next Yr Est." [value]="z.epsNextYearEstimate" prefix="$"
+            tooltip="Next-year EPS estimate. Growth = (next − current) / |current|." />
+          <bm-detail-row label="EPS Surprise" [value]="z.epsLatestSurprise" prefix="$"
+            tooltip="Latest EPS beat/miss. Positive surprise → growth momentum; negative → warning." />
+        </div>
+      </mat-expansion-panel>
+    }
+
+    @if (s.latestTipRanks; as t) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>TipRanks</mat-panel-title>
+          <mat-panel-description>{{ s.tipRanksDataDate }}</mat-panel-description>
+        </mat-expansion-panel-header>
+        <div class="raw-grid">
+          <bm-detail-row label="Consensus" [value]="t.analystConsensusLabel"
+            tooltip="TipRanks calibrated consensus label. Anchors 25% of the Conviction score." />
+          <bm-detail-row label="Buy / Hold / Sell"
+            [value]="(t.analystBuyCount ?? 0) + ' / ' + (t.analystHoldCount ?? 0) + ' / ' + (t.analystSellCount ?? 0)"
+            tooltip="Live analyst counts. Feeds the asymmetric buy-ratio (50% of Conviction)." />
+          <bm-detail-row label="Price Target" [value]="t.analystPriceTarget" prefix="$"
+            tooltip="TipRanks consensus 12-month price target." />
+          <bm-detail-row label="Analyst Upside" [value]="t.analystUpsidePercent" suffix="%"
+            tooltip="TipRanks' own upside calculation." />
+          <bm-detail-row label="SmartScore" [value]="t.smartScore"
+            tooltip="TipRanks SmartScore 1–10. Primary anchor of Sentiment score (35%)." />
+          <bm-detail-row label="Trailing P/E" [value]="t.pe"
+            tooltip="Trailing 12-month P/E. Primary source for Fundamental P/E score." />
+          <bm-detail-row label="PEG Ratio" [value]="t.pegRatio"
+            tooltip="PEG < 1 is the Peter Lynch sweet spot. 20% weight in Fundamental." />
+          <bm-detail-row label="Price / Book" [value]="t.priceToBook"
+            tooltip="P/B < 1 = trading below asset value. 15% weight in Fundamental." />
+          <bm-detail-row label="Return on Equity" [value]="t.returnOnEquity" suffix="%"
+            tooltip="ROE 20–30% → peak score. Very high ROE may signal leverage." />
+          <bm-detail-row label="Fundamental Score" [value]="t.fundamentalScore"
+            tooltip="TipRanks proprietary score 0–100. 20% weight in Fundamental." />
+          <bm-detail-row label="Revenue Growth" [value]="t.revenueGrowth" suffix="%"
+            tooltip="Revenue growth rate. 20% weight in Growth score." />
+          <bm-detail-row label="Technical Score" [value]="t.technicalScore"
+            tooltip="TipRanks Technical Score 0–100. 25% of Momentum." />
+          <bm-detail-row label="12M Momentum" [value]="t.technicalMomentum12M" suffix="%"
+            tooltip="12-month price return clamped [−50%, +50%]. 35% of Momentum." />
+          <bm-detail-row label="SMA 21" [value]="t.technicalSma21" prefix="$"
+            tooltip="21-day simple moving average. Price above → 1/3 SMA credit." />
+          <bm-detail-row label="SMA 50" [value]="t.technicalSma50" prefix="$"
+            tooltip="50-day simple moving average." />
+          <bm-detail-row label="SMA 200" [value]="t.technicalSma200" prefix="$"
+            tooltip="200-day simple moving average. Above all 3 → full SMA score." />
+          <bm-detail-row label="News Sentiment" [value]="t.newsSentimentScore"
+            tooltip="News sentiment 0–1. Boosted 10% when positive AND high buzz." />
+          <bm-detail-row label="News Buzz Ratio" [value]="t.newsBuzzRatio"
+            tooltip="News volume vs baseline. > 1 = above-average buzz." />
+          <bm-detail-row label="Blogger Bullish %" [value]="t.bloggerRatioPositive" suffix="%"
+            tooltip="Fraction of tracked bloggers with bullish stance. 20% of Sentiment." />
+          <bm-detail-row label="Investor Score" [value]="t.investorScore"
+            tooltip="Retail investor activity 0–1. +5 pts bonus for net buying last 7 days." />
+          <bm-detail-row label="AI Score" [value]="t.aiScore"
+            tooltip="TipRanks AI overall score 0–100. 40% of AI Insight." />
+          <bm-detail-row label="AI Financial" [value]="t.aiFinancialScore"
+            tooltip="AI financial health assessment 0–100. 20% of AI Insight." />
+          <bm-detail-row label="AI Technical" [value]="t.aiTechnicalScore"
+            tooltip="AI technical/chart assessment 0–100. 20% of AI Insight." />
+          <bm-detail-row label="AI Valuation" [value]="t.aiValuationScore"
+            tooltip="AI valuation vs peers 0–100. 20% of AI Insight." />
+        </div>
+      </mat-expansion-panel>
+    }
+
+    @if (s.latestFmp; as f) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Financial Modeling Prep</mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="raw-grid">
+          <bm-detail-row label="Buy / Hold / Sell"
+            [value]="f.buyCount + ' / ' + f.holdCount + ' / ' + f.sellCount"
+            tooltip="Wall Street analyst counts from FMP. Feeds 25% Wall Street reinforcement in Conviction." />
+          <bm-detail-row label="Avg Target" [value]="f.averagePriceTarget" prefix="$"
+            tooltip="FMP consensus price target. Used in raw AnalystPriceTarget and Expected Price." />
+          <bm-detail-row label="High Target" [value]="f.highPriceTarget" prefix="$"
+            tooltip="Highest individual target. Weighted 15% in bell-curve blend for Expected Price." />
+          <bm-detail-row label="Low Target" [value]="f.lowPriceTarget" prefix="$"
+            tooltip="Lowest individual target. Weighted 15% in bell-curve blend for Expected Price." />
+          <bm-detail-row label="Rating Events" [value]="f.ratingEventCount"
+            tooltip="Number of rating events — used as analyst count weight for Expected Price." />
+        </div>
+      </mat-expansion-panel>
+    }
+
+    @if (s.latestYahoo; as y) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Yahoo Finance</mat-panel-title>
+        </mat-expansion-panel-header>
+        <div class="raw-grid">
+          <bm-detail-row label="Buy / Hold / Sell"
+            [value]="y.buyCount + ' / ' + y.holdCount + ' / ' + y.sellCount"
+            tooltip="Yahoo analyst counts. Averaged with FMP in Wall Street reinforcement (Conviction 25%)." />
+          <bm-detail-row label="Avg Target" [value]="y.averagePriceTarget" prefix="$"
+            tooltip="Yahoo consensus price target." />
+          <bm-detail-row label="High Target" [value]="y.highPriceTarget" prefix="$"
+            tooltip="Highest target. Weighted 15% in bell-curve blend." />
+          <bm-detail-row label="Low Target" [value]="y.lowPriceTarget" prefix="$"
+            tooltip="Lowest target. Weighted 15% in bell-curve blend." />
+          <bm-detail-row label="Rating Events" [value]="y.ratingEventCount"
+            tooltip="Number of rating events." />
+        </div>
+      </mat-expansion-panel>
+    }
+
+  </mat-accordion>
+</div>
+
+}

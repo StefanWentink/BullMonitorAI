@@ -1,0 +1,41 @@
+@use '@angular/material' as mat;
+
+$bm-theme: mat.define-theme((
+  color: (
+    theme-type: dark,
+    primary: mat.$cyan-palette,
+    tertiary: mat.$green-palette,
+  ),
+  typography: (brand-family: 'Roboto', plain-family: 'Roboto'),
+  density: (scale: -1),
+));
+
+html {
+  color-scheme: dark;
+  @include mat.core-theme($bm-theme);
+  @include mat.all-component-themes($bm-theme);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Roboto, sans-serif;
+  background: #121212;
+  color: #e0e0e0;
+}
+
+/* ── Shared score colours ── */
+.score-strong-buy  { background: #1b5e20; color: #a5d6a7; }
+.score-buy         { background: #2e7d32; color: #c8e6c9; }
+.score-hold        { background: #f57f17; color: #fff9c4; }
+.score-sell        { background: #bf360c; color: #ffccbc; }
+.score-strong-sell { background: #b71c1c; color: #ffcdd2; }
+.score-null        { background: #37474f; color: #90a4ae; }
+
+.advice-strong-buy  { color: #69f0ae; font-weight: 700; }
+.advice-buy         { color: #b9f6ca; font-weight: 600; }
+.advice-hold        { color: #ffd740; }
+.advice-sell        { color: #ff6d00; }
+.advice-strong-sell { color: #ff1744; font-weight: 700; }
+.advice-unknown     { color: #90a4ae; }

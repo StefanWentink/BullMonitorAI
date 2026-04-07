@@ -32,16 +32,11 @@ internal sealed class ZacksRatingProvider
         {
             Logger.LogInformation("Fetching Zacks snapshot for {Symbol}", symbol);
 
-            await EnforceRateLimit(cancellationToken);
             var quoteTask = FetchQuote(symbol, cancellationToken);
-
-            await EnforceRateLimit(cancellationToken);
             var chartTask = FetchChartData(symbol, cancellationToken);
 
-            await Task.WhenAll(quoteTask, chartTask);
-
-            var quoteResult = quoteTask.Result;
-            var chartResult = chartTask.Result;
+            var quoteResult = await quoteTask;
+            var chartResult = await chartTask;
 
             if (!quoteResult.IsSuccess && !chartResult.IsSuccess)
                 return ProviderResultFactory.MergeFailure<ProviderResult<ZacksData>>(quoteResult, chartResult);
@@ -50,10 +45,10 @@ internal sealed class ZacksRatingProvider
             if (snapshot is null)
                 return ProviderResultFactory.CreateFailure<ProviderResult<ZacksData>>(symbol, ProviderName, "No data returned from Zacks quote feed", isNotFound: true);
 
-            var latestPrice      = quoteResult.Result?.ToLatestPrice(symbol);
-            var priceHistory     = chartResult.Result?.ToPriceHistory(symbol, DateTime.MinValue, DateTime.MaxValue) ?? [];
-            var ratingConsensus  = quoteResult.Result?.ToRatingConsensus(symbol);
-            var ratingEvent      = quoteResult.Result?.ToRatingEvent(symbol);
+            var latestPrice = quoteResult.Result?.ToLatestPrice(symbol);
+            var priceHistory = chartResult.Result?.ToPriceHistory(symbol, DateTime.MinValue, DateTime.MaxValue) ?? [];
+            var ratingConsensus = quoteResult.Result?.ToRatingConsensus(symbol);
+            var ratingEvent = quoteResult.Result?.ToRatingEvent(symbol);
             var earningsEstimate = quoteResult.Result?.ToEarningsEstimateResult(chartResult.Result, symbol, ProviderName);
 
             Logger.LogInformation(
@@ -66,11 +61,11 @@ internal sealed class ZacksRatingProvider
                 ProviderName = ProviderName,
                 Result = new ZacksData
                 {
-                    Snapshot         = snapshot,
-                    LatestPrice      = latestPrice,
-                    PriceHistory     = priceHistory,
-                    RatingConsensus  = ratingConsensus,
-                    RatingEvent      = ratingEvent,
+                    Snapshot = snapshot,
+                    LatestPrice = latestPrice,
+                    PriceHistory = priceHistory,
+                    RatingConsensus = ratingConsensus,
+                    RatingEvent = ratingEvent,
                     EarningsEstimate = earningsEstimate,
                 },
                 IsSuccess = true
@@ -91,6 +86,8 @@ internal sealed class ZacksRatingProvider
             return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(
                 symbol, ProviderName, $"Zacks API will return null for {symbol} with invalid character.");
         }
+
+        await EnforceRateLimit(cancellationToken);
 
         using var client = CreateQuoteFeedClient();
         var url = $"index.php?t={TickerSymbolUtilities.CleanUrlTicker(symbol)}";
@@ -166,6 +163,4 @@ internal sealed class ZacksRatingProvider
             return ProviderResultFactory.CreateFailure<ProviderResult<ZacksChartDataDto>>(symbol, ProviderName, jsonException.Message);
         }
     }
-
-    // ── Private fetch helpers section removed — fetch methods are above ───────
 }

@@ -1,6 +1,8 @@
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.Analysis.Extensions;
+using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.Mine.FinancialModelingPrep;
@@ -10,6 +12,7 @@ using BullMonitor.Mine.Zacks;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
 using Scalar.AspNetCore;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +30,18 @@ builder
     .AddBullMonitorDbContext(builder.Configuration)
     .AddDataContext(builder.Configuration)
     .AddDatabaseSeeding(builder.Configuration)
+    .AddStockAnalysis(builder.Configuration)
     .AddOpenApi();
+
+// EF navigation properties create cycles (e.g. ZacksRating → Stock → ZacksRatings).
+// IgnoreCycles writes null at the point of a back-reference instead of recursing infinitely.
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles);
+
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins("http://localhost:4200")
+     .AllowAnyHeader()
+     .AllowAnyMethod()));
 
 var app = builder.Build();
 
@@ -37,7 +51,53 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+app.UseCors();
+
 var stocksApi = app.MapGroup("/api/stocks");
+
+var analysisApi = app.MapGroup("/api/analysis");
+
+analysisApi.MapGet("/", async (
+    DateOnly? referenceDate,
+    IStockAnalysisService analysisService,
+    CancellationToken cancellationToken) =>
+{
+    var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+    return Results.Ok(results.Select(r => new
+    {
+        r.Symbol,
+        r.Name,
+        r.Sector,
+        r.Exchange,
+        r.CurrentPrice,
+        r.ZacksRank,
+        r.SmartScore,
+        r.DividendYield,
+        r.AnalystPriceTarget,
+        r.AnalystCount,
+        r.AnalystUpsidePercent,
+        r.ZacksDataDate,
+        r.TipRanksDataDate,
+        r.PriceDataDate,
+        r.Scores,
+    }));
+})
+.WithName("GetRankedStocks")
+.WithSummary("Get all active stocks ranked by OverallScore. Scores are computed on-the-fly from the latest available provider data.");
+
+analysisApi.MapGet("/{symbol}", async (
+    string symbol,
+    DateOnly? referenceDate,
+    IStockAnalysisService analysisService,
+    CancellationToken cancellationToken) =>
+{
+    var result = await analysisService.GetStockAnalysis(symbol, referenceDate, cancellationToken);
+    return result is null
+        ? Results.NotFound(new { error = $"Stock '{symbol}' not found or inactive" })
+        : Results.Ok(result);
+})
+.WithName("GetStockAnalysis")
+.WithSummary("Get the full analysis for a single stock, including all raw provider snapshots and computed scores.");
 
 stocksApi.MapGet("/", async (IEntityQuery<Stock> stockQuery, CancellationToken cancellationToken) =>
 {

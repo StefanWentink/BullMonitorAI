@@ -77,6 +77,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             Logger.LogDebug(
                 "Skipping {Provider} rating for {Symbol} — marked as unavailable",
                 ExternalDataProvider.ProviderName, stock.Symbol);
+
             return (0, 1, 0);
         }
 

@@ -1,0 +1,109 @@
+.detail-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.back-btn { margin-bottom: -8px; }
+
+/* ── Header ── */
+.header-card { padding: 20px 24px; background: #1e1e1e; }
+.header-main { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+
+.symbol       { margin: 0; font-size: 2rem; font-weight: 800; letter-spacing: .06em; color: #80deea; }
+.company-name { margin: 4px 0 2px; font-size: 1.1rem; }
+.meta         { margin: 0; font-size: 0.8rem; color: #90a4ae; }
+
+.header-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.metric { display: flex; flex-direction: column; align-items: flex-end; min-width: 80px; }
+.metric-label { font-size: 0.72rem; color: #90a4ae; text-transform: uppercase; letter-spacing: .05em; }
+.metric-value { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.metric-value small { font-size: 0.7rem; color: #90a4ae; }
+.metric-value.price { color: #e0e0e0; font-size: 1.25rem; }
+
+.advice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.advice-chip {
+  padding: 4px 16px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border: 2px solid currentColor;
+}
+.data-dates { font-size: 0.72rem; color: #546e7a; }
+
+/* ── Score grid ── */
+.section-title { font-size: 1rem; font-weight: 700; color: #b0bec5; text-transform: uppercase; letter-spacing: .08em; margin: 0; }
+
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.score-card {
+  padding: 12px 14px !important;
+  background: #1e1e1e !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: help;
+}
+.score-card-label { font-size: 0.72rem; color: #90a4ae; text-transform: uppercase; letter-spacing: .05em; }
+.score-card-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  &.price { font-size: 1.1rem; }
+}
+.score-weight { font-size: 0.68rem; color: #546e7a; }
+.score-sub { font-size: 0.8rem; }
+
+/* Inherit score colours from global styles */
+.score-strong-buy  .score-card-value, .score-card-value.score-strong-buy  { color: #69f0ae; }
+.score-buy         .score-card-value, .score-card-value.score-buy          { color: #b9f6ca; }
+.score-hold        .score-card-value, .score-card-value.score-hold         { color: #ffd740; }
+.score-sell        .score-card-value, .score-card-value.score-sell         { color: #ff6d00; }
+.score-strong-sell .score-card-value, .score-card-value.score-strong-sell  { color: #ff1744; }
+.score-null        .score-card-value, .score-card-value.score-null         { color: #546e7a; }
+
+/* ── Breakdown accordion ── */
+.panel-label  { font-size: 0.9rem; margin-left: 8px; }
+
+.component-list { display: flex; flex-direction: column; gap: 0; }
+.component-row  { padding: 10px 0; }
+.comp-header    { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.comp-label     { font-size: 0.85rem; display: flex; align-items: center; gap: 4px; cursor: help; }
+.info-icon      { font-size: 14px !important; width: 14px !important; height: 14px !important; color: #546e7a; }
+.comp-weight    { font-size: 0.72rem; color: #90a4ae; }
+.comp-raw       { font-size: 0.78rem; color: #80cbc4; margin-bottom: 4px; display: block; }
+.weight-bar     { height: 3px; border-radius: 2px; }
+
+/* ── Raw provider data ── */
+.raw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+@media (max-width: 600px) { .raw-grid { grid-template-columns: 1fr; } }
+
+.centered { display: flex; justify-content: center; padding: 48px; }
+.error    { color: #ff5252; padding: 24px; text-align: center; }
+
+.positive { color: #69f0ae; }
+.negative { color: #ff5252; }
+
+.rank-1 { color: #69f0ae; font-weight: 700; }
+.rank-2 { color: #b9f6ca; }
+.rank-3 { color: #ffd740; }
+.rank-4 { color: #ff6d00; }
+.rank-5 { color: #ff1744; font-weight: 700; }

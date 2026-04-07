@@ -1,0 +1,177 @@
+<div class="list-page">
+
+  <!-- ── Filter bar ── -->
+  <mat-card class="filter-bar">
+    <div class="filter-row">
+
+      <!-- Text search -->
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Search symbol / name</mat-label>
+        <input matInput [(ngModel)]="searchText" (ngModelChange)="applyFilter()" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <!-- Min overall slider -->
+      <div class="slider-group">
+        <label class="slider-label"
+               matTooltip="Hide stocks with Overall Score below this threshold"
+               matTooltipPosition="above">
+          Min Overall: <strong>{{ minOverall }}</strong>
+        </label>
+        <mat-slider min="0" max="100" step="5" discrete>
+          <input matSliderThumb [(ngModel)]="minOverall" (ngModelChange)="applyFilter()" />
+        </mat-slider>
+      </div>
+
+      <!-- Column toggle -->
+      <button mat-stroked-button [matMenuTriggerFor]="colMenu">
+        <mat-icon>view_column</mat-icon> Columns
+      </button>
+      <mat-menu #colMenu="matMenu">
+        @for (col of columns; track col.key) {
+          <button mat-menu-item (click)="col.visible = !col.visible; $event.stopPropagation()">
+            <mat-checkbox [checked]="col.visible" (click)="$event.stopPropagation()">
+              {{ col.label }}
+            </mat-checkbox>
+          </button>
+        }
+      </mat-menu>
+
+    </div>
+
+    <!-- Sector chips -->
+    @if (sectors().length > 0) {
+      <div class="sector-chips">
+        <span class="chip-label">Sectors:</span>
+        @for (sector of sectors(); track sector) {
+          <span
+            class="chip"
+            [class.chip-active]="isSectorSelected(sector)"
+            (click)="toggleSector(sector)"
+          >{{ sector }}</span>
+        }
+      </div>
+    }
+  </mat-card>
+
+  <!-- ── Loading / error states ── -->
+  @if (loading()) {
+    <div class="centered"><mat-spinner /></div>
+  } @else if (error()) {
+    <div class="error">{{ error() }}</div>
+  } @else {
+
+    <!-- ── Table ── -->
+    <div class="table-wrapper mat-elevation-z2">
+      <table mat-table [dataSource]="dataSource" matSort (matSortChange)="applyFilter()">
+
+        <!-- Symbol -->
+        <ng-container matColumnDef="symbol">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Stock ticker" matTooltipPosition="above">Symbol</th>
+          <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
+        </ng-container>
+
+        <!-- Name -->
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+          <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+        </ng-container>
+
+        <!-- Sector -->
+        <ng-container matColumnDef="sector">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Sector</th>
+          <td mat-cell *matCellDef="let row">{{ row.sector }}</td>
+        </ng-container>
+
+        <!-- Exchange -->
+        <ng-container matColumnDef="exchange">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Exchange</th>
+          <td mat-cell *matCellDef="let row">{{ row.exchange }}</td>
+        </ng-container>
+
+        <!-- Price -->
+        <ng-container matColumnDef="currentPrice">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Most recent closing price" matTooltipPosition="above">Price</th>
+          <td mat-cell *matCellDef="let row" class="num-cell">
+            {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
+          </td>
+        </ng-container>
+
+        <!-- Zacks Rank -->
+        <ng-container matColumnDef="zacksRank">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell" matTooltipPosition="above">Zacks</th>
+          <td mat-cell *matCellDef="let row" class="num-cell rank-cell"
+              [class]="'rank-' + row.zacksRank">
+            {{ row.zacksRank ?? '–' }}
+          </td>
+        </ng-container>
+
+        <!-- SmartScore -->
+        <ng-container matColumnDef="smartScore">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="TipRanks SmartScore 1–10" matTooltipPosition="above">Smart</th>
+          <td mat-cell *matCellDef="let row" class="num-cell">{{ row.smartScore ?? '–' }}</td>
+        </ng-container>
+
+        <!-- Target -->
+        <ng-container matColumnDef="analystPriceTarget">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Raw analyst consensus price target (weighted by analyst count)" matTooltipPosition="above">Target</th>
+          <td mat-cell *matCellDef="let row" class="num-cell">
+            {{ row.analystPriceTarget != null ? '$' + (row.analystPriceTarget | number:'1.2-2') : '–' }}
+          </td>
+        </ng-container>
+
+        <!-- Upside % -->
+        <ng-container matColumnDef="analystUpsidePercent">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Analyst target upside vs current price" matTooltipPosition="above">Upside%</th>
+          <td mat-cell *matCellDef="let row" class="num-cell"
+              [class.positive]="(row.analystUpsidePercent ?? 0) > 0"
+              [class.negative]="(row.analystUpsidePercent ?? 0) < 0">
+            {{ row.analystUpsidePercent != null ? (row.analystUpsidePercent | percent:'1.1-1') : '–' }}
+          </td>
+        </ng-container>
+
+        <!-- Score columns (generated) -->
+        @for (col of columns; track col.key) {
+          @if (col.isScore) {
+            <ng-container [matColumnDef]="col.key">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header
+                  [matTooltip]="col.tooltip" matTooltipPosition="above">{{ col.label }}</th>
+              <td mat-cell *matCellDef="let row">
+                <bm-score-badge [value]="scoreOf(row, col.key)" [tooltip]="col.tooltip" />
+              </td>
+            </ng-container>
+          }
+        }
+
+        <!-- Buy Advice -->
+        <ng-container matColumnDef="buyAdvice">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header
+              matTooltip="Buy advice derived from Overall Score" matTooltipPosition="above">Advice</th>
+          <td mat-cell *matCellDef="let row"
+              [class]="'advice-' + adviceClass(row.scores.buyAdvice)">
+            {{ row.scores.buyAdvice }}
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"
+            class="data-row"
+            (click)="navigate(row)"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell no-data" [attr.colspan]="displayedColumns.length">
+            No stocks match the current filters.
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <mat-paginator [pageSizeOptions]="[25, 50, 100]" showFirstLastButtons />
+  }
+</div>

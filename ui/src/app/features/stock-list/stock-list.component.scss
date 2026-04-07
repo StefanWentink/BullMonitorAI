@@ -1,0 +1,73 @@
+.list-page { display: flex; flex-direction: column; gap: 16px; }
+
+.filter-bar {
+  padding: 12px 16px;
+  background: #1e1e1e;
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.search-field { flex: 1; min-width: 200px; max-width: 320px; }
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+.slider-label { font-size: 0.8rem; color: #90a4ae; margin-bottom: 2px; }
+
+.sector-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.chip-label { font-size: 0.75rem; color: #90a4ae; }
+.chip {
+  padding: 3px 10px;
+  border-radius: 14px;
+  border: 1px solid #455a64;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover { background: #263238; }
+  &.chip-active { background: #006064; border-color: #00bcd4; color: #e0f7fa; }
+}
+
+.table-wrapper { overflow-x: auto; border-radius: 4px; }
+
+table { width: 100%; }
+
+th.mat-header-cell {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: #b0bec5;
+  cursor: help;
+}
+
+.data-row {
+  cursor: pointer;
+  transition: background 0.12s;
+  &:hover { background: rgba(0,188,212,.08); }
+}
+
+.symbol-cell { font-weight: 700; letter-spacing: .04em; color: #80deea; }
+.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Zacks rank colours */
+.rank-1 { color: #69f0ae; font-weight: 700; }
+.rank-2 { color: #b9f6ca; }
+.rank-3 { color: #ffd740; }
+.rank-4 { color: #ff6d00; }
+.rank-5 { color: #ff1744; font-weight: 700; }
+
+.positive { color: #69f0ae; }
+.negative { color: #ff5252; }
+
+.centered { display: flex; justify-content: center; padding: 48px; }
+.error { color: #ff5252; padding: 24px; text-align: center; }
+.no-data { text-align: center; padding: 24px; color: #90a4ae; }

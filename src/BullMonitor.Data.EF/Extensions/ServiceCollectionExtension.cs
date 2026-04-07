@@ -8,6 +8,7 @@ using BullMonitor.Data.EF.Repositories;
 using BullMonitor.Data.EF.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BullMonitor.Data.EF.Extensions;
 
@@ -34,6 +35,8 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IEntityQueryService<Sector>, EntityQueryCacheService<Sector>>();
         services.AddSingleton<IEntityQueryService<Industry>, EntityQueryCacheService<Industry>>();
         services.AddSingleton<IEntityQueryService<Stock>, EntityQueryCacheService<Stock>>();
+
+        services.TryAddSingleton<IStockAnalysisQuery, StockAnalysisQuery>();
 
         return services;
     }

@@ -1,0 +1,423 @@
+import { StockScores } from '../core/models/stock-summary.model';
+
+export type ScoreKey = keyof StockScores;
+
+export interface ScoreMeta {
+  label: string;
+  tooltip: string;
+  /** Weight in OverallScore (0–1). Absent for sub-scores and non-score fields. */
+  weight?: number;
+  /** Sub-components that feed this dimension, for the detail breakdown panel. */
+  components?: ComponentMeta[];
+}
+
+export interface ComponentMeta {
+  label: string;
+  tooltip: string;
+  /** Declared weight within the parent score. */
+  weight: number;
+  /** Key on the raw provider snapshot — used to look up the live value. */
+  sourceKey?: string;
+  sourceProvider?: 'zacks' | 'tipranks' | 'fmp' | 'yahoo';
+}
+
+export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
+  overallScore: {
+    label: 'Overall',
+    tooltip:
+      'Weighted composite of Conviction, Momentum, Fundamental, Growth, Sentiment and AI scores. ' +
+      'Missing data sources incur a convex coverage penalty so a single-source reading cannot reach "Strong Buy".',
+  },
+
+  analystConvictionScore: {
+    label: 'Conviction',
+    tooltip:
+      'Blended analyst buy / hold / sell signal from four providers. Sell recommendations are ' +
+      'asymmetrically penalised (2×) because analysts rarely publish outright sells. ' +
+      'Coverage below 12 analysts is discounted via √(count / 12).',
+    weight: 0.30,
+    components: [
+      {
+        label: 'Zacks Rank',
+        tooltip:
+          'Zacks proprietary rank 1 (Strong Buy) → 100 pts, 5 (Strong Sell) → 0. ' +
+          'Based on earnings estimate revisions, not just analyst opinion.',
+        weight: 0.25,
+        sourceKey: 'zacksRank',
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'TipRanks Label',
+        tooltip:
+          'Calibrated consensus label (Strong Buy / Buy / Hold / Sell / Strong Sell) from TipRanks. ' +
+          'More stable than the raw buy/hold/sell ratio because TipRanks normalises for analyst coverage.',
+        weight: 0.25,
+        sourceKey: 'analystConsensusLabel',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'TipRanks Ratio',
+        tooltip:
+          'Asymmetric buy-ratio: (buys + 0.5 × holds) / (buys + holds + 2 × sells). ' +
+          'Holds are weakly bullish; sells expand the denominator. Discounted for thin coverage.',
+        weight: 0.50,
+        sourceKey: 'analystBuyCount',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Wall Street',
+        tooltip:
+          'Average of FMP and Yahoo analyst ratios using the same asymmetric formula. ' +
+          'Provides independent reinforcement when TipRanks data is sparse.',
+        weight: 0.25,
+        sourceProvider: 'fmp',
+      },
+    ],
+  },
+
+  momentumScore: {
+    label: 'Momentum',
+    tooltip:
+      'Price trend strength: 12-month return, position vs SMA-21/50/200, TipRanks Technical Score ' +
+      'and recent day-change. High score = price trending up on multiple timeframes.',
+    weight: 0.20,
+    components: [
+      {
+        label: '12-Month Momentum',
+        tooltip:
+          '12-month price return clamped to [−50 %, +50 %] then mapped to [0, 1]. ' +
+          '+50 % → 100 pts, flat → 50 pts, −50 % → 0 pts.',
+        weight: 0.35,
+        sourceKey: 'technicalMomentum12M',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'SMA Position',
+        tooltip:
+          'Fraction of the three moving averages (SMA-21, SMA-50, SMA-200) that the current price beats. ' +
+          '3/3 → 100 pts, 0/3 → 0 pts.',
+        weight: 0.30,
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Technical Score',
+        tooltip: 'TipRanks proprietary Technical Score (0–100) rescaled to 0–1.',
+        weight: 0.25,
+        sourceKey: 'technicalScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Day Change',
+        tooltip:
+          'Zacks daily price change % clamped to [−5 %, +5 %] → [0, 1]. ' +
+          'A small short-term signal. Weight 10 % so it cannot dominate.',
+        weight: 0.10,
+        sourceKey: 'changePercent',
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'Investor Change 7d',
+        tooltip:
+          'Short-term 7-day change in investor portfolio allocation (fraction). ' +
+          '+5 % → 100 pts; neutral → 50 pts; −5 % → 0 pts.',
+        weight: 0.07,
+        sourceKey: 'investorChange7Days',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Investor Change 30d',
+        tooltip:
+          'Mid-term 30-day change in investor portfolio allocation (fraction). ' +
+          'Captures sustained directional conviction in investor flows.',
+        weight: 0.05,
+        sourceKey: 'investorChange30Days',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Investor Acceleration',
+        tooltip:
+          'Difference between 7-day and 30-day allocation changes. ' +
+          'Positive = investors are increasing allocation at a faster pace recently (momentum building).',
+        weight: 0.04,
+        sourceProvider: 'tipranks',
+      },
+    ],
+  },
+
+  fundamentalScore: {
+    label: 'Fundamental',
+    tooltip:
+      'Valuation quality from five ratios. Favours companies with moderate P/E (5–25), ' +
+      'PEG < 1, low P/B, ROE 20–30 %, and a high TipRanks fundamental score.',
+    weight: 0.20,
+    components: [
+      {
+        label: 'P/E Ratio',
+        tooltip:
+          'Price / Earnings. Scores peak at P/E 5–15 (deep value). ' +
+          'Negative earnings → 0 pts. P/E < 5 penalised as a potential value trap.',
+        weight: 0.25,
+        sourceKey: 'pe',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'PEG Ratio',
+        tooltip:
+          'Price / Earnings / Growth. Peter Lynch sweet spot is PEG < 1. ' +
+          'PEG < 0 (negative growth or earnings) → 0 pts.',
+        weight: 0.20,
+        sourceKey: 'pegRatio',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Price / Book',
+        tooltip:
+          'Price-to-book value. Below 1× = trading below asset value (high score). ' +
+          'Above 5× = significant premium (low score).',
+        weight: 0.15,
+        sourceKey: 'priceToBook',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Return on Equity',
+        tooltip:
+          'ROE measures how efficiently management generates profit from equity. ' +
+          '20–30 % → peak score. Very high ROE may signal leverage or one-off items.',
+        weight: 0.20,
+        sourceKey: 'returnOnEquity',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'TipRanks Fundamental',
+        tooltip:
+          'TipRanks proprietary fundamental score (0–100) rescaled to 0–1. ' +
+          'Combines multiple balance-sheet and income metrics.',
+        weight: 0.20,
+        sourceKey: 'fundamentalScore',
+        sourceProvider: 'tipranks',
+      },
+    ],
+  },
+
+  growthScore: {
+    label: 'Growth',
+    tooltip:
+      'Forward earnings and revenue trajectory anchored by Zacks Rank. ' +
+      'Prevents a stock from scoring 100 on growth when Zacks\' revision momentum is neutral or negative.',
+    weight: 0.20,
+    components: [
+      {
+        label: 'Zacks Rank (Revision)',
+        tooltip:
+          'Zacks Rank 1 (analysts actively raising estimates) → 100 pts, 5 → 0 pts. ' +
+          'Anchors the growth score to the holistic earnings revision trend.',
+        weight: 0.20,
+        sourceKey: 'zacksRank',
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'EPS Growth',
+        tooltip:
+          'Year-over-year forward EPS growth rate from Zacks estimates. ' +
+          '≥ 30 % → 100 pts; negative → low score.',
+        weight: 0.25,
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'Revenue Growth',
+        tooltip:
+          'TipRanks revenue growth rate. ≥ 20 % → 100 pts; negative → penalty.',
+        weight: 0.20,
+        sourceKey: 'revenueGrowth',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Analyst Upside',
+        tooltip:
+          'TipRanks consensus 12-month price target vs current price. ' +
+          '≥ 20 % upside → 100 pts.',
+        weight: 0.20,
+        sourceKey: 'analystUpsidePercent',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'EPS Surprise',
+        tooltip:
+          'Latest quarterly EPS beat / miss vs Zacks estimates. ' +
+          'Positive surprise → momentum; negative → warning.',
+        weight: 0.15,
+        sourceKey: 'epsLatestSurprise',
+        sourceProvider: 'zacks',
+      },
+    ],
+  },
+
+  incomeScore: {
+    label: 'Income',
+    tooltip:
+      'Dividend attractiveness and sustainability. Excluded from OverallScore so ' +
+      'non-dividend growth stocks are not penalised. Sweet spot: yield 4–6 %. Very high yields ' +
+      'are penalised as likely yield traps.',
+    components: [
+      {
+        label: 'Dividend Yield',
+        tooltip:
+          'Annual yield curve: 0 % → 0 pts, 2–4 % → 90 pts, 4–6 % → 100 pts, > 8 % → 35 pts (trap risk).',
+        weight: 0.50,
+        sourceKey: 'dividendYield',
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'Stability',
+        tooltip:
+          'Average of Zacks Rank stability (lower rank = lower revision volatility) and ' +
+          'inverse price volatility. Lower volatility → higher stability score.',
+        weight: 0.30,
+        sourceProvider: 'zacks',
+      },
+      {
+        label: 'Sustainability',
+        tooltip:
+          'Positive trailing EPS → 80 pts (dividend likely funded from earnings). ' +
+          'Negative EPS → 10 pts (payout may be at risk).',
+        weight: 0.20,
+        sourceKey: 'trailingEps',
+        sourceProvider: 'zacks',
+      },
+    ],
+  },
+
+  sentimentScore: {
+    label: 'Sentiment',
+    tooltip:
+      'Crowd intelligence and social signals from TipRanks. High SmartScore, positive ' +
+      'news sentiment with buzz, bullish bloggers and net investor buying all contribute.',
+    weight: 0.05,
+    components: [
+      {
+        label: 'SmartScore',
+        tooltip:
+          'TipRanks SmartScore 1–10 mapped to 0–1. Aggregates analyst quality, ' +
+          'insider transactions, hedge fund activity, news and blogger sentiment.',
+        weight: 0.35,
+        sourceKey: 'smartScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'News Sentiment',
+        tooltip:
+          'News sentiment score adjusted for buzz (10 % bonus when positive and buzzy) and ' +
+          'scaled by blogger opinion count confidence: count ≥ 15 → full value, count ≤ 3 → capped at 60 %.',
+        weight: 0.25,
+        sourceKey: 'newsSentimentScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Blogger Signal',
+        tooltip:
+          'Fraction of bullish bloggers scaled by opinion count confidence. ' +
+          'count ≥ 15 → full ratio; count ≤ 3 → capped at 60 % of the ratio. ' +
+          'Concave curve: each early opinion matters more than a later one.',
+        weight: 0.20,
+        sourceKey: 'bloggerRatioPositive',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Investor Activity',
+        tooltip:
+          'TipRanks retail investor sentiment score 0–1. ' +
+          'Investor change momentum (7-day and 30-day flows) is captured separately in the Momentum score.',
+        weight: 0.20,
+        sourceKey: 'investorScore',
+        sourceProvider: 'tipranks',
+      },
+    ],
+  },
+
+  aiInsightScore: {
+    label: 'AI Insight',
+    tooltip:
+      'TipRanks AI-powered composite score combining an overall AI score with ' +
+      'dedicated financial, technical and valuation sub-scores (all 0–100 → rescaled).',
+    weight: 0.05,
+    components: [
+      {
+        label: 'AI Overall',
+        tooltip: 'TipRanks AI overall score 0–100, primary anchor at 40 % weight.',
+        weight: 0.40,
+        sourceKey: 'aiScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'AI Financial',
+        tooltip: 'AI assessment of financial health and earnings quality. 0–100.',
+        weight: 0.20,
+        sourceKey: 'aiFinancialScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'AI Technical',
+        tooltip: 'AI assessment of price chart and momentum signals. 0–100.',
+        weight: 0.20,
+        sourceKey: 'aiTechnicalScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'AI Valuation',
+        tooltip: 'AI assessment of valuation vs peers and growth prospects. 0–100.',
+        weight: 0.20,
+        sourceKey: 'aiValuationScore',
+        sourceProvider: 'tipranks',
+      },
+    ],
+  },
+
+  expectedPrice: {
+    label: 'Expected Price',
+    tooltip:
+      'Bell-curve blended consensus price target across TipRanks, FMP and Yahoo. ' +
+      'Provider averages are blended 70 % centre / 15 % high / 15 % low to dampen outliers, ' +
+      'then pulled toward the current price proportionally to analyst coverage.',
+  },
+
+  expectedUpsidePercentage: {
+    label: 'Expected Upside',
+    tooltip:
+      'Upside of the Expected Price vs current price as a fraction (e.g. 0.15 = 15 %). ' +
+      'Negative means the adjusted target is below the current price.',
+  },
+};
+
+/** Ordered list of score keys to display as columns / cards. */
+export const SCORE_COLUMNS: ScoreKey[] = [
+  'overallScore',
+  'analystConvictionScore',
+  'momentumScore',
+  'fundamentalScore',
+  'growthScore',
+  'sentimentScore',
+  'aiInsightScore',
+  'incomeScore',
+];
+
+/** Buy-advice label → CSS class suffix used for colour coding. */
+export function adviceClass(advice: string | null | undefined): string {
+  switch (advice?.toLowerCase()) {
+    case 'strong buy':  return 'strong-buy';
+    case 'buy':         return 'buy';
+    case 'hold':        return 'hold';
+    case 'sell':        return 'sell';
+    case 'strong sell': return 'strong-sell';
+    default:            return 'unknown';
+  }
+}
+
+/** Map a 0–100 score to a CSS class for colour coding. */
+export function scoreClass(value: number | null | undefined): string {
+  if (value == null) return 'score-null';
+  if (value >= 75)   return 'score-strong-buy';
+  if (value >= 60)   return 'score-buy';
+  if (value >= 45)   return 'score-hold';
+  if (value >= 30)   return 'score-sell';
+  return 'score-strong-sell';
+}

@@ -1,0 +1,95 @@
+import { StockScores } from './stock-summary.model';
+
+export interface ZacksSnapshot {
+  zacksRank: number | null;
+  last: number | null;
+  changePercent: number | null;
+  forwardPeRatio: number | null;
+  dividendYield: number | null;
+  volatility: number | null;
+  trailingEps: number | null;
+  epsCurrentYearEstimate: number | null;
+  epsNextYearEstimate: number | null;
+  epsLatestSurprise: number | null;
+  syncDate: string;
+}
+
+export interface TipRanksSnapshot {
+  analystConsensusLabel: string | null;
+  analystBuyCount: number | null;
+  analystHoldCount: number | null;
+  analystSellCount: number | null;
+  analystPriceTarget: number | null;
+  analystUpsidePercent: number | null;
+  smartScore: number | null;
+  pe: number | null;
+  pegRatio: number | null;
+  priceToBook: number | null;
+  returnOnEquity: number | null;
+  fundamentalScore: number | null;
+  revenueGrowth: number | null;
+  technicalScore: number | null;
+  technicalMomentum12M: number | null;
+  technicalSma21: number | null;
+  technicalSma50: number | null;
+  technicalSma200: number | null;
+  newsSentimentScore: number | null;
+  newsBuzzRatio: number | null;
+  bloggerRatioPositive: number | null;
+  bloggerPositiveCount: number | null;
+  bloggerNegativeCount: number | null;
+  investorScore: number | null;
+  investorChange7Days: number | null;
+  investorChange30Days: number | null;
+  aiScore: number | null;
+  aiFinancialScore: number | null;
+  aiTechnicalScore: number | null;
+  aiValuationScore: number | null;
+  yield: number | null;
+  ratingDate: string;
+}
+
+export interface FmpSnapshot {
+  buyCount: number;
+  holdCount: number;
+  sellCount: number;
+  averagePriceTarget: number | null;
+  highPriceTarget: number | null;
+  lowPriceTarget: number | null;
+  ratingEventCount: number;
+}
+
+export interface YahooSnapshot {
+  buyCount: number;
+  holdCount: number;
+  sellCount: number;
+  averagePriceTarget: number | null;
+  highPriceTarget: number | null;
+  lowPriceTarget: number | null;
+  ratingEventCount: number;
+}
+
+/** Shape returned by GET /api/analysis/:symbol (full detail). */
+export interface StockDetail {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  industry: string;
+  exchange: string;
+  currentPrice: number | null;
+  zacksRank: number | null;
+  smartScore: number | null;
+  dividendYield: number | null;
+  analystUpsidePercent: number | null;
+  analystPriceTarget: number | null;
+  analystCount: number;
+  zacksDataDate: string | null;
+  tipRanksDataDate: string | null;
+  priceDataDate: string | null;
+  scores: StockScores;
+  latestZacks: ZacksSnapshot | null;
+  latestTipRanks: TipRanksSnapshot | null;
+  latestFmp: FmpSnapshot | null;
+  latestYahoo: YahooSnapshot | null;
+}
