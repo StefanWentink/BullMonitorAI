@@ -513,12 +513,12 @@ internal static class StockScoringEngine
         // Sub-scores are 0-100; divide by 100 so the weighted average is also 0-1
         // before WeightedScore re-multiplies by 100 to produce the final 0-100 result.
         WeightedScore(
-            new("AnalystConviction", "Blended analyst buy/hold/sell conviction (Zacks + TipRanks + FMP/Yahoo)", options.AnalystConvictionWeight, analystConviction?.Score / 100.0),
-            new("Momentum", "Technical price trend: 12M momentum, SMA positions, investor flow", options.MomentumWeight, momentum?.Score / 100.0),
-            new("Fundamental", "Valuation quality: P/E, PEG, P/B, ROE", options.FundamentalWeight, fundamental?.Score / 100.0),
-            new("Growth", "Forward earnings and revenue trajectory anchored by Zacks Rank", options.GrowthWeight, growth?.Score / 100.0),
-            new("Sentiment", "Crowd intelligence: SmartScore, news, blogger, investor", options.SentimentWeight, sentiment?.Score / 100.0),
-            new("AiInsight", "TipRanks AI-derived composite score", options.AiInsightWeight, aiInsight?.Score / 100.0));
+            new("AnalystConviction", "Blended analyst buy/hold/sell conviction (Zacks + TipRanks + FMP/Yahoo)", analystConviction?.Score / 100.0, options.AnalystConvictionWeight),
+            new("Momentum", "Technical price trend: 12M momentum, SMA positions, investor flow", momentum?.Score / 100.0, options.MomentumWeight),
+            new("Fundamental", "Valuation quality: P/E, PEG, P/B, ROE", fundamental?.Score / 100.0, options.FundamentalWeight),
+            new("Growth", "Forward earnings and revenue trajectory anchored by Zacks Rank", growth?.Score / 100.0, options.GrowthWeight),
+            new("Sentiment", "Crowd intelligence: SmartScore, news, blogger, investor", sentiment?.Score / 100.0, options.SentimentWeight),
+            new("AiInsight", "TipRanks AI-derived composite score", aiInsight?.Score / 100.0, options.AiInsightWeight));
 
     private static string ComputeBuyAdvice(double? overall) => overall switch
     {
