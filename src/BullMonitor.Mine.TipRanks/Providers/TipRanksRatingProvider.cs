@@ -67,6 +67,7 @@ internal sealed class TipRanksRatingProvider
             var bloggerSentiment = stock?.BloggerOpinions?.ToBloggerSentimentData(symbol);
             var investorActivity = stock?.InvestorActivity?.ToInvestorActivityData(symbol);
             var insiderActivity  = await FetchInsiderTransactions(symbol, cancellationToken);
+            var shortInterest    = await FetchStatistics(symbol, cancellationToken);
 
             Logger.LogInformation(
                 "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets",
@@ -92,6 +93,7 @@ internal sealed class TipRanksRatingProvider
                     BloggerSentiment = bloggerSentiment,
                     InvestorActivity = investorActivity,
                     InsiderActivity  = insiderActivity,
+                    ShortInterest    = shortInterest,
                 },
                 IsSuccess = true
             };
@@ -141,6 +143,31 @@ internal sealed class TipRanksRatingProvider
         var result = await FetchPayloadModels(symbol, "stock-insider-trading", cancellationToken);
         if (!result.IsSuccess) return null;
         return result.Result?.InsiderTransactions?.ToInsiderActivityData(symbol);
+    }
+
+    /// <summary>
+    /// Fetches short interest data from the stock-statistics tab.
+    /// Returns null (non-fatal) when the tab is unavailable or no short interest data is present.
+    /// </summary>
+    private async Task<ShortInterestData?> FetchStatistics(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-statistics", cancellationToken);
+        if (!result.IsSuccess) return null;
+
+        var stock = result.Result?.Stocks?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+
+        var si = stock?.Statistics?.ShortInterest;
+        if (si is null) return null;
+
+        return new ShortInterestData
+        {
+            Symbol = symbol,
+            ShortInterestPercent = si.Short,
+            ShortRatioDays = si.ShortRatio,
+        };
     }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(

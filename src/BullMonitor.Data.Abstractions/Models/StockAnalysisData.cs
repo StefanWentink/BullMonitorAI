@@ -15,4 +15,11 @@ public class StockAnalysisData
     public StockPrice? LatestPrice { get; init; }
     public FmpRating? LatestFmp { get; init; }
     public YahooRating? LatestYahoo { get; init; }
+
+    /// <summary>
+    /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
+    /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
+    /// cross-stock ranking context is unavailable.
+    /// </summary>
+    public double? RsRating { get; set; }
 }

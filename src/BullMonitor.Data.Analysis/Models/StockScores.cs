@@ -77,4 +77,26 @@ public record StockScores
     /// expressed as a fraction (e.g. 0.15 = 15 % upside).  Null when either price is unavailable.
     /// </summary>
     public double? ExpectedUpsidePercentage { get; init; }
+
+    // ── Flags ──────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Relative Strength percentile rank across the active stock universe (1 = weakest, 100 = strongest).
+    /// Null when insufficient price history is available or for single-stock detail queries.
+    /// </summary>
+    public double? RsRating { get; init; }
+
+    /// <summary>
+    /// Calendar days until the next scheduled earnings announcement.
+    /// Null when no upcoming date is known.  When ≤ EarningsRiskWindowDays, an earnings
+    /// risk penalty has been applied to the OverallScore.
+    /// </summary>
+    public int? DaysUntilEarnings { get; init; }
+
+    /// <summary>
+    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
+    /// Null when not available.  When above threshold, a modifier has been applied to
+    /// the AnalystConvictionScore.
+    /// </summary>
+    public decimal? ShortInterestPercent { get; init; }
 }

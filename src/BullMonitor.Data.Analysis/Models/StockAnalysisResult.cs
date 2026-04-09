@@ -45,6 +45,24 @@ public class StockAnalysisResult
     public DateOnly? TipRanksDataDate { get; init; }
     public DateOnly? PriceDataDate { get; init; }
 
+    // ── Upcoming events / risk flags ───────────────────────────────────────────────
+
+    /// <summary>Next scheduled EPS announcement (from Zacks). Null when not scheduled.</summary>
+    public DateTime? NextEarningsDate { get; init; }
+
+    /// <summary>
+    /// Calendar days until the next EPS announcement.
+    /// Null when no date is known or the date has already passed.
+    /// When ≤ 14 (configurable), an earnings risk penalty has been applied to the OverallScore.
+    /// </summary>
+    public int? DaysUntilEarnings { get; init; }
+
+    /// <summary>
+    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
+    /// Null when not available from TipRanks.
+    /// </summary>
+    public decimal? ShortInterestPercent { get; init; }
+
     // ── Computed scores ────────────────────────────────────────────────────────────
 
     public StockScores Scores { get; init; } = new();

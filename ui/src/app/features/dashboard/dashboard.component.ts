@@ -18,7 +18,9 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
+import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
+import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
 
@@ -43,11 +45,12 @@ interface SyncItem {
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  private readonly svc         = inject(StockAnalysisService);
+  private readonly svc          = inject(StockAnalysisService);
   private readonly syncStateSvc = inject(SyncStateService);
-  private readonly rateSvc     = inject(ExchangeRateService);
-  private readonly router      = inject(Router);
-  private readonly destroyRef  = inject(DestroyRef);
+  private readonly rateSvc      = inject(ExchangeRateService);
+  private readonly portfolioSvc = inject(PortfolioService);
+  private readonly router       = inject(Router);
+  private readonly destroyRef   = inject(DestroyRef);
 
   // ── Data ──────────────────────────────────────────────────────────────────
 
@@ -56,6 +59,13 @@ export class DashboardComponent implements OnInit {
   readonly allStocks  = signal<StockSummary[]>([]);
   readonly rate       = signal<ExchangeRate | null>(null);
   readonly rateLoading = signal(false);
+
+  readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
+  readonly portfolioLoading  = signal(false);
+  readonly ownedPositions    = computed(() =>
+    this.portfolioSummary()?.positions.filter(p => p.netShares > 0) ?? []
+  );
+  readonly portfolioColumns  = ['symbol', 'shares', 'costUsd', 'valueEur', 'pnlEur', 'pnlPct'];
 
   readonly top25 = computed(() =>
     [...this.allStocks()]
@@ -77,10 +87,9 @@ export class DashboardComponent implements OnInit {
   // ── Sync panel ────────────────────────────────────────────────────────────
 
   readonly syncItems: SyncItem[] = [
-    { id: 'zacks',      label: 'Zacks',               description: 'Ratings & earnings revisions',           icon: 'analytics'  },
-    { id: 'tipranks',   label: 'TipRanks',            description: 'Smart Score & analyst ratings',          icon: 'stars'      },
-    { id: 'prices',     label: 'Prices',              description: 'Fills in missing prices up until today', icon: 'show_chart' },
-    { id: 'historical', label: 'Prices (historical)', description: 'Full 5-year OHLCV history',              icon: 'history'    },
+    { id: 'zacks',    label: 'Zacks',    description: 'Ratings & earnings revisions',                                          icon: 'analytics'  },
+    { id: 'tipranks', label: 'TipRanks', description: 'Smart Score & analyst ratings',                                          icon: 'stars'      },
+    { id: 'prices',   label: 'Prices',   description: 'TipRanks first, Yahoo fallback · fetches missing prices up to today per ticker', icon: 'show_chart' },
   ];
 
   readonly adviceClass = adviceClass;
@@ -91,6 +100,7 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     this.loadStocks();
     this.loadRate();
+    this.loadPortfolio();
   }
 
   private loadStocks(): void {
@@ -100,6 +110,16 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: data => { this.allStocks.set(data.items); this.loading.set(false); },
         error: () => { this.error.set('Failed to load stock data.'); this.loading.set(false); },
+      });
+  }
+
+  loadPortfolio(): void {
+    this.portfolioLoading.set(true);
+    this.portfolioSvc.getSummary()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: s  => { this.portfolioSummary.set(s); this.portfolioLoading.set(false); },
+        error: () => { this.portfolioLoading.set(false); },
       });
   }
 
@@ -138,6 +158,12 @@ export class DashboardComponent implements OnInit {
   }
 
   private updateSyncItem(_id: string, _status: unknown, _message: string): void { /* replaced by SyncStateService */ }
+
+  toEur(usd: number | null): number | null {
+    const r = this.rate()?.usdToEur;
+    if (usd == null || r == null) return null;
+    return usd * r;
+  }
 
   navigate(symbol: string): void {
     this.router.navigate(['/stocks', symbol]);

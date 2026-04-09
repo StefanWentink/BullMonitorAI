@@ -20,6 +20,7 @@ public class TipRanksRatingConfiguration : IEntityTypeConfiguration<TipRanksRati
         builder.Property(x => x.InvestorSentiment).HasMaxLength(20);
 
         builder.Property(x => x.AnalystPriceTarget).HasPrecision(18, 4);
+        builder.Property(x => x.ShortInterestPercent).HasPrecision(8, 6);
 
         builder
             .HasIndex(x => new { x.StockId, x.RatingDate })

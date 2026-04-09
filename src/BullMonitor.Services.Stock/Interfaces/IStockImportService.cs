@@ -8,15 +8,6 @@ namespace BullMonitor.Services.Stock.Interfaces;
 public interface IStockImportService
 {
     /// <summary>
-    /// Imports historical stock prices for a given symbol
-    /// </summary>
-    Task<StockImportResult> ImportHistoricalPrices(
-        string symbol,
-        DateTime? startDate,
-        DateTime? endDate,
-        CancellationToken cancellationToken);
-
-    /// <summary>
     /// Updates latest stock price for a given symbol
     /// </summary>
     Task<StockImportResult> UpdateLatestPrice(

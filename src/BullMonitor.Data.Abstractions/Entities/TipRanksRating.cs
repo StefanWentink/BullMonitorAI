@@ -71,6 +71,14 @@ public class TipRanksRating
     public int? InsiderBuyersCount3M { get; set; }
     public int? InsiderSellersCount3M { get; set; }
 
+    // ── Short Interest ────────────────────────────────────────────────────────────
+
+    /// <summary>Short interest as a fraction of float (e.g. 0.085 = 8.5 %). Null when unavailable.</summary>
+    public decimal? ShortInterestPercent { get; set; }
+
+    /// <summary>Short-interest ratio — days to cover (shares short ÷ avg daily volume). Null when unavailable.</summary>
+    public double? ShortRatioDays { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Stock Stock { get; set; } = null!;

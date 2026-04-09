@@ -1,5 +1,7 @@
+using BullMonitor.Services.Stock.Configuration;
 using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BullMonitor.Services.Stock.Extensions;
@@ -12,8 +14,16 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Registers stock import services following Dependency Inversion Principle
     /// </summary>
-    public static IServiceCollection AddStockServices(this IServiceCollection services)
+    public static IServiceCollection AddStockServices(
+        this IServiceCollection services,
+        IConfiguration? configuration = null)
     {
+        if (configuration is not null)
+            services.Configure<PriceImportOptions>(
+                configuration.GetSection(PriceImportOptions.SectionName));
+        else
+            services.Configure<PriceImportOptions>(_ => { });
+
         services.AddSingleton<SyncProgressService>();
         services.AddSingleton<IProviderAvailabilityService, ProviderAvailabilityService>();
 

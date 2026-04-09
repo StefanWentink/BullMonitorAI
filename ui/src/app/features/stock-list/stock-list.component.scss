@@ -71,3 +71,7 @@ th.mat-header-cell {
 .centered { display: flex; justify-content: center; padding: 48px; }
 .error { color: #ff5252; padding: 24px; text-align: center; }
 .no-data { text-align: center; padding: 24px; color: #90a4ae; }
+
+/* Owned indicator column */
+.col-owned { width: 32px; padding: 0 4px !important; }
+.owned-icon { font-size: 18px; width: 18px; height: 18px; color: #80deea; }

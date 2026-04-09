@@ -167,3 +167,29 @@
 .rank-3 { color: #ffd740; }
 .rank-4 { color: #ff6d00; }
 .rank-5 { color: #ff1744; font-weight: 700; }
+
+/* ── Portfolio card ── */
+.portfolio-card { background: #1e1e1e !important; }
+
+.position-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 8px 0;
+}
+.pos-metric { display: flex; flex-direction: column; min-width: 100px; }
+.pos-label  { font-size: 0.72rem; color: #90a4ae; text-transform: uppercase; letter-spacing: .05em; }
+.pos-value  { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pos-value small { font-size: 0.7rem; color: #90a4ae; margin-left: 4px; }
+
+.buy-btn  { background: #006064 !important; color: #e0f7fa !important; }
+.sell-btn { background: #b71c1c !important; color: #ffebee !important; }
+.sell-btn[disabled] { opacity: 0.4 !important; }
+
+.tx-title { font-size: 0.85rem; font-weight: 700; color: #90a4ae; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 8px; }
+.tx-table-wrapper { overflow-x: auto; }
+.tx-table { width: 100%; }
+.tx-buy  { color: #69f0ae; font-weight: 600; }
+.tx-sell { color: #ff5252; font-weight: 600; }
+.note-cell { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.num-col { text-align: right; font-variant-numeric: tabular-nums; }

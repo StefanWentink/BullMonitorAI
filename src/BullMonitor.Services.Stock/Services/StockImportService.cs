@@ -10,19 +10,9 @@ namespace BullMonitor.Services.Stock.Services;
 /// </summary>
 public sealed class StockImportService(
     IPriceImportService priceImportService,
-    ILogger<StockImportService> logger) : IStockImportService
+    ILogger<StockImportService> logger)
+    : IStockImportService
 {
-
-    public async Task<StockImportResult> ImportHistoricalPrices(
-        string symbol,
-        DateTime? startDate,
-        DateTime? endDate,
-        CancellationToken cancellationToken)
-    {
-        return await priceImportService.ImportHistoricalPrices(
-            symbol, startDate, endDate, cancellationToken);
-    }
-
     public async Task<StockImportResult> UpdateLatestPrice(
         string symbol,
         CancellationToken cancellationToken)

@@ -232,6 +232,13 @@ internal sealed class TipRanksStockPayloadDto
     public TipRanksInvestorActivityDto? InvestorActivity { get; set; }
 
     /// <summary>
+    /// Short interest and share statistics from the stock-statistics/payload.json endpoint.
+    /// Null for all other tabs.
+    /// </summary>
+    [JsonPropertyName("statistics")]
+    public TipRanksStatisticsDto? Statistics { get; set; }
+
+    /// <summary>
     /// OHLCV price bars from the stock-historical-prices/payload.json endpoint.
     /// Null for tabs that do not include price history (e.g. stock-aianalyst).
     /// </summary>
@@ -957,3 +964,23 @@ internal sealed class TipRanksInsiderDto
     public string? Type { get; set; }
 }
 
+// ──────────────────────────────────────────────────────────────────────────────
+// Statistics (stock-statistics/payload.json → models.stocks[].statistics)
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStatisticsDto
+{
+    [JsonPropertyName("shortInterest")]
+    public TipRanksShortInterestDto? ShortInterest { get; set; }
+}
+
+internal sealed class TipRanksShortInterestDto
+{
+    /// <summary>Short interest as a fraction of the float (e.g. 0.085 = 8.5 %).</summary>
+    [JsonPropertyName("short")]
+    public decimal? Short { get; set; }
+
+    /// <summary>Short-interest ratio — days to cover (shares short ÷ average daily volume).</summary>
+    [JsonPropertyName("shortRatio")]
+    public double? ShortRatio { get; set; }
+}

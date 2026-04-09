@@ -52,4 +52,48 @@ public class StockAnalysisOptions
     /// threshold is discounted via a square-root factor.  Default: 6.
     /// </summary>
     public int InsiderCoverageReference { get; set; } = 6;
+
+    // ── RS Rating ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Weight of the Relative Strength percentile signal within ComputeMomentumScore
+    /// relative to the sum of the other TipRanks momentum components (~1.15 total).
+    /// Default 1.5 gives RS ≈ 57 % of the blended momentum score when all signals are present.
+    /// </summary>
+    public double RsMomentumWeight { get; set; } = 1.5;
+
+    // ── Earnings risk ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Calendar days before the next earnings announcement within which the earnings
+    /// risk penalty is applied to the OverallScore.  Default: 14.
+    /// </summary>
+    public int EarningsRiskWindowDays { get; set; } = 14;
+
+    /// <summary>
+    /// Maximum fractional reduction applied to the OverallScore on the day immediately
+    /// before the earnings announcement (quadratic taper across the window).
+    /// Default: 0.50 — a stock scoring 80 drops to ~40 on earnings eve.
+    /// </summary>
+    public double EarningsMaxPenaltyPct { get; set; } = 0.50;
+
+    // ── Short interest thresholds ─────────────────────────────────────────────────
+
+    /// <summary>
+    /// Short interest (as fraction of float, e.g. 0.10 = 10 %) above which a mild
+    /// −5 % conviction score penalty is applied.  Default: 0.10.
+    /// </summary>
+    public double ShortInterestModerateThreshold { get; set; } = 0.10;
+
+    /// <summary>
+    /// Short interest above which a −15 % conviction score penalty is applied.  Default: 0.20.
+    /// </summary>
+    public double ShortInterestHighThreshold { get; set; } = 0.20;
+
+    /// <summary>
+    /// Short interest above which the conviction score is hard-capped at 40 / 100.
+    /// This prevents a heavily-shorted stock from showing a high analyst conviction score.
+    /// Default: 0.30.
+    /// </summary>
+    public double ShortInterestVeryHighThreshold { get; set; } = 0.30;
 }

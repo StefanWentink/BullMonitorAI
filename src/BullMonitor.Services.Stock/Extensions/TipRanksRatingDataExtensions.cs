@@ -64,6 +64,9 @@ internal static class TipRanksRatingDataExtensions
             InsiderSellCount3M    = data.InsiderActivity?.SellCount,
             InsiderBuyersCount3M  = data.InsiderActivity?.BuyersCount,
             InsiderSellersCount3M = data.InsiderActivity?.SellersCount,
+
+            ShortInterestPercent = data.ShortInterest?.ShortInterestPercent,
+            ShortRatioDays       = data.ShortInterest?.ShortRatioDays,
         };
 
     internal static StockPrice ToStockPriceEntity(this StockPriceData price, int stockId) =>

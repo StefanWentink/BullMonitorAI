@@ -1,9 +1,9 @@
+using System.Text.Json.Serialization;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.Analysis.Interfaces;
-using BullMonitor.Services.Stock.Services;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.Mine.FinancialModelingPrep;
@@ -12,8 +12,8 @@ using BullMonitor.Mine.YahooFinance;
 using BullMonitor.Mine.Zacks;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Services.Stock.Services;
 using Scalar.AspNetCore;
-using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,7 +24,7 @@ builder.Services.AddYahooFinanceProviders(builder.Configuration);
 builder.Services.AddFinancialModelingPrepProviders(builder.Configuration);
 builder.Services.AddZacksProviders(builder.Configuration);
 builder.Services.AddTipRanksProviders(builder.Configuration);
-builder.Services.AddStockServices();
+builder.Services.AddStockServices(builder.Configuration);
 
 builder
     .Services
@@ -67,11 +67,11 @@ analysisApi.MapGet("/", async (
     IStockAnalysisService analysisService,
     CancellationToken cancellationToken) =>
 {
-    var pageNum  = Math.Max(1, page == 0 ? 1 : page);
-    var size     = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 500);
-    var results  = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
-    var total    = results.Count;
-    var items    = results
+    var pageNum = Math.Max(1, page == 0 ? 1 : page);
+    var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 500);
+    var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+    var total = results.Count;
+    var items = results
         .Skip((pageNum - 1) * size)
         .Take(size)
         .Select(r => new
@@ -305,24 +305,7 @@ syncApi.MapPost("/prices", (
     return Results.Accepted("/api/sync/progress");
 })
 .WithName("SyncAllLatestPrices")
-.WithSummary("Fire-and-forget: fills in any missing daily prices for all active stocks up to today (Yahoo Finance)");
-
-syncApi.MapPost("/prices/historical", (
-    DateTime? startDate,
-    DateTime? endDate,
-    IPriceImportService priceImportService,
-    SyncProgressService progressService,
-    IHostApplicationLifetime lifetime) =>
-{
-    _ = Task.Run(async () =>
-    {
-        try { await priceImportService.ImportAllHistoricalPrices(startDate, endDate, lifetime.ApplicationStopping); }
-        catch (Exception ex) { progressService.Finish("historical", $"Error: {ex.Message}"); }
-    });
-    return Results.Accepted("/api/sync/progress");
-})
-.WithName("SyncAllHistoricalPrices")
-.WithSummary("Fire-and-forget: import historical prices for all active stocks (defaults to last 5 years, Yahoo Finance)");
+.WithSummary("Fire-and-forget: fetches missing daily prices for all active stocks up to today. Uses TipRanks first; falls back to Yahoo Finance for stocks not available on TipRanks.");
 
 syncApi.MapPost("/prices/{symbol}", async (
     string symbol,
@@ -341,27 +324,6 @@ syncApi.MapPost("/prices/{symbol}", async (
 })
 .WithName("SyncLatestPriceBySymbol")
 .WithSummary("Update today\'s price for a specific stock symbol");
-
-syncApi.MapPost("/prices/{symbol}/historical", async (
-    string symbol,
-    DateTime? startDate,
-    DateTime? endDate,
-    IPriceImportService priceImportService,
-    CancellationToken cancellationToken) =>
-{
-    var result = await priceImportService.ImportHistoricalPrices(symbol, startDate, endDate, cancellationToken);
-    return result.IsSuccess
-        ? Results.Ok(new
-        {
-            result.ItemsImported,
-            result.ItemsUpdated,
-            result.ItemsSkipped,
-            DurationSeconds = result.Duration.TotalSeconds
-        })
-        : Results.Problem(result.ErrorMessage);
-})
-.WithName("SyncHistoricalPricesBySymbol")
-.WithSummary("Import historical prices for a specific stock symbol (defaults to last 5 years)");
 
 syncApi.MapGet("/progress", (SyncProgressService progressService) =>
     Results.Ok(progressService.GetAll()))
@@ -455,14 +417,14 @@ portfolioApi.MapGet("/{symbol}", async (
         },
         cancellationToken);
 
-    var netShares      = txns.Sum(t => t.Quantity);
-    var buys           = txns.Where(t => t.Quantity > 0).ToList();
-    var totalBuyQty    = buys.Sum(t => t.Quantity);
-    var totalBuyCost   = buys.Sum(t => t.TotalValueUsd);
-    var avgBuyPrice    = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0m;
+    var netShares = txns.Sum(t => t.Quantity);
+    var buys = txns.Where(t => t.Quantity > 0).ToList();
+    var totalBuyQty = buys.Sum(t => t.Quantity);
+    var totalBuyCost = buys.Sum(t => t.TotalValueUsd);
+    var avgBuyPrice = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0m;
 
-    var latestPrice   = await priceService.GetLatestForStock(stock.Id, cancellationToken);
-    var currentValue  = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
+    var latestPrice = await priceService.GetLatestForStock(stock.Id, cancellationToken);
+    var currentValue = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
     var unrealizedPnl = currentValue.HasValue ? currentValue.Value - netShares * avgBuyPrice : (decimal?)null;
 
     return Results.Ok(new
@@ -471,14 +433,14 @@ portfolioApi.MapGet("/{symbol}", async (
         stock.Name,
         Position = new
         {
-            NetShares     = netShares,
-            AvgBuyPrice   = avgBuyPrice,
-            TotalCostUsd  = totalBuyCost,
-            LatestPriceUsd    = latestPrice?.Close,
-            LatestPriceDate   = latestPrice is not null ? DateOnly.FromDateTime(latestPrice.Date) : (DateOnly?)null,
-            CurrentValueUsd   = currentValue,
-            UnrealizedPnlUsd  = unrealizedPnl,
-            UnrealizedPnlPct  = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,
+            NetShares = netShares,
+            AvgBuyPrice = avgBuyPrice,
+            TotalCostUsd = totalBuyCost,
+            LatestPriceUsd = latestPrice?.Close,
+            LatestPriceDate = latestPrice is not null ? DateOnly.FromDateTime(latestPrice.Date) : (DateOnly?)null,
+            CurrentValueUsd = currentValue,
+            UnrealizedPnlUsd = unrealizedPnl,
+            UnrealizedPnlPct = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,
         },
         Transactions = txns.OrderByDescending(t => t.TransactionDate),
     });
@@ -496,7 +458,7 @@ portfolioApi.MapGet("/", async (
         t => new
         {
             t.StockId,
-            Symbol   = t.Stock.Symbol,
+            Symbol = t.Stock.Symbol,
             StockName = t.Stock.Name,
             t.Quantity,
             t.PricePerShare,
@@ -512,21 +474,21 @@ portfolioApi.MapGet("/", async (
         .GroupBy(t => new { t.StockId, t.Symbol, t.StockName })
         .Select(g =>
         {
-            var buys        = g.Where(t => t.Quantity > 0).ToList();
-            var netShares   = g.Sum(t => t.Quantity);
+            var buys = g.Where(t => t.Quantity > 0).ToList();
+            var netShares = g.Sum(t => t.Quantity);
             var totalBuyQty = buys.Sum(t => t.Quantity);
-            var totalCost   = buys.Sum(t => t.Quantity * t.PricePerShare);
+            var totalCost = buys.Sum(t => t.Quantity * t.PricePerShare);
             var avgBuyPrice = totalBuyQty > 0 ? totalCost / totalBuyQty : 0m;
             return new
             {
                 g.Key.StockId,
                 g.Key.Symbol,
                 g.Key.StockName,
-                NetShares        = netShares,
-                TotalBuyShares   = totalBuyQty,
-                TotalSellShares  = Math.Abs(g.Where(t => t.Quantity < 0).Sum(t => t.Quantity)),
-                AvgBuyPrice      = avgBuyPrice,
-                TotalCostUsd     = totalCost,
+                NetShares = netShares,
+                TotalBuyShares = totalBuyQty,
+                TotalSellShares = Math.Abs(g.Where(t => t.Quantity < 0).Sum(t => t.Quantity)),
+                AvgBuyPrice = avgBuyPrice,
+                TotalCostUsd = totalCost,
                 TransactionCount = g.Count(),
             };
         })
@@ -539,7 +501,7 @@ portfolioApi.MapGet("/", async (
         var latest = pos.NetShares != 0
             ? await priceService.GetLatestForStock(pos.StockId, cancellationToken)
             : null;
-        var currentValue  = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
+        var currentValue = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
         var unrealizedPnl = currentValue.HasValue ? currentValue.Value - pos.NetShares * pos.AvgBuyPrice : (decimal?)null;
 
         positions.Add(new
@@ -551,9 +513,9 @@ portfolioApi.MapGet("/", async (
             pos.TotalSellShares,
             pos.AvgBuyPrice,
             pos.TotalCostUsd,
-            LatestPriceUsd   = latest?.Close,
-            LatestPriceDate  = latest is not null ? DateOnly.FromDateTime(latest.Date) : (DateOnly?)null,
-            CurrentValueUsd  = currentValue,
+            LatestPriceUsd = latest?.Close,
+            LatestPriceDate = latest is not null ? DateOnly.FromDateTime(latest.Date) : (DateOnly?)null,
+            CurrentValueUsd = currentValue,
             UnrealizedPnlUsd = unrealizedPnl,
             UnrealizedPnlPct = currentValue.HasValue && pos.TotalCostUsd > 0
                 ? unrealizedPnl!.Value / pos.TotalCostUsd * 100m : (decimal?)null,
@@ -563,7 +525,7 @@ portfolioApi.MapGet("/", async (
 
     return Results.Ok(new
     {
-        TotalCostUsd        = grouped.Sum(p => p.TotalCostUsd),
+        TotalCostUsd = grouped.Sum(p => p.TotalCostUsd),
         TotalCurrentValueUsd = positions.OfType<dynamic>().Any() ? (decimal?)null : null, // enriched below if needed
         Positions = positions,
     });

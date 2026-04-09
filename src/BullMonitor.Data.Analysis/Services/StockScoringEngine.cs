@@ -17,20 +17,41 @@ internal static class StockScoringEngine
         StockAnalysisOptions options)
     {
         var z = data.LatestZacks;
-        var t = data.LatestTipRanks;
+        var tr = data.LatestTipRanks;
         var p = data.LatestPrice;
         var f = data.LatestFmp;
         var y = data.LatestYahoo;
 
-        var analystConviction = ComputeAnalystConvictionScore(z, t, f, y, options);
-        var momentum = ComputeMomentumScore(z, t, p);
-        var fundamental = ComputeFundamentalScore(z, t);
-        var growth = ComputeGrowthScore(z, t);
-        var income = ComputeIncomeScore(z, t);
-        var sentiment = ComputeSentimentScore(t);
-        var aiInsight = ComputeAiInsightScore(t);
-        var insiderActivity = ComputeInsiderActivityScore(t, options);
+        var analystConviction = ComputeAnalystConvictionScore(z, tr, f, y, options);
+
+        // Short interest modifier — applied to conviction before the overall roll-up.
+        analystConviction = ApplyShortInterestModifier(analystConviction, tr?.ShortInterestPercent, options);
+
+        var momentum = ComputeMomentumScore(z, tr, p, data.RsRating, options);
+        var fundamental = ComputeFundamentalScore(z, tr);
+        var growth = ComputeGrowthScore(z, tr);
+        var income = ComputeIncomeScore(z, tr);
+        var sentiment = ComputeSentimentScore(tr);
+        var aiInsight = ComputeAiInsightScore(tr);
+        var insiderActivity = ComputeInsiderActivityScore(tr, options);
         var overall = ComputeOverallScore(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
+
+        // Earnings risk penalty — quadratic taper across the configured window.
+        int? daysUntilEarnings = null;
+        if (z?.NextEarningsDate is DateTime earningsDate)
+        {
+            var daysRaw = (int)(earningsDate.Date - DateTime.UtcNow.Date).TotalDays;
+            if (daysRaw >= 0) daysUntilEarnings = daysRaw;
+        }
+
+        if (daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && overall is not null)
+        {
+            var window = (double)options.EarningsRiskWindowDays;
+            var fraction = (window - due) / window;                    // 1.0 on eve, ~0 at window edge
+            var penalty = options.EarningsMaxPenaltyPct * fraction * fraction;  // quadratic
+            overall = new ScoreResult(overall.Score * (1.0 - penalty), overall.Components);
+        }
+
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -52,6 +73,9 @@ internal static class StockScoringEngine
             BuyAdvice = ComputeBuyAdvice(overall?.Score),
             ExpectedPrice = expectedPrice,
             ExpectedUpsidePercentage = expectedUpsidePercentage,
+            RsRating = data.RsRating,
+            DaysUntilEarnings = daysUntilEarnings,
+            ShortInterestPercent = tr?.ShortInterestPercent,
         };
 
         return (scores, rawPriceTarget, analystCount);
@@ -157,11 +181,20 @@ internal static class StockScoringEngine
     }
 
     // ── Momentum ──────────────────────────────────────────────────────────────────
-    // Sources: 12-month price momentum (0.35), position vs SMA 21/50/200 (0.30),
-    //          TipRanks technical score (0.25), investor portfolio flows (0.25).
+    // Sources: RS Rating percentile (1.50), 12-month price momentum (0.35),
+    //          position vs SMA 21/50/200 (0.30), TipRanks technical score (0.25),
+    //          investor portfolio flows (0.25).
+    //
+    // RS weight 1.50 vs TipRanks sum ~1.15 ≈ 57/43 split when all signals are present.
+    // WeightedScore re-normalises when RS is null, restoring full TipRanks-only behaviour.
 
-    private static ScoreResult? ComputeMomentumScore(ZacksRating? z, TipRanksRating? t, StockPrice? p)
+    private static ScoreResult? ComputeMomentumScore(
+        ZacksRating? z, TipRanksRating? t, StockPrice? p,
+        double? rsRating, StockAnalysisOptions options)
     {
+        // RS Rating (percentile 1–100) → 0–1
+        double? rsScore = rsRating.HasValue ? (rsRating.Value - 1.0) / 99.0 : null;
+
         // TipRanks 12-month momentum stored as fraction (0.30 = 30%): clamp [−50 %, +50 %] → [0, 1]
         double? momentumScore = t?.TechnicalMomentum12M is double m12
             ? Math.Clamp(m12 + 0.5, 0.0, 1.0)
@@ -228,6 +261,7 @@ internal static class StockScoringEngine
         }
 
         return WeightedScore(
+            new("RsRating", "Relative Strength percentile rank across the stock universe (1=weakest, 100=strongest)", rsScore, options.RsMomentumWeight),
             new("PriceMomentum12M", "12-month price return clamped to ±50 % mapped to 0–1", momentumScore, 0.35),
             new("SmaPosition", "Price vs SMA-21/50/200 with golden-cross bonus points", smaScore, 0.30),
             new("TechnicalScore", "TipRanks composite technical score 0–100", technicalScore, 0.25),
