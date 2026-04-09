@@ -226,6 +226,13 @@ internal sealed class TipRanksStockPayloadDto
 
     [JsonPropertyName("investorActivity")]
     public TipRanksInvestorActivityDto? InvestorActivity { get; set; }
+
+    /// <summary>
+    /// OHLCV price bars from the stock-historical-prices/payload.json endpoint.
+    /// Null for tabs that do not include price history (e.g. stock-aianalyst).
+    /// </summary>
+    [JsonPropertyName("priceHistory")]
+    public List<TipRanksPriceBarDto>? PriceHistory { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -526,6 +533,45 @@ internal sealed class TipRanksStockExtraDto
 
     [JsonPropertyName("analysts")]
     public TipRanksStockExtraAnalystsDto? Analysts { get; set; }
+
+    [JsonPropertyName("prices")]
+    public TipRanksStockDailyDto? Prices { get; set; }
+}
+
+internal sealed class TipRanksStockDailyDto
+{
+    [JsonPropertyName("daily")]
+    public List<TipRanksStockPriceDto>? Prices { get; set; }
+}
+
+internal sealed class TipRanksStockPriceDto
+{
+    [JsonPropertyName("volume")]
+    public long? Volume { get; set; }
+
+    [JsonPropertyName("high")]
+    public double? High { get; set; }
+
+    [JsonPropertyName("low")]
+    public double? Low { get; set; }
+
+    [JsonPropertyName("open")]
+    public double? Open { get; set; }
+
+    [JsonPropertyName("close")]
+    public double? Close { get; set; }
+
+    [JsonPropertyName("previousClose")]
+    public double? PreviousClose { get; set; }
+
+    [JsonPropertyName("price")]
+    public double? Price { get; set; }
+
+    [JsonPropertyName("gain")]
+    public double? Gain { get; set; }
+
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
 }
 
 internal sealed class TipRanksStockExtraAnalystsDto
@@ -808,3 +854,68 @@ internal sealed class TipRanksInvestorChangeDto
     [JsonPropertyName("days30")]
     public double? Days30 { get; set; }
 }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Historical price bar (stock-historical-prices/payload.json)
+// TipRanks may use abbreviated keys {"d","o","h","l","c","v"} or full keys
+// {"date","open","high","low","close","volume"} depending on endpoint version.
+// The converter accepts both so no DTO change is needed after the test confirms names.
+// ──────────────────────────────────────────────────────────────────────────────
+
+[JsonConverter(typeof(TipRanksPriceBarDtoConverter))]
+internal sealed class TipRanksPriceBarDto
+{
+    public string? Date { get; set; }
+    public decimal? Open { get; set; }
+    public decimal? High { get; set; }
+    public decimal? Low { get; set; }
+    public decimal? Close { get; set; }
+    public long? Volume { get; set; }
+}
+
+internal sealed class TipRanksPriceBarDtoConverter : JsonConverter<TipRanksPriceBarDto>
+{
+    public override TipRanksPriceBarDto Read(
+        ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var dto = new TipRanksPriceBarDto();
+
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            if (reader.TokenType != JsonTokenType.PropertyName) continue;
+            var key = reader.GetString();
+            reader.Read();
+
+            switch (key?.ToLowerInvariant())
+            {
+                case "d" or "date":
+                    dto.Date = reader.TokenType == JsonTokenType.Null ? null : reader.GetString();
+                    break;
+                case "o" or "open":
+                    dto.Open = reader.TokenType == JsonTokenType.Null ? null : reader.GetDecimal();
+                    break;
+                case "h" or "high":
+                    dto.High = reader.TokenType == JsonTokenType.Null ? null : reader.GetDecimal();
+                    break;
+                case "l" or "low":
+                    dto.Low = reader.TokenType == JsonTokenType.Null ? null : reader.GetDecimal();
+                    break;
+                case "c" or "close":
+                    dto.Close = reader.TokenType == JsonTokenType.Null ? null : reader.GetDecimal();
+                    break;
+                case "v" or "volume":
+                    dto.Volume = reader.TokenType == JsonTokenType.Null ? null : reader.GetInt64();
+                    break;
+                default:
+                    reader.Skip();
+                    break;
+            }
+        }
+
+        return dto;
+    }
+
+    public override void Write(Utf8JsonWriter writer, TipRanksPriceBarDto value, JsonSerializerOptions options)
+        => throw new NotSupportedException();
+}
+

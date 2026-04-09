@@ -16,8 +16,6 @@ public sealed class ZacksRatingImportService(
     IExternalDataProvider<ProviderResult<ZacksData>> SnapshotProvider,
     IRatingQueryService<ZacksRating> SnapshotQuery,
     IEntityRepositoryService<ZacksRating> SnapshotRepository,
-    IStockPriceService StockPriceQuery,
-    IEntityRepositoryService<StockPrice> StockPriceRepository,
     IDateTimeProvider DateTimeProvider,
     ILogger<ZacksRatingImportService> Logger)
     : RatingImportServiceBase<ZacksData, ZacksRating>(
@@ -32,22 +30,4 @@ public sealed class ZacksRatingImportService(
 {
     protected override ZacksRating ToEntity(ZacksData data, int stockId, DateTime date)
         => data.ToEntity(stockId, date);
-
-    protected override async Task AlsoSyncOne(
-        ZacksData data,
-        int stockId,
-        DateTime date,
-        CancellationToken cancellationToken)
-    {
-        foreach (var price in data.PriceHistory)
-        {
-            var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
-            if (existing is null)
-                await StockPriceRepository.Insert(price.ToEntity(stockId), cancellationToken);
-        }
-
-        Logger.LogDebug(
-            "Synced {Count} Zacks price points for stock {StockId}",
-            data.PriceHistory.Count, stockId);
-    }
 }

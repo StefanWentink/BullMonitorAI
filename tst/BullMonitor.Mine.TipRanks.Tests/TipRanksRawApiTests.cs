@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 using Xunit.Abstractions;
@@ -199,6 +200,53 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
             $"Expected 2xx but got {(int)response.StatusCode}");
     }
 
+    // Probes stock-historical-prices/payload.json to discover the OHLCV array structure
+    // so we can write proper DTOs to replace Yahoo Finance for bulk price sync.
+    [Fact]
+    [Trait("Category", "Diagnostic")]
+    public async Task GetPayloadHistoricalPrices_WriteFullBodyToTempFile()
+    {
+        var url = $"https://www.tipranks.com/stocks/{Ticker}/stock-historical-prices/payload.json";
+        using var client = BuildClient(cookie: string.Empty);
+        var response = await client.GetAsync(url);
+        var body = await response.Content.ReadAsStringAsync();
+
+        var path = Path.Combine(Path.GetTempPath(), "tipranks_stock-historical-prices.json");
+        await File.WriteAllTextAsync(path, body);
+
+        output.WriteLine($"Status  : {(int)response.StatusCode} {response.StatusCode}");
+        output.WriteLine($"Length  : {body.Length} chars");
+        output.WriteLine($"Written : {path}");
+        output.WriteLine("─── Field presence ──────────────────────────────");
+        foreach (var f in new[] { "priceHistory", "prices", "open", "high", "low", "close", "volume",
+                                   "date", "\"d\"", "\"o\"", "\"h\"", "\"l\"", "\"c\"", "\"v\"", "\"t\"" })
+            output.WriteLine($"  {f,-16}: {body.Contains($"\"{f.Trim('"')}\"", StringComparison.Ordinal)}");
+
+        if (response.IsSuccessStatusCode && body.Length > 10)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                var found = FindFirstPriceArray(doc.RootElement);
+                if (found.HasValue)
+                {
+                    var firstBar = found.Value[0].GetRawText();
+                    output.WriteLine("─── First price bar ─────────────────────────────");
+                    output.WriteLine(firstBar[..Math.Min(500, firstBar.Length)]);
+                    output.WriteLine($"  Array length: {found.Value.GetArrayLength()} bars");
+                }
+                else
+                {
+                    output.WriteLine("\u26a0  No OHLCV-like array found \u2014 inspect written file.");
+                }
+            }
+            catch (JsonException ex) { output.WriteLine($"JSON parse error: {ex.Message}"); }
+        }
+
+        Assert.True(response.IsSuccessStatusCode,
+            $"Expected 2xx but got {(int)response.StatusCode}");
+    }
+
     [Fact]
     [Trait("Category", "Diagnostic")]
     public async Task ProbeAllCandidatePayloadEndpoints_WriteResultsToTempFiles()
@@ -291,6 +339,36 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
         Assert.Contains("json",
             response.Content.Headers.ContentType?.MediaType ?? string.Empty,
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Keys used to fingerprint OHLCV-like arrays (TipRanks uses both full names and single-char shorthands)
+    private static readonly HashSet<string> _ohlcvKeys =
+        new(StringComparer.OrdinalIgnoreCase)
+        { "open", "high", "low", "close", "volume", "date", "d", "o", "h", "l", "c", "v", "t" };
+
+    // Walks any JsonElement tree to find the first array whose first element looks like an OHLCV bar.
+    private static JsonElement? FindFirstPriceArray(JsonElement root)
+    {
+        static JsonElement? Search(JsonElement el)
+        {
+            if (el.ValueKind == JsonValueKind.Array && el.GetArrayLength() > 0)
+            {
+                var first = el[0];
+                if (first.ValueKind == JsonValueKind.Object)
+                {
+                    var hits = first.EnumerateObject().Count(p => _ohlcvKeys.Contains(p.Name));
+                    if (hits >= 2) return el;
+                }
+            }
+            if (el.ValueKind == JsonValueKind.Object)
+                foreach (var prop in el.EnumerateObject())
+                { var r = Search(prop.Value); if (r.HasValue) return r; }
+            if (el.ValueKind == JsonValueKind.Array)
+                foreach (var item in el.EnumerateArray())
+                { var r = Search(item); if (r.HasValue) return r; }
+            return null;
+        }
+        return Search(root);
     }
 
     private static HttpClient BuildClient(string cookie)

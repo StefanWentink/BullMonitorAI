@@ -155,8 +155,8 @@ internal static class StockScoringEngine
     }
 
     // ── Momentum ──────────────────────────────────────────────────────────────────
-    // Sources: 12-month price momentum (0.30), position vs SMA 21/50/200 (0.30),
-    //          TipRanks technical score (0.25), Zacks day-change % (0.15).
+    // Sources: 12-month price momentum (0.35), position vs SMA 21/50/200 (0.30),
+    //          TipRanks technical score (0.25), investor portfolio flows (0.25).
 
     private static ScoreResult? ComputeMomentumScore(ZacksRating? z, TipRanksRating? t, StockPrice? p)
     {
@@ -207,11 +207,6 @@ internal static class StockScoringEngine
             ? ts / 100.0
             : null;
 
-        // Zacks day-change %: clamp [−5 %, +5 %] → [0, 1]
-        double? changeScore = z?.ChangePercent is decimal cp
-            ? Math.Clamp(((double)cp + 5.0) / 10.0, 0.0, 1.0)
-            : null;
-
         // Investor portfolio allocation changes (fractions; e.g. 0.02 = +2 %).
         // Map ±5 % range to [0, 1]: −5 % → 0.0, neutral → 0.5, +5 % → 1.0.
         double? investor7dScore = t?.InvestorChange7Days is double c7
@@ -234,7 +229,6 @@ internal static class StockScoringEngine
             new("PriceMomentum12M", "12-month price return clamped to ±50 % mapped to 0–1", momentumScore, 0.35),
             new("SmaPosition", "Price vs SMA-21/50/200 with golden-cross bonus points", smaScore, 0.30),
             new("TechnicalScore", "TipRanks composite technical score 0–100", technicalScore, 0.25),
-            new("DayChange", "Zacks single-day price change % clamped to ±5 %", changeScore, 0.10),
             new("InvestorChange7d", "Short-term (7-day) investor portfolio allocation change", investor7dScore, 0.10),
             new("InvestorChange30d", "Mid-term (30-day) investor portfolio allocation change", investor30dScore, 0.08),
             new("InvestorAcceleration", "Investor momentum acceleration: 7-day vs 30-day allocation delta", investorAccelScore, 0.07));

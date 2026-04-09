@@ -79,7 +79,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
     label: 'Momentum',
     tooltip:
       'Price trend strength: 12-month return, position vs SMA-21/50/200, TipRanks Technical Score ' +
-      'and recent day-change. High score = price trending up on multiple timeframes.',
+      'and investor portfolio flow signals (7d, 30d, acceleration). High score = price trending up on multiple timeframes.',
     weight: 0.20,
     components: [
       {
@@ -107,20 +107,11 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         sourceProvider: 'tipranks',
       },
       {
-        label: 'Day Change',
-        tooltip:
-          'Zacks daily price change % clamped to [−5 %, +5 %] → [0, 1]. ' +
-          'A small short-term signal. Weight 10 % so it cannot dominate.',
-        weight: 0.10,
-        sourceKey: 'changePercent',
-        sourceProvider: 'zacks',
-      },
-      {
         label: 'Investor Change 7d',
         tooltip:
           'Short-term 7-day change in investor portfolio allocation (fraction). ' +
           '+5 % → 100 pts; neutral → 50 pts; −5 % → 0 pts.',
-        weight: 0.07,
+        weight: 0.10,
         sourceKey: 'investorChange7Days',
         sourceProvider: 'tipranks',
       },
@@ -129,7 +120,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Mid-term 30-day change in investor portfolio allocation (fraction). ' +
           'Captures sustained directional conviction in investor flows.',
-        weight: 0.05,
+        weight: 0.08,
         sourceKey: 'investorChange30Days',
         sourceProvider: 'tipranks',
       },
@@ -138,7 +129,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Difference between 7-day and 30-day allocation changes. ' +
           'Positive = investors are increasing allocation at a faster pace recently (momentum building).',
-        weight: 0.04,
+        weight: 0.07,
         sourceProvider: 'tipranks',
       },
     ],

@@ -1,9 +1,11 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.Zacks;
 
 /// <summary>
 /// Configuration options for the Zacks data providers.
 /// </summary>
-public sealed class ZacksOptions
+public sealed class ZacksOptions : IExternalDataProviderOptions
 {
     /// <summary>Base URL for the Zacks real-time/delayed quote feed.</summary>
     public string QuoteFeedBaseUrl { get; set; } = "https://quote-feed.zacks.com/";
@@ -27,7 +29,7 @@ public sealed class ZacksOptions
     public string UserAgent { get; set; } =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36";
 
-    internal void Validate()
+    public void Validate()
     {
         if (string.IsNullOrWhiteSpace(QuoteFeedBaseUrl))
             throw new InvalidOperationException("ZacksRank QuoteFeedBaseUrl must be configured.");

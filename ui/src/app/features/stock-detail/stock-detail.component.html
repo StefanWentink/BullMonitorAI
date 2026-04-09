@@ -19,6 +19,55 @@
         <h1 class="symbol">{{ s.symbol }}</h1>
         <p class="company-name">{{ s.name }}</p>
         <p class="meta">{{ s.sector }} &bull; {{ s.industry }} &bull; {{ s.exchange }}</p>
+        <div class="provider-links">
+          <a [href]="'https://www.tipranks.com/stocks/' + s.symbol.toLowerCase()"
+             target="_blank" rel="noopener noreferrer" class="provider-link">
+            <mat-icon inline>open_in_new</mat-icon> TipRanks
+          </a>
+          <a [href]="'https://www.zacks.com/stock/quote/' + s.symbol"
+             target="_blank" rel="noopener noreferrer" class="provider-link">
+            <mat-icon inline>open_in_new</mat-icon> Zacks
+          </a>
+          <a [href]="'https://finance.yahoo.com/quote/' + s.symbol + '/'"
+             target="_blank" rel="noopener noreferrer" class="provider-link">
+            <mat-icon inline>open_in_new</mat-icon> Yahoo
+          </a>
+        </div>
+
+        @if (needsIndustryEdit()) {
+          <div class="industry-edit">
+            @if (showSectorDropdown()) {
+              <mat-form-field class="edit-select" appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Sector</mat-label>
+                <mat-select [value]="selectedSectorId()"
+                            (selectionChange)="onSectorChange($event.value)">
+                  @for (sec of sectors(); track sec.id) {
+                    <mat-option [value]="sec.id">{{ sec.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
+            <mat-form-field class="edit-select" appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Industry</mat-label>
+              <mat-select [value]="selectedIndustryId()"
+                          [disabled]="industries().length === 0"
+                          (selectionChange)="selectedIndustryId.set($event.value)">
+                @for (ind of industries(); track ind.id) {
+                  <mat-option [value]="ind.id">{{ ind.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-raised-button color="primary" class="save-industry-btn"
+                    [disabled]="!selectedIndustryId() || savingIndustry()"
+                    (click)="saveIndustry()">
+              @if (savingIndustry()) {
+                <mat-spinner diameter="16" />
+              } @else {
+                Save
+              }
+            </button>
+          </div>
+        }
       </div>
       <div class="header-metrics">
         <div class="metric" matTooltip="Most recent closing price" matTooltipPosition="above">
@@ -36,12 +85,22 @@
           <span class="metric-value">{{ s.smartScore ?? '–' }} / 10</span>
         </div>
         <div class="metric"
-             [matTooltip]="'Raw analyst consensus target from ' + s.analystCount + ' analysts'"
+             [matTooltip]="'Unweighted average of all analyst price targets (' + s.analystCount + ' analyst' + (s.analystCount !== 1 ? 's' : '') + '). Before any coverage discount.'"
              matTooltipPosition="above">
-          <span class="metric-label">Analyst Target</span>
+          <span class="metric-label">Raw Target <small class="analyst-count">({{ s.analystCount }})</small></span>
           <span class="metric-value">
             {{ s.analystPriceTarget != null ? '$' + (s.analystPriceTarget | number:'1.2-2') : '–' }}
-            <small>({{ s.analystCount }})</small>
+          </span>
+        </div>
+        <div class="metric"
+             matTooltip="Coverage-adjusted price target. Pulled toward the current price when analyst count is low, and toward the raw target as coverage grows."
+             matTooltipPosition="above">
+          <span class="metric-label">Expected</span>
+          <span class="metric-value"
+                [class.positive]="(s.scores.expectedUpsidePercentage ?? 0) > 0"
+                [class.negative]="(s.scores.expectedUpsidePercentage ?? 0) < 0">
+            {{ s.scores.expectedPrice != null ? '$' + (s.scores.expectedPrice | number:'1.2-2') : '–' }}
+            <small>{{ s.scores.expectedUpsidePercentage != null ? '(' + (s.scores.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
           </span>
         </div>
         <div class="metric"
@@ -55,9 +114,9 @@
           </span>
         </div>
         <div class="metric"
-             matTooltip="Dividend yield (Zacks preferred, TipRanks fallback)"
+             matTooltip="Annual dividend yield – the dividend paid as a percentage of the share price. Example: a 4% yield means $4 paid per year for every $100 invested. Sweet spot is 2–6%; yields above 8% often signal financial stress. Source: Zacks (preferred) or TipRanks."
              matTooltipPosition="above">
-          <span class="metric-label">Yield</span>
+          <span class="metric-label">Div. Yield</span>
           <span class="metric-value">
             {{ s.dividendYield != null ? (s.dividendYield | percent:'1.2-2') : '–' }}
           </span>
@@ -77,6 +136,35 @@
         Price: {{ s.priceDataDate ?? '–' }}
       </span>
     </div>
+  </mat-card>
+
+  <!-- ── Price Chart ── -->
+  <mat-card class="chart-card">
+    <div class="chart-header">
+      <h2 class="section-title" style="margin:0">Price History</h2>
+      <div class="day-selector">
+        @for (d of dayOptions; track d) {
+          <button mat-button class="day-btn" [class.active]="selectedDays() === d"
+                  (click)="loadPriceHistory(d)">{{ d }}d</button>
+        }
+        <button mat-button class="day-btn" [class.active]="showScores()"
+                (click)="showScores.set(!showScores())">Scores</button>
+      </div>
+    </div>
+    @if (priceLoading()) {
+      <div class="chart-spinner"><mat-spinner diameter="28" /></div>
+    } @else {
+      <bm-price-chart
+        [prices]="priceHistory()"
+        [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
+        [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
+        [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
+        [analystTarget]="stock()?.analystPriceTarget ?? null"
+        [expectedPrice]="stock()?.scores?.expectedPrice ?? null"
+        [scores]="scoreBarItems()"
+        [showScores]="showScores()"
+      />
+    }
   </mat-card>
 
   <!-- ── Score overview grid ── -->

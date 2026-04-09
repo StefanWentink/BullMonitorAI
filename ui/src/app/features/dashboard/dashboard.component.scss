@@ -1,0 +1,150 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// ── Stat row ────────────────────────────────────────────────────────────────
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+
+  @media (max-width: 900px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  background: #1e1e1e;
+
+  &--green .stat-value { color: #69f0ae; }
+
+  &--rate {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+.stat-icon {
+  font-size: 2rem;
+  width: 2rem;
+  height: 2rem;
+  color: #00bcd4;
+  flex-shrink: 0;
+}
+
+.stat-body { display: flex; flex-direction: column; gap: 2px; }
+.stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.stat-label { font-size: 0.75rem; color: #90a4ae; margin-top: 2px; }
+
+.rate-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.rate-refresh { margin-left: auto; }
+
+.rate-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+
+  &--secondary { font-size: 0.85rem; color: #90a4ae; }
+}
+.rate-from  { color: #90a4ae; font-size: 0.8em; }
+.rate-arrow { color: #455a64; }
+.rate-to    { font-weight: 600; color: #e0e0e0; }
+
+// ── Main grid ────────────────────────────────────────────────────────────────
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 1100px) { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: #1e1e1e;
+
+  mat-card-header { padding-bottom: 8px; }
+  mat-card-content { padding-top: 0; }
+}
+
+// ── Top 25 table ─────────────────────────────────────────────────────────────
+
+.top25-panel mat-card-content { padding: 0; }
+
+.top25-table {
+  width: 100%;
+  background: transparent;
+
+  .mat-mdc-row.data-row {
+    cursor: pointer;
+    &:hover { background: rgba(255,255,255,.04); }
+  }
+
+  .col-rank {
+    width: 36px;
+    text-align: center;
+    color: #546e7a;
+    font-size: 0.8rem;
+  }
+
+  .symbol-cell { font-weight: 600; color: #00bcd4; min-width: 70px; }
+  .name-cell   { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num-col     { text-align: right; white-space: nowrap; min-width: 70px; }
+}
+
+.positive { color: #69f0ae; }
+.negative { color: #ff5252; }
+
+// ── Sync panel ────────────────────────────────────────────────────────────────
+
+.sync-list { display: flex; flex-direction: column; }
+
+.sync-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+}
+
+.sync-provider-icon { color: #00bcd4; flex-shrink: 0; }
+
+.sync-info {
+  flex: 1;
+  min-width: 0;
+}
+.sync-name  { font-weight: 500; font-size: 0.9rem; }
+.sync-desc  { font-size: 0.75rem; color: #78909c; }
+.sync-msg   { font-size: 0.72rem; color: #90a4ae; margin-top: 2px; }
+.sync-msg--done  { color: #69f0ae; }
+.sync-msg--error { color: #ff5252; }
+
+.sync-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-spinner { display: inline-flex; }
+
+// ── Misc ──────────────────────────────────────────────────────────────────────
+
+.centered  { display: flex; justify-content: center; padding: 40px; }
+.error-msg { color: #ff5252; padding: 16px; }
+
+mat-divider { opacity: 0.3; }

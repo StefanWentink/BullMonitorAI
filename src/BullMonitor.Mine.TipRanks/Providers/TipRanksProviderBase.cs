@@ -1,32 +1,25 @@
 using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Zacks.Providers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Mine.TipRanks.Providers;
 
-internal abstract class TipRanksProviderBase
+internal abstract class TipRanksProviderBase : ExternalDataProviderBase<TipRanksOptions>
 {
     internal const string ClientName = "TipRanks";
 
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly SemaphoreSlim _rateLimiter = new(1, 1);
-    private readonly Queue<DateTime> _requestTimestamps = new();
-
-    protected readonly TipRanksOptions Options;
-    protected readonly ILogger Logger;
-
     protected TipRanksProviderBase(
         IHttpClientFactory httpClientFactory,
-        ILogger logger,
-        IOptions<TipRanksOptions> options)
-    {
-        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-        Logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        Options = options?.Value ?? throw new ArgumentNullException(nameof(options));
-        Options.Validate();
-    }
+        IOptions<TipRanksOptions> options,
+        ILogger<TipRanksProviderBase> logger)
+        : base(
+            httpClientFactory,
+            options,
+            logger)
+    { }
 
-    public virtual ProviderName ProviderName => ProviderName.TipRanks;
+    public override ProviderName ProviderName => ProviderName.TipRanks;
 
     protected HttpClient CreateClient() => _httpClientFactory.CreateClient(ClientName);
 
@@ -57,36 +50,5 @@ internal abstract class TipRanksProviderBase
              + $"kvcd={unixMs}; "
              + $"km_vs=1; "
              + $"km_lv={unixNow}";
-    }
-
-    protected async Task EnforceRateLimit(CancellationToken cancellationToken)
-    {
-        await _rateLimiter.WaitAsync(cancellationToken);
-        try
-        {
-            var now = DateTime.UtcNow;
-            var oneMinuteAgo = now.AddMinutes(-1);
-
-            while (_requestTimestamps.Count > 0 && _requestTimestamps.Peek() < oneMinuteAgo)
-                _requestTimestamps.Dequeue();
-
-            if (_requestTimestamps.Count >= Options.MaxRequestsPerMinute)
-            {
-                var oldestRequest = _requestTimestamps.Peek();
-                var waitTime = oldestRequest.AddMinutes(1) - now;
-
-                if (waitTime > TimeSpan.Zero)
-                {
-                    Logger.LogInformation("Rate limit reached. Waiting {WaitTime}ms", waitTime.TotalMilliseconds);
-                    await Task.Delay(waitTime, cancellationToken);
-                }
-            }
-
-            _requestTimestamps.Enqueue(now);
-        }
-        finally
-        {
-            _rateLimiter.Release();
-        }
     }
 }

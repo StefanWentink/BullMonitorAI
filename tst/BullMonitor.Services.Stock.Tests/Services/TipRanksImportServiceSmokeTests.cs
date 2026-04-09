@@ -51,7 +51,7 @@ public sealed class TipRanksImportServiceSmokeTests(ITestOutputHelper output)
         var ratingQuery = ImportServiceTestHelpers.CreateRatingQueryMock<TipRanksRating>();
         var (ratingRepo, insertedRatings) = ImportServiceTestHelpers.CreateRepositoryMock<TipRanksRating>();
         var priceQuery = ImportServiceTestHelpers.CreateStockPriceServiceMock();
-        var (priceRepo, _) = ImportServiceTestHelpers.CreateRepositoryMock<StockPrice>();
+        var (priceRepo, insertedPrices) = ImportServiceTestHelpers.CreateRepositoryMock<StockPrice>();
         var dateTime = ImportServiceTestHelpers.CreateDateTimeProviderMock();
 
         var service = new TipRanksRatingImportService(
@@ -79,6 +79,13 @@ public sealed class TipRanksImportServiceSmokeTests(ITestOutputHelper output)
             output.WriteLine($"SmartScore : {r.SmartScore}");
             output.WriteLine($"Consensus  : {r.AnalystConsensusLabel}  B:{r.AnalystBuyCount} H:{r.AnalystHoldCount} S:{r.AnalystSellCount}");
             output.WriteLine($"AiScore    : {r.AiScore}  ({r.AiRating})");
+        }
+
+        if (insertedPrices.Count > 0)
+        {
+            var p = insertedPrices[0];
+            output.WriteLine($"Price      : close={p.Close}  volume={p.Volume}");
+            output.WriteLine($"  Note: TipRanks provides session close + volume only; Open/High/Low == Close");
         }
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);

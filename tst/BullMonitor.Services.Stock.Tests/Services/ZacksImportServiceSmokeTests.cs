@@ -42,8 +42,6 @@ public sealed class ZacksImportServiceSmokeTests(ITestOutputHelper output)
         var availability     = ImportServiceTestHelpers.CreateAvailabilityServiceMock(stockId, ProviderName.ZacksRank);
         var ratingQuery      = ImportServiceTestHelpers.CreateRatingQueryMock<ZacksRating>();
         var (ratingRepo, insertedRatings) = ImportServiceTestHelpers.CreateRepositoryMock<ZacksRating>();
-        var priceQuery       = ImportServiceTestHelpers.CreateStockPriceServiceMock();
-        var (priceRepo, insertedPrices)   = ImportServiceTestHelpers.CreateRepositoryMock<StockPrice>();
         var dateTime         = ImportServiceTestHelpers.CreateDateTimeProviderMock();
 
         var service = new ZacksRatingImportService(
@@ -52,8 +50,6 @@ public sealed class ZacksImportServiceSmokeTests(ITestOutputHelper output)
             provider,
             ratingQuery.Object,
             ratingRepo.Object,
-            priceQuery.Object,
-            priceRepo.Object,
             dateTime.Object,
             ImportServiceTestHelpers.CreateLogger<ZacksRatingImportService>());
 
@@ -70,8 +66,6 @@ public sealed class ZacksImportServiceSmokeTests(ITestOutputHelper output)
             var r = insertedRatings[0];
             output.WriteLine($"ZacksRank: {r.ZacksRank}  ({r.ZacksRankText})");
         }
-
-        output.WriteLine($"Prices   : {insertedPrices.Count} price records inserted");
 
         result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.ItemsImported.Should().Be(1);

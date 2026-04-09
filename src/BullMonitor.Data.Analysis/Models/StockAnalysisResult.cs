@@ -11,6 +11,7 @@ public class StockAnalysisResult
     public int StockId { get; init; }
     public required string Symbol { get; init; }
     public required string Name { get; init; }
+    public int IndustryId { get; init; }
     public required string Sector { get; init; }
     public required string Industry { get; init; }
     public required string Exchange { get; init; }

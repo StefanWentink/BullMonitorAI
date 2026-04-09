@@ -8,6 +8,26 @@
 
 .back-btn { margin-bottom: -8px; }
 
+/* ── Chart card ── */
+.chart-card { padding: 16px 20px !important; background: #1e1e1e !important; }
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.day-selector { display: flex; gap: 4px; }
+.day-btn {
+  min-width: 44px !important;
+  padding: 0 8px !important;
+  font-size: 0.75rem !important;
+  line-height: 28px !important;
+  height: 28px !important;
+  color: #78909c;
+  &.active { color: #80deea; border-bottom: 2px solid #80deea; }
+}
+.chart-spinner { display: flex; justify-content: center; padding: 2rem 0; }
+
 /* ── Header ── */
 .header-card { padding: 20px 24px; background: #1e1e1e; }
 .header-main { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
@@ -24,9 +44,49 @@
 }
 .metric { display: flex; flex-direction: column; align-items: flex-end; min-width: 80px; }
 .metric-label { font-size: 0.72rem; color: #90a4ae; text-transform: uppercase; letter-spacing: .05em; }
+.metric-label .analyst-count { font-size: 0.68rem; color: #546e7a; text-transform: none; letter-spacing: 0; }
 .metric-value { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .metric-value small { font-size: 0.7rem; color: #90a4ae; }
 .metric-value.price { color: #e0e0e0; font-size: 1.25rem; }
+
+/* ── Provider links ── */
+.provider-links {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.provider-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  color: #78909c;
+  text-decoration: none;
+  padding: 2px 8px;
+  border: 1px solid #37474f;
+  border-radius: 12px;
+  transition: color 0.15s, border-color 0.15s;
+  mat-icon { font-size: 12px; width: 12px; height: 12px; }
+  &:hover { color: #80deea; border-color: #80deea; }
+}
+
+/* ── Sector / Industry edit row ── */
+.industry-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.edit-select {
+  width: 200px;
+  font-size: 0.8rem;
+}
+.save-industry-btn {
+  height: 40px;
+  line-height: 40px;
+}
 
 .advice-row {
   display: flex;

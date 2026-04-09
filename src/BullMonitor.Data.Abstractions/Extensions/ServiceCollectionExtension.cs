@@ -12,7 +12,6 @@ public static class ServiceCollectionExtension
         this IServiceCollection services,
         IConfiguration configuration)
     {
-
         services.AddSingleton<IStockService, StockService>();
         services.AddSingleton<IStockPriceService, StockPriceService>();
         services.AddSingleton<IRatingQueryService<FmpRating>, FmpRatingService>();

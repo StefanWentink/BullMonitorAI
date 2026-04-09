@@ -1,9 +1,9 @@
 using System.Net.Http.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
-using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 using BullMonitor.Mine.TipRanks.Extensions;
 using Microsoft.Extensions.Logging;
@@ -19,7 +19,7 @@ internal sealed class TipRanksRatingProvider
         IHttpClientFactory httpClientFactory,
         ILogger<TipRanksRatingProvider> logger,
         IOptions<TipRanksOptions> options)
-        : base(httpClientFactory, logger, options) { }
+        : base(httpClientFactory, options, logger) { }
 
     // ──────────────────────────────────────────────────────────────────────────
     // IExternalDataProvider<ProviderResult<TipRanksData>>
@@ -32,6 +32,15 @@ internal sealed class TipRanksRatingProvider
         try
         {
             Logger.LogInformation("Fetching TipRanks snapshot for {Symbol}", symbol);
+
+            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            {
+                Logger.LogWarning("TipRanks API will return null for {Symbol} with invalid character.", symbol);
+                return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(
+                    symbol, ProviderName, $"TipRanks API will return null for {symbol} with invalid character.");
+            }
+
+            await EnforceRateLimit(cancellationToken);
 
             var raw = await FetchData(symbol, cancellationToken);
             if (!raw.IsSuccess)
@@ -100,7 +109,6 @@ internal sealed class TipRanksRatingProvider
         string symbol,
         CancellationToken cancellationToken)
     {
-        await EnforceRateLimit(cancellationToken);
         var result = await FetchAiAnalystModels(symbol, cancellationToken);
 
         if (!result.IsSuccess)
@@ -125,13 +133,6 @@ internal sealed class TipRanksRatingProvider
         string tab,
         CancellationToken cancellationToken)
     {
-        if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
-        {
-            Logger.LogWarning("TipRanks API will return null for {Symbol} with invalid character.", symbol);
-            return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPayloadModelsDto>>(
-                symbol, ProviderName, $"TipRanks API will return null for {symbol} with invalid character.");
-        }
-
         using var client = CreateClient();
         // Symbol must be UPPERCASE; payload endpoints require no cookie.
         var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/{tab}/payload.json";

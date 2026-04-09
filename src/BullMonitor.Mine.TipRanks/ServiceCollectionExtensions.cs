@@ -73,6 +73,9 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<TipRanksRatingProvider>();
         services.AddSingleton<IExternalDataProvider<ProviderResult<TipRanksData>>>(sp => sp.GetRequiredService<TipRanksRatingProvider>());
+
+        services.AddSingleton<TipRanksPriceProvider>();
+        services.AddSingleton<IExternalDataProvider<ProviderResult<TipRanksPriceData>>>(sp => sp.GetRequiredService<TipRanksPriceProvider>());
     }
 
     private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts)

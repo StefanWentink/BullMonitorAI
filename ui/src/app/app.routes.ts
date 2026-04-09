@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'stocks', pathMatch: 'full' },
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  {
+    path: 'dashboard',
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+  },
   {
     path: 'stocks',
     loadComponent: () =>
@@ -12,5 +17,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/stock-detail/stock-detail.component').then(m => m.StockDetailComponent),
   },
-  { path: '**', redirectTo: 'stocks' },
+  { path: '**', redirectTo: 'dashboard' },
 ];

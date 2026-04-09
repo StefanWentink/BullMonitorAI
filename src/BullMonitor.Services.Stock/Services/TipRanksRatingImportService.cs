@@ -33,6 +33,8 @@ public sealed class TipRanksRatingImportService(
     protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateTime date)
         => data.ToRatingEntity(stockId, date);
 
+    // TipRanks supplies a single-session close + volume (Open/High/Low all equal Close).
+    // It is used as the volume source when no Yahoo price has been recorded yet for today.
     protected override async Task AlsoSyncOne(
         TipRanksData data,
         int stockId,
@@ -46,8 +48,8 @@ public sealed class TipRanksRatingImportService(
             {
                 await StockPriceRepository.Insert(data.LatestPrice.ToStockPriceEntity(stockId), cancellationToken);
                 Logger.LogDebug(
-                    "Saved TipRanks price for stock {StockId}: {Price}",
-                    stockId, data.LatestPrice.Close);
+                    "Saved TipRanks price for stock {StockId}: close={Price} volume={Volume}",
+                    stockId, data.LatestPrice.Close, data.LatestPrice.Volume);
             }
         }
     }

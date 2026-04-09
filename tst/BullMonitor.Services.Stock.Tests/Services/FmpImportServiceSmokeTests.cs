@@ -49,8 +49,6 @@ public sealed class FmpImportServiceSmokeTests(ITestOutputHelper output)
         var availability = ImportServiceTestHelpers.CreateAvailabilityServiceMock(stockId, ProviderName.Fmp);
         var ratingQuery = ImportServiceTestHelpers.CreateRatingQueryMock<FmpRating>();
         var (ratingRepo, insertedRatings) = ImportServiceTestHelpers.CreateRepositoryMock<FmpRating>();
-        var priceQuery = ImportServiceTestHelpers.CreateStockPriceServiceMock();
-        var (priceRepo, _) = ImportServiceTestHelpers.CreateRepositoryMock<StockPrice>();
         var dateTime = ImportServiceTestHelpers.CreateDateTimeProviderMock();
 
         var service = new FmpRatingImportService(
@@ -59,8 +57,6 @@ public sealed class FmpImportServiceSmokeTests(ITestOutputHelper output)
             provider,
             ratingQuery.Object,
             ratingRepo.Object,
-            priceQuery.Object,
-            priceRepo.Object,
             dateTime.Object,
             ImportServiceTestHelpers.CreateLogger<FmpRatingImportService>());
 

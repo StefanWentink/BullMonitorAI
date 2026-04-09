@@ -36,6 +36,7 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IEntityQueryService<Industry>, EntityQueryCacheService<Industry>>();
         services.AddSingleton<IEntityQueryService<Stock>, EntityQueryCacheService<Stock>>();
 
+        services.TryAddSingleton<IStockQuery, StockQuery>();
         services.TryAddSingleton<IStockAnalysisQuery, StockAnalysisQuery>();
 
         return services;

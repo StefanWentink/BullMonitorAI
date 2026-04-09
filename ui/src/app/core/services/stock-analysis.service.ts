@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StockSummary } from '../models/stock-summary.model';
-import { StockDetail } from '../models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 
 @Injectable({ providedIn: 'root' })
 export class StockAnalysisService {
@@ -22,5 +22,25 @@ export class StockAnalysisService {
       ? new HttpParams().set('referenceDate', referenceDate)
       : undefined;
     return this.http.get<StockDetail>(`${this.base}/analysis/${symbol}`, { params });
+  }
+
+  getPriceHistory(symbol: string, days = 90): Observable<StockPricePoint[]> {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http.get<StockPricePoint[]>(`${this.base}/analysis/${symbol}/prices`, { params });
+  }
+
+  getSectors(): Observable<SectorOption[]> {
+    return this.http.get<SectorOption[]>(`${this.base}/refs/sectors`);
+  }
+
+  getIndustries(sectorId?: number): Observable<IndustryOption[]> {
+    const params = sectorId != null
+      ? new HttpParams().set('sectorId', sectorId.toString())
+      : undefined;
+    return this.http.get<IndustryOption[]>(`${this.base}/refs/industries`, { params });
+  }
+
+  updateIndustry(symbol: string, industryId: number): Observable<void> {
+    return this.http.patch<void>(`${this.base}/stocks/${symbol}/industry`, { industryId });
   }
 }

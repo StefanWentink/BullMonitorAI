@@ -18,9 +18,9 @@ internal sealed class ZacksRatingProvider
 {
     public ZacksRatingProvider(
         IHttpClientFactory httpClientFactory,
-        ILogger<ZacksRatingProvider> logger,
-        IOptions<ZacksOptions> options)
-        : base(httpClientFactory, logger, options) { }
+        IOptions<ZacksOptions> options,
+        ILogger<ZacksRatingProvider> logger)
+        : base(httpClientFactory, options, logger) { }
 
     // ── IExternalDataProvider<ProviderResult<ZacksData>> ─────────────────────
 
@@ -31,6 +31,15 @@ internal sealed class ZacksRatingProvider
         try
         {
             Logger.LogInformation("Fetching Zacks snapshot for {Symbol}", symbol);
+
+            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            {
+                Logger.LogWarning("Zacks API will return null for {Symbol} with invalid character.", symbol);
+                return ProviderResultFactory.CreateFailure<ProviderResult<ZacksData>>(
+                    symbol, ProviderName, $"Zacks API will return null for {symbol} with invalid character.");
+            }
+
+            await EnforceRateLimit(cancellationToken);
 
             var quoteTask = FetchQuote(symbol, cancellationToken);
             var chartTask = FetchChartData(symbol, cancellationToken);
@@ -80,15 +89,6 @@ internal sealed class ZacksRatingProvider
 
     private async Task<ProviderResult<ZacksQuoteEntryDto>> FetchQuote(string symbol, CancellationToken cancellationToken)
     {
-        if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
-        {
-            Logger.LogWarning("Zacks API will return null for {Symbol} with invalid character.", symbol);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(
-                symbol, ProviderName, $"Zacks API will return null for {symbol} with invalid character.");
-        }
-
-        await EnforceRateLimit(cancellationToken);
-
         using var client = CreateQuoteFeedClient();
         var url = $"index.php?t={TickerSymbolUtilities.CleanUrlTicker(symbol)}";
 
@@ -124,13 +124,6 @@ internal sealed class ZacksRatingProvider
 
     private async Task<ProviderResult<ZacksChartDataDto>> FetchChartData(string symbol, CancellationToken cancellationToken)
     {
-        if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
-        {
-            Logger.LogWarning("Zacks API will return null for {Symbol} with invalid character.", symbol);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksChartDataDto>>(
-                symbol, ProviderName, $"Zacks API will return null for {symbol} with invalid character.");
-        }
-
         using var client = CreateChartDataClient();
         var url = BuildChartDataPath(symbol.ToUpperInvariant());
 

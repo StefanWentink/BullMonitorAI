@@ -1,10 +1,12 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.TipRanks;
 
 /// <summary>
 /// Configuration options for the TipRanks provider.
 /// TipRanks' public API does not require an API key.
 /// </summary>
-public sealed class TipRanksOptions
+public sealed class TipRanksOptions : IExternalDataProviderOptions
 {
     /// <summary>Base URL for TipRanks. Payload endpoints are at /stocks/{TICKER}/{tab}/payload.json.</summary>
     public string BaseUrl { get; set; } = "https://www.tipranks.com/";
@@ -42,7 +44,7 @@ public sealed class TipRanksOptions
     /// </summary>
     public string Cookie { get; set; } = string.Empty;
 
-    internal void Validate()
+    public void Validate()
     {
         if (string.IsNullOrWhiteSpace(BaseUrl))
             throw new InvalidOperationException("TipRanks BaseUrl must be configured.");

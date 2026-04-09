@@ -26,4 +26,5 @@ public class Stock
     public ICollection<FmpRating> FmpRatings { get; set; } = [];
     public ICollection<YahooRating> YahooRatings { get; set; } = [];
     public ICollection<StockProviderAvailability> ProviderAvailabilities { get; set; } = [];
+    public ICollection<StockTransaction> Transactions { get; set; } = [];
 }

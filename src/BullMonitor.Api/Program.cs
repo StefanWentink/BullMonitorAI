@@ -57,6 +57,8 @@ var stocksApi = app.MapGroup("/api/stocks");
 
 var analysisApi = app.MapGroup("/api/analysis");
 
+var refsApi = app.MapGroup("/api/refs");
+
 analysisApi.MapGet("/", async (
     DateOnly? referenceDate,
     IStockAnalysisService analysisService,
@@ -98,6 +100,24 @@ analysisApi.MapGet("/{symbol}", async (
 })
 .WithName("GetStockAnalysis")
 .WithSummary("Get the full analysis for a single stock, including all raw provider snapshots and computed scores.");
+
+analysisApi.MapGet("/{symbol}/prices", async (
+    string symbol,
+    int? days,
+    IEntityQuery<StockPrice> priceQuery,
+    CancellationToken cancellationToken) =>
+{
+    var cutoff = DateTime.UtcNow.AddDays(-(days ?? 90));
+    var prices = await priceQuery.Get(
+        p => p.Stock.Symbol == symbol && p.Date >= cutoff,
+        p => new { Date = DateOnly.FromDateTime(p.Date), p.Open, p.High, p.Low, p.Close, p.Volume },
+        cancellationToken);
+    return prices.Count == 0
+        ? Results.NotFound(new { error = $"No price data found for '{symbol}'" })
+        : Results.Ok(prices.OrderBy(p => p.Date));
+})
+.WithName("GetStockPriceHistory")
+.WithSummary("Get historical OHLC price data for a stock. Days defaults to 90.");
 
 stocksApi.MapGet("/", async (IEntityQuery<Stock> stockQuery, CancellationToken cancellationToken) =>
 {
@@ -155,6 +175,44 @@ stocksApi.MapGet("/by-sector/{sectorName}", async (
 })
 .WithName("GetStocksBySector")
 .WithSummary("Get stocks by sector");
+
+stocksApi.MapPatch("/{symbol}/industry", async (
+    string symbol,
+    UpdateIndustryRequest req,
+    IEntityQuery<Stock> stockQuery,
+    IEntityRepository<Stock> stockRepo,
+    CancellationToken cancellationToken) =>
+{
+    var stock = await stockQuery.Single(s => s.Symbol == symbol, cancellationToken);
+    if (stock is null) return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
+    stock.IndustryId = req.IndustryId;
+    stock.UpdatedAt = DateTime.UtcNow;
+    await stockRepo.Update(stock, cancellationToken);
+    return Results.NoContent();
+})
+.WithName("UpdateStockIndustry")
+.WithSummary("Set the industry (and implicitly the sector) for a stock. Only call when the current industry is Unknown.");
+
+refsApi.MapGet("/sectors", async (IEntityQuery<Sector> sectorQuery, CancellationToken cancellationToken) =>
+{
+    var sectors = await sectorQuery.Get(
+        null,
+        s => new { s.Id, s.Name },
+        cancellationToken);
+    return Results.Ok(sectors.OrderBy(s => s.Name));
+})
+.WithName("GetSectors")
+.WithSummary("Get all sectors (id + name).");
+
+refsApi.MapGet("/industries", async (int? sectorId, IEntityQuery<Industry> industryQuery, CancellationToken cancellationToken) =>
+{
+    var industries = sectorId is int sid
+        ? await industryQuery.Get(i => i.SectorId == sid, i => new { i.Id, i.Name, i.SectorId }, cancellationToken)
+        : await industryQuery.Get(null, i => new { i.Id, i.Name, i.SectorId }, cancellationToken);
+    return Results.Ok(industries.OrderBy(i => i.Name));
+})
+.WithName("GetIndustries")
+.WithSummary("Get industries, optionally filtered by sectorId.");
 
 var syncApi = app.MapGroup("/api/sync");
 
@@ -304,4 +362,253 @@ syncApi.MapPost("/prices/{symbol}/historical", async (
 .WithName("SyncHistoricalPricesBySymbol")
 .WithSummary("Import historical prices for a specific stock symbol (defaults to last 5 years)");
 
+// ── Portfolio transactions ─────────────────────────────────────────────────────
+
+var portfolioApi = app.MapGroup("/api/portfolio");
+
+portfolioApi.MapPost("/{symbol}", async (
+    string symbol,
+    RegisterTransactionRequest req,
+    IEntityQueryService<Stock> stockQuery,
+    IEntityRepositoryService<StockTransaction> transactionRepo,
+    CancellationToken cancellationToken) =>
+{
+    var stock = await stockQuery.Single(
+        s => s.Symbol == symbol.ToUpperInvariant(),
+        cancellationToken);
+
+    if (stock is null)
+        return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
+
+    if (req.Quantity == 0)
+        return Results.BadRequest(new { error = "Quantity must not be zero. Use positive for buy, negative for sell." });
+
+    if (req.PricePerShare <= 0)
+        return Results.BadRequest(new { error = "PricePerShare must be greater than zero." });
+
+    var entity = new StockTransaction
+    {
+        StockId = stock.Id,
+        Quantity = req.Quantity,
+        PricePerShare = req.PricePerShare,
+        TransactionDate = (req.TransactionDate ?? DateTime.UtcNow).ToUniversalTime(),
+        UsdEurRate = req.UsdEurRate,
+        Note = req.Note,
+    };
+
+    var created = await transactionRepo.Insert(entity, cancellationToken);
+
+    var totalUsd = created.Quantity * created.PricePerShare;
+    var totalEur = created.UsdEurRate.HasValue ? totalUsd * created.UsdEurRate.Value : (decimal?)null;
+
+    return Results.Created($"/api/portfolio/{symbol}", new
+    {
+        created.Id,
+        Symbol = stock.Symbol,
+        stock.Name,
+        created.Quantity,
+        Side = created.Quantity > 0 ? "Buy" : "Sell",
+        created.PricePerShare,
+        created.TransactionDate,
+        created.UsdEurRate,
+        TotalValueUsd = totalUsd,
+        TotalValueEur = totalEur,
+        created.Note,
+    });
+})
+.WithName("RegisterTransaction")
+.WithSummary("Register a buy (positive quantity) or sell (negative quantity) transaction. To correct a mistake add a reversing entry.");
+
+portfolioApi.MapGet("/{symbol}", async (
+    string symbol,
+    IEntityQueryService<Stock> stockQuery,
+    IEntityQueryService<StockTransaction> transactionQuery,
+    IStockPriceService priceService,
+    CancellationToken cancellationToken) =>
+{
+    var stock = await stockQuery.Single(
+        s => s.Symbol == symbol.ToUpperInvariant(),
+        cancellationToken);
+
+    if (stock is null)
+        return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
+
+    var txns = await transactionQuery.Get(
+        t => t.StockId == stock.Id,
+        t => new
+        {
+            t.Id,
+            t.Quantity,
+            t.PricePerShare,
+            t.TransactionDate,
+            t.UsdEurRate,
+            t.Note,
+            t.CreatedAt,
+            Side = t.Quantity > 0 ? "Buy" : "Sell",
+            TotalValueUsd = t.Quantity * t.PricePerShare,
+        },
+        cancellationToken);
+
+    var netShares      = txns.Sum(t => t.Quantity);
+    var buys           = txns.Where(t => t.Quantity > 0).ToList();
+    var totalBuyQty    = buys.Sum(t => t.Quantity);
+    var totalBuyCost   = buys.Sum(t => t.TotalValueUsd);
+    var avgBuyPrice    = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0m;
+
+    var latestPrice   = await priceService.GetLatestForStock(stock.Id, cancellationToken);
+    var currentValue  = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
+    var unrealizedPnl = currentValue.HasValue ? currentValue.Value - netShares * avgBuyPrice : (decimal?)null;
+
+    return Results.Ok(new
+    {
+        Symbol = stock.Symbol,
+        stock.Name,
+        Position = new
+        {
+            NetShares     = netShares,
+            AvgBuyPrice   = avgBuyPrice,
+            TotalCostUsd  = totalBuyCost,
+            LatestPriceUsd    = latestPrice?.Close,
+            LatestPriceDate   = latestPrice is not null ? DateOnly.FromDateTime(latestPrice.Date) : (DateOnly?)null,
+            CurrentValueUsd   = currentValue,
+            UnrealizedPnlUsd  = unrealizedPnl,
+            UnrealizedPnlPct  = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,
+        },
+        Transactions = txns.OrderByDescending(t => t.TransactionDate),
+    });
+})
+.WithName("GetPortfolioBySymbol")
+.WithSummary("Get all transactions and current position P&L for a single stock.");
+
+portfolioApi.MapGet("/", async (
+    IEntityQueryService<StockTransaction> transactionQuery,
+    IStockPriceService priceService,
+    CancellationToken cancellationToken) =>
+{
+    var allTxns = await transactionQuery.Get(
+        null,
+        t => new
+        {
+            t.StockId,
+            Symbol   = t.Stock.Symbol,
+            StockName = t.Stock.Name,
+            t.Quantity,
+            t.PricePerShare,
+            t.TransactionDate,
+            t.UsdEurRate,
+        },
+        cancellationToken);
+
+    if (allTxns.Count == 0)
+        return Results.Ok(new { totalCostUsd = 0m, totalCurrentValueUsd = (decimal?)null, positions = Array.Empty<object>() });
+
+    var grouped = allTxns
+        .GroupBy(t => new { t.StockId, t.Symbol, t.StockName })
+        .Select(g =>
+        {
+            var buys        = g.Where(t => t.Quantity > 0).ToList();
+            var netShares   = g.Sum(t => t.Quantity);
+            var totalBuyQty = buys.Sum(t => t.Quantity);
+            var totalCost   = buys.Sum(t => t.Quantity * t.PricePerShare);
+            var avgBuyPrice = totalBuyQty > 0 ? totalCost / totalBuyQty : 0m;
+            return new
+            {
+                g.Key.StockId,
+                g.Key.Symbol,
+                g.Key.StockName,
+                NetShares        = netShares,
+                TotalBuyShares   = totalBuyQty,
+                TotalSellShares  = Math.Abs(g.Where(t => t.Quantity < 0).Sum(t => t.Quantity)),
+                AvgBuyPrice      = avgBuyPrice,
+                TotalCostUsd     = totalCost,
+                TransactionCount = g.Count(),
+            };
+        })
+        .OrderByDescending(p => p.TotalCostUsd)
+        .ToList();
+
+    var positions = new List<object>();
+    foreach (var pos in grouped)
+    {
+        var latest = pos.NetShares != 0
+            ? await priceService.GetLatestForStock(pos.StockId, cancellationToken)
+            : null;
+        var currentValue  = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
+        var unrealizedPnl = currentValue.HasValue ? currentValue.Value - pos.NetShares * pos.AvgBuyPrice : (decimal?)null;
+
+        positions.Add(new
+        {
+            pos.Symbol,
+            pos.StockName,
+            pos.NetShares,
+            pos.TotalBuyShares,
+            pos.TotalSellShares,
+            pos.AvgBuyPrice,
+            pos.TotalCostUsd,
+            LatestPriceUsd   = latest?.Close,
+            LatestPriceDate  = latest is not null ? DateOnly.FromDateTime(latest.Date) : (DateOnly?)null,
+            CurrentValueUsd  = currentValue,
+            UnrealizedPnlUsd = unrealizedPnl,
+            UnrealizedPnlPct = currentValue.HasValue && pos.TotalCostUsd > 0
+                ? unrealizedPnl!.Value / pos.TotalCostUsd * 100m : (decimal?)null,
+            pos.TransactionCount,
+        });
+    }
+
+    return Results.Ok(new
+    {
+        TotalCostUsd        = grouped.Sum(p => p.TotalCostUsd),
+        TotalCurrentValueUsd = positions.OfType<dynamic>().Any() ? (decimal?)null : null, // enriched below if needed
+        Positions = positions,
+    });
+})
+.WithName("GetPortfolioSummary")
+.WithSummary("Get portfolio summary with unrealized P&L per position, sorted by total cost.");
+
+// ── Exchange rates ─────────────────────────────────────────────────────────────
+
+var ratesApi = app.MapGroup("/api/rates");
+
+ratesApi.MapGet("/usdeur", async (IHttpClientFactory httpFactory, CancellationToken ct) =>
+{
+    using var client = httpFactory.CreateClient();
+    client.Timeout = TimeSpan.FromSeconds(10);
+    try
+    {
+        var resp = await client.GetFromJsonAsync<OpenErApiResponse>(
+            "https://open.er-api.com/v6/latest/USD", ct);
+        if (resp?.Rates is null)
+            return Results.Problem("Exchange rate service returned no data");
+        _ = resp.Rates.TryGetValue("EUR", out var eur);
+        return Results.Ok(new { usdToEur = eur, eurToUsd = eur > 0 ? Math.Round(1m / eur, 4) : (decimal?)null, updatedAt = resp.TimeLastUpdateUtc });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem($"Failed to fetch exchange rate: {ex.Message}");
+    }
+})
+.WithName("GetUsdEurRate")
+.WithSummary("Get current USD/EUR exchange rate (proxied from open.er-api.com, no key required)");
+
 app.Run();
+
+record UpdateIndustryRequest(int IndustryId);
+
+/// <param name="Quantity">Shares traded. Positive = buy, negative = sell.</param>
+/// <param name="PricePerShare">Price per share in the stock's native currency (typically USD).</param>
+/// <param name="TransactionDate">UTC date/time of the transaction. Defaults to now when omitted.</param>
+/// <param name="UsdEurRate">USD-to-EUR rate at time of transaction (e.g. 0.93 means $1 = €0.93). Optional.</param>
+/// <param name="Note">Optional broker reference or personal note.</param>
+record RegisterTransactionRequest(
+    decimal Quantity,
+    decimal PricePerShare,
+    DateTime? TransactionDate,
+    decimal? UsdEurRate,
+    string? Note
+);
+
+record OpenErApiResponse(
+    [property: JsonPropertyName("base_code")] string BaseCode,
+    [property: JsonPropertyName("rates")] Dictionary<string, decimal> Rates,
+    [property: JsonPropertyName("time_last_update_utc")] string TimeLastUpdateUtc
+);

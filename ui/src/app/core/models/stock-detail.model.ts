@@ -1,5 +1,14 @@
 import { StockScores } from './stock-summary.model';
 
+export interface StockPricePoint {
+  date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
 export interface ZacksSnapshot {
   zacksRank: number | null;
   last: number | null;
@@ -69,6 +78,17 @@ export interface YahooSnapshot {
   ratingEventCount: number;
 }
 
+export interface SectorOption {
+  id: number;
+  name: string;
+}
+
+export interface IndustryOption {
+  id: number;
+  name: string;
+  sectorId: number;
+}
+
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
 export interface StockDetail {
   stockId: number;
@@ -76,6 +96,7 @@ export interface StockDetail {
   name: string;
   sector: string;
   industry: string;
+  industryId: number;
   exchange: string;
   currentPrice: number | null;
   zacksRank: number | null;

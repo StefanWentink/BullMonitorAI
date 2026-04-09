@@ -60,6 +60,7 @@ public class StockAnalysisService(
             StockId = stock.Id,
             Symbol = stock.Symbol,
             Name = stock.Name,
+            IndustryId = stock.IndustryId,
             Sector = stock.Industry.Sector.Name,
             Industry = stock.Industry.Name,
             Exchange = stock.StockMarket.Code,
