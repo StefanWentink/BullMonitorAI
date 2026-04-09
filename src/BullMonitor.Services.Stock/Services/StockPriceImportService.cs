@@ -16,9 +16,12 @@ using Microsoft.Extensions.Options;
 using StockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
 
 namespace BullMonitor.Services.Stock.Services;
+
 /// <summary>
-/// Imports historical and latest stock prices using the TipRanks price provider,
-/// which returns OHLCV history from the stock-historical-prices payload endpoint.
+/// Fetches missing daily prices for all active stocks.
+/// Primary provider: TipRanks (stock-historical-prices endpoint).
+/// Fallback: Yahoo Finance — activated when TipRanks marks a symbol as unavailable,
+/// or when the symbol is not found and <c>PriceImport.EnableYahooFallback</c> is true.
 /// </summary>
 public sealed class StockPriceImportService(
     IExternalDataProvider<ProviderResult<TipRanksPriceData>> tipRanksPriceProvider,
@@ -63,24 +66,21 @@ public sealed class StockPriceImportService(
         var stopwatch = Stopwatch.StartNew();
 
         var stocksIncludingLatestPrice = await stockQuery.GetAllActiveIncludingLatestPrice(cancellationToken);
-
         var availabilities = await availabilityService.GetAllAvailabilities(tipRanksPriceProvider.ProviderName, cancellationToken);
 
         logger.LogInformation("Updating latest prices for {Count} active stocks", stocksIncludingLatestPrice.Count);
-
         syncProgress.Start("prices", stocksIncludingLatestPrice.Count);
 
         int imported = 0, updated = 0, failed = 0;
 
         foreach (var stockIncludingLatestPrice in stocksIncludingLatestPrice)
         {
-            var availability = availabilities
-                .GetValueOrDefault(stockIncludingLatestPrice.Stock.Id)
-                    ?? new ProviderAvailabilityStatus
-                    {
-                        StockId = stockIncludingLatestPrice.Stock.Id,
-                        Provider = tipRanksPriceProvider.ProviderName
-                    };
+            var availability = availabilities.GetValueOrDefault(stockIncludingLatestPrice.Stock.Id)
+                ?? new ProviderAvailabilityStatus
+                {
+                    StockId = stockIncludingLatestPrice.Stock.Id,
+                    Provider = tipRanksPriceProvider.ProviderName
+                };
 
             var result = await UpdateLatestPriceCore(
                 stockIncludingLatestPrice.Stock,
@@ -110,10 +110,12 @@ public sealed class StockPriceImportService(
         return StockImportResult.Success(imported, 0, updated, stopwatch.Elapsed);
     }
 
+    // ── Core orchestration ────────────────────────────────────────────────────────
+
     private async Task<StockImportResult> UpdateLatestPriceCore(
         StockEntity stock,
         DateTime? latestStored,
-        ProviderAvailabilityStatus availability,
+        ProviderAvailabilityStatus tipRanksAvailability,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
@@ -123,160 +125,107 @@ public sealed class StockPriceImportService(
         if (latestStored is not null && latestStored >= lastTradingDay)
         {
             logger.LogDebug(
-                "Latest price for {Symbol} is already up to date (latest: {Date:yyyy-MM-dd})",
+                "Price for {Symbol} already up to date ({Date:yyyy-MM-dd})",
                 stock.Symbol, latestStored);
             return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
         }
 
-        return await UpdateLatestPriceTipRanks(
-            stock,
-            lastTradingDay,
-            availability,
-            cancellationToken);
-    }
-
-
-    private async Task<StockImportResult> UpdateLatestPriceTipRanks(
-        StockEntity stock,
-        DateTime? latestStored,
-        ProviderAvailabilityStatus availability,
-        CancellationToken cancellationToken)
-    {
-        var stopwatch = Stopwatch.StartNew();
-
         try
         {
-            if (!availability.IsKnown)
+            // ── Primary: TipRanks ──────────────────────────────────────────────────
+            if (tipRanksAvailability.IsKnown)
             {
-                logger.LogDebug(
-                    "Skipping latest price update for {Symbol} — {Provider} has marked it as unavailable, falling back to {Fallback}",
-                    stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
+                var (tipResult, tipNotFound) = await FetchAndInsertPrices(
+                    stock, lastTradingDay, tipRanksAvailability,
+                    tipRanksPriceProvider, d => d.PriceHistory,
+                    stopwatch, cancellationToken);
 
-                var yahooAvailability = await availabilityService
-                    .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
+                if (!tipNotFound) return tipResult;
 
-                return await UpdateLatestPricesYahoo(
-                    stock,
-                    latestStored,
-                    yahooAvailability,
-                    cancellationToken);
-            }
-
-            logger.LogInformation("Updating latest price for {Symbol}", stock.Symbol);
-
-            var snapshot = await tipRanksPriceProvider.GetSnapshot(stock.Symbol, cancellationToken);
-
-            if (snapshot?.IsNotFound is true)
-            {
-                logger.LogWarning(
-                    "Symbol {Symbol} not found at {Provider}, falling back to {Fallback}",
-                    stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
-
-                await availabilityService
-                    .SetAvailability(availability, false, cancellationToken);
-
-                var priceBackupYahoo = options.Value.EnableYahooFallback;
-
-                if (!priceBackupYahoo)
-                {
+                // Symbol unknown to TipRanks — fall through to Yahoo only when allowed.
+                if (!options.Value.EnableYahooFallback)
                     return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-                }
-
-                var yahooAvailability = await availabilityService
-                    .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
-
-                return await UpdateLatestPricesYahoo(
-                    stock,
-                    latestStored,
-                    yahooAvailability,
-                    cancellationToken);
             }
-
-            if (snapshot?.IsSuccess != true || snapshot?.Result?.PriceHistory is null)
+            else
             {
-                logger.LogDebug("Price for {Symbol} is not found", stock.Symbol);
-                return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
+                logger.LogDebug(
+                    "{Symbol} unavailable on {Provider}, trying {Fallback}",
+                    stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
             }
 
-            var priceData = latestStored is null
-                ? snapshot?.Result?.PriceHistory.ToList()
-                : snapshot?.Result?.PriceHistory.Where(x => x.Date > latestStored).ToList();
+            // Symbol unknown to TipRanks — fall through to Yahoo only when allowed.
+            if (!options.Value.EnableYahooFallback)
+                return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
 
-            if (priceData is null || priceData.Count == 0)
-                return StockImportResult.Failure($"No price data available for {stock.Symbol}");
+            // ── Fallback: Yahoo Finance ────────────────────────────────────────────
+            var yahooAvailability = await availabilityService
+                .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
 
-            var prices = priceData
-                .Select(p => p.ToStockPriceEntity(stock.Id))
-                .ToList();
+            var (yahooResult, _) = await FetchAndInsertPrices(
+                stock, lastTradingDay, yahooAvailability,
+                yahooPriceProvider, d => d.PriceHistory,
+                stopwatch, cancellationToken);
 
-            await stockPriceRepository.Insert(prices, cancellationToken);
-            return StockImportResult.Success(prices.Count, 0, 0, stopwatch.Elapsed);
+            return yahooResult;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error updating latest price for {Symbol}", stock.Symbol);
+            logger.LogError(ex, "Error updating price for {Symbol}", stock.Symbol);
             return StockImportResult.Failure(ex.Message);
         }
     }
 
-    private async Task<StockImportResult> UpdateLatestPricesYahoo(
+    // ── Provider-agnostic fetch helper ────────────────────────────────────────────
+
+    /// <summary>
+    /// Availability-aware fetch-and-insert loop shared by all price providers.
+    /// Returns <c>isProviderNotFound = true</c> when the symbol is unknown to this
+    /// provider so the caller can decide whether to invoke a fallback.
+    /// </summary>
+    private async Task<(StockImportResult Result, bool IsProviderNotFound)> FetchAndInsertPrices<TResult>(
         StockEntity stock,
         DateTime? latestStored,
         ProviderAvailabilityStatus availability,
-        CancellationToken cancellationToken)
+        IExternalDataProvider<ProviderResult<TResult>> provider,
+        Func<TResult, IEnumerable<StockPriceData>?> getPriceHistory,
+        Stopwatch stopwatch,
+        CancellationToken cancellationToken) where TResult : class
     {
-        var stopwatch = Stopwatch.StartNew();
-        try
+        if (!availability.IsKnown)
         {
-            if (!availability.IsKnown)
-            {
-                logger.LogDebug(
-                    "Skipping latest price update for {Symbol} — {Provider} has marked it as unavailable",
-                    stock.Symbol, yahooPriceProvider.ProviderName);
-
-                return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-            }
-
-            logger.LogInformation("Updating latest price for {Symbol}", stock.Symbol);
-
-            var snapshot = await yahooPriceProvider.GetSnapshot(stock.Symbol, cancellationToken);
-
-            if (snapshot?.IsNotFound is true)
-            {
-                logger.LogWarning(
-                    "Symbol {Symbol} not found at {Provider}.",
-                    stock.Symbol, yahooPriceProvider.ProviderName);
-
-                await availabilityService.SetAvailability(availability, false, cancellationToken);
-
-                return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-            }
-
-            if (snapshot?.IsSuccess != true || snapshot?.Result?.PriceHistory is null)
-            {
-                logger.LogDebug("Price for {Symbol} is not found", stock.Symbol);
-                return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-            }
-
-            var priceData = latestStored is null
-                ? snapshot?.Result?.PriceHistory.ToList()
-                : snapshot?.Result?.PriceHistory.Where(x => x.Date > latestStored).ToList();
-
-            if (priceData is null || priceData.Count == 0)
-                return StockImportResult.Failure($"No price data available for {stock.Symbol}");
-
-            var prices = priceData
-                .Select(p => p.ToStockPriceEntity(stock.Id))
-                .ToList();
-
-            await stockPriceRepository.Insert(prices, cancellationToken);
-
-            return StockImportResult.Success(prices.Count, 0, 0, stopwatch.Elapsed);
+            logger.LogDebug(
+                "Skipping {Symbol} — {Provider} marked as unavailable",
+                stock.Symbol, provider.ProviderName);
+            return (StockImportResult.Success(0, 1, 0, stopwatch.Elapsed), false);
         }
-        catch (Exception ex)
+
+        logger.LogInformation("Updating latest price for {Symbol} via {Provider}", stock.Symbol, provider.ProviderName);
+
+        var snapshot = await provider.GetSnapshot(stock.Symbol, cancellationToken);
+
+        if (snapshot?.IsNotFound is true)
         {
-            logger.LogError(ex, "Error updating latest price for {Symbol}", stock.Symbol);
-            return StockImportResult.Failure(ex.Message);
+            logger.LogWarning("Symbol {Symbol} not found at {Provider}", stock.Symbol, provider.ProviderName);
+            await availabilityService.SetAvailability(availability, false, cancellationToken);
+            return (StockImportResult.Success(0, 1, 0, stopwatch.Elapsed), true);
         }
+
+        if (snapshot?.IsSuccess != true || snapshot.Result is null)
+        {
+            logger.LogDebug("Price fetch for {Symbol} via {Provider} was unsuccessful", stock.Symbol, provider.ProviderName);
+            return (StockImportResult.Success(0, 1, 0, stopwatch.Elapsed), false);
+        }
+
+        var priceHistory = getPriceHistory(snapshot.Result);
+        var priceData = latestStored is null
+            ? priceHistory?.ToList()
+            : priceHistory?.Where(x => x.Date > latestStored).ToList();
+
+        if (priceData is null || priceData.Count == 0)
+            return (StockImportResult.Failure($"No price data available for {stock.Symbol}"), false);
+
+        var prices = priceData.Select(p => p.ToStockPriceEntity(stock.Id)).ToList();
+        await stockPriceRepository.Insert(prices, cancellationToken);
+        return (StockImportResult.Success(prices.Count, 0, 0, stopwatch.Elapsed), false);
     }
 }

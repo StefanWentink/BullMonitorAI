@@ -124,12 +124,26 @@
       </div>
     </div>
 
-    <!-- Buy advice chip -->
+    <!-- Buy advice chip + event flags -->
     <div class="advice-row">
       <span class="advice-chip advice-{{ adviceClass(s.scores.buyAdvice) }}"
             matTooltip="Derived from Overall Score" matTooltipPosition="right">
         {{ s.scores.buyAdvice }}
       </span>
+      @if (earningsChip()) {
+        <span class="flag-chip flag-{{ earningsChipClass() }}"
+              [matTooltip]="'Next earnings: ' + (s.nextEarningsDate | date:'mediumDate')"
+              matTooltipPosition="above">
+          <mat-icon inline>event</mat-icon> {{ earningsChip() }}
+        </span>
+      }
+      @if (shortInterestChip()) {
+        <span class="flag-chip flag-{{ shortInterestChipClass() }}"
+              [matTooltip]="shortInterestTooltip()"
+              matTooltipPosition="above">
+          <mat-icon inline>show_chart</mat-icon> {{ shortInterestChip() }}
+        </span>
+      }
       <span class="data-dates">
         Zacks: {{ s.zacksDataDate ?? '–' }} &nbsp;|&nbsp;
         TipRanks: {{ s.tipRanksDataDate ?? '–' }} &nbsp;|&nbsp;

@@ -23,6 +23,9 @@ export interface StockScores {
   buyAdvice: string;
   expectedPrice: number | null;
   expectedUpsidePercentage: number | null;
+  rsRating: number | null;
+  daysUntilEarnings: number | null;
+  shortInterestPercent: number | null;
 }
 
 /** Shape returned by GET /api/analysis (list projection). */

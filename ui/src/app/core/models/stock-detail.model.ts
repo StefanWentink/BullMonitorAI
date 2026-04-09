@@ -54,6 +54,8 @@ export interface TipRanksSnapshot {
   insiderSellCount3M: number | null;
   insiderBuyersCount3M: number | null;
   insiderSellersCount3M: number | null;
+  shortInterestPercent: number | null;
+  shortRatioDays: number | null;
   aiScore: number | null;
   aiFinancialScore: number | null;
   aiTechnicalScore: number | null;
@@ -112,6 +114,9 @@ export interface StockDetail {
   zacksDataDate: string | null;
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
+  nextEarningsDate: string | null;
+  daysUntilEarnings: number | null;
+  shortInterestPercent: number | null;
   scores: StockScores;
   latestZacks: ZacksSnapshot | null;
   latestTipRanks: TipRanksSnapshot | null;

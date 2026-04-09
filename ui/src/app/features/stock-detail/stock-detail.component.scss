@@ -105,6 +105,25 @@
 }
 .data-dates { font-size: 0.72rem; color: #546e7a; }
 
+/* ── Flag chips (EPS date, short interest) ── */
+.flag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  cursor: default;
+  mat-icon { font-size: 13px; width: 13px; height: 13px; }
+}
+.flag-chip.flag-danger  { color: #ff5252; border-color: #ff5252; background: rgba(255,82,82,.10); }
+.flag-chip.flag-warn    { color: #ffd740; border-color: #ffd740; background: rgba(255,215,64,.10); }
+.flag-chip.flag-caution { color: #ffab40; border-color: #ffab40; background: rgba(255,171,64,.10); }
+.flag-chip.flag-ok      { color: #69f0ae; border-color: #69f0ae; background: rgba(105,240,174,.10); }
+.flag-chip.flag-info    { color: #80deea; border-color: #80deea; background: rgba(128,222,234,.10); }
+
 /* ── Score grid ── */
 .section-title { font-size: 1rem; font-weight: 700; color: #b0bec5; text-transform: uppercase; letter-spacing: .08em; margin: 0; }
 

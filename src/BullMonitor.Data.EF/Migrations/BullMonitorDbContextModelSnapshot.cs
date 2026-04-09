@@ -587,6 +587,13 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("RevenueGrowth")
                         .HasColumnType("float");
 
+                    b.Property<decimal?>("ShortInterestPercent")
+                        .HasPrecision(8, 6)
+                        .HasColumnType("decimal(8,6)");
+
+                    b.Property<double?>("ShortRatioDays")
+                        .HasColumnType("float");
+
                     b.Property<int?>("SmartScore")
                         .HasColumnType("int");
 

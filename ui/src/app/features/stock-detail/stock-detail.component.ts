@@ -107,6 +107,53 @@ export class StockDetailComponent implements OnInit {
     ];
   });
 
+  // ── Flags ─────────────────────────────────────────────────────────────────
+
+  /** Earnings chip text — null when no upcoming earnings within 14 days. */
+  readonly earningsChip = computed(() => {
+    const d = this.stock()?.daysUntilEarnings;
+    if (d == null) return null;
+    return d === 0 ? 'EPS Today' : `EPS in ${d}d`;
+  });
+
+  readonly earningsChipClass = computed(() => {
+    const d = this.stock()?.daysUntilEarnings;
+    if (d == null) return '';
+    if (d <= 2) return 'danger';
+    if (d <= 6) return 'warn';
+    return 'info';
+  });
+
+  /** Short interest chip text — shown whenever data is available. */
+  readonly shortInterestChip = computed(() => {
+    const si = this.stock()?.shortInterestPercent;
+    if (si == null) return null;
+    return `${(si * 100).toFixed(1)}% short`;
+  });
+
+  readonly shortInterestChipClass = computed(() => {
+    const si = this.stock()?.shortInterestPercent;
+    if (si == null) return '';
+    if (si >= 0.30) return 'danger';
+    if (si >= 0.20) return 'warn';
+    if (si >= 0.10) return 'caution';
+    return 'ok';
+  });
+
+  readonly shortInterestTooltip = computed(() => {
+    const si = this.stock()?.shortInterestPercent;
+    const ratio = this.stock()?.latestTipRanks?.shortRatioDays;
+    if (si == null) return '';
+    const pct = (si * 100).toFixed(1);
+    let tip = `${pct}% of float is sold short.`;
+    if (ratio != null) tip += ` Short ratio: ${ratio.toFixed(1)} days to cover.`;
+    if (si >= 0.30) tip += ' Very high — conviction score is hard-capped at 40. Elevated squeeze risk or strong bearish signal.';
+    else if (si >= 0.20) tip += ' High — conviction score is penalised −15%.';
+    else if (si >= 0.10) tip += ' Moderate — conviction score is penalised −5%.';
+    else tip += ' Low short interest.';
+    return tip;
+  });
+
   readonly sectors            = signal<SectorOption[]>([]);
   readonly industries         = signal<IndustryOption[]>([]);
   readonly selectedSectorId  = signal<number | null>(null);

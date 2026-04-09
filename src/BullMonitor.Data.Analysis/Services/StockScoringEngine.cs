@@ -180,6 +180,41 @@ internal static class StockScoringEngine
         return normalized * coverage;
     }
 
+    // ── Short Interest modifier ───────────────────────────────────────────────────
+    // Applied to conviction after it is computed but before the overall roll-up,
+    // so the penalty propagates through weighting naturally.
+    //
+    // Design:
+    //   < 10 % float short  → no adjustment
+    //   10–20 %             → −5 % of score  (mild bearish signal)
+    //   20–30 %             → −15 % of score (notable short pressure)
+    //   > 30 %              → hard cap at 40 (heavy short interest overrides analyst optimism)
+
+    private static ScoreResult? ApplyShortInterestModifier(
+        ScoreResult? conviction,
+        decimal? shortInterestPercent,
+        StockAnalysisOptions options)
+    {
+        if (conviction?.Score is null || shortInterestPercent is null)
+            return conviction;
+
+        var si = (double)shortInterestPercent.Value;
+
+        if (si >= options.ShortInterestVeryHighThreshold)
+        {
+            var capped = Math.Min(conviction.Score.Value, 40.0);
+            return new ScoreResult(capped, conviction.Components);
+        }
+
+        if (si >= options.ShortInterestHighThreshold)
+            return new ScoreResult(conviction.Score.Value * (1.0 - 0.15), conviction.Components);
+
+        if (si >= options.ShortInterestModerateThreshold)
+            return new ScoreResult(conviction.Score.Value * (1.0 - 0.05), conviction.Components);
+
+        return conviction;
+    }
+
     // ── Momentum ──────────────────────────────────────────────────────────────────
     // Sources: RS Rating percentile (1.50), 12-month price momentum (0.35),
     //          position vs SMA 21/50/200 (0.30), TipRanks technical score (0.25),
