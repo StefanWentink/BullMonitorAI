@@ -22,4 +22,7 @@ internal sealed class EntityRepositoryService<T>(IEntityRepository<T> Repository
 
     public Task<List<T>> Update(List<T> value, CancellationToken cancellationToken)
         => Repository.Update(value, cancellationToken);
+
+    public Task Delete(T value, CancellationToken cancellationToken)
+        => Repository.Delete(value, cancellationToken);
 }

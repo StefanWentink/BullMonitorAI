@@ -29,7 +29,8 @@ internal static class StockScoringEngine
         var income = ComputeIncomeScore(z, t);
         var sentiment = ComputeSentimentScore(t);
         var aiInsight = ComputeAiInsightScore(t);
-        var overall = ComputeOverallScore(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, options);
+        var insiderActivity = ComputeInsiderActivityScore(t, options);
+        var overall = ComputeOverallScore(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -46,6 +47,7 @@ internal static class StockScoringEngine
             IncomeScore = income,
             SentimentScore = sentiment,
             AiInsightScore = aiInsight,
+            InsiderActivityScore = insiderActivity,
             OverallScore = overall,
             BuyAdvice = ComputeBuyAdvice(overall?.Score),
             ExpectedPrice = expectedPrice,
@@ -394,6 +396,46 @@ internal static class StockScoringEngine
             new("AiValuation", "TipRanks AI valuation vs peers and growth prospects assessment", aiValuation, 0.20));
     }
 
+    // ── Insider Activity ──────────────────────────────────────────────────────────
+    // Sources: asymmetric net-buyer ratio (0.55), cluster signal (0.45).
+    //
+    // Key design decisions:
+    //   • Sells are penalised less than analyst sells (default 1.5×): insiders routinely
+    //     sell for liquidity reasons (diversification, tax, options expiry) whereas buys
+    //     are almost always discretionary signals of conviction.
+    //   • Coverage is discounted via sqrt(total / InsiderCoverageReference): 1 transaction
+    //     carries far less signal than 8+ transactions over 90 days.
+    //   • Cluster signal rewards 3+ distinct insiders buying independently, which is a
+    //     qualitatively stronger signal than a single insider making many purchases.
+
+    private static ScoreResult? ComputeInsiderActivityScore(TipRanksRating? t, StockAnalysisOptions options)
+    {
+        if (t?.InsiderBuyCount3M is null && t?.InsiderSellCount3M is null) return null;
+
+        var buys    = t.InsiderBuyCount3M     ?? 0;
+        var sells   = t.InsiderSellCount3M    ?? 0;
+        var buyers  = t.InsiderBuyersCount3M  ?? 0;
+        var sellers = t.InsiderSellersCount3M ?? 0;
+        var total   = buys + sells;
+
+        if (total == 0) return null;
+
+        // Asymmetric ratio: sellers penalised by InsiderSellPenaltyFactor (default 1.5)
+        var effectiveTotal = (double)buyers + sellers * options.InsiderSellPenaltyFactor;
+        var netBuyerRatio  = effectiveTotal > 0 ? (double)buyers / effectiveTotal : 0.5;
+
+        // Coverage discount: sqrt(total / reference), clamped at 1.0
+        var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.InsiderCoverageReference));
+        var netScore = netBuyerRatio * coverage;
+
+        // Cluster signal: 3+ distinct insiders buying independently = strong conviction
+        double clusterScore = buyers >= 3 ? 1.0 : buyers == 2 ? 0.7 : buyers == 1 ? 0.4 : 0.0;
+
+        return WeightedScore(
+            new("NetBuyerRatio", "Asymmetric ratio of insider buyers vs sellers, coverage-discounted", netScore,     0.55),
+            new("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; 0→0.0",  clusterScore, 0.45));
+    }
+
     // ── Expected Price ────────────────────────────────────────────────────────
     // Each provider’s average is bell-curve blended with its own High/Low endpoints
     // (70 % centre, 15 % each tail) to reduce the pull of extreme individual estimates.
@@ -503,6 +545,7 @@ internal static class StockScoringEngine
         ScoreResult? growth,
         ScoreResult? sentiment,
         ScoreResult? aiInsight,
+        ScoreResult? insiderActivity,
         StockAnalysisOptions options) =>
         // Sub-scores are 0-100; divide by 100 so the weighted average is also 0-1
         // before WeightedScore re-multiplies by 100 to produce the final 0-100 result.
@@ -512,7 +555,8 @@ internal static class StockScoringEngine
             new("Fundamental", "Valuation quality: P/E, PEG, P/B, ROE", fundamental?.Score / 100.0, options.FundamentalWeight),
             new("Growth", "Forward earnings and revenue trajectory anchored by Zacks Rank", growth?.Score / 100.0, options.GrowthWeight),
             new("Sentiment", "Crowd intelligence: SmartScore, news, blogger, investor", sentiment?.Score / 100.0, options.SentimentWeight),
-            new("AiInsight", "TipRanks AI-derived composite score", aiInsight?.Score / 100.0, options.AiInsightWeight));
+            new("AiInsight", "TipRanks AI-derived composite score", aiInsight?.Score / 100.0, options.AiInsightWeight),
+            new("InsiderActivity", "Corporate insider net-buyer ratio and cluster signal, coverage-discounted", insiderActivity?.Score / 100.0, options.InsiderActivityWeight));
 
     private static string ComputeBuyAdvice(double? overall) => overall switch
     {

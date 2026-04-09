@@ -19,7 +19,8 @@ public sealed class TipRanksRatingImportService(
     IStockPriceService StockPriceQuery,
     IEntityRepositoryService<StockPrice> StockPriceRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<TipRanksRatingImportService> Logger)
+    ILogger<TipRanksRatingImportService> Logger,
+    SyncProgressService SyncProgress)
     : RatingImportServiceBase<TipRanksData, TipRanksRating>(
         StockQuery,
         AvailabilityService,
@@ -27,7 +28,8 @@ public sealed class TipRanksRatingImportService(
         SnapshotQuery,
         SnapshotRepository,
         DateTimeProvider,
-        Logger)
+        Logger,
+        SyncProgress)
     , ITipRanksRatingImportService
 {
     protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateTime date)

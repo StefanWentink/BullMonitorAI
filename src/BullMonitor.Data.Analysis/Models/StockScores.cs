@@ -49,6 +49,12 @@ public record StockScores
     public ScoreResult? AiInsightScore { get; init; }
 
     /// <summary>
+    /// Corporate insider buy/sell activity: asymmetric net-buyer ratio and cluster signal
+    /// (3+ distinct buyers in 90 days), both coverage-discounted by transaction volume.  0–100.
+    /// </summary>
+    public ScoreResult? InsiderActivityScore { get; init; }
+
+    /// <summary>
     /// Weighted composite of all scores except IncomeScore.  0–100.
     /// Weights are configurable via <see cref="Configuration.StockAnalysisOptions"/>.
     /// </summary>

@@ -58,7 +58,8 @@ public sealed class FmpImportServiceSmokeTests(ITestOutputHelper output)
             ratingQuery.Object,
             ratingRepo.Object,
             dateTime.Object,
-            ImportServiceTestHelpers.CreateLogger<FmpRatingImportService>());
+            ImportServiceTestHelpers.CreateLogger<FmpRatingImportService>(),
+            new SyncProgressService());
 
         var result = await service.Sync(symbol, CancellationToken.None);
 

@@ -17,7 +17,8 @@ public sealed class ZacksRatingImportService(
     IRatingQueryService<ZacksRating> SnapshotQuery,
     IEntityRepositoryService<ZacksRating> SnapshotRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<ZacksRatingImportService> Logger)
+    ILogger<ZacksRatingImportService> Logger,
+    SyncProgressService SyncProgress)
     : RatingImportServiceBase<ZacksData, ZacksRating>(
         StockQuery,
         AvailabilityService,
@@ -25,7 +26,8 @@ public sealed class ZacksRatingImportService(
         SnapshotQuery,
         SnapshotRepository,
         DateTimeProvider,
-        Logger)
+        Logger,
+        SyncProgress)
     , IZacksSnapshotImportService
 {
     protected override ZacksRating ToEntity(ZacksData data, int stockId, DateTime date)

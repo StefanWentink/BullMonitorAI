@@ -69,4 +69,12 @@ internal sealed class EntityRepository<T>(IFactory<BullMonitorDbContext> DbConte
 
         return value;
     }
+
+    public async Task Delete(T value, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        await using var dbContext = await DbContextFactory.Create(cancellationToken);
+        dbContext.Set<T>().Remove(value);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

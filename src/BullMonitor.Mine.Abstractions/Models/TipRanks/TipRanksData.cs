@@ -42,4 +42,7 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
 
     // TipRanksInvestorExtensions — Models.Stocks.InvestorActivity
     public InvestorActivityData? InvestorActivity { get; init; }
+
+    // TipRanksInsiderExtensions — Models.InsiderTransactions
+    public InsiderActivityData? InsiderActivity { get; init; }
 }

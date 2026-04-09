@@ -63,7 +63,8 @@ public sealed class TipRanksImportServiceSmokeTests(ITestOutputHelper output)
             priceQuery.Object,
             priceRepo.Object,
             dateTime.Object,
-            ImportServiceTestHelpers.CreateLogger<TipRanksRatingImportService>());
+            ImportServiceTestHelpers.CreateLogger<TipRanksRatingImportService>(),
+            new SyncProgressService());
 
         var result = await service.Sync(symbol, CancellationToken.None);
 

@@ -1,14 +1,15 @@
 import {
-  Component, inject, signal, computed, OnInit, DestroyRef
+  Component, inject, signal, OnInit, DestroyRef, ViewChild, AfterViewInit, OnDestroy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, PercentPipe } from '@angular/common';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
-import { MatSortModule, MatSort, Sort } from '@angular/material/sort';
-import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
+import { MatSortModule, MatSort } from '@angular/material/sort';
+import { MatPaginatorModule, MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSliderModule } from '@angular/material/slider';
@@ -20,12 +21,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatCardModule } from '@angular/material/card';
-import { ViewChild, AfterViewInit } from '@angular/core';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
+import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
-import { SCORE_META, SCORE_COLUMNS, ScoreKey, adviceClass } from '../../shared/score-meta';
+import { SCORE_META, adviceClass } from '../../shared/score-meta';
 
 interface ColumnDef {
   key: string;
@@ -50,29 +51,40 @@ interface ColumnDef {
   templateUrl: './stock-list.component.html',
   styleUrl: './stock-list.component.scss',
 })
-export class StockListComponent implements OnInit, AfterViewInit {
-  private readonly svc    = inject(StockAnalysisService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
+export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly svc           = inject(StockAnalysisService);
+  private readonly portfolioSvc  = inject(PortfolioService);
+  private readonly router        = inject(Router);
+  private readonly destroyRef    = inject(DestroyRef);
+  private readonly filterChange$ = new Subject<void>();
 
-  @ViewChild(MatSort)      sort!: MatSort;
+  @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  readonly loading  = signal(true);
-  readonly error    = signal<string | null>(null);
-  readonly dataSource = new MatTableDataSource<StockSummary>([]);
+  readonly loading      = signal(true);
+  readonly error        = signal<string | null>(null);
+  readonly totalItems   = signal(0);
+  readonly dataSource   = new MatTableDataSource<StockSummary>([]);
+  readonly ownedSymbols = signal<Set<string>>(new Set());
 
-  // ── Filter state ──
+  // ── Server-side paging state ──
+  currentPage     = 1;
+  currentPageSize = 50;
+
+  // ── Filter state (applied client-side on the current page) ──
   searchText = '';
   minOverall = 0;
+
+  // ── Sector filter state ──
   readonly selectedSectors = signal<Set<string>>(new Set());
-  readonly sectors       = signal<string[]>([]);
+  readonly sectors         = signal<string[]>([]);
 
   // ── Column visibility ──
   readonly columns: ColumnDef[] = [
-    { key: 'symbol',               label: 'Symbol',   tooltip: 'Stock ticker symbol', visible: true,  isScore: false },
+    { key: 'owned',                label: '',         tooltip: 'You own this stock', visible: true, isScore: false },
+    { key: 'symbol',               label: 'Symbol',   tooltip: 'Stock ticker symbol', visible: true, isScore: false },
     { key: 'name',                 label: 'Name',     tooltip: 'Company name', visible: true, isScore: false },
-    { key: 'sector',               label: 'Sector',   tooltip: 'GICS sector', visible: true,  isScore: false },
+    { key: 'sector',               label: 'Sector',   tooltip: 'GICS sector', visible: true, isScore: false },
     { key: 'exchange',             label: 'Exch.',    tooltip: 'Stock exchange', visible: false, isScore: false },
     { key: 'currentPrice',         label: 'Price',    tooltip: 'Most recent closing price', visible: true, isScore: false },
     { key: 'zacksRank',            label: 'Zacks',    tooltip: 'Zacks Rank 1–5 (1=Strong Buy)', visible: true, isScore: false },
@@ -81,9 +93,9 @@ export class StockListComponent implements OnInit, AfterViewInit {
     { key: 'analystUpsidePercent', label: 'Upside%',  tooltip: 'Target upside vs current price', visible: true, isScore: false },
     { key: 'overallScore',         label: 'Overall',  tooltip: SCORE_META['overallScore']?.tooltip ?? '', visible: true, isScore: true },
     { key: 'analystConvictionScore', label: 'Conv.',  tooltip: SCORE_META['analystConvictionScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'momentumScore',        label: 'Mom.',     tooltip: SCORE_META['momentumScore']?.tooltip ?? '', visible: true,  isScore: true },
+    { key: 'momentumScore',        label: 'Mom.',     tooltip: SCORE_META['momentumScore']?.tooltip ?? '', visible: true, isScore: true },
     { key: 'fundamentalScore',     label: 'Fund.',    tooltip: SCORE_META['fundamentalScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'growthScore',          label: 'Growth',   tooltip: SCORE_META['growthScore']?.tooltip ?? '', visible: true,  isScore: true },
+    { key: 'growthScore',          label: 'Growth',   tooltip: SCORE_META['growthScore']?.tooltip ?? '', visible: true, isScore: true },
     { key: 'sentimentScore',       label: 'Sent.',    tooltip: SCORE_META['sentimentScore']?.tooltip ?? '', visible: false, isScore: true },
     { key: 'aiInsightScore',       label: 'AI',       tooltip: SCORE_META['aiInsightScore']?.tooltip ?? '', visible: false, isScore: true },
     { key: 'incomeScore',          label: 'Income',   tooltip: SCORE_META['incomeScore']?.tooltip ?? '', visible: false, isScore: true },
@@ -97,60 +109,96 @@ export class StockListComponent implements OnInit, AfterViewInit {
   readonly adviceClass = adviceClass;
 
   ngOnInit(): void {
-    this.svc.getRankedStocks()
+    this.filterChange$
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.paginator) this.paginator.pageIndex = 0;
+        this.loadPage(1);
+      });
+
+    this.loadPage(1);
+    this.loadOwnedSymbols();
+  }
+
+  ngAfterViewInit(): void {
+    this.dataSource.sort = this.sort;
+  }
+
+  ngOnDestroy(): void {
+    this.filterChange$.complete();
+  }
+
+  // ── Data loading ─────────────────────────────────────────────────────────
+
+  loadPage(page: number): void {
+    this.loading.set(true);
+    this.currentPage = page;
+    this.svc.getRankedStocks(page, this.currentPageSize)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => {
-          this.dataSource.data = data;
-          this.sectors.set([...new Set(data.map(d => d.sector))].sort());
+        next: paged => {
+          this.dataSource.data = paged.items;
+          this.totalItems.set(paged.total);
+          const existing = new Set(this.sectors());
+          paged.items.forEach(d => existing.add(d.sector));
+          this.sectors.set([...existing].sort());
           this.loading.set(false);
-          this.applyFilter();
         },
-        error: err => {
+        error: () => {
           this.error.set('Failed to load stock data. Is the API running?');
           this.loading.set(false);
         },
       });
-
-    this.dataSource.filterPredicate = (row, _) => this.matchesFilter(row);
   }
 
-  ngAfterViewInit(): void {
-    this.dataSource.sort      = this.sort;
-    this.dataSource.paginator = this.paginator;
+  private loadOwnedSymbols(): void {
+    this.portfolioSvc.getSummary()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: summary => {
+          const owned = new Set(
+            summary.positions.filter(p => p.netShares > 0).map(p => p.symbol)
+          );
+          this.ownedSymbols.set(owned);
+        },
+        error: () => { /* empty portfolio — ignore */ },
+      });
   }
 
-  applyFilter(): void {
-    // Trigger filterPredicate by updating the filter string (value is ignored, predicate has full access).
-    this.dataSource.filter = Date.now().toString();
+  // ── Paginator event ──────────────────────────────────────────────────────
+
+  onPage(e: PageEvent): void {
+    this.currentPageSize = e.pageSize;
+    this.loadPage(e.pageIndex + 1);
   }
 
-  private matchesFilter(row: StockSummary): boolean {
-    const text = this.searchText.toLowerCase();
-    if (text && !row.symbol.toLowerCase().includes(text) && !row.name.toLowerCase().includes(text)) {
-      return false;
-    }
-    if ((row.scores.overallScore?.score ?? 0) < this.minOverall) return false;
-    const sectors = this.selectedSectors();
-    if (sectors.size > 0 && !sectors.has(row.sector)) return false;
-    return true;
+  // ── Filters ──────────────────────────────────────────────────────────────
+
+  onFilterChange(): void {
+    this.filterChange$.next();
   }
 
   toggleSector(sector: string): void {
     const s = new Set(this.selectedSectors());
     s.has(sector) ? s.delete(sector) : s.add(sector);
     this.selectedSectors.set(s);
-    this.applyFilter();
   }
 
   isSectorSelected(sector: string): boolean {
     return this.selectedSectors().has(sector);
   }
 
+  isOwned(symbol: string): boolean {
+    return this.ownedSymbols().has(symbol);
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
   scoreOf(row: StockSummary, key: string): number | null {
-    const val = (row.scores as any)[key];
+    const val = (row.scores as unknown as Record<string, unknown>)[key];
     if (val == null) return null;
-    if (typeof val === 'object' && 'score' in val) return val.score;
+    if (typeof val === 'object' && 'score' in (val as object))
+      return (val as { score: number | null }).score;
     return typeof val === 'number' ? val : null;
   }
 

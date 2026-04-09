@@ -1,0 +1,57 @@
+.dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+
+  .title-icon { font-size: 22px; }
+  .buy-icon   { color: var(--mat-sys-primary); }
+  .sell-icon  { color: var(--mat-sys-error); }
+  .stock-name { font-size: 0.85rem; opacity: 0.6; font-weight: 400; }
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 360px;
+  padding-top: 8px;
+}
+
+.side-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+
+  .active-buy  { background: var(--mat-sys-primary-container); }
+  .active-sell { background: var(--mat-sys-error-container); }
+  .owned-hint  { font-size: 0.8rem; opacity: 0.6; margin-left: 8px; }
+}
+
+.full-width { width: 100%; }
+
+.total-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  background: var(--mat-sys-surface-variant);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 4px;
+
+  .total-label { font-size: 0.8rem; opacity: 0.7; }
+  .total-usd   { font-size: 1.1rem; font-weight: 600; }
+  .total-eur   { font-size: 0.95rem; opacity: 0.7; }
+}
+
+.save-error {
+  color: var(--mat-sys-error);
+  font-size: 0.85rem;
+  padding: 4px 0;
+}
+
+.buy-btn  { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.sell-btn { background: var(--mat-sys-error);   color: var(--mat-sys-on-error); }
+
+.btn-spinner { display: inline-block; margin-right: 6px; }

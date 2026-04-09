@@ -3,6 +3,7 @@ using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.Analysis.Interfaces;
+using BullMonitor.Services.Stock.Services;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.Mine.FinancialModelingPrep;
@@ -61,28 +62,37 @@ var refsApi = app.MapGroup("/api/refs");
 
 analysisApi.MapGet("/", async (
     DateOnly? referenceDate,
+    int page,
+    int pageSize,
     IStockAnalysisService analysisService,
     CancellationToken cancellationToken) =>
 {
-    var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
-    return Results.Ok(results.Select(r => new
-    {
-        r.Symbol,
-        r.Name,
-        r.Sector,
-        r.Exchange,
-        r.CurrentPrice,
-        r.ZacksRank,
-        r.SmartScore,
-        r.DividendYield,
-        r.AnalystPriceTarget,
-        r.AnalystCount,
-        r.AnalystUpsidePercent,
-        r.ZacksDataDate,
-        r.TipRanksDataDate,
-        r.PriceDataDate,
-        r.Scores,
-    }));
+    var pageNum  = Math.Max(1, page == 0 ? 1 : page);
+    var size     = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 500);
+    var results  = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+    var total    = results.Count;
+    var items    = results
+        .Skip((pageNum - 1) * size)
+        .Take(size)
+        .Select(r => new
+        {
+            r.Symbol,
+            r.Name,
+            r.Sector,
+            r.Exchange,
+            r.CurrentPrice,
+            r.ZacksRank,
+            r.SmartScore,
+            r.DividendYield,
+            r.AnalystPriceTarget,
+            r.AnalystCount,
+            r.AnalystUpsidePercent,
+            r.ZacksDataDate,
+            r.TipRanksDataDate,
+            r.PriceDataDate,
+            r.Scores,
+        });
+    return Results.Ok(new { total, page = pageNum, pageSize = size, items });
 })
 .WithName("GetRankedStocks")
 .WithSummary("Get all active stocks ranked by OverallScore. Scores are computed on-the-fly from the latest available provider data.");
@@ -216,22 +226,20 @@ refsApi.MapGet("/industries", async (int? sectorId, IEntityQuery<Industry> indus
 
 var syncApi = app.MapGroup("/api/sync");
 
-syncApi.MapPost("/zacks", async (
+syncApi.MapPost("/zacks", (
     IZacksSnapshotImportService importService,
-    CancellationToken cancellationToken) =>
+    SyncProgressService progressService,
+    IHostApplicationLifetime lifetime) =>
 {
-    var result = await importService.SyncAll(cancellationToken);
-    return result.IsSuccess
-        ? Results.Ok(new
-        {
-            result.ItemsImported,
-            result.ItemsSkipped,
-            DurationSeconds = result.Duration.TotalSeconds
-        })
-        : Results.Problem(result.ErrorMessage);
+    _ = Task.Run(async () =>
+    {
+        try { await importService.SyncAll(lifetime.ApplicationStopping); }
+        catch (Exception ex) { progressService.Finish("zacks", $"Error: {ex.Message}"); }
+    });
+    return Results.Accepted("/api/sync/progress");
 })
 .WithName("SyncZacksAll")
-.WithSummary("Sync today\'s Zacks snapshot for all active stocks");
+.WithSummary("Fire-and-forget: sync today's Zacks snapshot for all active stocks");
 
 syncApi.MapPost("/zacks/{symbol}", async (
     string symbol,
@@ -251,22 +259,20 @@ syncApi.MapPost("/zacks/{symbol}", async (
 .WithName("SyncZacksBySymbol")
 .WithSummary("Sync today\'s Zacks snapshot for a specific stock symbol");
 
-syncApi.MapPost("/tipranks", async (
+syncApi.MapPost("/tipranks", (
     ITipRanksRatingImportService importService,
-    CancellationToken cancellationToken) =>
+    SyncProgressService progressService,
+    IHostApplicationLifetime lifetime) =>
 {
-    var result = await importService.SyncAll(cancellationToken);
-    return result.IsSuccess
-        ? Results.Ok(new
-        {
-            result.ItemsImported,
-            result.ItemsSkipped,
-            DurationSeconds = result.Duration.TotalSeconds
-        })
-        : Results.Problem(result.ErrorMessage);
+    _ = Task.Run(async () =>
+    {
+        try { await importService.SyncAll(lifetime.ApplicationStopping); }
+        catch (Exception ex) { progressService.Finish("tipranks", $"Error: {ex.Message}"); }
+    });
+    return Results.Accepted("/api/sync/progress");
 })
 .WithName("SyncTipRanksAll")
-.WithSummary("Sync today\'s TipRanks rating for all active stocks");
+.WithSummary("Fire-and-forget: sync today's TipRanks rating for all active stocks");
 
 syncApi.MapPost("/tipranks/{symbol}", async (
     string symbol,
@@ -286,42 +292,37 @@ syncApi.MapPost("/tipranks/{symbol}", async (
 .WithName("SyncTipRanksBySymbol")
 .WithSummary("Sync today\'s TipRanks rating for a specific stock symbol");
 
-syncApi.MapPost("/prices", async (
+syncApi.MapPost("/prices", (
     IPriceImportService priceImportService,
-    CancellationToken cancellationToken) =>
+    SyncProgressService progressService,
+    IHostApplicationLifetime lifetime) =>
 {
-    var result = await priceImportService.UpdateAllLatestPrices(cancellationToken);
-    return result.IsSuccess
-        ? Results.Ok(new
-        {
-            result.ItemsImported,
-            result.ItemsUpdated,
-            DurationSeconds = result.Duration.TotalSeconds
-        })
-        : Results.Problem(result.ErrorMessage);
+    _ = Task.Run(async () =>
+    {
+        try { await priceImportService.UpdateAllLatestPrices(lifetime.ApplicationStopping); }
+        catch (Exception ex) { progressService.Finish("prices", $"Error: {ex.Message}"); }
+    });
+    return Results.Accepted("/api/sync/progress");
 })
 .WithName("SyncAllLatestPrices")
-.WithSummary("Update today\'s price for all active stocks (Yahoo Finance, ~60 req/min, no daily cap)");
+.WithSummary("Fire-and-forget: fills in any missing daily prices for all active stocks up to today (Yahoo Finance)");
 
-syncApi.MapPost("/prices/historical", async (
+syncApi.MapPost("/prices/historical", (
     DateTime? startDate,
     DateTime? endDate,
     IPriceImportService priceImportService,
-    CancellationToken cancellationToken) =>
+    SyncProgressService progressService,
+    IHostApplicationLifetime lifetime) =>
 {
-    var result = await priceImportService.ImportAllHistoricalPrices(startDate, endDate, cancellationToken);
-    return result.IsSuccess
-        ? Results.Ok(new
-        {
-            result.ItemsImported,
-            result.ItemsUpdated,
-            result.ItemsSkipped,
-            DurationSeconds = result.Duration.TotalSeconds
-        })
-        : Results.Problem(result.ErrorMessage);
+    _ = Task.Run(async () =>
+    {
+        try { await priceImportService.ImportAllHistoricalPrices(startDate, endDate, lifetime.ApplicationStopping); }
+        catch (Exception ex) { progressService.Finish("historical", $"Error: {ex.Message}"); }
+    });
+    return Results.Accepted("/api/sync/progress");
 })
 .WithName("SyncAllHistoricalPrices")
-.WithSummary("Import historical prices for all active stocks (defaults to last 5 years, Yahoo Finance)");
+.WithSummary("Fire-and-forget: import historical prices for all active stocks (defaults to last 5 years, Yahoo Finance)");
 
 syncApi.MapPost("/prices/{symbol}", async (
     string symbol,
@@ -361,6 +362,11 @@ syncApi.MapPost("/prices/{symbol}/historical", async (
 })
 .WithName("SyncHistoricalPricesBySymbol")
 .WithSummary("Import historical prices for a specific stock symbol (defaults to last 5 years)");
+
+syncApi.MapGet("/progress", (SyncProgressService progressService) =>
+    Results.Ok(progressService.GetAll()))
+.WithName("GetSyncProgress")
+.WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
 
 // ── Portfolio transactions ─────────────────────────────────────────────────────
 
@@ -564,6 +570,20 @@ portfolioApi.MapGet("/", async (
 })
 .WithName("GetPortfolioSummary")
 .WithSummary("Get portfolio summary with unrealized P&L per position, sorted by total cost.");
+
+portfolioApi.MapDelete("/{id:long}", async (
+    long id,
+    IEntityQueryService<StockTransaction> transactionQuery,
+    IEntityRepositoryService<StockTransaction> transactionRepo,
+    CancellationToken cancellationToken) =>
+{
+    var txn = await transactionQuery.Single(t => t.Id == id, cancellationToken);
+    if (txn is null) return Results.NotFound(new { error = $"Transaction {id} not found" });
+    await transactionRepo.Delete(txn, cancellationToken);
+    return Results.NoContent();
+})
+.WithName("DeleteTransaction")
+.WithSummary("Remove a transaction by id.");
 
 // ── Exchange rates ─────────────────────────────────────────────────────────────
 

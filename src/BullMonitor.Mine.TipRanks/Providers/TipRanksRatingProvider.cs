@@ -66,6 +66,7 @@ internal sealed class TipRanksRatingProvider
             var fundamentals = stock?.Fundamentals?.ToFundamentalsData(symbol);
             var bloggerSentiment = stock?.BloggerOpinions?.ToBloggerSentimentData(symbol);
             var investorActivity = stock?.InvestorActivity?.ToInvestorActivityData(symbol);
+            var insiderActivity  = await FetchInsiderTransactions(symbol, cancellationToken);
 
             Logger.LogInformation(
                 "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets",
@@ -90,6 +91,7 @@ internal sealed class TipRanksRatingProvider
                     Fundamentals = fundamentals,
                     BloggerSentiment = bloggerSentiment,
                     InvestorActivity = investorActivity,
+                    InsiderActivity  = insiderActivity,
                 },
                 IsSuccess = true
             };
@@ -127,6 +129,19 @@ internal sealed class TipRanksRatingProvider
         string symbol,
         CancellationToken cancellationToken)
         => FetchPayloadModels(symbol, "stock-aianalyst", cancellationToken);
+
+    /// <summary>
+    /// Fetches insider transactions from the stock-insider-trading tab.
+    /// Returns null (non-fatal) when the tab is unavailable for this symbol.
+    /// </summary>
+    private async Task<InsiderActivityData?> FetchInsiderTransactions(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-insider-trading", cancellationToken);
+        if (!result.IsSuccess) return null;
+        return result.Result?.InsiderTransactions?.ToInsiderActivityData(symbol);
+    }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(
         string symbol,

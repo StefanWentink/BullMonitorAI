@@ -344,6 +344,14 @@
             tooltip="AI technical/chart assessment 0–100. 20% of AI Insight." />
           <bm-detail-row label="AI Valuation" [value]="t.aiValuationScore"
             tooltip="AI valuation vs peers 0–100. 20% of AI Insight." />
+          <bm-detail-row label="Insider Buys (90d)" [value]="t.insiderBuyCount3M"
+            tooltip="Total insider buy transactions in the last 90 days. Feeds the Net Buyer Ratio." />
+          <bm-detail-row label="Insider Sells (90d)" [value]="t.insiderSellCount3M"
+            tooltip="Total insider sell transactions in the last 90 days. Sells penalised at 1.5× in ratio." />
+          <bm-detail-row label="Buyers (distinct)" [value]="t.insiderBuyersCount3M"
+            tooltip="Distinct insiders who bought in 90 days. 3+ triggers full cluster signal (100 pts)." />
+          <bm-detail-row label="Sellers (distinct)" [value]="t.insiderSellersCount3M"
+            tooltip="Distinct insiders who sold in 90 days." />
         </div>
       </mat-expansion-panel>
     }

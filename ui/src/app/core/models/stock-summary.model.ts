@@ -18,6 +18,7 @@ export interface StockScores {
   incomeScore: ScoreResult | null;
   sentimentScore: ScoreResult | null;
   aiInsightScore: ScoreResult | null;
+  insiderActivityScore: ScoreResult | null;
   overallScore: ScoreResult | null;
   buyAdvice: string;
   expectedPrice: number | null;

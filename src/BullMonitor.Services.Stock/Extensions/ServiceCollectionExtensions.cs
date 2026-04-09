@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddStockServices(this IServiceCollection services)
     {
+        services.AddSingleton<SyncProgressService>();
         services.AddSingleton<IProviderAvailabilityService, ProviderAvailabilityService>();
 
         services.AddSingleton<IPriceImportService, StockPriceImportService>();

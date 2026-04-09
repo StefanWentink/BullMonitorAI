@@ -9,27 +9,24 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTableModule } from '@angular/material/table';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
-import { SyncService, SyncResult } from '../../core/services/sync.service';
+import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
-
-type SyncStatus = 'idle' | 'syncing' | 'done' | 'error';
 
 interface SyncItem {
   id: string;
   label: string;
   description: string;
   icon: string;
-  status: SyncStatus;
-  message: string;
 }
 
 @Component({
@@ -38,7 +35,7 @@ interface SyncItem {
   imports: [
     DecimalPipe, PercentPipe, DatePipe,
     MatCardModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatTooltipModule,
+    MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule,
     ScoreBadgeComponent,
   ],
@@ -46,11 +43,11 @@ interface SyncItem {
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  private readonly svc      = inject(StockAnalysisService);
-  private readonly syncSvc  = inject(SyncService);
-  private readonly rateSvc  = inject(ExchangeRateService);
-  private readonly router   = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly svc         = inject(StockAnalysisService);
+  private readonly syncStateSvc = inject(SyncStateService);
+  private readonly rateSvc     = inject(ExchangeRateService);
+  private readonly router      = inject(Router);
+  private readonly destroyRef  = inject(DestroyRef);
 
   // ── Data ──────────────────────────────────────────────────────────────────
 
@@ -79,12 +76,12 @@ export class DashboardComponent implements OnInit {
 
   // ── Sync panel ────────────────────────────────────────────────────────────
 
-  readonly syncItems = signal<SyncItem[]>([
-    { id: 'zacks',      label: 'Zacks',               description: 'Ratings & earnings revisions', icon: 'analytics',   status: 'idle', message: '' },
-    { id: 'tipranks',   label: 'TipRanks',            description: 'Smart Score & analyst ratings', icon: 'stars',       status: 'idle', message: '' },
-    { id: 'prices',     label: 'Prices (latest)',      description: 'Today\'s closing prices',      icon: 'show_chart',  status: 'idle', message: '' },
-    { id: 'historical', label: 'Prices (historical)',  description: 'Full 5-year OHLCV history',    icon: 'history',     status: 'idle', message: '' },
-  ]);
+  readonly syncItems: SyncItem[] = [
+    { id: 'zacks',      label: 'Zacks',               description: 'Ratings & earnings revisions',           icon: 'analytics'  },
+    { id: 'tipranks',   label: 'TipRanks',            description: 'Smart Score & analyst ratings',          icon: 'stars'      },
+    { id: 'prices',     label: 'Prices',              description: 'Fills in missing prices up until today', icon: 'show_chart' },
+    { id: 'historical', label: 'Prices (historical)', description: 'Full 5-year OHLCV history',              icon: 'history'    },
+  ];
 
   readonly adviceClass = adviceClass;
   readonly top25Columns = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'overallScore', 'buyAdvice'];
@@ -98,10 +95,10 @@ export class DashboardComponent implements OnInit {
 
   private loadStocks(): void {
     this.loading.set(true);
-    this.svc.getRankedStocks()
+    this.svc.getRankedStocks(1, 500)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => { this.allStocks.set(data); this.loading.set(false); },
+        next: data => { this.allStocks.set(data.items); this.loading.set(false); },
         error: () => { this.error.set('Failed to load stock data.'); this.loading.set(false); },
       });
   }
@@ -118,37 +115,29 @@ export class DashboardComponent implements OnInit {
 
   // ── Sync ──────────────────────────────────────────────────────────────────
 
+  /** Delegated to the root SyncStateService — survives navigation. */
   sync(id: string): void {
-    this.updateSyncItem(id, 'syncing', '');
-    const obs$ = id === 'zacks'      ? this.syncSvc.syncZacks()
-               : id === 'tipranks'   ? this.syncSvc.syncTipRanks()
-               : id === 'prices'     ? this.syncSvc.syncPrices()
-               : this.syncSvc.syncHistoricalPrices();
+    this.syncStateSvc.trigger(id);
+  }
 
-    obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (r: SyncResult) => {
-        const msg = `✓ ${r.itemsImported} imported` +
-          (r.itemsUpdated ? `, ${r.itemsUpdated} updated` : '') +
-          ` in ${r.durationSeconds.toFixed(1)}s`;
-        this.updateSyncItem(id, 'done', msg);
-        if (id === 'zacks' || id === 'tipranks') this.loadStocks();
-      },
-      error: (err: unknown) => {
-        const msg = err instanceof Error ? err.message : 'Sync failed';
-        this.updateSyncItem(id, 'error', msg);
-      },
-    });
+  syncStatus(id: string): 'idle' | 'syncing' | 'done' | 'error' {
+    const s = this.syncStateSvc.state()[id];
+    if (!s) return 'idle';
+    if (s.isRunning) return 'syncing';
+    if (s.message?.toLowerCase().startsWith('error')) return 'error';
+    if (s.message) return 'done';
+    return 'idle';
+  }
+
+  syncProgress(id: string): SyncProviderStatus | null {
+    return this.syncStateSvc.state()[id] ?? null;
   }
 
   isSyncing(id: string): boolean {
-    return this.syncItems().find(s => s.id === id)?.status === 'syncing';
+    return this.syncStatus(id) === 'syncing';
   }
 
-  private updateSyncItem(id: string, status: SyncStatus, message: string): void {
-    this.syncItems.update(items =>
-      items.map(item => item.id === id ? { ...item, status, message } : item)
-    );
-  }
+  private updateSyncItem(_id: string, _status: unknown, _message: string): void { /* replaced by SyncStateService */ }
 
   navigate(symbol: string): void {
     this.router.navigate(['/stocks', symbol]);

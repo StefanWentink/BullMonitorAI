@@ -7,19 +7,23 @@
       <!-- Text search -->
       <mat-form-field appearance="outline" class="search-field">
         <mat-label>Search symbol / name</mat-label>
-        <input matInput [(ngModel)]="searchText" (ngModelChange)="applyFilter()" />
+        <input matInput #searchInput
+               [value]="searchText"
+               (input)="searchText = searchInput.value; onFilterChange()" />
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
 
       <!-- Min overall slider -->
       <div class="slider-group">
         <label class="slider-label"
-               matTooltip="Hide stocks with Overall Score below this threshold"
+               matTooltip="Filter visible page to Overall Score above threshold"
                matTooltipPosition="above">
           Min Overall: <strong>{{ minOverall }}</strong>
         </label>
         <mat-slider min="0" max="100" step="5" discrete>
-          <input matSliderThumb [(ngModel)]="minOverall" (ngModelChange)="applyFilter()" />
+          <input matSliderThumb #sliderInput
+                 [value]="minOverall"
+                 (change)="minOverall = +sliderInput.value; onFilterChange()" />
         </mat-slider>
       </div>
 
@@ -63,7 +67,19 @@
 
     <!-- ── Table ── -->
     <div class="table-wrapper mat-elevation-z2">
-      <table mat-table [dataSource]="dataSource" matSort (matSortChange)="applyFilter()">
+      <table mat-table [dataSource]="dataSource" matSort>
+
+        <!-- Owned indicator -->
+        <ng-container matColumnDef="owned">
+          <th mat-header-cell *matHeaderCellDef class="col-owned"></th>
+          <td mat-cell *matCellDef="let row" class="col-owned">
+            @if (isOwned(row.symbol)) {
+              <mat-icon class="owned-icon"
+                        matTooltip="You own this stock"
+                        matTooltipPosition="right">account_balance_wallet</mat-icon>
+            }
+          </td>
+        </ng-container>
 
         <!-- Symbol -->
         <ng-container matColumnDef="symbol">
@@ -172,6 +188,11 @@
       </table>
     </div>
 
-    <mat-paginator [pageSizeOptions]="[50, 100, 200]" pageSize="50" showFirstLastButtons />
+    <mat-paginator
+      [length]="totalItems()"
+      [pageSizeOptions]="[25, 50, 100, 200]"
+      [pageSize]="50"
+      showFirstLastButtons
+      (page)="onPage($event)" />
   }
 </div>

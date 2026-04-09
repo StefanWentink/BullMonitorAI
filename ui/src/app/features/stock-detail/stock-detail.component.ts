@@ -1,7 +1,7 @@
 import { Component, inject, signal, computed, OnInit, DestroyRef, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe, PercentPipe, SlicePipe } from '@angular/common';
+import { DecimalPipe, PercentPipe, SlicePipe, DatePipe } from '@angular/common';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,24 +14,33 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { MatTableModule } from '@angular/material/table';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
+import { PortfolioService } from '../../core/services/portfolio.service';
+import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../../core/models/stock-detail.model';
+import { StockPortfolio } from '../../core/models/portfolio.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
 import {
   SCORE_META, SCORE_COLUMNS, ScoreKey, ScoreMeta, ComponentMeta, adviceClass, scoreClass
 } from '../../shared/score-meta';
+import {
+  TransactionDialogComponent,
+  TransactionDialogData,
+} from '../../shared/components/transaction-dialog/transaction-dialog.component';
 
 @Component({
   selector: 'bm-stock-detail',
   standalone: true,
   imports: [
-    RouterLink, DecimalPipe, PercentPipe, SlicePipe,
+    RouterLink, DecimalPipe, PercentPipe, SlicePipe, DatePipe,
     MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
     MatProgressSpinnerModule, MatExpansionModule, MatDividerModule,
-    MatChipsModule, MatProgressBarModule,
+    MatChipsModule, MatProgressBarModule, MatTableModule,
     ScoreBadgeComponent, DetailRowComponent, PriceChartComponent,
     MatFormFieldModule, MatSelectModule,
   ],
@@ -42,8 +51,11 @@ export class StockDetailComponent implements OnInit {
   /** Bound from route :symbol via withComponentInputBinding() */
   readonly symbol = input.required<string>();
 
-  private readonly svc        = inject(StockAnalysisService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly svc          = inject(StockAnalysisService);
+  private readonly portfolioSvc = inject(PortfolioService);
+  private readonly rateSvc      = inject(ExchangeRateService);
+  private readonly dialog       = inject(MatDialog);
+  private readonly destroyRef   = inject(DestroyRef);
 
   readonly loading      = signal(true);
   readonly error        = signal<string | null>(null);
@@ -52,6 +64,31 @@ export class StockDetailComponent implements OnInit {
   readonly priceLoading = signal(false);
   readonly selectedDays = signal(90);
   readonly showScores   = signal(false);
+
+  // ── Portfolio ──────────────────────────────────────────────────────────────
+  readonly portfolio       = signal<StockPortfolio | null>(null);
+  readonly portfolioLoading = signal(false);
+  readonly usdEurRate      = signal<number | null>(null);
+
+  readonly netShares  = computed(() => this.portfolio()?.position.netShares ?? 0);
+  readonly isOwned    = computed(() => this.netShares() > 0);
+  readonly txColumns  = ['date', 'side', 'qty', 'price', 'total', 'rate', 'note', 'delete'];
+
+  /** Current value of holding in EUR (null if no position or no rate). */
+  readonly holdingEur = computed(() => {
+    const p = this.portfolio()?.position;
+    const rate = this.usdEurRate();
+    if (!p?.currentValueUsd || !rate) return null;
+    return p.currentValueUsd * rate;
+  });
+
+  /** Unrealized P&L in EUR. */
+  readonly pnlEur = computed(() => {
+    const p = this.portfolio()?.position;
+    const rate = this.usdEurRate();
+    if (!p?.unrealizedPnlUsd || !rate) return null;
+    return p.unrealizedPnlUsd * rate;
+  });
 
   readonly scoreBarItems = computed<ScoreBarItem[]>(() => {
     const s = this.stock();
@@ -65,6 +102,7 @@ export class StockDetailComponent implements OnInit {
       { label: 'Growth',      value: sc.growthScore?.score             ?? null },
       { label: 'Sentiment',   value: sc.sentimentScore?.score          ?? null },
       { label: 'AI Insight',  value: sc.aiInsightScore?.score          ?? null },
+      { label: 'Insider',     value: sc.insiderActivityScore?.score    ?? null },
       { label: 'Income',      value: sc.incomeScore?.score             ?? null },
     ];
   });
@@ -117,7 +155,55 @@ export class StockDetailComponent implements OnInit {
         },
         error: () => { this.error.set('Could not load stock detail.'); this.loading.set(false); },
       });
+
     this.loadPriceHistory(90);
+    this.loadPortfolio();
+    this.loadRate();
+  }
+
+  // ── Portfolio ─────────────────────────────────────────────────────────────
+
+  loadPortfolio(): void {
+    this.portfolioLoading.set(true);
+    this.portfolioSvc.getPosition(this.symbol())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next:  p  => { this.portfolio.set(p); this.portfolioLoading.set(false); },
+        error: () => { this.portfolio.set(null); this.portfolioLoading.set(false); },
+      });
+  }
+
+  private loadRate(): void {
+    this.rateSvc.getUsdEur()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: r => this.usdEurRate.set(r.usdToEur) });
+  }
+
+  openTransaction(initialSide: 'buy' | 'sell'): void {
+    const s = this.stock();
+    const data: TransactionDialogData = {
+      symbol:      this.symbol(),
+      stockName:   s?.name ?? this.symbol(),
+      currentPrice: s?.currentPrice != null ? Number(s.currentPrice) : null,
+      usdEurRate:  this.usdEurRate(),
+      netShares:   this.netShares(),
+      initialSide,
+    };
+
+    this.dialog.open(TransactionDialogComponent, {
+      data,
+      width: '460px',
+      disableClose: false,
+    }).afterClosed().subscribe(saved => {
+      if (saved) this.loadPortfolio();
+    });
+  }
+
+  deleteTransaction(id: number): void {
+    if (!confirm('Remove this transaction?')) return;
+    this.portfolioSvc.deleteTransaction(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.loadPortfolio() });
   }
 
   onSectorChange(sectorId: number): void {

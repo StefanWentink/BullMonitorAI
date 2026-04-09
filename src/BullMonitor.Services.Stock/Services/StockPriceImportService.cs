@@ -18,12 +18,12 @@ namespace BullMonitor.Services.Stock.Services;
 /// which returns OHLCV history from the stock-historical-prices payload endpoint.
 /// </summary>
 public sealed class StockPriceImportService(
-    IExternalDataProvider<ProviderResult<TipRanksPriceData>> priceProvider,
+    IExternalDataProvider<ProviderResult<TipRanksPriceData>> tipRanksPriceProvider,
     IStockService stockQuery,
-    IStockPriceService stockPriceQuery,
     IEntityRepositoryService<StockPrice> stockPriceRepository,
     IProviderAvailabilityService availabilityService,
     IDateTimeProvider dateTimeProvider,
+    SyncProgressService syncProgress,
     ILogger<StockPriceImportService> logger) : IPriceImportService
 {
     public async Task<StockImportResult> ImportHistoricalPrices(
@@ -46,7 +46,7 @@ public sealed class StockPriceImportService(
             }
 
             var availability = await availabilityService
-                .GetAvailability(stockIncludingLatestPrice.Stock.Id, priceProvider.ProviderName, cancellationToken);
+                .GetAvailability(stockIncludingLatestPrice.Stock.Id, tipRanksPriceProvider.ProviderName, cancellationToken);
 
             return await ImportHistoricalPricesCore(
                 stockIncludingLatestPrice.Stock,
@@ -75,7 +75,7 @@ public sealed class StockPriceImportService(
                 return StockImportResult.Failure($"Stock {symbol} not found");
 
             var availability = await availabilityService
-                .GetAvailability(stockIncludingLatestPrice.Stock.Id, priceProvider.ProviderName, cancellationToken);
+                .GetAvailability(stockIncludingLatestPrice.Stock.Id, tipRanksPriceProvider.ProviderName, cancellationToken);
 
             return await UpdateLatestPriceCore(
                 stockIncludingLatestPrice.Stock,
@@ -96,9 +96,11 @@ public sealed class StockPriceImportService(
 
         var stocksIncludingLatestPrice = await stockQuery.GetAllActiveIncludingLatestPrice(cancellationToken);
 
-        var availabilities = await availabilityService.GetAllAvailabilities(priceProvider.ProviderName, cancellationToken);
+        var availabilities = await availabilityService.GetAllAvailabilities(tipRanksPriceProvider.ProviderName, cancellationToken);
 
         logger.LogInformation("Updating latest prices for {Count} active stocks", stocksIncludingLatestPrice.Count);
+
+        syncProgress.Start("prices", stocksIncludingLatestPrice.Count);
 
         int imported = 0, updated = 0, failed = 0;
 
@@ -109,7 +111,7 @@ public sealed class StockPriceImportService(
                     ?? new ProviderAvailabilityStatus
                     {
                         StockId = stockIncludingLatestPrice.Stock.Id,
-                        Provider = priceProvider.ProviderName
+                        Provider = tipRanksPriceProvider.ProviderName
                     };
 
             var result = await UpdateLatestPriceCore(
@@ -128,12 +130,14 @@ public sealed class StockPriceImportService(
                 failed++;
                 logger.LogWarning("Failed to update price for {Symbol}: {Error}", stockIncludingLatestPrice.Stock.Symbol, result.ErrorMessage);
             }
+            syncProgress.Tick("prices");
         }
 
         stopwatch.Stop();
         logger.LogInformation(
             "Price sync completed: {Imported} inserted, {Updated} updated, {Failed} failed in {Elapsed}",
             imported, updated, failed, stopwatch.Elapsed);
+        syncProgress.Finish("prices", $"{imported} inserted, {updated} updated in {stopwatch.Elapsed.TotalSeconds:F1}s");
 
         return StockImportResult.Success(imported, 0, updated, stopwatch.Elapsed);
     }
@@ -148,18 +152,20 @@ public sealed class StockPriceImportService(
         endDate ??= dateTimeProvider.UtcNow.UtcDateTime;
 
         var stocksIncludingLatestPrice = await stockQuery.GetAllActiveIncludingLatestPrice(cancellationToken);
-        var availabilities = await availabilityService.GetAllAvailabilities(priceProvider.ProviderName, cancellationToken);
+        var availabilities = await availabilityService.GetAllAvailabilities(tipRanksPriceProvider.ProviderName, cancellationToken);
 
         logger.LogInformation(
             "Importing historical prices for {Count} active stocks ({Start:yyyy-MM-dd} → {End:yyyy-MM-dd})",
             stocksIncludingLatestPrice.Count, startDate.Value, endDate.Value);
+
+        syncProgress.Start("historical", stocksIncludingLatestPrice.Count);
 
         int imported = 0, updated = 0, skipped = 0, failed = 0;
 
         foreach (var stockIncludingLatestPrice in stocksIncludingLatestPrice)
         {
             var availability = availabilities.GetValueOrDefault(stockIncludingLatestPrice.Stock.Id)
-                ?? new ProviderAvailabilityStatus { StockId = stockIncludingLatestPrice.Stock.Id, Provider = priceProvider.ProviderName };
+                ?? new ProviderAvailabilityStatus { StockId = stockIncludingLatestPrice.Stock.Id, Provider = tipRanksPriceProvider.ProviderName };
 
             var result = await ImportHistoricalPricesCore(
                 stockIncludingLatestPrice.Stock,
@@ -181,12 +187,14 @@ public sealed class StockPriceImportService(
                     "Failed to import historical prices for {Symbol}: {Error}",
                     stockIncludingLatestPrice.Stock.Symbol, result.ErrorMessage);
             }
+            syncProgress.Tick("historical");
         }
 
         stopwatch.Stop();
         logger.LogInformation(
             "Historical price import completed: {Imported} inserted, {Updated} updated, {Skipped} skipped, {Failed} failed in {Elapsed}",
             imported, updated, skipped, failed, stopwatch.Elapsed);
+        syncProgress.Finish("historical", $"{imported} inserted, {updated} updated, {skipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
 
         return StockImportResult.Success(imported, skipped, updated, stopwatch.Elapsed);
     }
@@ -209,7 +217,7 @@ public sealed class StockPriceImportService(
             {
                 logger.LogDebug(
                     "Skipping historical price import for {Symbol} — {Provider} has marked it as unavailable",
-                    stock.Symbol, priceProvider.ProviderName);
+                    stock.Symbol, tipRanksPriceProvider.ProviderName);
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
             }
 
@@ -235,17 +243,17 @@ public sealed class StockPriceImportService(
 
             logger.LogInformation(
                 "Importing prices for {Symbol} from {Provider} ({Start:yyyy-MM-dd} → {End:yyyy-MM-dd})",
-                stock.Symbol, priceProvider.ProviderName, effectiveStart, endDate);
+                stock.Symbol, tipRanksPriceProvider.ProviderName, effectiveStart, endDate);
 
-            var snapshot = await priceProvider.GetSnapshot(stock.Symbol, cancellationToken);
+            var snapshot = await tipRanksPriceProvider.GetSnapshot(stock.Symbol, cancellationToken);
 
             if (snapshot is null || !snapshot.IsSuccess)
             {
                 if (snapshot?.IsNotFound is true)
                 {
-                    logger.LogWarning("Symbol {Symbol} not found at {Provider}", stock.Symbol, priceProvider.ProviderName);
+                    logger.LogWarning("Symbol {Symbol} not found at {Provider}", stock.Symbol, tipRanksPriceProvider.ProviderName);
                     await availabilityService.SetAvailability(availability, false, cancellationToken);
-                    return StockImportResult.Failure($"Symbol {stock.Symbol} not found at {priceProvider.ProviderName}");
+                    return StockImportResult.Failure($"Symbol {stock.Symbol} not found at {tipRanksPriceProvider.ProviderName}");
                 }
 
                 logger.LogWarning("Failed to fetch prices for {Symbol}: {Error}", stock.Symbol, snapshot?.ErrorMessage);
@@ -291,7 +299,7 @@ public sealed class StockPriceImportService(
             {
                 logger.LogDebug(
                     "Skipping latest price update for {Symbol} — {Provider} has marked it as unavailable",
-                    stock.Symbol, priceProvider.ProviderName);
+                    stock.Symbol, tipRanksPriceProvider.ProviderName);
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
             }
 
@@ -308,7 +316,7 @@ public sealed class StockPriceImportService(
 
             logger.LogInformation("Updating latest price for {Symbol}", stock.Symbol);
 
-            var snapshot = await priceProvider.GetSnapshot(stock.Symbol, cancellationToken);
+            var snapshot = await tipRanksPriceProvider.GetSnapshot(stock.Symbol, cancellationToken);
 
             if (snapshot?.IsSuccess != true || snapshot?.Result?.PriceHistory is null)
             {

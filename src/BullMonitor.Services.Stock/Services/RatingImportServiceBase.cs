@@ -17,7 +17,8 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     IRatingQueryService<TEntity> RatingQueryService,
     IEntityRepositoryService<TEntity> RatingRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<RatingImportServiceBase<TData, TEntity>> Logger)
+    ILogger<RatingImportServiceBase<TData, TEntity>> Logger,
+    SyncProgressService SyncProgress)
     where TData : class
     where TEntity : class
 {
@@ -28,9 +29,12 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var stocks = await StockQuery.GetAllActive(cancellationToken);
         var provider = ExternalDataProvider.ProviderName;
+        var progressKey = SyncProgressService.KeyFor(provider);
 
         var availabilities = await AvailabilityService.GetAllAvailabilities(provider, cancellationToken);
         Logger.LogInformation("Syncing {Provider} ratings for {Count} active stocks", provider, stocks.Count);
+
+        SyncProgress.Start(progressKey, stocks.Count);
 
         int imported = 0, skipped = 0, failed = 0;
         foreach (var stock in stocks)
@@ -41,11 +45,13 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             imported += i;
             skipped += s;
             failed += f;
+            SyncProgress.Tick(progressKey);
         }
         stopwatch.Stop();
         Logger.LogInformation(
             "{Provider} sync completed: {Imported} imported, {Skipped} skipped, {Failed} failed in {Elapsed}",
             provider, imported, skipped, failed, stopwatch.Elapsed);
+        SyncProgress.Finish(progressKey, $"{imported} imported, {skipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
         return StockImportResult.Success(imported, skipped, 0, stopwatch.Elapsed);
     }
 

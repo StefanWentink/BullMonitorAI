@@ -51,7 +51,8 @@ public sealed class ZacksImportServiceSmokeTests(ITestOutputHelper output)
             ratingQuery.Object,
             ratingRepo.Object,
             dateTime.Object,
-            ImportServiceTestHelpers.CreateLogger<ZacksRatingImportService>());
+            ImportServiceTestHelpers.CreateLogger<ZacksRatingImportService>(),
+            new SyncProgressService());
 
         var result = await service.Sync(symbol, CancellationToken.None);
 

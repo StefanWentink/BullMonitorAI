@@ -30,6 +30,10 @@ internal sealed class TipRanksPayloadModelsDto
     /// <summary>Extended per-stock data including monthly historical consensus series.</summary>
     [JsonPropertyName("stocks_extra")]
     public List<TipRanksStockExtraDto>? StocksExtra { get; set; }
+
+    /// <summary>Insider transactions from the stock-insider-trading tab (last 90 days).</summary>
+    [JsonPropertyName("insiderTransactions")]
+    public List<TipRanksInsiderTransactionDto>? InsiderTransactions { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -917,5 +921,39 @@ internal sealed class TipRanksPriceBarDtoConverter : JsonConverter<TipRanksPrice
 
     public override void Write(Utf8JsonWriter writer, TipRanksPriceBarDto value, JsonSerializerOptions options)
         => throw new NotSupportedException();
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Insider trading (stock-insider-trading/payload.json → models.insiderTransactions[])
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksInsiderTransactionDto
+{
+    [JsonPropertyName("_id")]
+    public string? Id { get; set; }
+
+    /// <summary>ISO-8601 transaction date.</summary>
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
+
+    /// <summary>"Buy" | "Sell".</summary>
+    [JsonPropertyName("transactionType")]
+    public string? TransactionType { get; set; }
+
+    [JsonPropertyName("sharesAmount")]
+    public long? SharesAmount { get; set; }
+
+    [JsonPropertyName("insider")]
+    public TipRanksInsiderDto? Insider { get; set; }
+}
+
+internal sealed class TipRanksInsiderDto
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>Role type e.g. "Director", "Officer".</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
 }
 

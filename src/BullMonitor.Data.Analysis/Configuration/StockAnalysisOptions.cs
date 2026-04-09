@@ -14,12 +14,13 @@ public class StockAnalysisOptions
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
     // IncomeScore is intentionally excluded so growth stocks are not penalised.
 
-    public double AnalystConvictionWeight { get; set; } = 0.25;
+    public double AnalystConvictionWeight { get; set; } = 0.23;
     public double FundamentalWeight { get; set; } = 0.20;
     public double MomentumWeight { get; set; } = 0.15;
     public double GrowthWeight { get; set; } = 0.15;
     public double SentimentWeight { get; set; } = 0.15;
-    public double AiInsightWeight { get; set; } = 0.10;
+    public double AiInsightWeight { get; set; } = 0.05;
+    public double InsiderActivityWeight { get; set; } = 0.07;
 
     // ── Analyst conviction tuning ─────────────────────────────────────────────────
 
@@ -36,4 +37,19 @@ public class StockAnalysisOptions
     /// than 16/4/2 even when the ratios look identical.  Default: 12.
     /// </summary>
     public int AnalystCoverageReference { get; set; } = 12;
+
+    // ── Insider activity tuning ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// How much heavier a sell transaction weighs relative to a buy in the asymmetric
+    /// net-buyer ratio.  Default: 1.5 — insider sells are often liquidity-driven so the
+    /// penalty is lower than the analyst sell penalty.
+    /// </summary>
+    public double InsiderSellPenaltyFactor { get; set; } = 1.5;
+
+    /// <summary>
+    /// The "normal" total insider transaction count over 90 days.  Coverage below this
+    /// threshold is discounted via a square-root factor.  Default: 6.
+    /// </summary>
+    public int InsiderCoverageReference { get; set; } = 6;
 }

@@ -158,30 +158,41 @@
       <mat-card-content>
 
         <div class="sync-list">
-          @for (item of syncItems(); track item.id) {
+          @for (item of syncItems; track item.id) {
+            @let status = syncStatus(item.id);
+            @let progress = syncProgress(item.id);
             <div class="sync-row">
               <mat-icon class="sync-provider-icon">{{ item.icon }}</mat-icon>
               <div class="sync-info">
                 <div class="sync-name">{{ item.label }}</div>
                 <div class="sync-desc">{{ item.description }}</div>
-                @if (item.message) {
+                @if (status === 'syncing' && progress) {
+                  <div class="sync-progress">
+                    <mat-progress-bar
+                      mode="determinate"
+                      [value]="progress.total > 0 ? (progress.completed / progress.total) * 100 : 0" />
+                    <span class="sync-progress-text">
+                      {{ progress.completed }} / {{ progress.total }} stocks
+                    </span>
+                  </div>
+                } @else if (progress?.message) {
                   <div class="sync-msg"
-                       [class.sync-msg--done]="item.status === 'done'"
-                       [class.sync-msg--error]="item.status === 'error'">
-                    {{ item.message }}
+                       [class.sync-msg--done]="status === 'done'"
+                       [class.sync-msg--error]="status === 'error'">
+                    {{ progress!.message }}
                   </div>
                 }
               </div>
               <button mat-stroked-button
                       class="sync-btn"
-                      [disabled]="item.status === 'syncing'"
+                      [disabled]="status === 'syncing'"
                       (click)="sync(item.id)">
-                @if (item.status === 'syncing') {
+                @if (status === 'syncing') {
                   <mat-spinner diameter="18" class="btn-spinner" />
                 } @else {
-                  <mat-icon>{{ item.status === 'done' ? 'check_circle' : item.status === 'error' ? 'error' : 'play_arrow' }}</mat-icon>
+                  <mat-icon>{{ status === 'done' ? 'check_circle' : status === 'error' ? 'error' : 'play_arrow' }}</mat-icon>
                 }
-                {{ item.status === 'syncing' ? 'Syncing…' : 'Sync' }}
+                {{ status === 'syncing' ? 'Syncing…' : 'Sync' }}
               </button>
             </div>
             <mat-divider />

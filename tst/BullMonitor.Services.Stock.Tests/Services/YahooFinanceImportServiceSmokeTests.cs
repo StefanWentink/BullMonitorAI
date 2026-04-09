@@ -59,7 +59,8 @@ public sealed class YahooFinanceImportServiceSmokeTests(ITestOutputHelper output
             priceQuery.Object,
             priceRepo.Object,
             dateTime.Object,
-            ImportServiceTestHelpers.CreateLogger<YahooRatingImportService>());
+            ImportServiceTestHelpers.CreateLogger<YahooRatingImportService>(),
+            new SyncProgressService());
 
         var result = await service.Sync(symbol, CancellationToken.None);
 

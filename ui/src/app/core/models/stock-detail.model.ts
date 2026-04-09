@@ -50,6 +50,10 @@ export interface TipRanksSnapshot {
   investorScore: number | null;
   investorChange7Days: number | null;
   investorChange30Days: number | null;
+  insiderBuyCount3M: number | null;
+  insiderSellCount3M: number | null;
+  insiderBuyersCount3M: number | null;
+  insiderSellersCount3M: number | null;
   aiScore: number | null;
   aiFinancialScore: number | null;
   aiTechnicalScore: number | null;

@@ -525,6 +525,18 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("FundamentalScore")
                         .HasColumnType("float");
 
+                    b.Property<int?>("InsiderBuyCount3M")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InsiderBuyersCount3M")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InsiderSellCount3M")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("InsiderSellersCount3M")
+                        .HasColumnType("int");
+
                     b.Property<double?>("InvestorChange30Days")
                         .HasColumnType("float");
 

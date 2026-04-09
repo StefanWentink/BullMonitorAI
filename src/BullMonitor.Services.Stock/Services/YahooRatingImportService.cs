@@ -19,7 +19,8 @@ public sealed class YahooRatingImportService(
     IStockPriceService StockPriceQuery,
     IEntityRepositoryService<StockPrice> StockPriceRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<YahooRatingImportService> Logger)
+    ILogger<YahooRatingImportService> Logger,
+    SyncProgressService SyncProgress)
     : RatingImportServiceBase<YahooFinanceData, YahooRating>(
         StockQuery,
         AvailabilityService,
@@ -27,7 +28,8 @@ public sealed class YahooRatingImportService(
         SnapshotQuery,
         SnapshotRepository,
         DateTimeProvider,
-        Logger)
+        Logger,
+        SyncProgress)
     , IYahooFinanceSnapshotImportService
 {
     protected override YahooRating ToEntity(YahooFinanceData data, int stockId, DateTime date)

@@ -4,17 +4,19 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { StockSummary } from '../models/stock-summary.model';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../models/stock-detail.model';
+import { PagedStocks } from '../models/portfolio.model';
 
 @Injectable({ providedIn: 'root' })
 export class StockAnalysisService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBase;
 
-  getRankedStocks(referenceDate?: string): Observable<StockSummary[]> {
-    const params = referenceDate
-      ? new HttpParams().set('referenceDate', referenceDate)
-      : undefined;
-    return this.http.get<StockSummary[]>(`${this.base}/analysis`, { params });
+  getRankedStocks(page = 1, pageSize = 50, referenceDate?: string): Observable<PagedStocks<StockSummary>> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+    if (referenceDate) params = params.set('referenceDate', referenceDate);
+    return this.http.get<PagedStocks<StockSummary>>(`${this.base}/analysis`, { params });
   }
 
   getStockDetail(symbol: string, referenceDate?: string): Observable<StockDetail> {

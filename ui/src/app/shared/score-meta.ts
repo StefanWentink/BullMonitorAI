@@ -363,6 +363,35 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
     ],
   },
 
+  insiderActivityScore: {
+    label: 'Insider Activity',
+    tooltip:
+      'Corporate insider buy / sell activity over 90 days. ' +
+      'Buys are strong conviction signals; sells are penalised less (1.5×) as they are often liquidity-driven. ' +
+      '3+ distinct insiders buying independently triggers a full cluster bonus.',
+    weight: 0.07,
+    components: [
+      {
+        label: 'Net Buyer Ratio',
+        tooltip:
+          'Asymmetric ratio: buyers / (buyers + 1.5 × sellers), ' +
+          'discounted by √(transactions / 6) for thin coverage. 55% weight.',
+        weight: 0.55,
+        sourceKey: 'insiderBuyCount3M',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Cluster Signal',
+        tooltip:
+          '3+ distinct insiders buying → 100 pts; 2 → 70 pts; 1 → 40 pts; 0 → 0 pts. ' +
+          'Independent buys from multiple insiders signal stronger conviction. 45% weight.',
+        weight: 0.45,
+        sourceKey: 'insiderBuyersCount3M',
+        sourceProvider: 'tipranks',
+      },
+    ],
+  },
+
   expectedPrice: {
     label: 'Expected Price',
     tooltip:
@@ -388,6 +417,7 @@ export const SCORE_COLUMNS: ScoreKey[] = [
   'growthScore',
   'sentimentScore',
   'aiInsightScore',
+  'insiderActivityScore',
   'incomeScore',
 ];
 

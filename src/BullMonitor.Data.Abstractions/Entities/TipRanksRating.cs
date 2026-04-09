@@ -64,6 +64,13 @@ public class TipRanksRating
     public int? InvestorHolding { get; set; }
     public double? InvestorChange7Days { get; set; }
     public double? InvestorChange30Days { get; set; }
+
+    // ── Insider ──
+    public int? InsiderBuyCount3M { get; set; }
+    public int? InsiderSellCount3M { get; set; }
+    public int? InsiderBuyersCount3M { get; set; }
+    public int? InsiderSellersCount3M { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public Stock Stock { get; set; } = null!;

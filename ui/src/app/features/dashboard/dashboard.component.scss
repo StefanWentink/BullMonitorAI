@@ -133,6 +133,14 @@
 .sync-msg--done  { color: #69f0ae; }
 .sync-msg--error { color: #ff5252; }
 
+.sync-progress {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sync-progress-text { font-size: 0.72rem; color: #90a4ae; }
+
 .sync-btn {
   flex-shrink: 0;
   white-space: nowrap;

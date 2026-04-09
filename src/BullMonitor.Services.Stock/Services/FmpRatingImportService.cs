@@ -17,7 +17,8 @@ public sealed class FmpRatingImportService(
     IRatingQueryService<FmpRating> SnapshotQuery,
     IEntityRepositoryService<FmpRating> SnapshotRepository,
     IDateTimeProvider DateTimeProvider,
-    ILogger<FmpRatingImportService> Logger)
+    ILogger<FmpRatingImportService> Logger,
+    SyncProgressService SyncProgress)
     : RatingImportServiceBase<FmpData, FmpRating>(
         StockQuery,
         AvailabilityService,
@@ -25,7 +26,8 @@ public sealed class FmpRatingImportService(
         SnapshotQuery,
         SnapshotRepository,
         DateTimeProvider,
-        Logger)
+        Logger,
+        SyncProgress)
     , IFmpSnapshotImportService
 {
     protected override FmpRating ToEntity(FmpData data, int stockId, DateTime date)
