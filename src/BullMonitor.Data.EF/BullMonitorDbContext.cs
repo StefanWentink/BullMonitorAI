@@ -18,6 +18,7 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<YahooRating> YahooRatings => Set<YahooRating>();
     public DbSet<StockProviderAvailability> StockProviderAvailabilities => Set<StockProviderAvailability>();
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+    public DbSet<MacroIndicator> MacroIndicators => Set<MacroIndicator>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

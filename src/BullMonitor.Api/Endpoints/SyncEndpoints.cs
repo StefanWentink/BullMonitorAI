@@ -34,6 +34,10 @@ internal static class SyncEndpoints
             .WithName("SyncLatestPriceBySymbol")
             .WithSummary("Update today's price for a specific stock symbol.");
 
+        group.MapPost("/macro", SyncMacroAsync)
+            .WithName("SyncMacro")
+            .WithSummary("Fetches the latest FRED macro observations (T10Y2Y, FEDFUNDS, VIXCLS) and persists any new dates.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -88,6 +92,14 @@ internal static class SyncEndpoints
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsUpdated, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
+    }
+
+    private static async Task<IResult> SyncMacroAsync(
+        IMacroImportService macroService,
+        CancellationToken cancellationToken)
+    {
+        await macroService.SyncAsync(cancellationToken);
+        return Results.Ok(new { synced = true });
     }
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>

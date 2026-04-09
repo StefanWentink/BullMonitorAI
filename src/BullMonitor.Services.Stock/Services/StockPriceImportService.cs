@@ -153,9 +153,10 @@ public sealed class StockPriceImportService(
                     stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
             }
 
-            // Symbol unknown to TipRanks — fall through to Yahoo only when allowed.
             if (!options.Value.EnableYahooFallback)
+            {
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
+            }
 
             // ── Fallback: Yahoo Finance ────────────────────────────────────────────
             var yahooAvailability = await availabilityService

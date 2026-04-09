@@ -33,6 +33,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ITipRanksRatingImportService, TipRanksRatingImportService>();
         services.AddSingleton<IFmpSnapshotImportService, FmpRatingImportService>();
         services.AddSingleton<IYahooFinanceSnapshotImportService, YahooRatingImportService>();
+        services.AddSingleton<IMacroImportService, MacroImportService>();
 
         return services;
     }

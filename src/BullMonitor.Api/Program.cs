@@ -4,6 +4,7 @@ using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.Mine.FinancialModelingPrep;
+using BullMonitor.Mine.Fred;
 using BullMonitor.Mine.TipRanks;
 using BullMonitor.Mine.YahooFinance;
 using BullMonitor.Mine.Zacks;
@@ -20,6 +21,7 @@ builder.Services.AddYahooFinanceProviders(builder.Configuration);
 builder.Services.AddFinancialModelingPrepProviders(builder.Configuration);
 builder.Services.AddZacksProviders(builder.Configuration);
 builder.Services.AddTipRanksProviders(builder.Configuration);
+builder.Services.AddFredProvider(builder.Configuration);
 builder.Services.AddStockServices(builder.Configuration);
 
 builder.Services
@@ -55,5 +57,6 @@ app.MapSyncEndpoints();
 app.MapPortfolioEndpoints();
 app.MapReferenceEndpoints();
 app.MapRateEndpoints();
+app.MapMacroEndpoints();
 
 await app.RunAsync();
