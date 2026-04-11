@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component, inject, signal, computed, OnInit, DestroyRef
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,8 +69,8 @@ export class DashboardComponent implements OnInit {
 
   readonly top25 = computed(() =>
     [...this.allStocks()]
-      .filter(s => s.scores.overallScore?.score != null)
-      .sort((a, b) => (b.scores.overallScore!.score! - a.scores.overallScore!.score!))
+      .filter(s => s.scores.overallScore != null)
+      .sort((a, b) => (b.scores.overallScore! - a.scores.overallScore!))
       .slice(0, 25)
   );
 
@@ -79,9 +79,9 @@ export class DashboardComponent implements OnInit {
     this.allStocks().filter(s => s.scores.buyAdvice === 'Strong Buy').length
   );
   readonly statsAvgScore = computed(() => {
-    const scored = this.allStocks().filter(s => s.scores.overallScore?.score != null);
+    const scored = this.allStocks().filter(s => s.scores.overallScore != null);
     if (!scored.length) return null;
-    return scored.reduce((sum, s) => sum + s.scores.overallScore!.score!, 0) / scored.length;
+    return scored.reduce((sum, s) => sum + s.scores.overallScore!, 0) / scored.length;
   });
 
   // ── Sync panel ────────────────────────────────────────────────────────────
@@ -171,9 +171,6 @@ export class DashboardComponent implements OnInit {
 
   scoreOf(row: StockSummary, key: string): number | null {
     const val = (row.scores as unknown as Record<string, unknown>)[key];
-    if (val == null) return null;
-    if (typeof val === 'object' && 'score' in (val as object))
-      return (val as { score: number | null }).score;
     return typeof val === 'number' ? val : null;
   }
 }

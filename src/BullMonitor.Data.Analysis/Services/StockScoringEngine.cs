@@ -6,35 +6,36 @@ using BullMonitor.Data.Analysis.Models;
 namespace BullMonitor.Data.Analysis.Services;
 
 /// <summary>
-/// Pure, stateless scoring logic.  All inputs are on a 0–1 scale before being passed to
-/// <see cref="WeightedScore"/>, which re-normalises weights dynamically when data is missing
-/// so the result is always a fair 0–100 regardless of provider coverage.
+/// Pure, stateless scoring logic.  Engine factories return <see cref="ScoreDimension"/> nodes
+/// directly; leaf scores are on a 0–100 scale.  <see cref="WeightedDimensionScore"/> re-normalises
+/// weights dynamically when data is missing so the result is always a fair 0–100 regardless of
+/// provider coverage.
 /// </summary>
 internal static class StockScoringEngine
 {
-    internal static (StockScores Scores, decimal? RawPriceTarget, int AnalystCount) Compute(
+    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings) Compute(
         this StockAnalysisData data,
         StockAnalysisOptions options)
     {
-        var z = data.LatestZacks;
+        var z  = data.LatestZacks;
         var tr = data.LatestTipRanks;
-        var p = data.LatestPrice;
-        var f = data.LatestFmp;
-        var y = data.LatestYahoo;
+        var p  = data.LatestPrice;
+        var f  = data.LatestFmp;
+        var y  = data.LatestYahoo;
 
-        var analystConviction = ComputeAnalystConvictionScore(z, tr, f, y, options);
+        var analystConviction = ComputeAnalystConvictionDimension(z, tr, f, y, options);
 
         // Short interest modifier — applied to conviction before the overall roll-up.
         analystConviction = ApplyShortInterestModifier(analystConviction, tr?.ShortInterestPercent, options);
 
-        var momentum = ComputeMomentumScore(z, tr, p, data.RsRating, options);
-        var fundamental = ComputeFundamentalScore(z, tr);
-        var growth = ComputeGrowthScore(z, tr);
-        var income = ComputeIncomeScore(z, tr);
-        var sentiment = ComputeSentimentScore(tr);
-        var aiInsight = ComputeAiInsightScore(tr);
-        var insiderActivity = ComputeInsiderActivityScore(tr, options);
-        var overall = ComputeOverallScore(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
+        var momentum        = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
+        var fundamental     = ComputeFundamentalDimension(z, tr, options);
+        var growth          = ComputeGrowthDimension(z, tr, options);
+        var income          = ComputeIncomeDimension(z, tr, options);
+        var sentiment       = ComputeSentimentDimension(tr, options);
+        var aiInsight       = ComputeAiInsightDimension(tr, options);
+        var insiderActivity = ComputeInsiderActivityDimension(tr, options);
+        var overall         = ComputeOverallDimension(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
 
         // Earnings risk penalty — quadratic taper across the configured window.
         int? daysUntilEarnings = null;
@@ -46,39 +47,26 @@ internal static class StockScoringEngine
 
         if (daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && overall is not null)
         {
-            var window = (double)options.EarningsRiskWindowDays;
+            var window   = (double)options.EarningsRiskWindowDays;
             var fraction = (window - due) / window;                    // 1.0 on eve, ~0 at window edge
-            var penalty = options.EarningsMaxPenaltyPct * fraction * fraction;  // quadratic
-            overall = new ScoreResult(overall.Score * (1.0 - penalty), overall.Components);
+            var penalty  = options.EarningsMaxPenaltyPct * fraction * fraction;  // quadratic
+            overall = overall with { Score = Math.Round(overall.Score!.Value * (1.0 - penalty), 1) };
         }
 
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
-        var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
-        double? expectedUpsidePercentage = expectedPrice.HasValue && currentPrice.HasValue && currentPrice.Value > 0
-            ? (double)((expectedPrice.Value - currentPrice.Value) / currentPrice.Value)
-            : null;
+        var dimensions = new List<ScoreDimension>(9);
+        if (overall           is not null) dimensions.Add(overall);
+        if (analystConviction is not null) dimensions.Add(analystConviction);
+        if (momentum          is not null) dimensions.Add(momentum);
+        if (fundamental       is not null) dimensions.Add(fundamental);
+        if (growth            is not null) dimensions.Add(growth);
+        if (sentiment         is not null) dimensions.Add(sentiment);
+        if (aiInsight         is not null) dimensions.Add(aiInsight);
+        if (insiderActivity   is not null) dimensions.Add(insiderActivity);
+        if (income            is not null) dimensions.Add(income);
 
-        var scores = new StockScores
-        {
-            AnalystConvictionScore = analystConviction,
-            MomentumScore = momentum,
-            FundamentalScore = fundamental,
-            GrowthScore = growth,
-            IncomeScore = income,
-            SentimentScore = sentiment,
-            AiInsightScore = aiInsight,
-            InsiderActivityScore = insiderActivity,
-            OverallScore = overall,
-            BuyAdvice = ComputeBuyAdvice(overall?.Score),
-            ExpectedPrice = expectedPrice,
-            ExpectedUpsidePercentage = expectedUpsidePercentage,
-            RsRating = data.RsRating,
-            DaysUntilEarnings = daysUntilEarnings,
-            ShortInterestPercent = tr?.ShortInterestPercent,
-        };
-
-        return (scores, rawPriceTarget, analystCount);
+        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings);
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
@@ -93,7 +81,7 @@ internal static class StockScoringEngine
     //   • The TipRanks calibrated label (60 %) anchors the blended score while the
     //     asymmetric ratio (40 %) shifts it according to the actual buy/sell distribution.
 
-    private static ScoreResult? ComputeAnalystConvictionScore(
+    private static ScoreDimension? ComputeAnalystConvictionDimension(
         ZacksRating? z, TipRanksRating? t, FmpRating? f, YahooRating? y,
         StockAnalysisOptions options)
     {
@@ -106,7 +94,7 @@ internal static class StockScoringEngine
         double? tipRanksScore = ConsensusLabelToScore(t?.AnalystConsensusLabel);
 
         // TipRanks: asymmetric buy/hold/sell ratio with coverage discount
-        double? tipRanksConsensucs = ComputeAsymmetricAnalystScore(
+        double? tipRanksConsensus = ComputeAsymmetricAnalystScore(
             t?.AnalystBuyCount,
             t?.AnalystHoldCount,
             t?.AnalystSellCount,
@@ -118,13 +106,21 @@ internal static class StockScoringEngine
         if (y is not null) { var r = AsymmetricBuyRatio(y.BuyCount, y.HoldCount, y.SellCount, options); if (r.HasValue) wsValues.Add(r.Value); }
         double? wallStreetScore = wsValues.Count > 0 ? wsValues.Average() : null;
 
-        return WeightedScore(
-            new("ZacksRank", "Zacks proprietary rank (1–5) normalised to 0–1", zacksScore, 0.25),
-            new("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)", tipRanksScore, 0.25),
-            new("AnalystRatio", "Asymmetric buy/hold/sell ratio with coverage discount", tipRanksConsensucs, 0.50),
-            new("WallStreet", "Averaged FMP and Yahoo asymmetric analyst ratios", wallStreetScore, 0.25));
-    }
+        ScoreDimension[] leaves =
+        [
+            Leaf("ZacksRank",      "Zacks proprietary rank (1–5) normalised to 0–1",                  0, zacksScore,       0.25),
+            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",   1, tipRanksScore,    0.25),
+            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",             2, tipRanksConsensus, 0.50),
+            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                  3, wallStreetScore,  0.25),
+        ];
 
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("AnalystConviction", "Conviction",
+                "Blended analyst buy/hold/sell conviction from Zacks Rank, TipRanks consensus label and ratio, plus FMP/Yahoo Wall Street reinforcement. Sells penalised 2×; thin coverage discounted via √(n/12).",
+                1, score, options.AnalystConvictionWeight, leaves)
+            : null;
+    }
 
     /// <summary>
     /// Asymmetric analyst conviction for the TipRanks component.
@@ -136,7 +132,7 @@ internal static class StockScoringEngine
     /// sell-heavy stocks — the relationship is monotone, unlike additive normalizations.
     /// Coverage below <see cref="StockAnalysisOptions.AnalystCoverageReference"/> is discounted
     /// via <c>sqrt(total / reference)</c> so thin coverage cannot masquerade as high conviction.
-    /// The result is blended 60 % label / 40 % ratio when a calibrated TipRanks label is present.
+    /// The result is blended 60 % label / 40 % ratio when a calibrated TipRanks label is present.
     /// </para>
     /// </summary>
     private static double? ComputeAsymmetricAnalystScore(
@@ -148,13 +144,9 @@ internal static class StockScoringEngine
         var total = buy.Value + hold.Value + sell.Value;
         if (total == 0) return null;
 
-        // Numerator: buys count fully; holds count half (weakly bullish)
-        // Denominator: sells are weighted by SellPenaltyFactor, expanding the denominator
-        //   all-buy  → 1.0 | all-hold → 0.5 | all-sell → 0.0
-        //   higher penalty → monotone lower score for any fixed sell count
-        var effectiveBuys = (double)buy.Value + 0.5 * hold.Value;
+        var effectiveBuys  = (double)buy.Value + 0.5 * hold.Value;
         var effectiveTotal = (double)buy.Value + hold.Value + options.SellPenaltyFactor * sell.Value;
-        var normalized = effectiveBuys / effectiveTotal;
+        var normalized     = effectiveBuys / effectiveTotal;
 
         // Coverage discount: sqrt(total / reference), clamped at 1.0
         var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
@@ -165,33 +157,29 @@ internal static class StockScoringEngine
     /// <summary>
     /// Asymmetric buy ratio without a label anchor — used for FMP and Yahoo Wall Street counts
     /// where no calibrated consensus label is available.
-    /// Uses the same formula as <see cref="ComputeAsymmetricAnalystScore"/>:
-    /// <c>(buy + 0.5 × hold) / (buy + hold + SellPenaltyFactor × sell)</c>.
     /// </summary>
     private static double? AsymmetricBuyRatio(int buy, int hold, int sell, StockAnalysisOptions options)
     {
         var total = buy + hold + sell;
         if (total == 0) return null;
 
-        var effectiveBuys = (double)buy + 0.5 * hold;
+        var effectiveBuys  = (double)buy + 0.5 * hold;
         var effectiveTotal = (double)buy + hold + options.SellPenaltyFactor * sell;
-        var normalized = effectiveBuys / effectiveTotal;
-        var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
+        var normalized     = effectiveBuys / effectiveTotal;
+        var coverage       = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
         return normalized * coverage;
     }
 
     // ── Short Interest modifier ───────────────────────────────────────────────────
-    // Applied to conviction after it is computed but before the overall roll-up,
-    // so the penalty propagates through weighting naturally.
+    // Applied to conviction after it is computed but before the overall roll-up.
     //
-    // Design:
     //   < 10 % float short  → no adjustment
     //   10–20 %             → −5 % of score  (mild bearish signal)
     //   20–30 %             → −15 % of score (notable short pressure)
     //   > 30 %              → hard cap at 40 (heavy short interest overrides analyst optimism)
 
-    private static ScoreResult? ApplyShortInterestModifier(
-        ScoreResult? conviction,
+    private static ScoreDimension? ApplyShortInterestModifier(
+        ScoreDimension? conviction,
         decimal? shortInterestPercent,
         StockAnalysisOptions options)
     {
@@ -201,16 +189,13 @@ internal static class StockScoringEngine
         var si = (double)shortInterestPercent.Value;
 
         if (si >= options.ShortInterestVeryHighThreshold)
-        {
-            var capped = Math.Min(conviction.Score.Value, 40.0);
-            return new ScoreResult(capped, conviction.Components);
-        }
+            return conviction with { Score = Math.Round(Math.Min(conviction.Score.Value, 40.0), 1) };
 
         if (si >= options.ShortInterestHighThreshold)
-            return new ScoreResult(conviction.Score.Value * (1.0 - 0.15), conviction.Components);
+            return conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.15), 1) };
 
         if (si >= options.ShortInterestModerateThreshold)
-            return new ScoreResult(conviction.Score.Value * (1.0 - 0.05), conviction.Components);
+            return conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.05), 1) };
 
         return conviction;
     }
@@ -221,9 +206,9 @@ internal static class StockScoringEngine
     //          investor portfolio flows (0.25).
     //
     // RS weight 1.50 vs TipRanks sum ~1.15 ≈ 57/43 split when all signals are present.
-    // WeightedScore re-normalises when RS is null, restoring full TipRanks-only behaviour.
+    // WeightedDimensionScore re-normalises when RS is null, restoring full TipRanks-only behaviour.
 
-    private static ScoreResult? ComputeMomentumScore(
+    private static ScoreDimension? ComputeMomentumDimension(
         ZacksRating? z, TipRanksRating? t, StockPrice? p,
         double? rsRating, StockAnalysisOptions options)
     {
@@ -236,7 +221,7 @@ internal static class StockScoringEngine
             : null;
 
         // Is the current price above each moving average?  1/3 credit per SMA beaten.
-        double? smaScore = null;
+        double? smaScore    = null;
         double? currentPrice = null;
         if (p?.Close is decimal pc) currentPrice = (double)pc;
         else if (z?.Last is decimal zl) currentPrice = (double)zl;
@@ -244,7 +229,7 @@ internal static class StockScoringEngine
         if (currentPrice.HasValue && t is not null)
         {
             var points = 0;
-            var count = 0;
+            var count  = 0;
             if (t.TechnicalSma21.HasValue)
             {
                 count++;
@@ -295,52 +280,66 @@ internal static class StockScoringEngine
             investorAccelScore = Math.Clamp((accel + 0.05) / 0.10, 0.0, 1.0);
         }
 
-        return WeightedScore(
-            new("RsRating", "Relative Strength percentile rank across the stock universe (1=weakest, 100=strongest)", rsScore, options.RsMomentumWeight),
-            new("PriceMomentum12M", "12-month price return clamped to ±50 % mapped to 0–1", momentumScore, 0.35),
-            new("SmaPosition", "Price vs SMA-21/50/200 with golden-cross bonus points", smaScore, 0.30),
-            new("TechnicalScore", "TipRanks composite technical score 0–100", technicalScore, 0.25),
-            new("InvestorChange7d", "Short-term (7-day) investor portfolio allocation change", investor7dScore, 0.10),
-            new("InvestorChange30d", "Mid-term (30-day) investor portfolio allocation change", investor30dScore, 0.08),
-            new("InvestorAcceleration", "Investor momentum acceleration: 7-day vs 30-day allocation delta", investorAccelScore, 0.07));
+        ScoreDimension[] leaves =
+        [
+            Leaf("RsRating",             "Relative Strength percentile rank across the stock universe (1=weakest, 100=strongest)", 0, rsScore,             options.RsMomentumWeight),
+            Leaf("PriceMomentum12M",     "12-month price return clamped to ±50 % mapped to 0–1",                                  1, momentumScore,       0.35),
+            Leaf("SmaPosition",          "Price vs SMA-21/50/200 with golden-cross bonus points",                                  2, smaScore,            0.30),
+            Leaf("TechnicalScore",       "TipRanks composite technical score 0–100",                                               3, technicalScore,      0.25),
+            Leaf("InvestorChange7d",     "Short-term (7-day) investor portfolio allocation change",                                4, investor7dScore,     0.10),
+            Leaf("InvestorChange30d",    "Mid-term (30-day) investor portfolio allocation change",                                 5, investor30dScore,    0.08),
+            Leaf("InvestorAcceleration", "Investor momentum acceleration: 7-day vs 30-day allocation delta",                      6, investorAccelScore,  0.07),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Momentum", "Momentum",
+                "Price trend strength: 12-month return, position vs SMA-21/50/200 with golden-cross bonus, TipRanks Technical Score, and investor portfolio allocation flows (7d, 30d, acceleration).",
+                2, score, options.MomentumWeight, leaves)
+            : null;
     }
 
-    // ── Fundamental
+    // ── Fundamental ───────────────────────────────────────────────────────────────
     // Sources: P/E ratio (0.25), PEG ratio (0.20), P/B ratio (0.15),
     //          Return on Equity (0.20), TipRanks fundamental score (0.20).
 
-    private static ScoreResult? ComputeFundamentalScore(ZacksRating? z, TipRanksRating? t)
+    private static ScoreDimension? ComputeFundamentalDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
     {
         // Prefer TipRanks trailing P/E; fall back to Zacks forward P/E
         var pe = t?.Pe ?? (z?.ForwardPeRatio is decimal fpe ? (double)fpe : (double?)null);
-        double? peScore = pe.HasValue ? ScorePeRatio(pe.Value) : null;
+        double? peScore      = pe.HasValue ? ScorePeRatio(pe.Value) : null;
+        double? pegScore     = t?.PegRatio is double peg ? ScorePegRatio(peg) : null;
+        double? pbScore      = t?.PriceToBook is double pb ? ScorePriceToBook(pb) : null;
+        double? roeScore     = t?.ReturnOnEquity is double roe ? ScoreReturnOnEquity(roe) : null;
 
-        double? pegScore = t?.PegRatio is double peg ? ScorePegRatio(peg) : null;
-        double? pbScore = t?.PriceToBook is double pb ? ScorePriceToBook(pb) : null;
-        double? roeScore = t?.ReturnOnEquity is double roe ? ScoreReturnOnEquity(roe) : null;
-
-        // TipRanks FundamentalScore (0–100, stored as double via EF int→double cast) → (0–1)
+        // TipRanks FundamentalScore (0–100) → (0–1)
         double? tipFundScore = t?.FundamentalScore is double fs ? fs / 100.0 : null;
 
-        return WeightedScore(
-            new("PeRatio", "Price-to-earnings ratio scoring curve", peScore, 0.25),
-            new("PegRatio", "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)", pegScore, 0.20),
-            new("PriceToBook", "Price-to-book ratio (< 1 = trading below asset value)", pbScore, 0.15),
-            new("ReturnOnEquity", "Return on equity % (20–30 % is peak)", roeScore, 0.20),
-            new("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100", tipFundScore, 0.20));
+        ScoreDimension[] leaves =
+        [
+            Leaf("PeRatio",             "Price-to-earnings ratio scoring curve",                                              0, peScore,      0.25),
+            Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.20),
+            Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.15),
+            Leaf("ReturnOnEquity",      "Return on equity % (20–30 % is peak)",                                               3, roeScore,     0.20),
+            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       4, tipFundScore, 0.20),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Fundamental", "Fundamental",
+                "Valuation quality: P/E, PEG, Price/Book, Return on Equity and TipRanks Fundamental Score. Favours moderate P/E, PEG < 1, low P/B and ROE 20–30 %.",
+                3, score, options.FundamentalWeight, leaves)
+            : null;
     }
 
     // ── Growth ────────────────────────────────────────────────────────────────────
     // Sources: Zacks rank revision momentum (0.20), forward EPS growth (0.25),
     //          revenue growth (0.20), analyst upside % (0.20), EPS surprise (0.15).
     //
-    // Key design decision:
-    //   ZacksRank is fundamentally an earnings estimate REVISION MOMENTUM signal —
-    //   Rank 1 means analysts are actively raising estimates; Rank 3 means neutral.
-    //   Anchoring growth to the rank prevents a stock from scoring 100 on growth
-    //   when Zacks' holistic revision assessment is only neutral or negative.
+    // ZacksRank is fundamentally an earnings estimate REVISION MOMENTUM signal —
+    // Rank 1 means analysts are actively raising estimates; Rank 3 means neutral.
 
-    private static ScoreResult? ComputeGrowthScore(ZacksRating? z, TipRanksRating? t)
+    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
     {
         // Zacks Rank 1 (Strong Buy revisions) → 1.0, Rank 5 (Strong Sell revisions) → 0.0
         double? zacksRankScore = z?.ZacksRank is byte rank ? (5.0 - rank) / 4.0 : null;
@@ -353,22 +352,31 @@ internal static class StockScoringEngine
         }
 
         double? revenueGrowthScore = t?.RevenueGrowth is double rg ? ScoreRevenueGrowth(rg) : null;
-        double? upsideScore = t?.AnalystUpsidePercent is double up ? ScoreAnalystUpside(up) : null;
-        double? surpriseScore = z?.EpsLatestSurprise is decimal s ? ScoreEpsSurprise((double)s) : null;
+        double? upsideScore        = t?.AnalystUpsidePercent is double up ? ScoreAnalystUpside(up) : null;
+        double? surpriseScore      = z?.EpsLatestSurprise is decimal s ? ScoreEpsSurprise((double)s) : null;
 
-        return WeightedScore(
-            new("ZacksRevisionMomentum", "Zacks rank as EPS estimate revision momentum signal", zacksRankScore, 0.20),
-            new("EpsGrowth", "Forward EPS growth from current to next year estimate", epsGrowthScore, 0.25),
-            new("RevenueGrowth", "Year-over-year revenue growth rate", revenueGrowthScore, 0.20),
-            new("AnalystUpside", "Analyst consensus price target upside from current price", upsideScore, 0.20),
-            new("EpsSurprise", "Latest EPS actual vs estimate surprise", surpriseScore, 0.15));
+        ScoreDimension[] leaves =
+        [
+            Leaf("ZacksRevisionMomentum", "Zacks rank as EPS estimate revision momentum signal",           0, zacksRankScore,     0.20),
+            Leaf("EpsGrowth",             "Forward EPS growth from current to next year estimate",          1, epsGrowthScore,     0.25),
+            Leaf("RevenueGrowth",         "Year-over-year revenue growth rate",                             2, revenueGrowthScore, 0.20),
+            Leaf("AnalystUpside",         "Analyst consensus price target upside from current price",       3, upsideScore,        0.20),
+            Leaf("EpsSurprise",           "Latest EPS actual vs estimate surprise",                         4, surpriseScore,      0.15),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Growth", "Growth",
+                "Forward earnings and revenue trajectory anchored by Zacks Rank revision momentum.",
+                4, score, options.GrowthWeight, leaves)
+            : null;
     }
 
     // ── Income ────────────────────────────────────────────────────────────────────
     // Sources: dividend yield curve (0.50), stability proxy (0.30), payout sustainability (0.20).
     // Excluded from OverallScore — kept as a separate signal for income investors.
 
-    private static ScoreResult? ComputeIncomeScore(ZacksRating? z, TipRanksRating? t)
+    private static ScoreDimension? ComputeIncomeDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
     {
         // Prefer Zacks DividendYield (decimal %); fall back to TipRanks Yield (double %)
         double? yield = null;
@@ -390,17 +398,26 @@ internal static class StockScoringEngine
         double? sustainScore = null;
         if (z?.TrailingEps is decimal eps) sustainScore = eps > 0 ? 0.8 : 0.1;
 
-        return WeightedScore(
-            new("DividendYield", "Annual dividend yield scoring curve (sweet spot 4–6 %)", yieldScore, 0.50),
-            new("Stability", "Zacks rank stability and inverse price volatility combined", stabilityScore, 0.30),
-            new("PayoutSustainability", "Trailing EPS positivity as dividend payout sustainability proxy", sustainScore, 0.20));
+        ScoreDimension[] leaves =
+        [
+            Leaf("DividendYield",        "Annual dividend yield scoring curve (sweet spot 4–6 %)",                         0, yieldScore,    0.50),
+            Leaf("Stability",            "Zacks rank stability and inverse price volatility combined",                     1, stabilityScore, 0.30),
+            Leaf("PayoutSustainability", "Trailing EPS positivity as dividend payout sustainability proxy",                2, sustainScore,  0.20),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Income", "Income",
+                "Dividend attractiveness and payout sustainability. Excluded from Overall so non-dividend growth stocks are not penalised.",
+                8, score, 0, leaves)
+            : null;
     }
 
     // ── Sentiment ─────────────────────────────────────────────────────────────────
     // Sources: TipRanks SmartScore (0.35), news sentiment (0.25),
     //          blogger signal (0.20), investor activity (0.20).
 
-    private static ScoreResult? ComputeSentimentScore(TipRanksRating? t)
+    private static ScoreDimension? ComputeSentimentDimension(TipRanksRating? t, StockAnalysisOptions options)
     {
         if (t is null) return null;
 
@@ -425,17 +442,24 @@ internal static class StockScoringEngine
         // Investor score 0–1 (investor change signals are captured in momentum)
         double? investorScore = t.InvestorScore is double inv ? inv : null;
 
-        return WeightedScore(
-            new("SmartScore", "TipRanks SmartScore 1–10 mapped to 0–1", smartScore, 0.35),
-            new("NewsSentiment", "News sentiment adjusted for buzz and blogger coverage confidence", newsScore, 0.25),
-            new("BloggerSignal", "Positive blogger ratio scaled by blogger opinion count confidence", blogScore, 0.20),
-            new("InvestorActivity", "TipRanks investor sentiment score 0–1", investorScore, 0.20));
+        ScoreDimension[] leaves =
+        [
+            Leaf("SmartScore",       "TipRanks SmartScore 1–10 mapped to 0–1",                                          0, smartScore,    0.35),
+            Leaf("NewsSentiment",    "News sentiment adjusted for buzz and blogger coverage confidence",                  1, newsScore,     0.25),
+            Leaf("BloggerSignal",    "Positive blogger ratio scaled by blogger opinion count confidence",                 2, blogScore,     0.20),
+            Leaf("InvestorActivity", "TipRanks investor sentiment score 0–1",                                            3, investorScore, 0.20),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Sentiment", "Sentiment",
+                "Crowd intelligence from TipRanks: SmartScore, news sentiment (buzz-amplified, blogger-count-scaled), blogger signal and retail investor activity score.",
+                5, score, options.SentimentWeight, leaves)
+            : null;
     }
 
     /// <summary>
-    /// Sliding-scale confidence multiplier based on the absolute count of blogger opinions
-    /// (positive + negative).  Uses a concave square-root curve so each additional opinion
-    /// matters more at low counts: 5→6 produces a larger jump than 15→18.
+    /// Sliding-scale confidence multiplier based on the absolute count of blogger opinions.
     /// count ≤ 3 → 0.60 (floor);  count ≥ 15 → 1.00 (full confidence).
     /// </summary>
     private static double BloggerCountFactor(int? positiveCount, int? negativeCount)
@@ -449,20 +473,29 @@ internal static class StockScoringEngine
     // ── AI Insight ────────────────────────────────────────────────────────────────
     // Sources: TipRanks AiScore (0.40) + AiFinancial / AiTechnical / AiValuation (0.20 each).
 
-    private static ScoreResult? ComputeAiInsightScore(TipRanksRating? t)
+    private static ScoreDimension? ComputeAiInsightDimension(TipRanksRating? t, StockAnalysisOptions options)
     {
         if (t is null) return null;
 
-        double? aiScore = t.AiScore is int ai ? ai / 100.0 : null;
+        double? aiScore     = t.AiScore is int ai          ? ai  / 100.0 : null;
         double? aiFinancial = t.AiFinancialScore is int aif ? aif / 100.0 : null;
         double? aiTechnical = t.AiTechnicalScore is int ait ? ait / 100.0 : null;
         double? aiValuation = t.AiValuationScore is int aiv ? aiv / 100.0 : null;
 
-        return WeightedScore(
-            new("AiScore", "TipRanks AI composite score 0–100 primary anchor", aiScore, 0.40),
-            new("AiFinancial", "TipRanks AI financial health and earnings quality assessment", aiFinancial, 0.20),
-            new("AiTechnical", "TipRanks AI price chart and momentum signal assessment", aiTechnical, 0.20),
-            new("AiValuation", "TipRanks AI valuation vs peers and growth prospects assessment", aiValuation, 0.20));
+        ScoreDimension[] leaves =
+        [
+            Leaf("AiScore",     "TipRanks AI composite score 0–100 primary anchor",                              0, aiScore,     0.40),
+            Leaf("AiFinancial", "TipRanks AI financial health and earnings quality assessment",                   1, aiFinancial, 0.20),
+            Leaf("AiTechnical", "TipRanks AI price chart and momentum signal assessment",                         2, aiTechnical, 0.20),
+            Leaf("AiValuation", "TipRanks AI valuation vs peers and growth prospects assessment",                 3, aiValuation, 0.20),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("AiInsight", "AI Insight",
+                "TipRanks AI-derived composite: overall AI score (40 %) plus financial health, technical chart and valuation sub-scores (20 % each).",
+                6, score, options.AiInsightWeight, leaves)
+            : null;
     }
 
     // ── Insider Activity ──────────────────────────────────────────────────────────
@@ -470,14 +503,11 @@ internal static class StockScoringEngine
     //
     // Key design decisions:
     //   • Sells are penalised less than analyst sells (default 1.5×): insiders routinely
-    //     sell for liquidity reasons (diversification, tax, options expiry) whereas buys
-    //     are almost always discretionary signals of conviction.
-    //   • Coverage is discounted via sqrt(total / InsiderCoverageReference): 1 transaction
-    //     carries far less signal than 8+ transactions over 90 days.
-    //   • Cluster signal rewards 3+ distinct insiders buying independently, which is a
-    //     qualitatively stronger signal than a single insider making many purchases.
+    //     sell for liquidity reasons whereas buys are almost always discretionary.
+    //   • Coverage is discounted via sqrt(total / InsiderCoverageReference).
+    //   • Cluster signal rewards 3+ distinct insiders buying independently.
 
-    private static ScoreResult? ComputeInsiderActivityScore(TipRanksRating? t, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeInsiderActivityDimension(TipRanksRating? t, StockAnalysisOptions options)
     {
         if (t?.InsiderBuyCount3M is null && t?.InsiderSellCount3M is null) return null;
 
@@ -494,30 +524,36 @@ internal static class StockScoringEngine
         var netBuyerRatio  = effectiveTotal > 0 ? (double)buyers / effectiveTotal : 0.5;
 
         // Coverage discount: sqrt(total / reference), clamped at 1.0
-        var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.InsiderCoverageReference));
-        var netScore = netBuyerRatio * coverage;
+        var coverage   = Math.Min(1.0, Math.Sqrt((double)total / options.InsiderCoverageReference));
+        var netScore   = netBuyerRatio * coverage;
 
         // Cluster signal: 3+ distinct insiders buying independently = strong conviction
         double clusterScore = buyers >= 3 ? 1.0 : buyers == 2 ? 0.7 : buyers == 1 ? 0.4 : 0.0;
 
-        return WeightedScore(
-            new("NetBuyerRatio", "Asymmetric ratio of insider buyers vs sellers, coverage-discounted", netScore,     0.55),
-            new("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; 0→0.0",  clusterScore, 0.45));
+        ScoreDimension[] leaves =
+        [
+            Leaf("NetBuyerRatio", "Asymmetric ratio of insider buyers vs sellers, coverage-discounted", 0, netScore,     0.55),
+            Leaf("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; 0→0.0", 1, clusterScore, 0.45),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("InsiderActivity", "Insider Activity",
+                "Corporate insider net-buyer ratio (55 %) and cluster signal (45 %) over 90 days. Sells penalised 1.5×; 3+ distinct buyers triggers full cluster bonus.",
+                7, score, options.InsiderActivityWeight, leaves)
+            : null;
     }
 
-    // ── Expected Price ────────────────────────────────────────────────────────
-    // Each provider’s average is bell-curve blended with its own High/Low endpoints
+    // ── Expected Price ────────────────────────────────────────────────────────────
+    // Each provider's average is bell-curve blended with its own High/Low endpoints
     // (70 % centre, 15 % each tail) to reduce the pull of extreme individual estimates.
-    // The blended targets are then weighted by analyst count and the result is pulled
-    // toward the current price via a sqrt coverage discount — fewer analysts → more
-    // pessimistic (closer to current price), more analysts → full confidence in target.
 
     private static (decimal? ExpectedPrice, decimal? RawPriceTarget, int AnalystCount) ComputeExpectedPrice(
         StockAnalysisData data, StockAnalysisOptions options)
     {
-        var t = data.LatestTipRanks;
-        var f = data.LatestFmp;
-        var y = data.LatestYahoo;
+        var t   = data.LatestTipRanks;
+        var f   = data.LatestFmp;
+        var y   = data.LatestYahoo;
         var cap = options.AnalystCoverageReference;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
 
@@ -526,42 +562,42 @@ internal static class StockScoringEngine
             : (t.AnalystBuyCount ?? 0) + (t.AnalystHoldCount ?? 0) + (t.AnalystSellCount ?? 0);
 
         // Adjusted entries (bell-curve blend) and raw numerator/denominator are built in one pass.
-        var entries = new List<(double Target, int Weight)>();
-        var rawNumerator = 0.0;
+        var entries        = new List<(double Target, int Weight)>();
+        var rawNumerator   = 0.0;
         var rawDenominator = 0;
 
-        // TipRanks: single consensus average — no High/Low available; same value for both paths
+        // TipRanks: single consensus average — no High/Low available
         if (t?.AnalystPriceTarget is decimal tp)
         {
             var w = Math.Max(1, Math.Min(tipAnalystCount, cap));
             entries.Add(((double)tp, w));
-            rawNumerator += (double)tp * w;
+            rawNumerator   += (double)tp * w;
             rawDenominator += w;
         }
 
         // FMP: bell-curve blend for adjusted; plain average for raw
         if (f?.AveragePriceTarget is decimal fa)
         {
-            var w = Math.Max(1, Math.Min(f.RatingEventCount, cap));
+            var w       = Math.Max(1, Math.Min(f.RatingEventCount, cap));
             var blended = BellCurveTarget(
                 (double)fa,
-                f.LowPriceTarget is decimal fl ? (double?)fl : null,
+                f.LowPriceTarget  is decimal fl ? (double?)fl : null,
                 f.HighPriceTarget is decimal fh ? (double?)fh : null);
             entries.Add((blended, w));
-            rawNumerator += (double)fa * w;
+            rawNumerator   += (double)fa * w;
             rawDenominator += w;
         }
 
         // Yahoo: bell-curve blend for adjusted; plain average for raw
         if (y?.AveragePriceTarget is decimal ya)
         {
-            var w = Math.Max(1, Math.Min(y.RatingEventCount, cap));
+            var w       = Math.Max(1, Math.Min(y.RatingEventCount, cap));
             var blended = BellCurveTarget(
                 (double)ya,
-                y.LowPriceTarget is decimal yl ? (double?)yl : null,
+                y.LowPriceTarget  is decimal yl ? (double?)yl : null,
                 y.HighPriceTarget is decimal yh ? (double?)yh : null);
             entries.Add((blended, w));
-            rawNumerator += (double)ya * w;
+            rawNumerator   += (double)ya * w;
             rawDenominator += w;
         }
 
@@ -571,11 +607,10 @@ internal static class StockScoringEngine
             ? Math.Round((decimal)(rawNumerator / rawDenominator), 2)
             : null;
 
-        var totalWeight = entries.Sum(e => e.Weight);
-        var weightedAvg = entries.Sum(e => e.Target * e.Weight) / totalWeight;
+        var totalWeight  = entries.Sum(e => e.Weight);
+        var weightedAvg  = entries.Sum(e => e.Target * e.Weight) / totalWeight;
 
         // Coverage discount: shift target toward current price when analyst count is thin.
-        // TipRanks analyst count is the most representative of live coverage.
         var coverageBase = tipAnalystCount > 0 ? tipAnalystCount : totalWeight;
         var analystCount = tipAnalystCount > 0 ? tipAnalystCount : totalWeight;
 
@@ -590,130 +625,180 @@ internal static class StockScoringEngine
     }
 
     /// <summary>
-    /// Applies a triangular bell-curve weight to a provider’s price target range:
+    /// Applies a triangular bell-curve weight to a provider's price target range:
     /// the consensus average receives 70 %, each tail endpoint 15 %.
-    /// This reduces the distorting effect of a single very high or very low outlier estimate
-    /// on the provider’s reported average.  When only the average is available it is returned
-    /// unchanged; a single endpoint receives the full 15 % pull toward the centre.
     /// </summary>
     private static double BellCurveTarget(double avg, double? low, double? high) =>
         (low, high) switch
         {
-            (null, null) => avg,
+            (null, null)     => avg,
             (null, double h) => 0.85 * avg + 0.15 * h,
             (double l, null) => 0.85 * avg + 0.15 * l,
             (double l, double h) => 0.15 * l + 0.70 * avg + 0.15 * h,
         };
 
-    // ── Overall ────────────────────────────────────────────────────────
+    // ── Overall ───────────────────────────────────────────────────────────────────
+    // Weighted composite of the 7 scored dimensions (Income excluded).
 
-    private static ScoreResult? ComputeOverallScore(
-        ScoreResult? analystConviction,
-        ScoreResult? momentum,
-        ScoreResult? fundamental,
-        ScoreResult? growth,
-        ScoreResult? sentiment,
-        ScoreResult? aiInsight,
-        ScoreResult? insiderActivity,
-        StockAnalysisOptions options) =>
-        // Sub-scores are 0-100; divide by 100 so the weighted average is also 0-1
-        // before WeightedScore re-multiplies by 100 to produce the final 0-100 result.
-        WeightedScore(
-            new("AnalystConviction", "Blended analyst buy/hold/sell conviction (Zacks + TipRanks + FMP/Yahoo)", analystConviction?.Score / 100.0, options.AnalystConvictionWeight),
-            new("Momentum", "Technical price trend: 12M momentum, SMA positions, investor flow", momentum?.Score / 100.0, options.MomentumWeight),
-            new("Fundamental", "Valuation quality: P/E, PEG, P/B, ROE", fundamental?.Score / 100.0, options.FundamentalWeight),
-            new("Growth", "Forward earnings and revenue trajectory anchored by Zacks Rank", growth?.Score / 100.0, options.GrowthWeight),
-            new("Sentiment", "Crowd intelligence: SmartScore, news, blogger, investor", sentiment?.Score / 100.0, options.SentimentWeight),
-            new("AiInsight", "TipRanks AI-derived composite score", aiInsight?.Score / 100.0, options.AiInsightWeight),
-            new("InsiderActivity", "Corporate insider net-buyer ratio and cluster signal, coverage-discounted", insiderActivity?.Score / 100.0, options.InsiderActivityWeight));
-
-    private static string ComputeBuyAdvice(double? overall) => overall switch
+    private static ScoreDimension? ComputeOverallDimension(
+        ScoreDimension? analystConviction,
+        ScoreDimension? momentum,
+        ScoreDimension? fundamental,
+        ScoreDimension? growth,
+        ScoreDimension? sentiment,
+        ScoreDimension? aiInsight,
+        ScoreDimension? insiderActivity,
+        StockAnalysisOptions options)
     {
-        null => "Unknown",
-        < 30.0 => "Strong Sell",
-        < 45.0 => "Sell",
-        < 60.0 => "Hold",
-        < 75.0 => "Buy",
-        _ => "Strong Buy",
-    };
+        // Proxy leaf nodes carry each dimension's 0–100 score and configured weight.
+        // WeightedDimensionScore handles null scores (missing data) via coverage penalty.
+        ScoreDimension[] contributors =
+        [
+            new("AnalystConviction", "Conviction",       "", 0, analystConviction?.Score, options.AnalystConvictionWeight, []),
+            new("Momentum",          "Momentum",          "", 1, momentum?.Score,          options.MomentumWeight,          []),
+            new("Fundamental",       "Fundamental",       "", 2, fundamental?.Score,        options.FundamentalWeight,       []),
+            new("Growth",            "Growth",            "", 3, growth?.Score,             options.GrowthWeight,            []),
+            new("Sentiment",         "Sentiment",         "", 4, sentiment?.Score,          options.SentimentWeight,         []),
+            new("AiInsight",         "AI Insight",        "", 5, aiInsight?.Score,          options.AiInsightWeight,         []),
+            new("InsiderActivity",   "Insider Activity",  "", 6, insiderActivity?.Score,    options.InsiderActivityWeight,   []),
+        ];
+
+        var score = WeightedDimensionScore(contributors);
+        return score.HasValue
+            ? new ScoreDimension("Overall", "Overall",
+                "Weighted composite of Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider Activity.",
+                0, score, 0, [])
+            : null;
+    }
+
+    // ── Core helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>Creates a leaf <see cref="ScoreDimension"/> with Score on the 0–100 scale.</summary>
+    private static ScoreDimension Leaf(string name, string description, int order, double? value01, double weight) =>
+        new(name, name, description, order,
+            value01.HasValue ? Math.Round(value01.Value * 100.0, 1) : (double?)null,
+            weight, []);
+
+    /// <summary>
+    /// Computes a weighted average of <see cref="ScoreDimension"/> nodes (0–100 scale),
+    /// applying a non-linear coverage penalty: <c>1 − (missingFraction)^1.5</c>.
+    /// Returns null when no node has a value.
+    /// </summary>
+    private static double? WeightedDimensionScore(IReadOnlyList<ScoreDimension> nodes)
+    {
+        var totalDeclaredWeight = 0.0;
+        var coveredWeight       = 0.0;
+        var weightedSum         = 0.0;
+
+        foreach (var node in nodes)
+        {
+            totalDeclaredWeight += node.Weight;
+            if (node.Score.HasValue)
+            {
+                coveredWeight += node.Weight;
+                weightedSum   += node.Weight * node.Score.Value;
+            }
+        }
+
+        if (coveredWeight < double.Epsilon) return null;
+
+        var missingFraction    = (totalDeclaredWeight - coveredWeight) / totalDeclaredWeight;
+        var normalizedScore    = weightedSum / coveredWeight;
+        var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
+        return Math.Round(normalizedScore * coverageMultiplier, 1);
+    }
+
+    /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
+    private static double? ConsensusLabelToScore(string? label) =>
+        label?.Trim().ToLowerInvariant() switch
+        {
+            "strong buy"        => 1.00,
+            "moderate buy"      => 0.75,
+            "buy"               => 0.80,
+            "hold" or "neutral" => 0.50,
+            "moderate sell"     => 0.25,
+            "sell"              => 0.20,
+            "strong sell"       => 0.05,
+            _                   => null,
+        };
 
     // ── Scoring tables ────────────────────────────────────────────────────────────
 
     private static double ScorePeRatio(double pe) => pe switch
     {
-        < 0 => 0.0,        // Negative earnings
-        < 5 => 0.30,       // Suspiciously cheap — possible value trap
-        < 15 => 1.0,       // Classic deep-value territory
-        < 25 => 0.75,      // Fair valuation
-        < 35 => 0.45,      // Paying a growth premium
+        < 0  => 0.0,        // Negative earnings
+        < 5  => 0.30,       // Suspiciously cheap — possible value trap
+        < 15 => 1.0,        // Classic deep-value territory
+        < 25 => 0.75,       // Fair valuation
+        < 35 => 0.45,       // Paying a growth premium
         < 50 => 0.20,
-        _ => 0.05,         // Very expensive
+        _    => 0.05,       // Very expensive
     };
 
     private static double ScorePegRatio(double peg) => peg switch
     {
-        < 0 => 0.0,        // Negative earnings or negative growth
-        < 0.5 => 0.90,     // Potentially undervalued for growth
-        < 1.0 => 1.0,      // Peter Lynch sweet spot: growth at a fair price
+        < 0   => 0.0,       // Negative earnings or negative growth
+        < 0.5 => 0.90,      // Potentially undervalued for growth
+        < 1.0 => 1.0,       // Peter Lynch sweet spot: growth at a fair price
         < 2.0 => 0.60,
         < 3.0 => 0.30,
-        _ => 0.05,
+        _     => 0.05,
     };
 
     private static double ScorePriceToBook(double pb) => pb switch
     {
-        < 0 => 0.0,
-        < 1.0 => 0.90,     // Trading below book value
-        < 3.0 => 0.70,     // Normal for most industries
+        < 0   => 0.0,
+        < 1.0 => 0.90,      // Trading below book value
+        < 3.0 => 0.70,      // Normal for most industries
         < 5.0 => 0.40,
-        _ => 0.10,
+        _     => 0.10,
     };
 
     private static double ScoreReturnOnEquity(double roe) => roe switch
     {
-        < 0 => 0.0,
+        < 0  => 0.0,
         < 10 => 0.30,
         < 20 => 0.70,
         < 30 => 1.0,
-        _ => 0.85,         // Very high ROE may reflect leverage or one-off items
+        _    => 0.85,       // Very high ROE may reflect leverage or one-off items
     };
 
     private static double ScoreEpsGrowth(double growth) => growth switch
     {
         < -0.20 => 0.0,
-        < 0.0 => 0.20,
-        < 0.10 => 0.50,
-        < 0.20 => 0.75,
-        < 0.30 => 0.90,
-        _ => 1.0,
+        < 0.0   => 0.20,
+        < 0.10  => 0.50,
+        < 0.20  => 0.75,
+        < 0.30  => 0.90,
+        _       => 1.0,
     };
 
     private static double ScoreRevenueGrowth(double growth) => growth switch
     {
         < -0.10 => 0.0,
-        < 0.0 => 0.10,
-        < 0.05 => 0.40,
-        < 0.10 => 0.65,
-        < 0.20 => 0.85,
-        _ => 1.0,
+        < 0.0   => 0.10,
+        < 0.05  => 0.40,
+        < 0.10  => 0.65,
+        < 0.20  => 0.85,
+        _       => 1.0,
     };
 
     private static double ScoreAnalystUpside(double upside) => upside switch
     {
         < -0.20 => 0.0,
-        < 0.0 => 0.10,
-        < 0.10 => 0.50,
-        < 0.20 => 0.75,
-        _ => 1.0,
+        < 0.0   => 0.10,
+        < 0.10  => 0.50,
+        < 0.20  => 0.75,
+        _       => 1.0,
     };
 
     private static double ScoreEpsSurprise(double surprise) => surprise switch
     {
         < -1.0 => 0.0,
-        < 0.0 => 0.30,
+        < 0.0  => 0.30,
         < 0.25 => 0.60,
         < 0.50 => 0.80,
-        _ => 1.0,
+        _      => 1.0,
     };
 
     /// <summary>
@@ -722,74 +807,12 @@ internal static class StockScoringEngine
     /// </summary>
     private static double ScoreDividendYield(double yield) => yield switch
     {
-        <= 0 => 0.0,
+        <= 0   => 0.0,
         < 0.01 => 0.10,
         < 0.02 => 0.50,
-        < 0.04 => 0.90,    // Good income
-        < 0.06 => 1.0,     // Ideal income territory
-        < 0.08 => 0.70,    // Stretched — monitor payout ratio
-        _ => 0.35,         // Very likely a yield trap
+        < 0.04 => 0.90,     // Good income
+        < 0.06 => 1.0,      // Ideal income territory
+        < 0.08 => 0.70,     // Stretched — monitor payout ratio
+        _      => 0.35,     // Very likely a yield trap
     };
-
-    // ── Helpers ───────────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Computes a weighted average of the provided <see cref="WeightedComponent"/> entries, applying a
-    /// non-linear, weight-aware coverage penalty for missing (null) values.
-    /// Returns a <see cref="ScoreResult"/> with the final 0–100 score and all declared components
-    /// (null <see cref="WeightedComponent.Value"/> indicates missing data), or null when no values are present.
-    /// <para>
-    /// Penalty formula: <c>coverageMultiplier = 1 − (missingFraction)^1.5</c>, where
-    /// <c>missingFraction = missingWeight / totalDeclaredWeight</c>.  The exponent &gt; 1 makes the
-    /// penalty convex: each additional null inflicts more damage than the previous one.
-    /// </para>
-    /// </summary>
-    private static ScoreResult? WeightedScore(params ReadOnlySpan<WeightedComponent> inputs)
-    {
-        var totalDeclaredWeight = 0.0;
-        var coveredWeight = 0.0;
-        var weightedSum = 0.0;
-        var components = new List<WeightedComponent>(inputs.Length);
-
-        foreach (var input in inputs)
-        {
-            totalDeclaredWeight += input.Weight;
-            components.Add(input);
-            if (input.Value.HasValue)
-            {
-                coveredWeight += input.Weight;
-                weightedSum += input.Weight * input.Value.Value;
-            }
-        }
-
-        if (coveredWeight < double.Epsilon) return null;
-
-        var missingFraction = (totalDeclaredWeight - coveredWeight) / totalDeclaredWeight;
-        var normalizedScore = weightedSum / coveredWeight;
-
-        // Non-linear coverage penalty: each additional null adds more penalty than the previous one.
-        // Weight-aware: a high-weight missing component penalises more than a low-weight one.
-        var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
-        var score = Math.Round(normalizedScore * coverageMultiplier * 100.0, 1);
-
-        return new ScoreResult(score, components);
-    }
-
-    /// <summary>
-    /// Maps TipRanks' calibrated consensus label directly to a 0–1 score.
-    /// The label is a 5-point scale already accounting for the buy/hold/sell distribution,
-    /// so it is a more stable signal than the raw ratio alone.
-    /// </summary>
-    private static double? ConsensusLabelToScore(string? label) =>
-        label?.Trim().ToLowerInvariant() switch
-        {
-            "strong buy" => 1.00,
-            "moderate buy" => 0.75,
-            "buy" => 0.80,
-            "hold" or "neutral" => 0.50,
-            "moderate sell" => 0.25,
-            "sell" => 0.20,
-            "strong sell" => 0.05,
-            _ => null,
-        };
 }

@@ -1,12 +1,16 @@
-using BullMonitor.Data.Abstractions.Entities;
+﻿using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Analysis.Models;
 
 /// <summary>
-/// Full analysis result for a single stock: identity, key raw metrics, data freshness,
-/// computed scores, and the original provider snapshots for detail views.
+/// Full analysis result used for single-stock detail views.
+/// Scores are represented as a self-describing <see cref="ScoreDimension"/> tree so the
+/// detail page can render dynamically without hard-coding dimension keys:
+/// <code>foreach dim in Scores { foreach sub in dim.SubScores { … } }</code>
+/// Provider snapshots are included for raw-data display panels.
+/// Use <see cref="StockSummaryResult"/> for list views.
 /// </summary>
-public class StockAnalysisResult
+public class StockDetailResult
 {
     public int StockId { get; init; }
     public required string Symbol { get; init; }
@@ -16,7 +20,7 @@ public class StockAnalysisResult
     public required string Industry { get; init; }
     public required string Exchange { get; init; }
 
-    // ── Key metrics surfaced for list views ────────────────────────────────────────
+    // ── Key metrics ────────────────────────────────────────────────────────────────
 
     /// <summary>Most recent closing price (StockPrice.Close, falling back to Zacks Last).</summary>
     public decimal? CurrentPrice { get; init; }
@@ -45,29 +49,23 @@ public class StockAnalysisResult
     public DateOnly? TipRanksDataDate { get; init; }
     public DateOnly? PriceDataDate { get; init; }
 
-    // ── Upcoming events / risk flags ───────────────────────────────────────────────
+    // ── Analysis outputs ───────────────────────────────────────────────────────────
 
-    /// <summary>Next scheduled EPS announcement (from Zacks). Null when not scheduled.</summary>
-    public DateTime? NextEarningsDate { get; init; }
+    /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from the Overall score.</summary>
+    public string BuyAdvice { get; init; } = "Unknown";
 
-    /// <summary>
-    /// Calendar days until the next EPS announcement.
-    /// Null when no date is known or the date has already passed.
-    /// When ≤ 14 (configurable), an earnings risk penalty has been applied to the OverallScore.
-    /// </summary>
-    public int? DaysUntilEarnings { get; init; }
+    /// <summary>Financial and timing metadata: expected price, RS rating, earnings dates, short interest.</summary>
+    public StockAnalysisMeta Meta { get; init; } = new();
+
+    // ── Score tree ─────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
-    /// Null when not available from TipRanks.
+    /// Two-level score tree. Each top-level <see cref="ScoreDimension"/> carries the weighted
+    /// sub-scores that produced it in <see cref="ScoreDimension.SubScores"/>.
     /// </summary>
-    public decimal? ShortInterestPercent { get; init; }
+    public IReadOnlyList<ScoreDimension> Scores { get; init; } = [];
 
-    // ── Computed scores ────────────────────────────────────────────────────────────
-
-    public StockScores Scores { get; init; } = new();
-
-    // ── Full provider snapshots (for detail views) ─────────────────────────────────
+    // ── Provider snapshots ─────────────────────────────────────────────────────────
 
     public ZacksRating? LatestZacks { get; init; }
     public TipRanksRating? LatestTipRanks { get; init; }

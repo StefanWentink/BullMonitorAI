@@ -1,0 +1,57 @@
+namespace BullMonitor.Data.Analysis.Models;
+
+/// <summary>
+/// Slim analysis result used for ranked list views.
+/// Contains identity, key raw metrics, data freshness and the named per-dimension
+/// <see cref="StockScores"/> needed to drive a columnar stock-list table.
+/// Provider snapshots are intentionally omitted — use <see cref="StockDetailResult"/> for detail views.
+/// </summary>
+public class StockSummaryResult
+{
+    public int StockId { get; init; }
+    public required string Symbol { get; init; }
+    public required string Name { get; init; }
+    public int IndustryId { get; init; }
+    public required string Sector { get; init; }
+    public required string Industry { get; init; }
+    public required string Exchange { get; init; }
+
+    // ── Key metrics ────────────────────────────────────────────────────────────────
+
+    /// <summary>Most recent closing price (StockPrice.Close, falling back to Zacks Last).</summary>
+    public decimal? CurrentPrice { get; init; }
+
+    /// <summary>Zacks proprietary rank: 1 = Strong Buy … 5 = Strong Sell.</summary>
+    public byte? ZacksRank { get; init; }
+
+    /// <summary>TipRanks SmartScore: 1–10, higher is better.</summary>
+    public int? SmartScore { get; init; }
+
+    /// <summary>Annual dividend yield (Zacks preferred, TipRanks Yield as fallback).</summary>
+    public decimal? DividendYield { get; init; }
+
+    /// <summary>Analyst consensus upside potential relative to the current price.</summary>
+    public double? AnalystUpsidePercent { get; init; }
+
+    /// <summary>Analyst consensus 12-month price target.</summary>
+    public decimal? AnalystPriceTarget { get; init; }
+
+    /// <summary>Number of live analysts contributing to <see cref="AnalystPriceTarget"/>.</summary>
+    public int AnalystCount { get; init; }
+
+    // ── Data freshness ─────────────────────────────────────────────────────────────
+
+    public DateOnly? ZacksDataDate { get; init; }
+    public DateOnly? TipRanksDataDate { get; init; }
+    public DateOnly? PriceDataDate { get; init; }
+
+    // ── Computed scores ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Named per-dimension scores driving the table columns.
+    /// Also carries <see cref="StockScores.BuyAdvice"/>, <see cref="StockScores.ExpectedPrice"/>,
+    /// <see cref="StockScores.RsRating"/>, <see cref="StockScores.DaysUntilEarnings"/> and
+    /// <see cref="StockScores.ShortInterestPercent"/>.
+    /// </summary>
+    public StockScores Scores { get; init; } = new();
+}

@@ -1,4 +1,4 @@
-import { StockScores } from '../core/models/stock-summary.model';
+﻿import { StockScores } from '../core/models/stock-summary.model';
 
 export type ScoreKey = keyof StockScores;
 
@@ -390,21 +390,6 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         sourceProvider: 'tipranks',
       },
     ],
-  },
-
-  expectedPrice: {
-    label: 'Expected Price',
-    tooltip:
-      'Bell-curve blended consensus price target across TipRanks, FMP and Yahoo. ' +
-      'Provider averages are blended 70 % centre / 15 % high / 15 % low to dampen outliers, ' +
-      'then pulled toward the current price proportionally to analyst coverage.',
-  },
-
-  expectedUpsidePercentage: {
-    label: 'Expected Upside',
-    tooltip:
-      'Upside of the Expected Price vs current price as a fraction (e.g. 0.15 = 15 %). ' +
-      'Negative means the adjusted target is below the current price.',
   },
 };
 

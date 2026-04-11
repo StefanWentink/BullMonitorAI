@@ -1,0 +1,40 @@
+namespace BullMonitor.Data.Analysis.Models;
+
+/// <summary>
+/// Financial and timing metadata produced by the scoring engine.
+/// Populated only in detail views; not needed for the columnar list table.
+/// </summary>
+public record StockAnalysisMeta
+{
+    /// <summary>
+    /// Bell-curve weighted consensus price target blended across TipRanks, FMP, and Yahoo,
+    /// then shifted toward the current price proportional to analyst coverage —
+    /// fewer analysts means a more conservative (closer-to-current) target.
+    /// </summary>
+    public decimal? ExpectedPrice { get; init; }
+
+    /// <summary>
+    /// Upside potential of <see cref="ExpectedPrice"/> relative to the current price,
+    /// expressed as a fraction (e.g. 0.15 = 15 % upside).  Null when either price is unavailable.
+    /// </summary>
+    public double? ExpectedUpsidePercentage { get; init; }
+
+    /// <summary>
+    /// Relative Strength percentile rank across the active stock universe (1 = weakest, 100 = strongest).
+    /// Null when insufficient price history is available.
+    /// </summary>
+    public double? RsRating { get; init; }
+
+    /// <summary>
+    /// Calendar days until the next scheduled earnings announcement.
+    /// Null when no upcoming date is known.
+    /// When &lt;= EarningsRiskWindowDays an earnings risk penalty was applied to the Overall score.
+    /// </summary>
+    public int? DaysUntilEarnings { get; init; }
+
+    /// <summary>
+    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
+    /// Null when not available.  When above threshold a modifier was applied to the Conviction score.
+    /// </summary>
+    public decimal? ShortInterestPercent { get; init; }
+}

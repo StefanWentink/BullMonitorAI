@@ -1,4 +1,4 @@
-@if (loading()) {
+﻿@if (loading()) {
   <div class="centered"><mat-spinner /></div>
 } @else if (error()) {
   <div class="error">{{ error() }}</div>
@@ -70,7 +70,15 @@
         }
       </div>
       <div class="header-metrics">
-        <div class="metric" matTooltip="Most recent closing price" matTooltipPosition="above">
+        <div class="metric"
+             matTooltip="Composite BullMonitor score 0–100 across Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider signals. 75+ = Strong Buy territory."
+             matTooltipPosition="above">
+          <span class="metric-label">Overall Score</span>
+          <span class="metric-value {{ scoreClass(overallScore()) }}">
+            {{ overallScore() != null ? (overallScore()! | number:'1.0-1') : '–' }}
+          </span>
+        </div>
+                <div class="metric" matTooltip="Most recent closing price" matTooltipPosition="above">
           <span class="metric-label">Price</span>
           <span class="metric-value price">
             {{ s.currentPrice != null ? '$' + (s.currentPrice | number:'1.2-2') : '–' }}
@@ -85,6 +93,14 @@
           <span class="metric-value">{{ s.smartScore ?? '–' }} / 10</span>
         </div>
         <div class="metric"
+             matTooltip="Relative Strength Rating (0–100): percentile rank of 12-month price performance vs all tracked stocks. 80+ = market outperformer."
+             matTooltipPosition="above">
+          <span class="metric-label">RS Rating</span>
+          <span class="metric-value {{ scoreClass(rsRating()) }}">
+            {{ rsRating() != null ? (rsRating()! | number:'1.0-1') : '–' }}
+          </span>
+        </div>
+        <div class="metric"
              [matTooltip]="'Unweighted average of all analyst price targets (' + s.analystCount + ' analyst' + (s.analystCount !== 1 ? 's' : '') + '). Before any coverage discount.'"
              matTooltipPosition="above">
           <span class="metric-label">Raw Target <small class="analyst-count">({{ s.analystCount }})</small></span>
@@ -97,10 +113,10 @@
              matTooltipPosition="above">
           <span class="metric-label">Expected</span>
           <span class="metric-value"
-                [class.positive]="(s.scores.expectedUpsidePercentage ?? 0) > 0"
-                [class.negative]="(s.scores.expectedUpsidePercentage ?? 0) < 0">
-            {{ s.scores.expectedPrice != null ? '$' + (s.scores.expectedPrice | number:'1.2-2') : '–' }}
-            <small>{{ s.scores.expectedUpsidePercentage != null ? '(' + (s.scores.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
+                [class.positive]="(s.meta.expectedUpsidePercentage ?? 0) > 0"
+                [class.negative]="(s.meta.expectedUpsidePercentage ?? 0) < 0">
+            {{ s.meta.expectedPrice != null ? '$' + (s.meta.expectedPrice | number:'1.2-2') : '–' }}
+            <small>{{ s.meta.expectedUpsidePercentage != null ? '(' + (s.meta.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
           </span>
         </div>
         <div class="metric"
@@ -126,13 +142,13 @@
 
     <!-- Buy advice chip + event flags -->
     <div class="advice-row">
-      <span class="advice-chip advice-{{ adviceClass(s.scores.buyAdvice) }}"
+      <span class="advice-chip advice-{{ adviceClass(s.buyAdvice) }}"
             matTooltip="Derived from Overall Score" matTooltipPosition="right">
-        {{ s.scores.buyAdvice }}
+        {{ s.buyAdvice }}
       </span>
       @if (earningsChip()) {
         <span class="flag-chip flag-{{ earningsChipClass() }}"
-              [matTooltip]="'Next earnings: ' + (s.nextEarningsDate | date:'mediumDate')"
+              [matTooltip]="s.meta.daysUntilEarnings === 0 ? 'Earnings announced today' : 'Next earnings in ' + s.meta.daysUntilEarnings + ' day(s)'"
               matTooltipPosition="above">
           <mat-icon inline>event</mat-icon> {{ earningsChip() }}
         </span>
@@ -150,6 +166,32 @@
         Price: {{ s.priceDataDate ?? '–' }}
       </span>
     </div>
+  </mat-card>
+
+  <!-- ── Price Chart ── -->
+  <mat-card class="chart-card">
+    <div class="chart-header">
+      <h2 class="section-title" style="margin:0">Price History</h2>
+      <div class="day-selector">
+        @for (d of dayOptions; track d) {
+          <button mat-button class="day-btn" [class.active]="selectedDays() === d"
+                  (click)="loadPriceHistory(d)">{{ d }}d</button>
+        }
+      </div>
+    </div>
+    @if (priceLoading()) {
+      <div class="chart-spinner"><mat-spinner diameter="28" /></div>
+    } @else {
+      <bm-price-chart
+        [prices]="priceHistory()"
+        [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
+        [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
+        [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
+        [analystTarget]="stock()?.analystPriceTarget ?? null"
+        [expectedPrice]="stock()?.meta?.expectedPrice ?? null"
+        [scores]="scoreBarItems()"
+      />
+    }
   </mat-card>
 
   <!-- ── Portfolio ── -->
@@ -270,35 +312,6 @@
     }
   </mat-card>
 
-  <!-- ── Price Chart ── -->
-  <mat-card class="chart-card">
-    <div class="chart-header">
-      <h2 class="section-title" style="margin:0">Price History</h2>
-      <div class="day-selector">
-        @for (d of dayOptions; track d) {
-          <button mat-button class="day-btn" [class.active]="selectedDays() === d"
-                  (click)="loadPriceHistory(d)">{{ d }}d</button>
-        }
-        <button mat-button class="day-btn" [class.active]="showScores()"
-                (click)="showScores.set(!showScores())">Scores</button>
-      </div>
-    </div>
-    @if (priceLoading()) {
-      <div class="chart-spinner"><mat-spinner diameter="28" /></div>
-    } @else {
-      <bm-price-chart
-        [prices]="priceHistory()"
-        [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
-        [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
-        [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
-        [analystTarget]="stock()?.analystPriceTarget ?? null"
-        [expectedPrice]="stock()?.scores?.expectedPrice ?? null"
-        [scores]="scoreBarItems()"
-        [showScores]="showScores()"
-      />
-    }
-  </mat-card>
-
   <!-- ── Score overview grid ── -->
   <h2 class="section-title">Score Overview</h2>
   <div class="score-grid">
@@ -323,19 +336,19 @@
 
     <!-- Expected price card -->
     <mat-card class="score-card"
-              [matTooltip]="scoreMeta['expectedPrice']?.tooltip ?? ''"
+              [matTooltip]="'Coverage-adjusted consensus target blended from TipRanks, FMP and Yahoo, pulled toward current price as analyst count grows'"
               matTooltipPosition="above">
       <div class="score-card-label">Expected Price</div>
       <div class="score-card-value price">
-        {{ s.scores.expectedPrice != null ? '$' + (s.scores.expectedPrice | number:'1.2-2') : '–' }}
+        {{ s.meta.expectedPrice != null ? '$' + (s.meta.expectedPrice | number:'1.2-2') : '–' }}
       </div>
       <div class="score-sub"
-           [class.positive]="(s.scores.expectedUpsidePercentage ?? 0) > 0"
-           [class.negative]="(s.scores.expectedUpsidePercentage ?? 0) < 0"
-           [matTooltip]="scoreMeta['expectedUpsidePercentage']?.tooltip ?? ''"
+           [class.positive]="(s.meta.expectedUpsidePercentage ?? 0) > 0"
+           [class.negative]="(s.meta.expectedUpsidePercentage ?? 0) < 0"
+           [matTooltip]="'Upside of the Expected Price vs current price (negative = target is below current price)'"
            matTooltipPosition="above">
-        Upside: {{ s.scores.expectedUpsidePercentage != null
-          ? (s.scores.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
+        Upside: {{ s.meta.expectedUpsidePercentage != null
+          ? (s.meta.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
       </div>
     </mat-card>
   </div>

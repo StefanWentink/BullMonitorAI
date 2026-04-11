@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component, inject, signal, OnInit, DestroyRef, ViewChild, AfterViewInit, OnDestroy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -196,9 +196,6 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   scoreOf(row: StockSummary, key: string): number | null {
     const val = (row.scores as unknown as Record<string, unknown>)[key];
-    if (val == null) return null;
-    if (typeof val === 'object' && 'score' in (val as object))
-      return (val as { score: number | null }).score;
     return typeof val === 'number' ? val : null;
   }
 

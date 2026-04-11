@@ -1,12 +1,28 @@
-import { StockScores } from './stock-summary.model';
-
-export interface StockPricePoint {
+﻿export interface StockPricePoint {
   date: string;
   open: number;
   high: number;
   low: number;
   close: number;
   volume: number;
+}
+
+export interface StockAnalysisMeta {
+  expectedPrice: number | null;
+  expectedUpsidePercentage: number | null;
+  rsRating: number | null;
+  daysUntilEarnings: number | null;
+  shortInterestPercent: number | null;
+}
+
+export interface ScoreDimension {
+  name: string;
+  label: string;
+  description: string;
+  order: number;
+  score: number | null;
+  weight: number;
+  subScores: ScoreDimension[];
 }
 
 export interface ZacksSnapshot {
@@ -114,10 +130,9 @@ export interface StockDetail {
   zacksDataDate: string | null;
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
-  nextEarningsDate: string | null;
-  daysUntilEarnings: number | null;
-  shortInterestPercent: number | null;
-  scores: StockScores;
+  buyAdvice: string;
+  meta: StockAnalysisMeta;
+  scores: ScoreDimension[];
   latestZacks: ZacksSnapshot | null;
   latestTipRanks: TipRanksSnapshot | null;
   latestFmp: FmpSnapshot | null;

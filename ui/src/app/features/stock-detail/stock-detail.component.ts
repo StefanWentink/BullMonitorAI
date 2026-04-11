@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit, DestroyRef, input } from '@angular/core';
+﻿import { Component, inject, signal, computed, OnInit, DestroyRef, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe, PercentPipe, SlicePipe, DatePipe } from '@angular/common';
@@ -63,8 +63,6 @@ export class StockDetailComponent implements OnInit {
   readonly priceHistory = signal<StockPricePoint[]>([]);
   readonly priceLoading = signal(false);
   readonly selectedDays = signal(90);
-  readonly showScores   = signal(false);
-
   // ── Portfolio ──────────────────────────────────────────────────────────────
   readonly portfolio       = signal<StockPortfolio | null>(null);
   readonly portfolioLoading = signal(false);
@@ -93,31 +91,34 @@ export class StockDetailComponent implements OnInit {
   readonly scoreBarItems = computed<ScoreBarItem[]>(() => {
     const s = this.stock();
     if (!s) return [];
-    const sc = s.scores;
+    const dim = (name: string) => s.scores.find(d => d.name === name)?.score ?? null;
     return [
-      { label: 'Overall',     value: sc.overallScore?.score            ?? null },
-      { label: 'Conviction',  value: sc.analystConvictionScore?.score  ?? null },
-      { label: 'Momentum',    value: sc.momentumScore?.score           ?? null },
-      { label: 'Fundamental', value: sc.fundamentalScore?.score        ?? null },
-      { label: 'Growth',      value: sc.growthScore?.score             ?? null },
-      { label: 'Sentiment',   value: sc.sentimentScore?.score          ?? null },
-      { label: 'AI Insight',  value: sc.aiInsightScore?.score          ?? null },
-      { label: 'Insider',     value: sc.insiderActivityScore?.score    ?? null },
-      { label: 'Income',      value: sc.incomeScore?.score             ?? null },
+      { label: 'Overall',     value: dim('Overall')           },
+      { label: 'Conviction',  value: dim('AnalystConviction') },
+      { label: 'Momentum',    value: dim('Momentum')          },
+      { label: 'Fundamental', value: dim('Fundamental')       },
+      { label: 'Growth',      value: dim('Growth')            },
+      { label: 'Sentiment',   value: dim('Sentiment')         },
+      { label: 'AI Insight',  value: dim('AiInsight')         },
+      { label: 'Insider',     value: dim('InsiderActivity')   },
+      { label: 'Income',      value: dim('Income')            },
     ];
   });
+
+  readonly overallScore = computed(() => this.stock()?.scores.find(d => d.name === 'Overall')?.score ?? null);
+  readonly rsRating     = computed(() => this.stock()?.meta?.rsRating ?? null);
 
   // ── Flags ─────────────────────────────────────────────────────────────────
 
   /** Earnings chip text — null when no upcoming earnings within 14 days. */
   readonly earningsChip = computed(() => {
-    const d = this.stock()?.daysUntilEarnings;
+    const d = this.stock()?.meta?.daysUntilEarnings;
     if (d == null) return null;
     return d === 0 ? 'EPS Today' : `EPS in ${d}d`;
   });
 
   readonly earningsChipClass = computed(() => {
-    const d = this.stock()?.daysUntilEarnings;
+    const d = this.stock()?.meta?.daysUntilEarnings;
     if (d == null) return '';
     if (d <= 2) return 'danger';
     if (d <= 6) return 'warn';
@@ -126,13 +127,13 @@ export class StockDetailComponent implements OnInit {
 
   /** Short interest chip text — shown whenever data is available. */
   readonly shortInterestChip = computed(() => {
-    const si = this.stock()?.shortInterestPercent;
+    const si = this.stock()?.meta?.shortInterestPercent;
     if (si == null) return null;
     return `${(si * 100).toFixed(1)}% short`;
   });
 
   readonly shortInterestChipClass = computed(() => {
-    const si = this.stock()?.shortInterestPercent;
+    const si = this.stock()?.meta?.shortInterestPercent;
     if (si == null) return '';
     if (si >= 0.30) return 'danger';
     if (si >= 0.20) return 'warn';
@@ -141,7 +142,7 @@ export class StockDetailComponent implements OnInit {
   });
 
   readonly shortInterestTooltip = computed(() => {
-    const si = this.stock()?.shortInterestPercent;
+    const si = this.stock()?.meta?.shortInterestPercent;
     const ratio = this.stock()?.latestTipRanks?.shortRatioDays;
     if (si == null) return '';
     const pct = (si * 100).toFixed(1);
@@ -299,12 +300,23 @@ export class StockDetailComponent implements OnInit {
       });
   }
 
-  /** Retrieve a score value from StockScores by key. */
+  private readonly scoreKeyNames: Partial<Record<ScoreKey, string>> = {
+    overallScore:           'Overall',
+    analystConvictionScore: 'AnalystConviction',
+    momentumScore:          'Momentum',
+    fundamentalScore:       'Fundamental',
+    growthScore:            'Growth',
+    incomeScore:            'Income',
+    sentimentScore:         'Sentiment',
+    aiInsightScore:         'AiInsight',
+    insiderActivityScore:   'InsiderActivity',
+  };
+
+  /** Retrieve a score value from the ScoreDimension tree by ScoreKey. */
   scoreOf(key: ScoreKey): number | null {
-    const val = (this.stock()?.scores as any)?.[key];
-    if (val == null) return null;
-    if (typeof val === 'object' && 'score' in val) return val.score;
-    return typeof val === 'number' ? val : null;
+    const name = this.scoreKeyNames[key];
+    if (!name) return null;
+    return this.stock()?.scores.find(d => d.name === name)?.score ?? null;
   }
 
   /** Retrieve a raw value from the appropriate provider snapshot by ComponentMeta. */

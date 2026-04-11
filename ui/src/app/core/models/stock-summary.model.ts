@@ -1,34 +1,18 @@
-export interface WeightedComponent {
-  name: string;
-  description: string;
-  value: number | null;
-  weight: number;
-}
-
-export interface ScoreResult {
-  score: number | null;
-  components: WeightedComponent[];
-}
-
+﻿/** Shape returned by GET /api/analysis (list projection). */
 export interface StockScores {
-  analystConvictionScore: ScoreResult | null;
-  momentumScore: ScoreResult | null;
-  fundamentalScore: ScoreResult | null;
-  growthScore: ScoreResult | null;
-  incomeScore: ScoreResult | null;
-  sentimentScore: ScoreResult | null;
-  aiInsightScore: ScoreResult | null;
-  insiderActivityScore: ScoreResult | null;
-  overallScore: ScoreResult | null;
+  analystConvictionScore: number | null;
+  momentumScore: number | null;
+  fundamentalScore: number | null;
+  growthScore: number | null;
+  incomeScore: number | null;
+  sentimentScore: number | null;
+  aiInsightScore: number | null;
+  insiderActivityScore: number | null;
+  overallScore: number | null;
+  /** Strong Sell / Sell / Hold / Buy / Strong Buy */
   buyAdvice: string;
-  expectedPrice: number | null;
-  expectedUpsidePercentage: number | null;
-  rsRating: number | null;
-  daysUntilEarnings: number | null;
-  shortInterestPercent: number | null;
 }
 
-/** Shape returned by GET /api/analysis (list projection). */
 export interface StockSummary {
   symbol: string;
   name: string;

@@ -46,7 +46,7 @@ internal sealed class EntityQueryCacheService<T>(IEntityQuery<T> query) : IEntit
         CancellationToken cancellationToken) =>
         [.. (await GetFiltered<TValue>(condition, projection, cancellationToken))];
 
-    public async Task<T> Single(
+    public async Task<T?> Single(
         Expression<Func<T, bool>>? condition,
         CancellationToken cancellationToken)
         => (await GetFiltered(condition, cancellationToken)).Single();
@@ -55,7 +55,7 @@ internal sealed class EntityQueryCacheService<T>(IEntityQuery<T> query) : IEntit
         Expression<Func<T, bool>>? condition,
         Expression<Func<T, TValue>> projection,
         CancellationToken cancellationToken)
-        => (await GetFiltered<TValue>(condition, projection, cancellationToken)).Single();
+        => (await GetFiltered(condition, projection, cancellationToken)).Single();
 
     public async Task<T?> First<TKey>(
         Expression<Func<T, bool>>? condition,

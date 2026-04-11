@@ -1,4 +1,4 @@
-using BullMonitor.Data.Abstractions.Entities;
+﻿using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Services;
@@ -53,7 +53,7 @@ public sealed class AnalystConvictionScoreTests
             },
         };
 
-        return StockScoringEngine.Compute(data, options ?? DefaultOptions).Scores.AnalystConvictionScore?.Score;
+        return StockScoringEngine.Compute(data, options ?? DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
     }
 
     // ── Coverage hierarchy ────────────────────────────────────────────────────────
@@ -179,22 +179,23 @@ public sealed class AnalystConvictionScoreTests
                 AnalystConsensusLabel = "Strong Buy",
             },
         };
+        var conviction = StockScoringEngine.Compute(data, DefaultOptions).Dimensions
+            .FirstOrDefault(d => d.Name == "AnalystConviction");
 
-        var scores = StockScoringEngine.Compute(data, DefaultOptions).Scores;
-
-        scores.AnalystConvictionScore.Should().NotBeNull();
-        scores.AnalystConvictionScore!.Score.Should().HaveValue();
-        scores.AnalystConvictionScore!.Score!.Value.Should().BeApproximately(28.4, precision: 0.15);
+        conviction.Should().NotBeNull();
+        conviction!.Score.Should().HaveValue();
+        conviction.Score!.Value.Should().BeApproximately(28.4, precision: 0.15);
     }
 
     [Fact]
     public void NoData_AllNull_ReturnsNullConvictionScore()
     {
-        // All components null → coveredWeight = 0 → WeightedScore returns null
+        // All components null → coveredWeight = 0 → WeightedDimensionScore returns null
         var data = new StockAnalysisData { Stock = SomeStock() };
 
-        var scores = StockScoringEngine.Compute(data, DefaultOptions).Scores;
+        var conviction = StockScoringEngine.Compute(data, DefaultOptions).Dimensions
+            .FirstOrDefault(d => d.Name == "AnalystConviction");
 
-        scores.AnalystConvictionScore.Should().BeNull();
+        conviction.Should().BeNull();
     }
 }
