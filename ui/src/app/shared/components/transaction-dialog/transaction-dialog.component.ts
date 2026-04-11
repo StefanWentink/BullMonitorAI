@@ -18,6 +18,8 @@ import { RegisterTransactionRequest } from '../../../core/models/portfolio.model
 export interface TransactionDialogData {
   symbol: string;
   stockName: string;
+  /** Integer stock ID — when present the by-id endpoint is used instead of symbol. */
+  stockId?: number;
   /** Current price in USD — used as default. */
   currentPrice: number | null;
   /** Current USD→EUR rate — used as default. */
@@ -103,7 +105,11 @@ export class TransactionDialogComponent {
       note:            this.note || null,
     };
 
-    this.portfolioSvc.registerTransaction(this.data.symbol, req).subscribe({
+    const register$ = this.data.stockId
+      ? this.portfolioSvc.registerTransactionById(this.data.stockId, req)
+      : this.portfolioSvc.registerTransaction(this.data.symbol, req);
+
+    register$.subscribe({
       next: () => this.dialogRef.close(true),
       error: err => {
         this.saveErr = err?.error?.error ?? 'Failed to save transaction.';

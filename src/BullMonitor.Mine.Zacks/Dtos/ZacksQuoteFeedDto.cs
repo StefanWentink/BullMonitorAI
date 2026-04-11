@@ -48,7 +48,7 @@ internal sealed class ZacksQuoteEntryDto
     [JsonPropertyName("market_cap")]
     public JsonElement MarketCap { get; set; }
 
-    /// <summary>Annual dividend yield as a decimal fraction (e.g. "0.0424" = 4.24%). NOT a percentage.</summary>
+    /// <summary>Annual dividend yield as a percentage string (e.g. "4.24" = 4.24%). Divide by 100 before storing.</summary>
     [JsonPropertyName("dividend_yield")]
     public string? DividendYield { get; set; }
 

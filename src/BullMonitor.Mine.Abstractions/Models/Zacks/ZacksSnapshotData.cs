@@ -28,7 +28,7 @@ public sealed class ZacksSnapshotData
     public decimal? ForwardPeRatio { get; init; }
     /// <summary>Trailing twelve-month EPS.</summary>
     public decimal? TrailingEps { get; init; }
-    /// <summary>Annual dividend yield as a percentage (e.g. 4.24 = 4.24%).</summary>
+    /// <summary>Annual dividend yield as a decimal fraction (e.g. 0.0424 = 4.24%). Zacks raw value is divided by 100 on parse.</summary>
     public decimal? DividendYield { get; init; }
     /// <summary>Market capitalisation in USD.</summary>
     public decimal? MarketCap { get; init; }

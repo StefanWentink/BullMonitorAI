@@ -37,6 +37,18 @@ public class StockAnalysisService(
             : MapToResult(rawData);
     }
 
+    public async Task<StockAnalysisResult?> GetStockAnalysis(
+        int stockId,
+        DateOnly? referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var (date, stalenessCutoff) = ResolveDates(referenceDate);
+        var rawData = await Query.GetWithLatestData(stockId, date, stalenessCutoff, cancellationToken);
+        return rawData is null
+            ? null
+            : MapToResult(rawData);
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────────
 
     private (DateOnly ReferenceDate, DateOnly StalenessCutoff) ResolveDates(DateOnly? referenceDate)

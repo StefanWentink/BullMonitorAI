@@ -19,6 +19,7 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<StockProviderAvailability> StockProviderAvailabilities => Set<StockProviderAvailability>();
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
     public DbSet<MacroIndicator> MacroIndicators => Set<MacroIndicator>();
+    public DbSet<ExchangeRateHistory> ExchangeRateHistories => Set<ExchangeRateHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

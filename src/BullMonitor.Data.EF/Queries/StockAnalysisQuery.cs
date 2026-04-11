@@ -59,6 +59,26 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
             throw new KeyNotFoundException($"Stock with symbol {symbol} not found.");
     }
 
+    public async Task<StockAnalysisData?> GetWithLatestData(
+        int stockId,
+        DateOnly referenceDate,
+        DateOnly stalenessCutoff,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+        var (upper, lower) = ResolveCutoffs(referenceDate, stalenessCutoff);
+
+        IQueryable<stockEntity> query = db
+            .Stocks
+            .AsNoTracking()
+            .Where(stock => stock.Id == stockId);
+
+        var stock = await BuildQuery(query, lower, upper)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return stock?.ToStockAnalysisData();
+    }
+
     /// <summary>
     /// Returns closing prices at two lookback anchors for every active stock:
     /// 252-trading-day (~1yr, ±10 calendar days) and 63-trading-day (~3mo, ±10 calendar days).

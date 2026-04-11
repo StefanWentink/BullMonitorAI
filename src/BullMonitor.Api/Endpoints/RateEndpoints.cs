@@ -1,4 +1,4 @@
-using BullMonitor.Api.Contracts;
+using BullMonitor.Services.Stock.Interfaces;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -6,37 +6,44 @@ internal static class RateEndpoints
 {
     internal static void MapRateEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/rates")
-            .MapGet("/usdeur", GetUsdEurRateAsync)
+        var group = app.MapGroup("/api/rates");
+
+        group.MapGet("/usdeur", GetUsdEurRateAsync)
             .WithName("GetUsdEurRate")
-            .WithSummary("Get current USD/EUR exchange rate (proxied from open.er-api.com, no key required).");
+            .WithSummary("Returns today's USD/EUR rate — from the database if already synced, otherwise fetches and stores it.");
+
+        group.MapGet("/usdeur/latest", GetLatestStoredRateAsync)
+            .WithName("GetLatestStoredRate")
+            .WithSummary("Returns the most recently stored USD/EUR rate from the database.");
     }
 
     private static async Task<IResult> GetUsdEurRateAsync(
-        IHttpClientFactory httpFactory,
+        IExchangeRateImportService rateService,
         CancellationToken cancellationToken)
     {
-        using var client = httpFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(10);
-        try
-        {
-            var resp = await client.GetFromJsonAsync<OpenErApiResponse>(
-                "https://open.er-api.com/v6/latest/USD", cancellationToken);
-
-            if (resp?.Rates is null)
-                return Results.Problem("Exchange rate service returned no data");
-
-            _ = resp.Rates.TryGetValue("EUR", out var eur);
-            return Results.Ok(new
+        var rate = await rateService.SyncTodayAsync(cancellationToken);
+        return rate is null
+            ? Results.Problem("Exchange rate service returned no data")
+            : Results.Ok(new
             {
-                usdToEur = eur,
-                eurToUsd = eur > 0 ? Math.Round(1m / eur, 4) : (decimal?)null,
-                updatedAt = resp.TimeLastUpdateUtc
+                usdToEur = rate.UsdToEur,
+                eurToUsd = rate.EurToUsd,
+                updatedAt = rate.Date.ToString("yyyy-MM-dd"),
             });
-        }
-        catch (Exception ex)
-        {
-            return Results.Problem($"Failed to fetch exchange rate: {ex.Message}");
-        }
+    }
+
+    private static async Task<IResult> GetLatestStoredRateAsync(
+        IExchangeRateImportService rateService,
+        CancellationToken cancellationToken)
+    {
+        var rate = await rateService.GetLatestAsync(cancellationToken);
+        return rate is null
+            ? Results.NotFound("No exchange rate data stored yet")
+            : Results.Ok(new
+            {
+                usdToEur = rate.UsdToEur,
+                eurToUsd = rate.EurToUsd,
+                updatedAt = rate.Date.ToString("yyyy-MM-dd"),
+            });
     }
 }

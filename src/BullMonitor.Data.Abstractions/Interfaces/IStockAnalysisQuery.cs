@@ -26,6 +26,12 @@ public interface IStockAnalysisQuery
         DateOnly stalenessCutoff,
         CancellationToken cancellationToken);
 
+    Task<StockAnalysisData?> GetWithLatestData(
+        int stockId,
+        DateOnly referenceDate,
+        DateOnly stalenessCutoff,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// Returns the closing price closest to the 252-trading-day (~1yr) and 63-trading-day (~3mo)
     /// lookback anchors for every active stock.  Used by <c>StockAnalysisService</c> to compute

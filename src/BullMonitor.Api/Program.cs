@@ -10,6 +10,7 @@ using BullMonitor.Mine.YahooFinance;
 using BullMonitor.Mine.Zacks;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Api.Endpoints;
+using BullMonitor.Api.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +24,7 @@ builder.Services.AddZacksProviders(builder.Configuration);
 builder.Services.AddTipRanksProviders(builder.Configuration);
 builder.Services.AddFredProvider(builder.Configuration);
 builder.Services.AddStockServices(builder.Configuration);
+builder.Services.AddHostedService<StartupSyncService>();
 
 builder.Services
     .AddBullMonitorDbContext(builder.Configuration)

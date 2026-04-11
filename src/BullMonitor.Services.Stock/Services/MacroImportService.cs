@@ -67,6 +67,49 @@ public sealed class MacroImportService(
         return BuildRegime(map);
     }
 
+    public async Task SyncHistoryAsync(int years, CancellationToken cancellationToken)
+    {
+        var startDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-years));
+        logger.LogInformation("Back-filling FRED macro history from {StartDate} ({Years}y)", startDate, years);
+
+        var toInsert = new List<MacroIndicator>();
+
+        foreach (var seriesId in SeriesIds)
+        {
+            var existing = (await indicatorQuery.Get<DateOnly>(
+                m => m.SeriesId == seriesId && m.Date >= startDate,
+                m => m.Date,
+                cancellationToken)).ToHashSet();
+
+            var fetched = await fredProvider.FetchSeriesAsync(seriesId, startDate, cancellationToken);
+
+            foreach (var obs in fetched)
+            {
+                if (!existing.Contains(obs.Date) && obs.Value is { } v && IsInExpectedRange(seriesId, v))
+                    toInsert.Add(new MacroIndicator
+                    {
+                        SeriesId = obs.SeriesId,
+                        Date = obs.Date,
+                        Value = obs.Value,
+                        CreatedAt = DateTime.UtcNow,
+                    });
+            }
+
+            logger.LogDebug("Series {SeriesId}: {Fetched} fetched, {New} new",
+                seriesId, fetched.Count, toInsert.Count(x => x.SeriesId == seriesId));
+        }
+
+        if (toInsert.Count > 0)
+        {
+            await indicatorRepository.Insert(toInsert, cancellationToken);
+            logger.LogInformation("Inserted {Count} historical macro indicator observation(s)", toInsert.Count);
+        }
+        else
+        {
+            logger.LogDebug("Historical macro indicators already up to date");
+        }
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private async Task EnqueueIfNew(
@@ -78,6 +121,15 @@ public sealed class MacroImportService(
     {
         if (date is null || value is null)
             return;
+
+        if (!IsInExpectedRange(seriesId, value.Value))
+        {
+            logger.LogWarning(
+                "FRED {SeriesId} on {Date}: value {Value} is outside the expected range and will not be stored. "
+                + "This usually indicates a locale/culture parsing issue — verify CultureInfo.InvariantCulture is used in FredProvider.",
+                seriesId, date.Value, value.Value);
+            return;
+        }
 
         var exists = await indicatorQuery.Single(
             m => m.SeriesId == seriesId && m.Date == date.Value,
@@ -92,6 +144,24 @@ public sealed class MacroImportService(
                 CreatedAt = DateTime.UtcNow
             });
     }
+
+    /// <summary>
+    /// Sanity-check: rejects values outside a wide but plausible historical range.
+    /// Catches the ×100 culture-parsing bug (e.g. "0.51" → 51 on a European locale)
+    /// before a bad value reaches the database.
+    ///
+    ///   T10Y2Y   – percent spread    guard: –10 to +15
+    ///   FEDFUNDS – percent rate      guard:   0 to +25
+    ///   VIXCLS   – index value       guard:   5 to +300
+    /// </summary>
+    private static bool IsInExpectedRange(string seriesId, double value) =>
+        seriesId switch
+        {
+            "T10Y2Y"   => value is > -10 and < 15,
+            "FEDFUNDS" => value is >= 0  and < 25,
+            "VIXCLS"   => value is > 5   and < 300,
+            _          => true,
+        };
 
     private static MacroRegimeResult BuildRegime(Dictionary<string, MacroIndicator?> map)
     {

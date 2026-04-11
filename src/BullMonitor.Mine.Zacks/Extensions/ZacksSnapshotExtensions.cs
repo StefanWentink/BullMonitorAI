@@ -25,7 +25,7 @@ internal static class ZacksSnapshotExtensions
             Volume                  = ZacksParsingHelper.ParseLong(dto.Volume),
             ForwardPeRatio          = ZacksParsingHelper.ParseDecimal(dto.ForwardPeRatio),
             TrailingEps             = ZacksParsingHelper.ParseDecimal(dto.TrailingEps),
-            DividendYield           = ZacksParsingHelper.ParseDecimal(dto.DividendYield),
+            DividendYield           = ZacksParsingHelper.ParseDecimal(dto.DividendYield) is decimal dy ? dy / 100m : null,
             MarketCap               = ParseMarketCap(dto),
             FiftyTwoWeekHigh        = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.YearHigh),
             FiftyTwoWeekLow         = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.YearLow),

@@ -18,13 +18,21 @@ internal static class StockEndpoints
             .WithName("GetStockBySymbol")
             .WithSummary("Get stock details by symbol.");
 
+        group.MapGet("/by-id/{id:int}", GetStockByIdAsync)
+            .WithName("GetStockById")
+            .WithSummary("Get stock details by integer ID.");
+
         group.MapGet("/by-sector/{sectorName}", GetStocksBySectorAsync)
             .WithName("GetStocksBySector")
             .WithSummary("Get stocks by sector.");
 
-        group.MapPatch("/{symbol}/industry", UpdateStockIndustryAsync)
-            .WithName("UpdateStockIndustry")
-            .WithSummary("Set the industry (and implicitly the sector) for a stock. Only call when the current industry is Unknown.");
+        group.MapPatch("/{symbol}/industry", UpdateStockIndustryBySymbolAsync)
+            .WithName("UpdateStockIndustryBySymbol")
+            .WithSummary("Set the industry for a stock by symbol.");
+
+        group.MapPatch("/by-id/{id:int}/industry", UpdateStockIndustryByIdAsync)
+            .WithName("UpdateStockIndustryById")
+            .WithSummary("Set the industry for a stock by integer ID.");
     }
 
     private static async Task<IResult> GetStocksAsync(
@@ -66,6 +74,28 @@ internal static class StockEndpoints
             : Results.NotFound(new { error = $"Stock '{symbol}' not found" });
     }
 
+    private static async Task<IResult> GetStockByIdAsync(
+        int id,
+        IEntityQuery<Stock> stockQuery,
+        CancellationToken cancellationToken)
+    {
+        var stock = await stockQuery.Single(
+            s => s.Id == id,
+            s => new
+            {
+                s.Symbol,
+                s.Name,
+                Exchange = s.StockMarket.Code,
+                Sector = s.Industry.Sector.Name,
+                Industry = s.Industry.Name,
+                s.Description
+            },
+            cancellationToken);
+        return stock is not null
+            ? Results.Ok(stock)
+            : Results.NotFound(new { error = $"Stock with id {id} not found" });
+    }
+
     private static async Task<IResult> GetStocksBySectorAsync(
         string sectorName,
         IEntityQuery<Stock> stockQuery,
@@ -77,7 +107,7 @@ internal static class StockEndpoints
         return Results.Ok(stocks.Select(s => new { s.Symbol, s.Name }));
     }
 
-    private static async Task<IResult> UpdateStockIndustryAsync(
+    private static async Task<IResult> UpdateStockIndustryBySymbolAsync(
         string symbol,
         UpdateIndustryRequest req,
         IEntityQuery<Stock> stockQuery,
@@ -86,6 +116,21 @@ internal static class StockEndpoints
     {
         var stock = await stockQuery.Single(s => s.Symbol == symbol, cancellationToken);
         if (stock is null) return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
+        stock.IndustryId = req.IndustryId;
+        stock.UpdatedAt = DateTime.UtcNow;
+        await stockRepo.Update(stock, cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UpdateStockIndustryByIdAsync(
+        int id,
+        UpdateIndustryRequest req,
+        IEntityQuery<Stock> stockQuery,
+        IEntityRepository<Stock> stockRepo,
+        CancellationToken cancellationToken)
+    {
+        var stock = await stockQuery.Single(s => s.Id == id, cancellationToken);
+        if (stock is null) return Results.NotFound(new { error = $"Stock with id {id} not found" });
         stock.IndustryId = req.IndustryId;
         stock.UpdatedAt = DateTime.UtcNow;
         await stockRepo.Update(stock, cancellationToken);

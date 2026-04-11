@@ -136,36 +136,35 @@ public sealed class StockPriceImportService(
             if (tipRanksAvailability.IsKnown)
             {
                 var (tipResult, tipNotFound) = await FetchAndInsertPrices(
-                    stock, lastTradingDay, tipRanksAvailability,
-                    tipRanksPriceProvider, d => d.PriceHistory,
-                    stopwatch, cancellationToken);
+                    stock,
+                    latestStored,
+                    tipRanksAvailability,
+                    tipRanksPriceProvider,
+                    d => d.PriceHistory,
+                    stopwatch,
+                    cancellationToken);
 
                 if (!tipNotFound) return tipResult;
-
-                // Symbol unknown to TipRanks — fall through to Yahoo only when allowed.
-                if (!options.Value.EnableYahooFallback)
-                    return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-            }
-            else
-            {
-                logger.LogDebug(
-                    "{Symbol} unavailable on {Provider}, trying {Fallback}",
-                    stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
             }
 
             if (!options.Value.EnableYahooFallback)
-            {
                 return StockImportResult.Success(0, 1, 0, stopwatch.Elapsed);
-            }
+
+            logger.LogDebug(
+                "{Symbol} unavailable on {Provider}, trying {Fallback}",
+                stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
 
             // ── Fallback: Yahoo Finance ────────────────────────────────────────────
             var yahooAvailability = await availabilityService
                 .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
 
             var (yahooResult, _) = await FetchAndInsertPrices(
-                stock, lastTradingDay, yahooAvailability,
+                stock,
+                latestStored,
+                yahooAvailability,
                 yahooPriceProvider, d => d.PriceHistory,
-                stopwatch, cancellationToken);
+                stopwatch,
+                cancellationToken);
 
             return yahooResult;
         }

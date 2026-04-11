@@ -30,4 +30,8 @@ export class SyncService {
   syncHistoricalPrices(): Observable<SyncResult> {
     return this.http.post<SyncResult>(`${this.base}/sync/prices/historical`, null);
   }
+
+  syncMacro(): Observable<{ synced: boolean }> {
+    return this.http.post<{ synced: boolean }>(`${this.base}/sync/macro`, null);
+  }
 }

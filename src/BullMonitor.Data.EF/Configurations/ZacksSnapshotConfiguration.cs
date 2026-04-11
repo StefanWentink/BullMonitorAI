@@ -30,6 +30,10 @@ public class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating>
         builder.Property(x => x.AfterHoursPrice).HasPrecision(18, 4);
         builder.Property(x => x.AfterHoursChangePercent).HasPrecision(18, 4);
 
+        builder.Property(x => x.EpsCurrentYearEstimate).HasPrecision(18, 4);
+        builder.Property(x => x.EpsNextYearEstimate).HasPrecision(18, 4);
+        builder.Property(x => x.EpsLatestSurprise).HasPrecision(18, 4);
+
         builder
             .HasIndex(x => new { x.StockId, x.SyncDate })
             .IsUnique()

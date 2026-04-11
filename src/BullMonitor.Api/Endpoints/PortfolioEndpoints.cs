@@ -1,6 +1,6 @@
+using BullMonitor.Api.Contracts;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
-using BullMonitor.Api.Contracts;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -25,6 +25,14 @@ internal static class PortfolioEndpoints
         group.MapDelete("/{id:long}", DeleteTransactionAsync)
             .WithName("DeleteTransaction")
             .WithSummary("Remove a transaction by id.");
+
+        group.MapPost("/by-id/{stockId:int}", RegisterTransactionByIdAsync)
+            .WithName("RegisterTransactionById")
+            .WithSummary("Register a buy or sell transaction using the stock's integer ID.");
+
+        group.MapGet("/by-id/{stockId:int}", GetPortfolioByIdAsync)
+            .WithName("GetPortfolioById")
+            .WithSummary("Get all transactions and current position P&L for a stock by its integer ID.");
     }
 
     private static async Task<IResult> RegisterTransactionAsync(
@@ -34,9 +42,10 @@ internal static class PortfolioEndpoints
         IEntityRepositoryService<StockTransaction> transactionRepo,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(
-            s => s.Symbol == symbol.ToUpperInvariant(),
-            cancellationToken);
+        var stock = await stockQuery
+            .Single(
+                s => s.Symbol == symbol.ToUpperInvariant(),
+                cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
@@ -64,7 +73,7 @@ internal static class PortfolioEndpoints
         return Results.Created($"/api/portfolio/{symbol}", new
         {
             created.Id,
-            Symbol = stock.Symbol,
+            stock.Symbol,
             stock.Name,
             created.Quantity,
             Side = created.Quantity > 0 ? "Buy" : "Sell",
@@ -84,9 +93,10 @@ internal static class PortfolioEndpoints
         IStockPriceService priceService,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(
-            s => s.Symbol == symbol.ToUpperInvariant(),
-            cancellationToken);
+        var stock = await stockQuery
+            .Single(
+                s => s.Symbol == symbol.ToUpperInvariant(),
+                cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
@@ -216,6 +226,111 @@ internal static class PortfolioEndpoints
             TotalCostUsd = grouped.Sum(p => p.TotalCostUsd),
             TotalCurrentValueUsd = (decimal?)null,
             Positions = positions,
+        });
+    }
+
+    private static async Task<IResult> RegisterTransactionByIdAsync(
+        int stockId,
+        RegisterTransactionRequest req,
+        IEntityQueryService<Stock> stockQuery,
+        IEntityRepositoryService<StockTransaction> transactionRepo,
+        CancellationToken cancellationToken)
+    {
+        var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
+
+        if (stock is null)
+            return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
+
+        if (req.Quantity == 0)
+            return Results.BadRequest(new { error = "Quantity must not be zero. Use positive for buy, negative for sell." });
+
+        if (req.PricePerShare <= 0)
+            return Results.BadRequest(new { error = "PricePerShare must be greater than zero." });
+
+        var entity = new StockTransaction
+        {
+            StockId = stock.Id,
+            Quantity = req.Quantity,
+            PricePerShare = req.PricePerShare,
+            TransactionDate = (req.TransactionDate ?? DateTime.UtcNow).ToUniversalTime(),
+            UsdEurRate = req.UsdEurRate,
+            Note = req.Note,
+        };
+
+        var created = await transactionRepo.Insert(entity, cancellationToken);
+        var totalUsd = created.Quantity * created.PricePerShare;
+        var totalEur = created.UsdEurRate.HasValue ? totalUsd * created.UsdEurRate.Value : (decimal?)null;
+
+        return Results.Created($"/api/portfolio/by-id/{stockId}", new
+        {
+            created.Id,
+            stock.Symbol,
+            stock.Name,
+            created.Quantity,
+            Side = created.Quantity > 0 ? "Buy" : "Sell",
+            created.PricePerShare,
+            created.TransactionDate,
+            created.UsdEurRate,
+            TotalValueUsd = totalUsd,
+            TotalValueEur = totalEur,
+            created.Note,
+        });
+    }
+
+    private static async Task<IResult> GetPortfolioByIdAsync(
+        int stockId,
+        IEntityQueryService<Stock> stockQuery,
+        IEntityQueryService<StockTransaction> transactionQuery,
+        IStockPriceService priceService,
+        CancellationToken cancellationToken)
+    {
+        var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
+
+        if (stock is null)
+            return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
+
+        var txns = await transactionQuery.Get(
+            t => t.StockId == stock.Id,
+            t => new
+            {
+                t.Id,
+                t.Quantity,
+                t.PricePerShare,
+                t.TransactionDate,
+                t.UsdEurRate,
+                t.Note,
+                t.CreatedAt,
+                Side = t.Quantity > 0 ? "Buy" : "Sell",
+                TotalValueUsd = t.Quantity * t.PricePerShare,
+            },
+            cancellationToken);
+
+        var netShares = txns.Sum(t => t.Quantity);
+        var buys = txns.Where(t => t.Quantity > 0).ToList();
+        var totalBuyQty = buys.Sum(t => t.Quantity);
+        var totalBuyCost = buys.Sum(t => t.TotalValueUsd);
+        var avgBuyPrice = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0m;
+
+        var latestPrice = await priceService.GetLatestForStock(stock.Id, cancellationToken);
+        var currentValue = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
+        var unrealizedPnl = currentValue.HasValue ? currentValue.Value - netShares * avgBuyPrice : (decimal?)null;
+
+        return Results.Ok(new
+        {
+            Symbol = stock.Symbol,
+            stock.Name,
+            Position = new
+            {
+                NetShares = netShares,
+                AvgBuyPrice = avgBuyPrice,
+                TotalCostUsd = totalBuyCost,
+                LatestPriceUsd = latestPrice?.Close,
+                LatestPriceDate = latestPrice is not null ? DateOnly.FromDateTime(latestPrice.Date) : (DateOnly?)null,
+                CurrentValueUsd = currentValue,
+                UnrealizedPnlUsd = unrealizedPnl,
+                UnrealizedPnlPct = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,
+            },
+            Transactions = txns.OrderByDescending(t => t.TransactionDate),
         });
     }
 

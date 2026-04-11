@@ -17,5 +17,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/stock-detail/stock-detail.component').then(m => m.StockDetailComponent),
   },
+  {
+    path: 'stocks/by-id/:id',
+    loadComponent: () =>
+      import('./features/stock-detail/stock-detail.component').then(m => m.StockDetailComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

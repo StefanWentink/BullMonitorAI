@@ -34,6 +34,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFmpSnapshotImportService, FmpRatingImportService>();
         services.AddSingleton<IYahooFinanceSnapshotImportService, YahooRatingImportService>();
         services.AddSingleton<IMacroImportService, MacroImportService>();
+        services.AddSingleton<IExchangeRateImportService, ExchangeRateImportService>();
+
+        services.AddHttpClient();
 
         return services;
     }

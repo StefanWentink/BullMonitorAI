@@ -21,8 +21,16 @@ export class PortfolioService {
     return this.http.get<StockPortfolio>(`${this.base}/${symbol}`);
   }
 
+  getPositionById(id: number): Observable<StockPortfolio> {
+    return this.http.get<StockPortfolio>(`${this.base}/by-id/${id}`);
+  }
+
   registerTransaction(symbol: string, req: RegisterTransactionRequest): Observable<unknown> {
     return this.http.post(`${this.base}/${symbol}`, req);
+  }
+
+  registerTransactionById(id: number, req: RegisterTransactionRequest): Observable<unknown> {
+    return this.http.post(`${this.base}/by-id/${id}`, req);
   }
 
   deleteTransaction(id: number): Observable<void> {

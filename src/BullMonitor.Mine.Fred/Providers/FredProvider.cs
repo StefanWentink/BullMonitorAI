@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using BullMonitor.Mine.Abstractions.Fred;
 using BullMonitor.Mine.Abstractions.Interfaces;
@@ -39,6 +40,54 @@ internal sealed class FredProvider(
         return BuildRegime(observations);
     }
 
+    public async Task<IReadOnlyList<FredObservation>> FetchSeriesAsync(
+        string seriesId,
+        DateOnly startDate,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(options.Value.ApiKey))
+        {
+            logger.LogWarning("FRED API key is not configured — skipping historical fetch for {SeriesId}", seriesId);
+            return [];
+        }
+
+        using var client = httpClientFactory.CreateClient(ClientName);
+        var start = startDate.ToString("yyyy-MM-dd");
+        var url = $"series/observations?series_id={seriesId}&api_key={options.Value.ApiKey}" +
+                  $"&file_type=json&sort_order=asc&limit=10000&observation_start={start}";
+
+        try
+        {
+            var response = await client.GetAsync(url, cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("FRED returned {Status} for historical series {SeriesId}", response.StatusCode, seriesId);
+                return [];
+            }
+
+            var dto = await response.Content.ReadFromJsonAsync<FredObservationsDto>(cancellationToken: cancellationToken);
+
+            if (dto?.Observations is null)
+                return [];
+
+            return dto.Observations
+                .Where(o => double.TryParse(o.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out _))
+                .Select(o => new FredObservation
+                {
+                    SeriesId = seriesId,
+                    Date = DateOnly.ParseExact(o.Date!, "yyyy-MM-dd"),
+                    Value = double.Parse(o.Value!, CultureInfo.InvariantCulture),
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error fetching historical FRED series {SeriesId}", seriesId);
+            return [];
+        }
+    }
+
     private async Task<FredObservation?> FetchLatest(
         HttpClient client,
         string seriesId,
@@ -65,7 +114,7 @@ internal sealed class FredProvider(
             // Walk back from the most-recent observation until we find a real value
             // ("." means data not yet published for that date).
             var obs = dto?.Observations?
-                .Where(o => double.TryParse(o.Value, out _))
+                .Where(o => double.TryParse(o.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out _))
                 .MaxBy(o => o.Date);
 
             if (obs is null)
@@ -78,7 +127,7 @@ internal sealed class FredProvider(
             {
                 SeriesId = seriesId,
                 Date = DateOnly.ParseExact(obs.Date!, "yyyy-MM-dd"),
-                Value = double.Parse(obs.Value!)
+                Value = double.Parse(obs.Value!, CultureInfo.InvariantCulture)
             };
         }
         catch (Exception ex)

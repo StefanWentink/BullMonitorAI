@@ -1,10 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { StockSummary } from '../models/stock-summary.model';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
+import { MacroRegime } from '../models/macro.model';
 
 @Injectable({ providedIn: 'root' })
 export class StockAnalysisService {
@@ -26,9 +28,21 @@ export class StockAnalysisService {
     return this.http.get<StockDetail>(`${this.base}/analysis/${symbol}`, { params });
   }
 
+  getStockDetailById(id: number, referenceDate?: string): Observable<StockDetail> {
+    const params = referenceDate
+      ? new HttpParams().set('referenceDate', referenceDate)
+      : undefined;
+    return this.http.get<StockDetail>(`${this.base}/analysis/by-id/${id}`, { params });
+  }
+
   getPriceHistory(symbol: string, days = 90): Observable<StockPricePoint[]> {
     const params = new HttpParams().set('days', days.toString());
     return this.http.get<StockPricePoint[]>(`${this.base}/analysis/${symbol}/prices`, { params });
+  }
+
+  getPriceHistoryById(id: number, days = 90): Observable<StockPricePoint[]> {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http.get<StockPricePoint[]>(`${this.base}/analysis/by-id/${id}/prices`, { params });
   }
 
   getSectors(): Observable<SectorOption[]> {
@@ -44,5 +58,15 @@ export class StockAnalysisService {
 
   updateIndustry(symbol: string, industryId: number): Observable<void> {
     return this.http.patch<void>(`${this.base}/stocks/${symbol}/industry`, { industryId });
+  }
+
+  updateIndustryById(id: number, industryId: number): Observable<void> {
+    return this.http.patch<void>(`${this.base}/stocks/by-id/${id}/industry`, { industryId });
+  }
+
+  getMacroRegime(): Observable<MacroRegime | null> {
+    return this.http.get<MacroRegime | null>(`${this.base}/macro/regime`).pipe(
+      catchError(() => of(null))
+    );
   }
 }

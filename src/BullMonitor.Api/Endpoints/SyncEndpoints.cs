@@ -38,6 +38,14 @@ internal static class SyncEndpoints
             .WithName("SyncMacro")
             .WithSummary("Fetches the latest FRED macro observations (T10Y2Y, FEDFUNDS, VIXCLS) and persists any new dates.");
 
+        group.MapPost("/macro/history", SyncMacroHistoryAsync)
+            .WithName("SyncMacroHistory")
+            .WithSummary("Back-fills historical FRED macro observations. Defaults to 2 years; max 20.");
+
+        group.MapPost("/exchange-rate", SyncExchangeRateAsync)
+            .WithName("SyncExchangeRate")
+            .WithSummary("Ensures today's USD/EUR rate is stored in the database.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -100,6 +108,26 @@ internal static class SyncEndpoints
     {
         await macroService.SyncAsync(cancellationToken);
         return Results.Ok(new { synced = true });
+    }
+
+    private static async Task<IResult> SyncMacroHistoryAsync(
+        int years,
+        IMacroImportService macroService,
+        CancellationToken cancellationToken)
+    {
+        var clampedYears = Math.Clamp(years == 0 ? 2 : years, 1, 20);
+        await macroService.SyncHistoryAsync(clampedYears, cancellationToken);
+        return Results.Ok(new { synced = true, years = clampedYears });
+    }
+
+    private static async Task<IResult> SyncExchangeRateAsync(
+        IExchangeRateImportService rateService,
+        CancellationToken cancellationToken)
+    {
+        var rate = await rateService.SyncTodayAsync(cancellationToken);
+        return rate is null
+            ? Results.Problem("Exchange rate sync failed")
+            : Results.Ok(new { synced = true, date = rate.Date.ToString("yyyy-MM-dd"), rate.UsdToEur });
     }
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
