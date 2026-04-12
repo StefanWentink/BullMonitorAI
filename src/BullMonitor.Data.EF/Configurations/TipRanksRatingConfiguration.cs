@@ -22,6 +22,30 @@ public class TipRanksRatingConfiguration : IEntityTypeConfiguration<TipRanksRati
         builder.Property(x => x.AnalystPriceTarget).HasPrecision(18, 4);
         builder.Property(x => x.ShortInterestPercent).HasPrecision(8, 6);
 
+        // Extended fundamentals
+        builder.Property(x => x.PriceFreeCashFlowRatio).HasColumnType("float");
+        builder.Property(x => x.Beta).HasColumnType("float");
+        builder.Property(x => x.EpsGrowth).HasColumnType("float");
+        builder.Property(x => x.EpsTtm).HasColumnType("float");
+        builder.Property(x => x.YieldForward).HasColumnType("float");
+        builder.Property(x => x.PayoutRatio).HasColumnType("float");
+        builder.Property(x => x.EnterpriseValue).HasColumnType("bigint");
+
+        // Extended technical indicators
+        builder.Property(x => x.TechnicalRsi14).HasColumnType("float");
+        builder.Property(x => x.TechnicalMacdLine).HasColumnType("float");
+        builder.Property(x => x.TechnicalMacdSignal).HasColumnType("float");
+        builder.Property(x => x.TechnicalBollingerUpper).HasColumnType("float");
+        builder.Property(x => x.TechnicalBollingerLower).HasColumnType("float");
+
+        // Extended statistics
+        builder.Property(x => x.StatNetMargin).HasColumnType("float");
+        builder.Property(x => x.StatGrossMargin).HasColumnType("float");
+        builder.Property(x => x.StatOperatingMargin).HasColumnType("float");
+        builder.Property(x => x.StatDebtToEquity).HasColumnType("float");
+        builder.Property(x => x.StatCurrentRatio).HasColumnType("float");
+        builder.Property(x => x.StatReturnOnAssets).HasColumnType("float");
+
         builder
             .HasIndex(x => new { x.StockId, x.RatingDate })
             .IsUnique()

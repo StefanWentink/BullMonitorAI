@@ -38,6 +38,7 @@ internal static class TipRanksRatingExtensions
             events.Add(new RatingEvent
             {
                 Symbol = symbol,
+                ExternalId = rating.Id,
                 Date = date,
                 AnalystFirm = expert?.Firm ?? "Unknown",
                 AnalystName = expert?.Name,
@@ -110,27 +111,42 @@ internal static class TipRanksRatingExtensions
         var extra = models.StocksExtra?.FirstOrDefault(
             s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
-        var consensus = extra?.Analysts?.Consensus?.Month?.All;
-        if (consensus is null) return [];
+        var allSeries  = extra?.Analysts?.Consensus?.Month?.All;
+        var bestSeries = extra?.Analysts?.Consensus?.Month?.Best;
 
-        var result = new List<ConsensusSnapshot>(consensus.Count);
+        if (allSeries is null && bestSeries is null) return [];
 
-        foreach (var snap in consensus)
+        var result = new List<ConsensusSnapshot>();
+
+        AddSeries(allSeries,  isTopAnalysts: false, startDate, result);
+        AddSeries(bestSeries, isTopAnalysts: true,  startDate, result);
+
+        return [.. result.OrderByDescending(s => s.Date).ThenBy(s => s.IsTopAnalysts)];
+    }
+
+    private static void AddSeries(
+        List<TipRanksConsensusSnapshotDto>? series,
+        bool isTopAnalysts,
+        DateTime? startDate,
+        List<ConsensusSnapshot> result)
+    {
+        if (series is null) return;
+
+        foreach (var snap in series)
         {
             if (!DateTime.TryParse(snap.Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) continue;
             if (startDate.HasValue && date < startDate.Value) continue;
 
             result.Add(new ConsensusSnapshot
             {
-                Date = date,
-                Buy = snap.Buy,
-                Hold = snap.Hold,
-                Sell = snap.Sell,
-                ConsensusRating = NormalizeConsensusLabel(snap.Id)
+                Date           = date,
+                Buy            = snap.Buy,
+                Hold           = snap.Hold,
+                Sell           = snap.Sell,
+                ConsensusRating = NormalizeConsensusLabel(snap.Id),
+                IsTopAnalysts  = isTopAnalysts,
             });
         }
-
-        return [.. result.OrderByDescending(s => s.Date)];
     }
 
     private static RatingAction DetermineAction(string? action)

@@ -522,6 +522,346 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("StockTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksAnalystRating", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<double?>("AnalystAvgReturn")
+                        .HasColumnType("float");
+
+                    b.Property<string>("AnalystFirm")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("AnalystName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("AnalystRank")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("AnalystSuccessRate")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NewRating")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("NewsTitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NewsUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("PreviousPriceTarget")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("PriceTarget")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("RatingDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .HasDatabaseName("IX_TipRanksAnalystRating_ExternalId");
+
+                    b.HasIndex("StockId", "RatingDate");
+
+                    b.ToTable("TipRanksAnalystRatings", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksConsensusSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("BuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConsensusRating")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HoldCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsTopAnalysts")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SellCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "Date", "IsTopAnalysts")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksConsensusSnapshot_Unique_Per_Stock_Date_Series");
+
+                    b.ToTable("TipRanksConsensusSnapshots", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksDividend", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("ExDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Frequency")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly?>("PayDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("Yield")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "ExDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksDividend_Unique_Per_Stock_ExDate");
+
+                    b.ToTable("TipRanksDividends", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksEarningsRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("EpsActual")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsEstimate")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsSurprisePercent")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("float(10)");
+
+                    b.Property<int>("FiscalQuarter")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("ReportedDate")
+                        .HasColumnType("date");
+
+                    b.Property<double?>("RevenueActual")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RevenueEstimate")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RevenueSurprisePercent")
+                        .HasPrecision(10, 6)
+                        .HasColumnType("float(10)");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "FiscalYear", "FiscalQuarter")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksEarningsRecord_Unique_Per_Stock_FY_FQ");
+
+                    b.ToTable("TipRanksEarningsRecords", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksHedgeFundActivity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("HoldersChange")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("SharesChange")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TotalHolders")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("TotalShares")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksHedgeFundActivity_Unique_Per_Stock_Date");
+
+                    b.ToTable("TipRanksHedgeFundActivity", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderTransaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("InsiderName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("InsiderRole")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("SharesAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .HasDatabaseName("IX_TipRanksInsiderTransaction_ExternalId");
+
+                    b.HasIndex("StockId", "TransactionDate");
+
+                    b.ToTable("TipRanksInsiderTransactions", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksOptionsActivity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("CallVolume")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<double?>("ImpliedVolatility")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PutCallRatio")
+                        .HasColumnType("float");
+
+                    b.Property<long?>("PutVolume")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksOptionsActivity_Unique_Per_Stock_Date");
+
+                    b.ToTable("TipRanksOptionsActivity", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksRating", b =>
                 {
                     b.Property<long>("Id")
@@ -569,6 +909,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("AnalystUpsidePercent")
                         .HasColumnType("float");
 
+                    b.Property<double?>("Beta")
+                        .HasColumnType("float");
+
                     b.Property<int?>("BloggerNegativeCount")
                         .HasColumnType("int");
 
@@ -584,6 +927,15 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<long?>("EnterpriseValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("EpsGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsTtm")
+                        .HasColumnType("float");
 
                     b.Property<double?>("FundamentalScore")
                         .HasColumnType("float");
@@ -629,10 +981,16 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("NewsSentimentScore")
                         .HasColumnType("float");
 
+                    b.Property<double?>("PayoutRatio")
+                        .HasColumnType("float");
+
                     b.Property<double?>("Pe")
                         .HasColumnType("float");
 
                     b.Property<double?>("PegRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceFreeCashFlowRatio")
                         .HasColumnType("float");
 
                     b.Property<double?>("PriceToBook")
@@ -660,8 +1018,38 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<int?>("SmartScore")
                         .HasColumnType("int");
 
+                    b.Property<double?>("StatCurrentRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StatDebtToEquity")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StatGrossMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StatNetMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StatOperatingMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StatReturnOnAssets")
+                        .HasColumnType("float");
+
                     b.Property<int>("StockId")
                         .HasColumnType("int");
+
+                    b.Property<double?>("TechnicalBollingerLower")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TechnicalBollingerUpper")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TechnicalMacdLine")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TechnicalMacdSignal")
+                        .HasColumnType("float");
 
                     b.Property<double?>("TechnicalMomentum12M")
                         .HasColumnType("float");
@@ -669,6 +1057,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<string>("TechnicalRating")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<double?>("TechnicalRsi14")
+                        .HasColumnType("float");
 
                     b.Property<int?>("TechnicalScore")
                         .HasColumnType("int");
@@ -683,6 +1074,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("float");
 
                     b.Property<double?>("Yield")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("YieldForward")
                         .HasColumnType("float");
 
                     b.HasKey("Id");
@@ -953,6 +1347,83 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("Transactions")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksAnalystRating", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksConsensusSnapshot", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksDividend", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksEarningsRecord", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksHedgeFundActivity", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderTransaction", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksOptionsActivity", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

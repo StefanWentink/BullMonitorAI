@@ -8,6 +8,8 @@ namespace BullMonitor.Mine.Abstractions;
 public class RatingEvent
 {
     public required string Symbol { get; init; }
+    /// <summary>TipRanks _id — used as deduplication key when persisting individual rating events.</summary>
+    public string? ExternalId { get; init; }
     public DateTime Date { get; init; }
     public required string AnalystFirm { get; init; }
     public string? AnalystName { get; init; }
@@ -79,6 +81,10 @@ public class ConsensusSnapshot
     public int Sell { get; init; }
     public int TotalAnalysts => Buy + Hold + Sell;
     public string? ConsensusRating { get; init; }
+    /// <summary>
+    /// <c>true</c> = top-ranked ("best") analysts only; <c>false</c> = all covering analysts.
+    /// </summary>
+    public bool IsTopAnalysts { get; init; }
 }
 
 /// <summary>

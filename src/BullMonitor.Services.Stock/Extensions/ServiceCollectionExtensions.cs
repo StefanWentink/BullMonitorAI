@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPriceImportService, StockPriceImportService>();
         services.AddSingleton<IZacksSnapshotImportService, ZacksRatingImportService>();
         services.AddSingleton<ITipRanksRatingImportService, TipRanksRatingImportService>();
+        services.AddSingleton<ITipRanksTimeSeriesService, TipRanksTimeSeriesService>();
         services.AddSingleton<IFmpSnapshotImportService, FmpRatingImportService>();
         services.AddSingleton<IYahooFinanceSnapshotImportService, YahooRatingImportService>();
         services.AddSingleton<IMacroImportService, MacroImportService>();

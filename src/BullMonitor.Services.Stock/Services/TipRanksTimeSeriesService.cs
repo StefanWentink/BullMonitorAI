@@ -1,0 +1,296 @@
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.TipRanks;
+using BullMonitor.Services.Stock.Interfaces;
+using Microsoft.Extensions.Logging;
+
+namespace BullMonitor.Services.Stock.Services;
+
+/// <summary>
+/// Appends new rows to the seven TipRanks time-series tables.
+/// Each method queries existing natural keys once, then bulk-inserts only the rows
+/// that are not yet persisted — existing historical rows are never touched.
+/// </summary>
+internal sealed class TipRanksTimeSeriesService(
+    IEntityQuery<TipRanksAnalystRating>              AnalystRatingQuery,
+    IEntityRepositoryService<TipRanksAnalystRating>  AnalystRatingRepo,
+    IEntityQuery<TipRanksConsensusSnapshot>              ConsensusQuery,
+    IEntityRepositoryService<TipRanksConsensusSnapshot>  ConsensusRepo,
+    IEntityQuery<TipRanksEarningsRecord>             EarningsQuery,
+    IEntityRepositoryService<TipRanksEarningsRecord> EarningsRepo,
+    IEntityQuery<TipRanksInsiderTransaction>         InsiderQuery,
+    IEntityRepositoryService<TipRanksInsiderTransaction> InsiderRepo,
+    IEntityQuery<TipRanksHedgeFundActivity>          HedgeFundQuery,
+    IEntityRepositoryService<TipRanksHedgeFundActivity> HedgeFundRepo,
+    IEntityQuery<TipRanksDividend>                   DividendQuery,
+    IEntityRepositoryService<TipRanksDividend>       DividendRepo,
+    IEntityQuery<TipRanksOptionsActivity>            OptionsQuery,
+    IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
+    ILogger<TipRanksTimeSeriesService>               Logger)
+    : ITipRanksTimeSeriesService
+{
+    public async Task SyncAsync(
+        TipRanksData data,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        await SyncAnalystRatings(data.RatingEvents, stockId, cancellationToken);
+        await SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken);
+        await SyncEarnings(data.EarningsCalendar, stockId, cancellationToken);
+        await SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken);
+        await SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken);
+        await SyncDividends(data.Dividends, stockId, cancellationToken);
+        await SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken);
+    }
+
+    private async Task SyncAnalystRatings(
+        IReadOnlyList<RatingEvent> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        // Rows with a known ExternalId are deduplicated by that id.
+        // Rows without an ExternalId are not inserted (no reliable natural key).
+        var withId = incoming.Where(r => r.ExternalId is not null).ToList();
+        if (withId.Count == 0) return;
+
+        var existingIds = (await AnalystRatingQuery.Get(
+            x => x.StockId == stockId && x.ExternalId != null,
+            x => x.ExternalId!,
+            cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var toInsert = withId
+            .Where(r => !existingIds.Contains(r.ExternalId!))
+            .Select(r => new TipRanksAnalystRating
+            {
+                StockId             = stockId,
+                ExternalId          = r.ExternalId,
+                RatingDate          = r.Date,
+                NewRating           = r.NewRating,
+                Action              = r.Action.ToString().ToLowerInvariant(),
+                PriceTarget         = r.PriceTarget,
+                PreviousPriceTarget = r.PreviousPriceTarget,
+                AnalystFirm         = r.AnalystFirm,
+                AnalystName         = r.AnalystName,
+                AnalystRank         = r.AnalystRank,
+                AnalystSuccessRate  = r.AnalystSuccessRate,
+                AnalystAvgReturn    = r.AnalystAvgReturn,
+                NewsTitle           = r.NewsTitle,
+                NewsUrl             = r.NewsUrl,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await AnalystRatingRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} analyst ratings for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncConsensusSnapshots(
+        IReadOnlyList<ConsensusSnapshot> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existing = (await ConsensusQuery.Get(
+            x => x.StockId == stockId,
+            x => (x.Date, x.IsTopAnalysts),
+            cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .Where(s => !existing.Contains((s.Date, s.IsTopAnalysts)))
+            .Select(s => new TipRanksConsensusSnapshot
+            {
+                StockId        = stockId,
+                Date           = s.Date,
+                IsTopAnalysts  = s.IsTopAnalysts,
+                BuyCount       = s.Buy,
+                HoldCount      = s.Hold,
+                SellCount      = s.Sell,
+                ConsensusRating = s.ConsensusRating,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await ConsensusRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} consensus snapshots for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncEarnings(
+        IReadOnlyList<EarningsRecordData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existing = (await EarningsQuery.Get(
+            x => x.StockId == stockId,
+            x => (x.FiscalYear, x.FiscalQuarter),
+            cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue
+                && !existing.Contains((r.FiscalYear.Value, r.FiscalQuarter.Value)))
+            .Select(r => new TipRanksEarningsRecord
+            {
+                StockId               = stockId,
+                FiscalYear            = r.FiscalYear!.Value,
+                FiscalQuarter         = r.FiscalQuarter!.Value,
+                ReportedDate          = r.ReportedDate,
+                EpsEstimate           = r.EpsEstimate,
+                EpsActual             = r.EpsActual,
+                EpsSurprisePercent    = Surprise(r.EpsActual, r.EpsEstimate),
+                RevenueEstimate       = r.RevenueEstimate,
+                RevenueActual         = r.RevenueActual,
+                RevenueSurprisePercent = Surprise(r.RevenueActual, r.RevenueEstimate),
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await EarningsRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} earnings records for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncInsiderTransactions(
+        IReadOnlyList<InsiderTransactionRecord> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existingIds = (await InsiderQuery.Get(
+            x => x.StockId == stockId && x.ExternalId != null,
+            x => x.ExternalId!,
+            cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var toInsert = incoming
+            .Where(r => r.ExternalId is null || !existingIds.Contains(r.ExternalId))
+            .Select(r => new TipRanksInsiderTransaction
+            {
+                StockId         = stockId,
+                ExternalId      = r.ExternalId,
+                TransactionDate = r.TransactionDate,
+                TransactionType = r.TransactionType,
+                SharesAmount    = r.SharesAmount,
+                InsiderName     = r.InsiderName,
+                InsiderRole     = r.InsiderRole,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await InsiderRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} insider transactions for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncHedgeFundActivity(
+        IReadOnlyList<HedgeFundActivityData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existing = (await HedgeFundQuery.Get(
+            x => x.StockId == stockId,
+            x => x.Date,
+            cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .Where(r => !existing.Contains(r.Date))
+            .Select(r => new TipRanksHedgeFundActivity
+            {
+                StockId       = stockId,
+                Date          = r.Date,
+                TotalHolders  = r.TotalHolders,
+                HoldersChange = r.HoldersChange,
+                TotalShares   = r.TotalShares,
+                SharesChange  = r.SharesChange,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await HedgeFundRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} hedge-fund activity rows for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncDividends(
+        IReadOnlyList<DividendData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existing = (await DividendQuery.Get(
+            x => x.StockId == stockId,
+            x => x.ExDate,
+            cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .Where(r => !existing.Contains(r.ExDate))
+            .Select(r => new TipRanksDividend
+            {
+                StockId   = stockId,
+                ExDate    = r.ExDate,
+                PayDate   = r.PayDate,
+                Amount    = r.Amount,
+                Yield     = r.Yield,
+                Frequency = r.Frequency,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await DividendRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} dividend rows for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncOptionsActivity(
+        IReadOnlyList<OptionsActivityData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var existing = (await OptionsQuery.Get(
+            x => x.StockId == stockId,
+            x => x.Date,
+            cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .Where(r => !existing.Contains(r.Date))
+            .Select(r => new TipRanksOptionsActivity
+            {
+                StockId           = stockId,
+                Date              = r.Date,
+                PutCallRatio      = r.PutCallRatio,
+                CallVolume        = r.CallVolume,
+                PutVolume         = r.PutVolume,
+                ImpliedVolatility = r.ImpliedVolatility,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        await OptionsRepo.Insert(toInsert, cancellationToken);
+        Logger.LogDebug("Inserted {Count} options-activity rows for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private static double? Surprise(double? actual, double? estimate)
+    {
+        if (actual is null || estimate is null || estimate == 0) return null;
+        return (actual.Value - estimate.Value) / Math.Abs(estimate.Value);
+    }
+}

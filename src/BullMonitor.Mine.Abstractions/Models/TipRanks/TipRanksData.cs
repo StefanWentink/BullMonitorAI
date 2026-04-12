@@ -46,6 +46,23 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
     // TipRanksInsiderExtensions — Models.InsiderTransactions
     public InsiderActivityData? InsiderActivity { get; init; }
 
+    /// <summary>Individual transactions (separate table — add new, never overwrite).</summary>
+    public IReadOnlyList<InsiderTransactionRecord> InsiderTransactions { get; init; } = [];
+
     // TipRanksStatisticsExtensions — stock-statistics/payload.json
     public ShortInterestData? ShortInterest { get; init; }
+
+    // ── New time-series collections (separate tables) ─────────────────────────
+
+    /// <summary>Historical per-quarter EPS/revenue results — stock-earnings-calendar.</summary>
+    public IReadOnlyList<EarningsRecordData> EarningsCalendar { get; init; } = [];
+
+    /// <summary>Quarterly hedge-fund holder changes — stock-hedge-funds.</summary>
+    public IReadOnlyList<HedgeFundActivityData> HedgeFundActivity { get; init; } = [];
+
+    /// <summary>Per-payment dividend history — stock-dividends.</summary>
+    public IReadOnlyList<DividendData> Dividends { get; init; } = [];
+
+    /// <summary>Daily options put/call flow — stock-options-activity.</summary>
+    public IReadOnlyList<OptionsActivityData> OptionsActivity { get; init; } = [];
 }

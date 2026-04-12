@@ -64,6 +64,30 @@ internal static class TipRanksRatingDataExtensions
             InsiderBuyersCount3M  = data.InsiderActivity?.BuyersCount,
             InsiderSellersCount3M = data.InsiderActivity?.SellersCount,
 
+            // Extended fundamentals — already in FundamentalsData, now stored in the rating row
+            EpsGrowth             = data.Fundamentals?.EpsGrowth,
+            EpsTtm                = data.Fundamentals?.EpsTtm,
+            YieldForward          = data.Fundamentals?.YieldForward,
+            PayoutRatio           = data.Fundamentals?.PayoutRatio,
+            EnterpriseValue       = data.Fundamentals?.EnterpriseValue,
+            PriceFreeCashFlowRatio = data.Fundamentals?.PriceFreeCashFlowRatio,
+            Beta                  = data.Fundamentals?.Beta,
+
+            // Extended technical indicators — from stock-technical-analysis endpoint
+            TechnicalRsi14           = data.Technical?.Rsi14,
+            TechnicalMacdLine        = data.Technical?.MacdLine,
+            TechnicalMacdSignal      = data.Technical?.MacdSignal,
+            TechnicalBollingerUpper  = data.Technical?.BollingerUpper,
+            TechnicalBollingerLower  = data.Technical?.BollingerLower,
+
+            // Extended statistics — from stock-statistics endpoint
+            StatNetMargin       = data.ShortInterest?.NetMargin,
+            StatGrossMargin     = data.ShortInterest?.GrossMargin,
+            StatOperatingMargin = data.ShortInterest?.OperatingMargin,
+            StatDebtToEquity    = data.ShortInterest?.DebtToEquity,
+            StatCurrentRatio    = data.ShortInterest?.CurrentRatio,
+            StatReturnOnAssets  = data.ShortInterest?.ReturnOnAssets,
+
             ShortInterestPercent = data.ShortInterest?.ShortInterestPercent,
             ShortRatioDays       = data.ShortInterest?.ShortRatioDays,
         };

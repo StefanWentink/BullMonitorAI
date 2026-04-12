@@ -20,6 +20,13 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
     public DbSet<MacroIndicator> MacroIndicators => Set<MacroIndicator>();
     public DbSet<ExchangeRateHistory> ExchangeRateHistories => Set<ExchangeRateHistory>();
+    public DbSet<TipRanksAnalystRating> TipRanksAnalystRatings => Set<TipRanksAnalystRating>();
+    public DbSet<TipRanksConsensusSnapshot> TipRanksConsensusSnapshots => Set<TipRanksConsensusSnapshot>();
+    public DbSet<TipRanksEarningsRecord> TipRanksEarningsRecords => Set<TipRanksEarningsRecord>();
+    public DbSet<TipRanksInsiderTransaction> TipRanksInsiderTransactions => Set<TipRanksInsiderTransaction>();
+    public DbSet<TipRanksHedgeFundActivity> TipRanksHedgeFundActivities => Set<TipRanksHedgeFundActivity>();
+    public DbSet<TipRanksDividend> TipRanksDividends => Set<TipRanksDividend>();
+    public DbSet<TipRanksOptionsActivity> TipRanksOptionsActivities => Set<TipRanksOptionsActivity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

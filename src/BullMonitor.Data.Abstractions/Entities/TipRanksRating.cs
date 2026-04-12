@@ -71,7 +71,33 @@ public class TipRanksRating
     public int? InsiderBuyersCount3M { get; set; }
     public int? InsiderSellersCount3M { get; set; }
 
-    // ── Short Interest ────────────────────────────────────────────────────────────
+    // ── Fundamentals (extended — fields already in FundamentalsData but not yet stored) ──
+    public double? EpsGrowth { get; set; }
+    public double? EpsTtm { get; set; }
+    public double? YieldForward { get; set; }
+    public double? PayoutRatio { get; set; }
+    public long? EnterpriseValue { get; set; }
+    public double? PriceFreeCashFlowRatio { get; set; }
+    public double? Beta { get; set; }
+
+    // ── Technical (extended — from stock-technical-analysis endpoint) ──────────
+    // ⚠ JSON field names are provisional; verify against stock-technical-analysis/payload.json
+    public double? TechnicalRsi14 { get; set; }
+    public double? TechnicalMacdLine { get; set; }
+    public double? TechnicalMacdSignal { get; set; }
+    public double? TechnicalBollingerUpper { get; set; }
+    public double? TechnicalBollingerLower { get; set; }
+
+    // ── Statistics (extended — from stock-statistics endpoint) ───────────────
+    // ⚠ JSON field names are provisional; verify against stock-statistics/payload.json
+    public double? StatNetMargin { get; set; }
+    public double? StatGrossMargin { get; set; }
+    public double? StatOperatingMargin { get; set; }
+    public double? StatDebtToEquity { get; set; }
+    public double? StatCurrentRatio { get; set; }
+    public double? StatReturnOnAssets { get; set; }
+
+    // ── Short Interest ────────────────────────────────────────────────────────
 
     /// <summary>Short interest as a fraction of float (e.g. 0.085 = 8.5 %). Null when unavailable.</summary>
     public decimal? ShortInterestPercent { get; set; }

@@ -18,6 +18,7 @@ public sealed class TipRanksRatingImportService(
     IEntityRepositoryService<TipRanksRating> SnapshotRepository,
     IStockPriceService StockPriceQuery,
     IEntityRepositoryService<StockPrice> StockPriceRepository,
+    ITipRanksTimeSeriesService TimeSeriesService,
     IDateTimeProvider DateTimeProvider,
     ILogger<TipRanksRatingImportService> Logger,
     SyncProgressService SyncProgress)
@@ -54,5 +55,7 @@ public sealed class TipRanksRatingImportService(
                     stockId, data.LatestPrice.Close, data.LatestPrice.Volume);
             }
         }
+
+        await TimeSeriesService.SyncAsync(data, stockId, cancellationToken);
     }
 }

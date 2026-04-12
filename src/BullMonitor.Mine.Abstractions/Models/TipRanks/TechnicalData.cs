@@ -33,4 +33,16 @@ public sealed class TechnicalData
     public string? RatingId { get; init; }
     /// <summary>AI-generated technical analysis narrative.</summary>
     public string? Summary { get; init; }
+
+    // ── Extended indicators — from stock-technical-analysis endpoint ──────────
+    // ⚠ Field names below need verification against stock-technical-analysis/payload.json
+
+    /// <summary>RSI 14-period (0–100; &gt; 70 = overbought, &lt; 30 = oversold).</summary>
+    public double? Rsi14 { get; init; }
+    public double? MacdLine { get; init; }
+    public double? MacdSignal { get; init; }
+    public double? MacdHistogram { get; init; }
+    public double? BollingerUpper { get; init; }
+    public double? BollingerMiddle { get; init; }
+    public double? BollingerLower { get; init; }
 }

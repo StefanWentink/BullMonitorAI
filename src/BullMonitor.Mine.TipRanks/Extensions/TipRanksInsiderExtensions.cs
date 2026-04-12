@@ -44,6 +44,33 @@ internal static class TipRanksInsiderExtensions
         };
     }
 
+    internal static List<InsiderTransactionRecord> ToInsiderTransactionRecords(
+        this List<TipRanksInsiderTransactionDto>? transactions, string symbol)
+    {
+        if (transactions is null || transactions.Count == 0) return [];
+
+        var results = new List<InsiderTransactionRecord>(transactions.Count);
+
+        foreach (var t in transactions)
+        {
+            if (t.TransactionType is null) continue;
+            if (!DateTime.TryParse(t.Date, out var date)) continue;
+
+            results.Add(new InsiderTransactionRecord
+            {
+                Symbol          = symbol,
+                ExternalId      = t.Id,
+                TransactionDate = date,
+                TransactionType = t.TransactionType,
+                SharesAmount    = t.SharesAmount,
+                InsiderName     = t.Insider?.Name,
+                InsiderRole     = t.Insider?.Type,
+            });
+        }
+
+        return results;
+    }
+
     private static bool IsBuy(string? type)  => string.Equals(type, "Buy",  StringComparison.OrdinalIgnoreCase);
     private static bool IsSell(string? type) => string.Equals(type, "Sell", StringComparison.OrdinalIgnoreCase);
 }
