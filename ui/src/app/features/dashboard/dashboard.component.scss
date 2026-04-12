@@ -15,78 +15,147 @@
   @media (max-width: 480px) { grid-template-columns: 1fr; }
 }
 
+// ── Stat card base: column layout, gradient, elevation, accent strip ─────────
+
 .stat-card {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  background: #1e1e1e;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(160deg, #242424 0%, #1b1b1b 100%);
+  box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.05) !important;
+  border-radius: 10px !important;
+  border-left: none !important;
+  transition: box-shadow 150ms ease, transform 150ms ease;
 
-  &--green .stat-value { color: #69f0ae; }
-
-  &--rate {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+  &:hover {
+    box-shadow: 0 4px 18px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.09) !important;
+    transform: translateY(-1px);
   }
 
-  &--regime {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    border-left: 4px solid #455a64;
-  }
-  &--regime-green { border-left-color: #69f0ae; .regime-stat-label { color: #69f0ae; } }
-  &--regime-amber { border-left-color: #ffd740; .regime-stat-label { color: #ffd740; } }
-  &--regime-red   { border-left-color: #ff5252; .regime-stat-label { color: #ff5252; } }
+  // Per-card accent color (CSS custom property consumed by .sc-accent and .sc-icon)
+  &--best-pick   { --card-accent: #69f0ae; cursor: pointer; }
+  &--score       { --card-accent: #00bcd4; }
+  &--rate        { --card-accent: #ffd740; }
+  &--regime      { --card-accent: #455a64; }
+  &--regime-green { --card-accent: #69f0ae; }
+  &--regime-amber { --card-accent: #ffd740; }
+  &--regime-red   { --card-accent: #ff5252; }
 }
 
-.stat-icon {
-  font-size: 2rem;
-  width: 2rem;
-  height: 2rem;
-  color: #00bcd4;
+// Colored 3px accent strip at top of every stat card
+.sc-accent {
+  height: 3px;
+  background: var(--card-accent, #37474f);
   flex-shrink: 0;
 }
 
-.stat-body { display: flex; flex-direction: column; gap: 2px; }
-.stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1; }
-.stat-label { font-size: 0.75rem; color: #90a4ae; margin-top: 2px; }
-
-.rate-header {
+// Card header row: small icon + uppercase title + optional action
+.sc-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  gap: 7px;
+  padding: 10px 14px 4px;
 }
-.rate-refresh { margin-left: auto; }
 
-.rate-pair {
+.sc-icon {
+  font-size: 0.95rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--card-accent, #546e7a);
+  flex-shrink: 0;
+}
+
+.sc-title {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #607d8b;
+  flex: 1;
+}
+
+.sc-action { margin-left: auto; }
+.sc-spinner { margin-left: auto; }
+
+// Card body: stacked content below the header
+.sc-body {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 1rem;
-  line-height: 1.4;
-
-  &--secondary { font-size: 0.85rem; color: #90a4ae; }
-}
-.rate-from  { color: #90a4ae; font-size: 0.8em; }
-.rate-arrow { color: #455a64; }
-.rate-to    { font-weight: 600; color: #e0e0e0; }
-
-.regime-stat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 14px 13px;
+  flex: 1;
 }
 
-.regime-stat-label { font-size: 1.4rem; }
+// Symbol / primary text in accent color
+.sc-value-row { display: flex; align-items: baseline; gap: 6px; }
+
+.sc-primary {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--card-accent, #e0e0e0);
+}
+
+// Secondary badge (score number, currency code)
+.sc-badge {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #78909c;
+}
+
+// Large plain number (Avg Score)
+.sc-number {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #eceff1;
+  margin-top: 2px;
+}
+
+// Secondary descriptor row
+.sc-detail {
+  font-size: 0.76rem;
+  color: #90a4ae;
+  margin-top: 2px;
+}
+
+.sc-pct {
+  font-size: 0.68rem;
+  color: #455a64;
+  margin-left: 3px;
+}
+
+// Small muted caption
+.sc-sub {
+  font-size: 0.68rem;
+  color: #546e7a;
+  margin-top: 1px;
+}
+
+// No-data placeholder
+.sc-empty {
+  font-size: 1.6rem;
+  color: #455a64;
+  font-weight: 300;
+  margin-top: 4px;
+}
+
+// Regime card: colored label inherits accent
+.regime-primary {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--card-accent, #e0e0e0);
+  margin-top: 2px;
+}
 
 .regime-mini-signals {
   display: flex;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .regime-mini-signal {
@@ -112,9 +181,9 @@
   @media (max-width: 1100px) { grid-template-columns: 1fr; }
 }
 
-// Portfolio spans full width in row 1; Top-25 and right sidebar sit side-by-side in row 2
+// Portfolio spans full width in row 1; analysis and right sidebar sit side-by-side in row 2
 .portfolio-panel { grid-column: 1 / -1; grid-row: 1; }
-.top25-panel     { grid-column: 1;      grid-row: 2; }
+.analysis-panel  { grid-column: 1;      grid-row: 2; overflow: hidden; }
 .right-sidebar   {
   grid-column: 2;
   grid-row: 2;
@@ -159,6 +228,67 @@
 
 .positive { color: #69f0ae; }
 .negative { color: #ff5252; }
+
+// ── Analysis tab panel ────────────────────────────────────────────────────────
+
+.analysis-tabs {
+  width: 100%;
+
+  ::ng-deep .mat-mdc-tab-header {
+    background: #1c1c1c;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    padding: 0 8px;
+  }
+
+  ::ng-deep .mat-mdc-tab-body-content { padding: 0; }
+}
+
+.tab-icon {
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.tab-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: rgba(0,188,212,.15);
+  color: #00bcd4;
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+// ── Risers table ──────────────────────────────────────────────────────────────
+
+.risers-table {
+  width: 100%;
+  background: transparent;
+
+  .mat-mdc-row.data-row {
+    cursor: pointer;
+    &:hover { background: rgba(255,255,255,.04); }
+  }
+
+  .col-rank    { width: 36px; text-align: center; color: #546e7a; font-size: 0.8rem; }
+  .symbol-cell { font-weight: 600; color: #00bcd4; min-width: 70px; }
+  .name-cell   { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num-col     { text-align: right; white-space: nowrap; min-width: 70px; }
+}
+
+.delta-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #69f0ae;
+}
+
+.score-muted {
+  color: #546e7a;
+  font-size: 0.85rem;
+}
 
 .rate-trends {
   display: flex;
@@ -500,4 +630,9 @@ mat-divider { opacity: 0.3; }
 
   .symbol-cell { font-weight: 600; color: #00bcd4; min-width: 70px; }
   .num-col     { text-align: right; white-space: nowrap; min-width: 80px; }
+}
+
+// Multi-line tooltips (CDK overlay — must use ::ng-deep)
+::ng-deep .multiline-tooltip {
+  white-space: pre-line;
 }

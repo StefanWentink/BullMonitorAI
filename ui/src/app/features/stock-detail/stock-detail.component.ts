@@ -191,6 +191,7 @@ export class StockDetailComponent implements OnInit {
         next: data => {
           this.stock.set(data);
           this.loading.set(false);
+          this.loadPortfolio();
           if (data.sector === 'Unknown' || data.industry === 'Unknown') {
             this.svc.getSectors()
               .pipe(takeUntilDestroyed(this.destroyRef))
@@ -214,15 +215,16 @@ export class StockDetailComponent implements OnInit {
       });
 
     this.loadPriceHistory(90);
-    this.loadPortfolio();
     this.loadRate();
   }
 
   // ── Portfolio ─────────────────────────────────────────────────────────────
 
   loadPortfolio(): void {
+    const stockId = this.stock()?.stockId;
+    if (stockId == null) return;
     this.portfolioLoading.set(true);
-    this.portfolioSvc.getPosition(this.symbol())
+    this.portfolioSvc.getPositionById(stockId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next:  p  => { this.portfolio.set(p); this.portfolioLoading.set(false); },
@@ -238,10 +240,12 @@ export class StockDetailComponent implements OnInit {
 
   openTransaction(initialSide: 'buy' | 'sell'): void {
     const s = this.stock();
+    if (!s) return;
     const data: TransactionDialogData = {
       symbol:      this.symbol(),
-      stockName:   s?.name ?? this.symbol(),
-      currentPrice: s?.currentPrice != null ? Number(s.currentPrice) : null,
+      stockId:     s.stockId,
+      stockName:   s.name,
+      currentPrice: s.currentPrice != null ? Number(s.currentPrice) : null,
       usdEurRate:  this.usdEurRate(),
       netShares:   this.netShares(),
       initialSide,

@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { StockSummary } from '../models/stock-summary.model';
+import { StockSummary, StockRiser } from '../models/stock-summary.model';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
 import { MacroRegime } from '../models/macro.model';
@@ -16,6 +16,11 @@ export class StockAnalysisService {
   getStats(referenceDate?: string): Observable<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null }> {
     const params = referenceDate ? new HttpParams().set('referenceDate', referenceDate) : undefined;
     return this.http.get<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null }>(`${this.base}/analysis/stats`, { params });
+  }
+
+  getRisers(days = 14, topN = 20): Observable<StockRiser[]> {
+    const params = new HttpParams().set('days', days.toString()).set('topN', topN.toString());
+    return this.http.get<StockRiser[]>(`${this.base}/analysis/risers`, { params });
   }
 
   getRankedStocks(page = 1, pageSize = 50, referenceDate?: string): Observable<PagedStocks<StockSummary>> {

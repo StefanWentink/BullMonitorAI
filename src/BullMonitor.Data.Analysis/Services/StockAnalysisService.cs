@@ -65,6 +65,53 @@ public class StockAnalysisService(
         return MapToDetail(rawData);
     }
 
+    public async Task<List<StockRiserResult>> GetRisers(
+        DateOnly? referenceDate,
+        int lookbackDays,
+        int topN,
+        CancellationToken cancellationToken)
+    {
+        var (currentDate, _) = ResolveDates(referenceDate);
+        var pastDate = currentDate.AddDays(-lookbackDays);
+
+        // Run both scoring passes in parallel — each creates its own DbContext.
+        var currentTask = GetRankedStocks(referenceDate, cancellationToken);
+        var pastTask    = GetRankedStocks(pastDate, cancellationToken);
+        await Task.WhenAll(currentTask, pastTask);
+
+        var pastLookup = pastTask.Result
+            .Where(r => r.TipRanksDataDate != null && r.Scores.OverallScore != null)
+            .ToDictionary(r => r.StockId);
+
+        return currentTask.Result
+            .Where(r => r.TipRanksDataDate != null && r.Scores.OverallScore != null)
+            .Select(c =>
+            {
+                if (!pastLookup.TryGetValue(c.StockId, out var p)) return null;
+                var delta = c.Scores.OverallScore!.Value - p.Scores.OverallScore!.Value;
+                if (delta <= 0) return null;
+                return new StockRiserResult
+                {
+                    StockId       = c.StockId,
+                    Symbol        = c.Symbol,
+                    Name          = c.Name,
+                    Sector        = c.Sector,
+                    Exchange      = c.Exchange,
+                    CurrentPrice  = c.CurrentPrice,
+                    CurrentScore  = Math.Round(c.Scores.OverallScore!.Value, 1),
+                    PastScore     = Math.Round(p.Scores.OverallScore!.Value, 1),
+                    ScoreDelta    = Math.Round(delta, 1),
+                    CurrentAdvice = c.Scores.BuyAdvice,
+                    PastAdvice    = p.Scores.BuyAdvice,
+                    PastDate      = pastDate,
+                };
+            })
+            .OfType<StockRiserResult>()
+            .OrderByDescending(r => r.ScoreDelta)
+            .Take(topN)
+            .ToList();
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────────
 
     /// <summary>

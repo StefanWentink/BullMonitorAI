@@ -1,4 +1,4 @@
-﻿/** Shape returned by GET /api/analysis (list projection). */
+/** Shape returned by GET /api/analysis (list projection). */
 export interface StockScores {
   analystConvictionScore: number | null;
   momentumScore: number | null;
@@ -29,4 +29,20 @@ export interface StockSummary {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   scores: StockScores;
+}
+
+/** Shape returned by GET /api/analysis/risers */
+export interface StockRiser {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  exchange: string;
+  currentPrice: number | null;
+  currentScore: number;
+  pastScore: number;
+  scoreDelta: number;
+  currentAdvice: string;
+  pastAdvice: string;
+  pastDate: string;
 }

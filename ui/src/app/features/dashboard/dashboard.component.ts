@@ -14,13 +14,14 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTableModule } from '@angular/material/table';
+import { MatTabsModule } from '@angular/material/tabs';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary } from '../../core/models/stock-summary.model';
+import { StockSummary, StockRiser } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -40,7 +41,7 @@ interface SyncItem {
     DecimalPipe, PercentPipe, DatePipe,
     MatCardModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
-    MatDividerModule, MatChipsModule, MatTableModule,
+    MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
     ScoreBadgeComponent,
   ],
   templateUrl: './dashboard.component.html',
@@ -66,9 +67,19 @@ export class DashboardComponent implements OnInit {
   readonly macroLoading = signal(false);
 
   readonly stats = signal<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null } | null>(null);
-  readonly statsAvgScore       = computed(() => this.stats()?.avgScore ?? null);
-  readonly statsHighConviction = computed(() => this.stats()?.highConviction ?? 0);
-  readonly statsScoredCount    = computed(() => this.stats()?.scoredCount ?? 0);
+  readonly statsAvgScore           = computed(() => this.stats()?.avgScore ?? null);
+  readonly statsHighConviction     = computed(() => this.stats()?.highConviction ?? 0);
+  readonly statsScoredCount        = computed(() => this.stats()?.scoredCount ?? 0);
+  readonly statsHighConvictionPct  = computed(() => {
+    const s = this.statsScoredCount();
+    return s > 0 ? Math.round(this.statsHighConviction() / s * 100) : 0;
+  });
+
+  readonly risers        = signal<StockRiser[]>([]);
+  readonly risersLoading = signal(false);
+  readonly risersLoaded  = signal(false);
+
+  readonly risersColumns  = ['rank', 'symbol', 'name', 'currentPrice', 'pastScore', 'currentScore', 'scoreDelta', 'currentAdvice'];
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
   readonly portfolioLoading  = signal(false);
@@ -233,10 +244,44 @@ export class DashboardComponent implements OnInit {
     return change > 0 ? 'positive' : change < 0 ? 'negative' : '';
   }
 
+  rateTrendTooltip(change: number | null | undefined, days: number): string {
+    if (change == null) return `EUR/USD ${days}-day change — no data`;
+    const abs  = Math.abs(change).toFixed(2);
+    const period = days === 7 ? '7 days' : `${days} days`;
+    if (change > 0)
+      return `EUR strengthened ${abs}% vs USD over ${period}.\nThe dollar got cheaper — US stocks cost fewer EUR.`;
+    if (change < 0)
+      return `EUR weakened ${abs}% vs USD over ${period}.\nThe dollar got more expensive — US stocks cost more EUR.`;
+    return `EUR/USD rate was unchanged over ${period}.`;
+  }
+
   toEur(usd: number | null): number | null {
     const r = this.rate()?.usdToEur;
     if (usd == null || r == null) return null;
     return usd * r;
+  }
+
+  onTabChange(index: number): void {
+    if (index === 1 && !this.risersLoaded()) {
+      this.risersLoaded.set(true);
+      this.loadRisers();
+    }
+  }
+
+  private loadRisers(): void {
+    this.risersLoading.set(true);
+    this.svc.getRisers(14, 20)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.risers.set(data); this.risersLoading.set(false); },
+        error: ()   => { this.risersLoading.set(false); },
+      });
+  }
+
+  adviceChange(row: StockRiser): string {
+    return row.pastAdvice === row.currentAdvice
+      ? row.currentAdvice
+      : `${row.pastAdvice} → ${row.currentAdvice}`;
   }
 
   navigate(symbol: string): void {

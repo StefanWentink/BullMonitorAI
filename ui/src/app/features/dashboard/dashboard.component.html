@@ -5,110 +5,109 @@
 
     <!-- Best Pick -->
     <mat-card class="stat-card stat-card--best-pick" (click)="bestPick() && navigate(bestPick()!.symbol)" style="cursor:pointer">
-      <mat-icon class="stat-icon">trending_up</mat-icon>
-      @if (loading()) {
-        <div class="stat-body"><div class="stat-label">Loading…</div></div>
-      } @else if (bestPick()) {
-        <div class="stat-body">
-          <div class="best-pick-row">
-            <span class="best-pick-symbol">{{ bestPick()!.symbol }}</span>
-            <span class="best-pick-score">{{ bestPick()!.scores.overallScore | number:'1.0-0' }}</span>
+      <div class="sc-accent"></div>
+      <div class="sc-header">
+        <mat-icon class="sc-icon">trending_up</mat-icon>
+        <span class="sc-title">Best Pick</span>
+        @if (loading()) { <mat-spinner class="sc-spinner" diameter="14" /> }
+      </div>
+      <div class="sc-body">
+        @if (bestPick()) {
+          <div class="sc-value-row">
+            <span class="sc-primary">{{ bestPick()!.symbol }}</span>
+            <span class="sc-badge">{{ bestPick()!.scores.overallScore | number:'1.0-0' }}</span>
           </div>
-          <div class="best-pick-advice" [class]="'advice-' + adviceClass(bestPick()!.scores.buyAdvice)">
+          <div class="sc-detail" [class]="'advice-' + adviceClass(bestPick()!.scores.buyAdvice)">
             {{ bestPick()!.scores.buyAdvice }}
           </div>
-          <div class="stat-label">Best Pick · {{ bestPick()!.name }}</div>
-        </div>
-      } @else {
-        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">Best Pick</div></div>
-      }
+          <div class="sc-sub">{{ bestPick()!.name }}</div>
+        } @else {
+          <span class="sc-empty">–</span>
+        }
+      </div>
     </mat-card>
 
-    <!-- Macro Regime -->
+    <!-- Market Regime -->
     <mat-card class="stat-card stat-card--regime" [class]="macroRegimeClass(macro())">
-      <div class="regime-stat-header">
-        <mat-icon class="stat-icon">public</mat-icon>
-        @if (macroLoading()) { <mat-spinner diameter="16" /> }
+      <div class="sc-accent"></div>
+      <div class="sc-header">
+        <mat-icon class="sc-icon">public</mat-icon>
+        <span class="sc-title">Market Regime</span>
+        @if (macroLoading()) { <mat-spinner class="sc-spinner" diameter="14" /> }
       </div>
-      @if (macro()) {
-        <div class="regime-stat-label">{{ macro()!.regimeLabel }}</div>
-        <div class="regime-mini-signals">
-          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')"
-                [matTooltip]="'Yield Curve: ' + (macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–')">
-            YC
-          </span>
-          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')"
-                [matTooltip]="'Fed Funds: ' + (macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–')">
-            FF
-          </span>
-          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.vixClose, 'vix')"
-                [matTooltip]="'VIX: ' + (macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–')">
-            VIX
-          </span>
-        </div>
-        <div class="stat-label">Market Regime</div>
-      } @else if (!macroLoading()) {
-        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">Market Regime</div></div>
-      }
+      <div class="sc-body">
+        @if (macro()) {
+          <div class="sc-primary regime-primary">{{ macro()!.regimeLabel }}</div>
+          <div class="regime-mini-signals">
+            <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')"
+                  [matTooltip]="'Yield Curve: ' + (macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–')">YC</span>
+            <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')"
+                  [matTooltip]="'Fed Funds: ' + (macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–')">FF</span>
+            <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.vixClose, 'vix')"
+                  [matTooltip]="'VIX: ' + (macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–')">VIX</span>
+          </div>
+          <div class="sc-sub">{{ macro()!.bearishSignalCount }} bearish signal{{ macro()!.bearishSignalCount === 1 ? '' : 's' }}</div>
+        } @else if (!macroLoading()) {
+          <span class="sc-empty">–</span>
+        }
+      </div>
     </mat-card>
 
     <!-- Avg Score -->
-    <mat-card class="stat-card">
-      <mat-icon class="stat-icon">bar_chart</mat-icon>
-      <div class="stat-body">
-        <div class="stat-value">
-          {{ statsAvgScore() != null ? (statsAvgScore()! | number:'1.0-0') : '–' }}
+    <mat-card class="stat-card stat-card--score">
+      <div class="sc-accent"></div>
+      <div class="sc-header">
+        <mat-icon class="sc-icon">bar_chart</mat-icon>
+        <span class="sc-title">Avg Overall Score</span>
+      </div>
+      <div class="sc-body">
+        <div class="sc-number">{{ statsAvgScore() != null ? (statsAvgScore()! | number:'1.0-0') : '–' }}</div>
+        <div class="sc-detail">
+          {{ statsHighConviction() }} ≥&thinsp;70
+          <span class="sc-pct">({{ statsHighConvictionPct() }}%)</span>
         </div>
-        <div class="stat-sub">
-          {{ statsHighConviction() }} stocks ≥&thinsp;70
-          &nbsp;·&nbsp;{{ statsScoredCount() }} scored
-        </div>
-        <div class="stat-label">Avg Overall Score</div>
+        <div class="sc-sub">{{ statsScoredCount() }} stocks scored</div>
       </div>
     </mat-card>
 
-    <!-- Exchange rate -->
+    <!-- Exchange Rate -->
     <mat-card class="stat-card stat-card--rate">
-      <div class="rate-header">
-        <mat-icon class="stat-icon">currency_exchange</mat-icon>
-        <button mat-icon-button
-                class="rate-refresh"
-                matTooltip="Refresh rate"
-                (click)="loadRate()"
-                [disabled]="rateLoading()">
-          @if (rateLoading()) {
-            <mat-spinner diameter="18" />
-          } @else {
-            <mat-icon>refresh</mat-icon>
-          }
+      <div class="sc-accent"></div>
+      <div class="sc-header">
+        <mat-icon class="sc-icon">currency_exchange</mat-icon>
+        <span class="sc-title">EUR / USD</span>
+        <button mat-icon-button class="sc-action" matTooltip="Refresh rate" (click)="loadRate()" [disabled]="rateLoading()">
+          @if (rateLoading()) { <mat-spinner diameter="16" /> }
+          @else { <mat-icon>refresh</mat-icon> }
         </button>
       </div>
-      @if (rate()) {
-        <div class="stat-body">
-          <div class="rate-pair">
-            <span class="rate-from">€1 EUR</span>
-            <span class="rate-arrow">→</span>
-            <span class="rate-to">${{ rate()!.eurToUsd | number:'1.3-4' }}</span>
+      <div class="sc-body">
+        @if (rate()) {
+          <div class="sc-value-row">
+            <span class="sc-primary">{{ rate()!.eurToUsd | number:'1.3-4' }}</span>
+            <span class="sc-badge">USD</span>
           </div>
           <div class="rate-trends">
             <span class="rate-trend-item" [class]="trendClass(rate()!.eurWeekChange)"
-                  [matTooltip]="'EUR/USD 7-day change'">
+                  [matTooltip]="rateTrendTooltip(rate()!.eurWeekChange, 7)"
+                  matTooltipClass="multiline-tooltip">
               7d {{ trendArrow(rate()!.eurWeekChange) }}
               {{ rate()!.eurWeekChange != null ? (rate()!.eurWeekChange! | number:'1.2-2') + '%' : '–' }}
             </span>
             <span class="rate-trend-item" [class]="trendClass(rate()!.eurMonthChange)"
-                  [matTooltip]="'EUR/USD 30-day change'">
+                  [matTooltip]="rateTrendTooltip(rate()!.eurMonthChange, 30)"
+                  matTooltipClass="multiline-tooltip">
               30d {{ trendArrow(rate()!.eurMonthChange) }}
               {{ rate()!.eurMonthChange != null ? (rate()!.eurMonthChange! | number:'1.2-2') + '%' : '–' }}
             </span>
           </div>
-          <div class="stat-label">
+          <div class="sc-sub">
             @if (rate()!.updatedAt) { Updated {{ rate()!.updatedAt | date:'d MMM' }} }
           </div>
-        </div>
-      } @else if (!rateLoading()) {
-        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">EUR / USD</div></div>
-      }
+        } @else if (!rateLoading()) {
+          <span class="sc-empty">–</span>
+        }
+      </div>
     </mat-card>
 
   </div>
@@ -179,74 +178,152 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- Top 25 Best Buys -->
-    <mat-card class="panel top25-panel">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>emoji_events</mat-icon>
-        <mat-card-title>Top 25 Best Buys</mat-card-title>
-        <mat-card-subtitle>Ranked by Overall Score · click a row to open the detail</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
+    <!-- Analysis panel: Top 25 Best Buys | Highest Risers -->
+    <mat-card class="panel analysis-panel">
+      <mat-tab-group class="analysis-tabs" animationDuration="150ms"
+                     (selectedIndexChange)="onTabChange($event)">
 
-        @if (loading()) {
-          <div class="centered"><mat-spinner diameter="40" /></div>
-        } @else if (error()) {
-          <div class="error-msg">{{ error() }}</div>
-        } @else {
-          <table mat-table [dataSource]="top25()" class="top25-table">
+        <!-- Tab 1: Top 25 Best Buys -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">emoji_events</mat-icon>
+            Top 25 Best Buys
+          </ng-template>
 
-            <ng-container matColumnDef="rank">
-              <th mat-header-cell *matHeaderCellDef class="col-rank">#</th>
-              <td mat-cell *matCellDef="let row; let i = index" class="col-rank">{{ i + 1 }}</td>
-            </ng-container>
+          @if (loading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (error()) {
+            <div class="error-msg">{{ error() }}</div>
+          } @else {
+            <table mat-table [dataSource]="top25()" class="top25-table">
 
-            <ng-container matColumnDef="symbol">
-              <th mat-header-cell *matHeaderCellDef>Symbol</th>
-              <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
-            </ng-container>
+              <ng-container matColumnDef="rank">
+                <th mat-header-cell *matHeaderCellDef class="col-rank">#</th>
+                <td mat-cell *matCellDef="let row; let i = index" class="col-rank">{{ i + 1 }}</td>
+              </ng-container>
 
-            <ng-container matColumnDef="name">
-              <th mat-header-cell *matHeaderCellDef>Name</th>
-              <td mat-cell *matCellDef="let row" class="name-cell">{{ row.name }}</td>
-            </ng-container>
+              <ng-container matColumnDef="symbol">
+                <th mat-header-cell *matHeaderCellDef>Symbol</th>
+                <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
+              </ng-container>
 
-            <ng-container matColumnDef="currentPrice">
-              <th mat-header-cell *matHeaderCellDef class="num-col">Price</th>
-              <td mat-cell *matCellDef="let row" class="num-col">
-                {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef>Name</th>
+                <td mat-cell *matCellDef="let row" class="name-cell">{{ row.name }}</td>
+              </ng-container>
 
-            <ng-container matColumnDef="analystUpsidePercent">
-              <th mat-header-cell *matHeaderCellDef class="num-col">Upside</th>
-              <td mat-cell *matCellDef="let row" class="num-col"
-                  [class.positive]="(row.analystUpsidePercent ?? 0) > 0"
-                  [class.negative]="(row.analystUpsidePercent ?? 0) < 0">
-                {{ row.analystUpsidePercent != null ? (row.analystUpsidePercent | percent:'1.1-1') : '–' }}
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="currentPrice">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Price</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
+                </td>
+              </ng-container>
 
-            <ng-container matColumnDef="overallScore">
-              <th mat-header-cell *matHeaderCellDef class="num-col">Score</th>
-              <td mat-cell *matCellDef="let row" class="num-col">
-                <bm-score-badge [value]="scoreOf(row, 'overallScore')" tooltip="Overall Score" />
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="analystUpsidePercent">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Upside</th>
+                <td mat-cell *matCellDef="let row" class="num-col"
+                    [class.positive]="(row.analystUpsidePercent ?? 0) > 0"
+                    [class.negative]="(row.analystUpsidePercent ?? 0) < 0">
+                  {{ row.analystUpsidePercent != null ? (row.analystUpsidePercent | percent:'1.1-1') : '–' }}
+                </td>
+              </ng-container>
 
-            <ng-container matColumnDef="buyAdvice">
-              <th mat-header-cell *matHeaderCellDef>Advice</th>
-              <td mat-cell *matCellDef="let row"
-                  [class]="'advice-' + adviceClass(row.scores.buyAdvice)">
-                {{ row.scores.buyAdvice }}
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="overallScore">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Score</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  <bm-score-badge [value]="scoreOf(row, 'overallScore')" tooltip="Overall Score" />
+                </td>
+              </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="top25Columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: top25Columns;"
-                class="data-row" (click)="navigate(row.symbol)"></tr>
-          </table>
-        }
-      </mat-card-content>
+              <ng-container matColumnDef="buyAdvice">
+                <th mat-header-cell *matHeaderCellDef>Advice</th>
+                <td mat-cell *matCellDef="let row"
+                    [class]="'advice-' + adviceClass(row.scores.buyAdvice)">
+                  {{ row.scores.buyAdvice }}
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="top25Columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: top25Columns;"
+                  class="data-row" (click)="navigate(row.symbol)"></tr>
+            </table>
+          }
+        </mat-tab>
+
+        <!-- Tab 2: Highest Risers -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">rocket_launch</mat-icon>
+            Highest Risers
+            <span class="tab-badge">14d</span>
+          </ng-template>
+
+          @if (risersLoading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (risers().length === 0 && risersLoaded()) {
+            <div class="no-data">No significant risers found in the last 14 days. Try syncing fresh data.</div>
+          } @else if (risers().length > 0) {
+            <table mat-table [dataSource]="risers()" class="risers-table">
+
+              <ng-container matColumnDef="rank">
+                <th mat-header-cell *matHeaderCellDef class="col-rank">#</th>
+                <td mat-cell *matCellDef="let row; let i = index" class="col-rank">{{ i + 1 }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="symbol">
+                <th mat-header-cell *matHeaderCellDef>Symbol</th>
+                <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="name">
+                <th mat-header-cell *matHeaderCellDef>Name</th>
+                <td mat-cell *matCellDef="let row" class="name-cell">{{ row.name }}</td>
+              </ng-container>
+
+              <ng-container matColumnDef="currentPrice">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Price</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="pastScore">
+                <th mat-header-cell *matHeaderCellDef class="num-col">14d Ago</th>
+                <td mat-cell *matCellDef="let row" class="num-col score-muted">
+                  {{ row.pastScore | number:'1.0-0' }}
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="currentScore">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Now</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  <bm-score-badge [value]="row.currentScore" tooltip="Current Overall Score" />
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="scoreDelta">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Δ Score</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  <span class="delta-badge">▲ +{{ row.scoreDelta | number:'1.1-1' }}</span>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="currentAdvice">
+                <th mat-header-cell *matHeaderCellDef>Advice</th>
+                <td mat-cell *matCellDef="let row"
+                    [class]="'advice-' + adviceClass(row.currentAdvice)">
+                  {{ adviceChange(row) }}
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="risersColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: risersColumns;"
+                  class="data-row" (click)="navigate(row.symbol)"></tr>
+            </table>
+          }
+        </mat-tab>
+
+      </mat-tab-group>
     </mat-card>
 
     <!-- Right sidebar: Sync + Macro detail -->

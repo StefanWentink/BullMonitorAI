@@ -19,6 +19,10 @@ internal static class AnalysisEndpoints
             .WithName("GetAnalysisStats")
             .WithSummary("Aggregate stats over all active stocks: total, scored count, high-conviction count, average overall score.");
 
+        group.MapGet("/risers", GetRisersAsync)
+            .WithName("GetRisers")
+            .WithSummary("Top stocks by OverallScore improvement over the past N days. Only stocks with TipRanks data in both snapshots qualify.");
+
         group.MapGet("/{symbol}", GetStockAnalysisBySymbolAsync)
             .WithName("GetStockAnalysisBySymbol")
             .WithSummary("Get the full analysis for a single stock by ticker symbol.");
@@ -93,6 +97,20 @@ internal static class AnalysisEndpoints
             highConviction,
             avgScore,
         });
+    }
+
+    private static async Task<IResult> GetRisersAsync(
+        IStockAnalysisService analysisService,
+        CancellationToken cancellationToken,
+        int days = 14,
+        int topN = 20)
+    {
+        var results = await analysisService.GetRisers(
+            null,
+            Math.Clamp(days, 7, 90),
+            Math.Clamp(topN, 5, 50),
+            cancellationToken);
+        return Results.Ok(results);
     }
 
     private static async Task<IResult> GetStockAnalysisBySymbolAsync(

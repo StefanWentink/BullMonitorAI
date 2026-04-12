@@ -18,8 +18,8 @@ import { RegisterTransactionRequest } from '../../../core/models/portfolio.model
 export interface TransactionDialogData {
   symbol: string;
   stockName: string;
-  /** Integer stock ID — when present the by-id endpoint is used instead of symbol. */
-  stockId?: number;
+  /** Integer stock ID — used for all transaction API calls. */
+  stockId: number;
   /** Current price in USD — used as default. */
   currentPrice: number | null;
   /** Current USD→EUR rate — used as default. */
@@ -105,9 +105,7 @@ export class TransactionDialogComponent {
       note:            this.note || null,
     };
 
-    const register$ = this.data.stockId
-      ? this.portfolioSvc.registerTransactionById(this.data.stockId, req)
-      : this.portfolioSvc.registerTransaction(this.data.symbol, req);
+    const register$ = this.portfolioSvc.registerTransactionById(this.data.stockId, req);
 
     register$.subscribe({
       next: () => this.dialogRef.close(true),

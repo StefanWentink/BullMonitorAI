@@ -16,4 +16,11 @@ public interface IStockAnalysisService
 
     /// <summary>Returns the full analysis for a single stock by integer ID, or null when not found.</summary>
     Task<StockDetailResult?> GetStockAnalysis(int stockId, DateOnly? referenceDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns up to <paramref name="topN"/> active stocks ranked by OverallScore improvement
+    /// over the last <paramref name="lookbackDays"/> calendar days.
+    /// Only stocks with TipRanks data in both the current and historical snapshot are considered.
+    /// </summary>
+    Task<List<StockRiserResult>> GetRisers(DateOnly? referenceDate, int lookbackDays, int topN, CancellationToken cancellationToken);
 }
