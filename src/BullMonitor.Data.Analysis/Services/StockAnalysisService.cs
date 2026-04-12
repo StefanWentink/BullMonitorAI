@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Data.Analysis.Services;
 
-public class StockAnalysisService(
+public sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
     IOptions<StockAnalysisOptions> Options,
     IMemoryCache Cache) : IStockAnalysisService
@@ -159,6 +159,21 @@ public class StockAnalysisService(
         return (date, date.AddDays(-Options.Value.StalenessDays));
     }
 
+    private static DateOnly? AsDate(DateTime? dt) =>
+        dt is DateTime d ? DateOnly.FromDateTime(d) : null;
+
+    public async Task<AnalysisStatsResult> GetStats(
+        DateOnly? referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var results   = await GetRankedStocks(referenceDate, cancellationToken);
+        var scoreable = results.Where(r => r.TipRanksDataDate != null).ToList();
+        var scored    = scoreable.Where(r => r.Scores.OverallScore != null).ToList();
+        var avgScore  = scored.Count > 0 ? scored.Average(r => r.Scores.OverallScore!.Value) : (double?)null;
+        var highConviction = scored.Count(r => r.Scores.OverallScore!.Value >= 70);
+        return new AnalysisStatsResult(scoreable.Count, scored.Count, highConviction, avgScore);
+    }
+
     private StockSummaryResult MapToSummary(StockAnalysisData data)
     {
         var (dimensions, rawPriceTarget, _, analystCount, _) = StockScoringEngine.Compute(data, Options.Value);
@@ -185,15 +200,9 @@ public class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = data.LatestZacks is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestZacks.SyncDate),
-            TipRanksDataDate = data.LatestTipRanks is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestTipRanks.RatingDate),
-            PriceDataDate = data.LatestPrice is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestPrice.Date),
+            ZacksDataDate    = AsDate(data.LatestZacks?.SyncDate),
+            TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
+            PriceDataDate    = AsDate(data.LatestPrice?.Date),
             Scores = dimensions.ToStockScores(),
         };
     }
@@ -227,15 +236,9 @@ public class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = data.LatestZacks is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestZacks.SyncDate),
-            TipRanksDataDate = data.LatestTipRanks is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestTipRanks.RatingDate),
-            PriceDataDate = data.LatestPrice is null
-                ? null
-                : DateOnly.FromDateTime(data.LatestPrice.Date),
+            ZacksDataDate    = AsDate(data.LatestZacks?.SyncDate),
+            TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
+            PriceDataDate    = AsDate(data.LatestPrice?.Date),
             BuyAdvice = dimensions.ToBuyAdvice(),
             Meta = new StockAnalysisMeta
             {

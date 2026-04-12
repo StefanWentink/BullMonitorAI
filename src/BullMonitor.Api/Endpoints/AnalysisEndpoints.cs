@@ -50,30 +50,11 @@ internal static class AnalysisEndpoints
         var pageNum = Math.Max(1, page == 0 ? 1 : page);
         var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 2000);
         var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
-        var total = results.Count;
         var items = results
             .Skip((pageNum - 1) * size)
             .Take(size)
-            .Select(r => new
-            {
-                r.StockId,
-                r.Symbol,
-                r.Name,
-                r.Sector,
-                r.Exchange,
-                r.CurrentPrice,
-                r.ZacksRank,
-                r.SmartScore,
-                r.DividendYield,
-                r.AnalystPriceTarget,
-                r.AnalystCount,
-                r.AnalystUpsidePercent,
-                r.ZacksDataDate,
-                r.TipRanksDataDate,
-                r.PriceDataDate,
-                r.Scores,
-            });
-        return Results.Ok(new { total, page = pageNum, pageSize = size, items });
+            .ToList();
+        return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items));
     }
 
     private static async Task<IResult> GetStatsAsync(
@@ -81,22 +62,8 @@ internal static class AnalysisEndpoints
         IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
     {
-        var results   = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
-        // Only count stocks that have been synced with TipRanks — without it, too many scoring
-        // dimensions are missing and the coverage penalty makes the score meaningless.
-        var scoreable = results.Where(r => r.TipRanksDataDate != null).ToList();
-        var scored    = scoreable.Where(r => r.Scores.OverallScore != null).ToList();
-        var avgScore  = scored.Count > 0
-            ? scored.Average(r => r.Scores.OverallScore!.Value)
-            : (double?)null;
-        var highConviction = scored.Count(r => r.Scores.OverallScore!.Value >= 70);
-        return Results.Ok(new
-        {
-            totalCount       = scoreable.Count,
-            scoredCount      = scored.Count,
-            highConviction,
-            avgScore,
-        });
+        var stats = await analysisService.GetStats(referenceDate, cancellationToken);
+        return Results.Ok(stats);
     }
 
     private static async Task<IResult> GetRisersAsync(

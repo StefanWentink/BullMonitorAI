@@ -18,6 +18,13 @@ public interface IStockAnalysisService
     Task<StockDetailResult?> GetStockAnalysis(int stockId, DateOnly? referenceDate, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns aggregate stats over all active stocks that have a TipRanks snapshot.
+    /// Counts are: total scoreable, total with an OverallScore, high-conviction (≥ 70) and
+    /// the average OverallScore across all scored stocks.
+    /// </summary>
+    Task<AnalysisStatsResult> GetStats(DateOnly? referenceDate, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns up to <paramref name="topN"/> active stocks ranked by OverallScore improvement
     /// over the last <paramref name="lookbackDays"/> calendar days.
     /// Only stocks with TipRanks data in both the current and historical snapshot are considered.
