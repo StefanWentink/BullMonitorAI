@@ -33,13 +33,15 @@ public interface IStockAnalysisQuery
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns the closing price closest to the 252-trading-day (~1yr) and 63-trading-day (~3mo)
-    /// lookback anchors for every active stock.  Used by <c>StockAnalysisService</c> to compute
-    /// the Relative Strength percentile rank across the stock universe.
-    /// Each anchor uses a ±10-calendar-day window around the nominal date to catch the nearest
-    /// actual trading day.
+    /// Returns two lookback price anchors for every active stock:
+    /// <list type="bullet">
+    ///   <item><c>Price252d</c> — closing price closest to 252 trading days (~1 yr) ago (±10 day window).</item>
+    ///   <item><c>PriceLatest</c> — most recent closing price within the last 60 days of <paramref name="referenceDate"/>.</item>
+    /// </list>
+    /// The 12-month return <c>(PriceLatest − Price252d) / Price252d</c> is used to compute
+    /// the Relative Strength percentile rank across the universe.
     /// </summary>
-    Task<Dictionary<int, (decimal? Price252d, decimal? Price63d)>> GetPriceAnchors(
+    Task<Dictionary<int, (decimal? Price252d, decimal? PriceLatest)>> GetPriceAnchors(
         DateOnly referenceDate,
         CancellationToken cancellationToken);
 }

@@ -78,26 +78,17 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   momentumScore: {
     label: 'Momentum',
     tooltip:
-      'Price trend strength: RS Rating percentile (dominant signal at 40% weight), 12-month return, SMA-21/50/200 position ' +
-      'with golden-cross alignment bonuses, TipRanks Technical Score and investor portfolio flow signals (7d, 30d, acceleration).',
+      'Price trend strength: RS Rating percentile vs the full universe (market-adjusted, dominant signal), ' +
+      'SMA-21/50/200 position with golden-cross alignment bonuses, TipRanks Technical Score and investor portfolio flow signals (7d, 30d, acceleration). ' +
+      '12-Month absolute return removed — RS captures the same signal with better market normalisation.',
     weight: 0.15,
     components: [
       {
         label: 'RS Rating',
         tooltip:
           'Relative Strength percentile rank (1–100) of this stock vs all tracked stocks over 12 months. ' +
-          '80+ = top-quintile outperformer, historically correlated with continued market-beating returns. ' +
-          'Dominant signal at 40% weight within Momentum.',
+          '80+ = top-quintile outperformer. Market-adjusted: a +10% return in a flat market scores higher than +10% when peers are up 30%.',
         weight: 0.40,
-      },
-      {
-        label: '12-Month Momentum',
-        tooltip:
-          '12-month price return clamped to [−50 %, +50 %] then mapped to [0, 1]. ' +
-          '+50 % → 100 pts, flat → 50 pts, −50 % → 0 pts.',
-        weight: 0.35,
-        sourceKey: 'technicalMomentum12M',
-        sourceProvider: 'tipranks',
       },
       {
         label: 'SMA Position',
@@ -105,14 +96,13 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
           'Price above SMA-21 (+1 pt), SMA-50 (+1 pt), SMA-200 (+1 pt) plus golden-cross alignment bonuses: ' +
           'SMA-21 > SMA-50 (+1 pt) and SMA-50 > SMA-200 (+1 pt). Max 5 pts → 100. ' +
           'Full alignment (all SMAs stacked, price above all three) = ideal bull trend.',
-
-        weight: 0.30,
+        weight: 0.50,
         sourceProvider: 'tipranks',
       },
       {
         label: 'Technical Score',
-        tooltip: 'TipRanks proprietary Technical Score (0–100) rescaled to 0–1.',
-        weight: 0.25,
+        tooltip: 'TipRanks proprietary Technical Score 0–100, incorporating breadth, trend and momentum indicators.',
+        weight: 0.40,
         sourceKey: 'technicalScore',
         sourceProvider: 'tipranks',
       },
@@ -121,7 +111,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Short-term 7-day change in investor portfolio allocation (fraction). ' +
           '+5 % → 100 pts; neutral → 50 pts; −5 % → 0 pts.',
-        weight: 0.10,
+        weight: 0.15,
         sourceKey: 'investorChange7Days',
         sourceProvider: 'tipranks',
       },
@@ -130,7 +120,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Mid-term 30-day change in investor portfolio allocation (fraction). ' +
           'Captures sustained directional conviction in investor flows.',
-        weight: 0.08,
+        weight: 0.12,
         sourceKey: 'investorChange30Days',
         sourceProvider: 'tipranks',
       },
@@ -139,7 +129,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Difference between 7-day and 30-day allocation changes. ' +
           'Positive = investors are increasing allocation at a faster pace recently (momentum building).',
-        weight: 0.07,
+        weight: 0.10,
         sourceProvider: 'tipranks',
       },
     ],

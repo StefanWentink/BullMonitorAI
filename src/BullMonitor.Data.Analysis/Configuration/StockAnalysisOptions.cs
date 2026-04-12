@@ -11,6 +11,14 @@ public class StockAnalysisOptions
     /// </summary>
     public int StalenessDays { get; set; } = 10;
 
+    /// <summary>
+    /// How long (in minutes) to cache the RS Rating universe rankings.
+    /// The full-universe price query is expensive; since prices only load once per day
+    /// caching for a few hours is safe and prevents repeated full-table scans.
+    /// Default: 480 minutes (8 hours).
+    /// </summary>
+    public int RsCacheDurationMinutes { get; set; } = 480;
+
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
     // IncomeScore is intentionally excluded so growth stocks are not penalised.
 

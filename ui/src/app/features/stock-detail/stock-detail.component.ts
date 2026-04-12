@@ -8,7 +8,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -26,6 +25,7 @@ import { DetailRowComponent } from '../../shared/components/detail-row/detail-ro
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
 import { ScoreRadarComponent } from '../../shared/components/score-radar/score-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
+import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
 import {
   SCORE_META, SCORE_COLUMNS, ScoreKey, ScoreMeta, ComponentMeta, adviceClass, scoreClass
 } from '../../shared/score-meta';
@@ -40,10 +40,10 @@ import {
   imports: [
     RouterLink, DecimalPipe, PercentPipe, DatePipe,
     MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    MatProgressSpinnerModule, MatExpansionModule, MatDividerModule,
+    MatProgressSpinnerModule, MatDividerModule,
     MatChipsModule, MatProgressBarModule, MatTableModule,
     DetailRowComponent, PriceChartComponent,
-    ScoreRadarComponent, DimensionBarsComponent,
+    ScoreRadarComponent, DimensionBarsComponent, StockInsightsComponent,
     MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './stock-detail.component.html',

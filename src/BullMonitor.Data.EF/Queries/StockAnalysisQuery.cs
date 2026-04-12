@@ -80,24 +80,24 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
     }
 
     /// <summary>
-    /// Returns closing prices at two lookback anchors for every active stock:
-    /// 252-trading-day (~1yr, ±10 calendar days) and 63-trading-day (~3mo, ±10 calendar days).
-    /// Two separate window queries are executed so EF Core generates efficient
-    /// GROUP BY / ROW_NUMBER window functions rather than a cross-join.
+    /// Returns two lookback price anchors for every active stock.
+    /// <c>Price252d</c>: closing price in a ±10-day window around 252 trading days ago.
+    /// <c>PriceLatest</c>: most recent closing price within the last 60 calendar days.
+    /// Two separate window queries avoid a cross-join and let SQL Server use index seeks.
     /// </summary>
-    public async Task<Dictionary<int, (decimal? Price252d, decimal? Price63d)>> GetPriceAnchors(
+    public async Task<Dictionary<int, (decimal? Price252d, decimal? PriceLatest)>> GetPriceAnchors(
         DateOnly referenceDate,
         CancellationToken cancellationToken)
     {
         await using var db = await DbContextFactory.Create(cancellationToken);
 
-        // 252 trading days ≈ 365 calendar days — use ±10 day window to find the nearest trading session.
+        // 252 trading days ≈ 365 calendar days — use ±10 day window to find nearest trading session.
         var anchor252Lower = referenceDate.AddDays(-375).ToDateTime(TimeOnly.MinValue);
         var anchor252Upper = referenceDate.AddDays(-355).ToDateTime(TimeOnly.MinValue);
 
-        // 63 trading days ≈ 91 calendar days.
-        var anchor63Lower = referenceDate.AddDays(-101).ToDateTime(TimeOnly.MinValue);
-        var anchor63Upper = referenceDate.AddDays(-81).ToDateTime(TimeOnly.MinValue);
+        // Most recent price within the last 60 calendar days (covers weekends, holidays, staleness).
+        var latestLower = referenceDate.AddDays(-60).ToDateTime(TimeOnly.MinValue);
+        var latestUpper = referenceDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
         var prices252 = await db.StockPrices
             .AsNoTracking()
@@ -106,23 +106,23 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
             .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).First().Close })
             .ToDictionaryAsync(x => x.StockId, x => (decimal?)x.Close, cancellationToken);
 
-        var prices63 = await db.StockPrices
+        var pricesLatest = await db.StockPrices
             .AsNoTracking()
-            .Where(p => p.Date >= anchor63Lower && p.Date <= anchor63Upper)
+            .Where(p => p.Date >= latestLower && p.Date < latestUpper)
             .GroupBy(p => p.StockId)
             .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).First().Close })
             .ToDictionaryAsync(x => x.StockId, x => (decimal?)x.Close, cancellationToken);
 
-        var allIds = new HashSet<int>(prices252.Count + prices63.Count);
+        var allIds = new HashSet<int>(prices252.Count + pricesLatest.Count);
         allIds.UnionWith(prices252.Keys);
-        allIds.UnionWith(prices63.Keys);
+        allIds.UnionWith(pricesLatest.Keys);
 
-        var result = new Dictionary<int, (decimal? Price252d, decimal? Price63d)>(allIds.Count);
+        var result = new Dictionary<int, (decimal? Price252d, decimal? PriceLatest)>(allIds.Count);
         foreach (var id in allIds)
         {
             prices252.TryGetValue(id, out var p252);
-            prices63.TryGetValue(id, out var p63);
-            result[id] = (p252, p63);
+            pricesLatest.TryGetValue(id, out var pLatest);
+            result[id] = (p252, pLatest);
         }
 
         return result;

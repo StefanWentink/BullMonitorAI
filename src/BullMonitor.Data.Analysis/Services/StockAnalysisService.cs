@@ -1,16 +1,18 @@
-﻿using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
 using BullMonitor.Data.Analysis.Extensions;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Data.Analysis.Services;
 
 public class StockAnalysisService(
     IStockAnalysisQuery Query,
-    IOptions<StockAnalysisOptions> Options) : IStockAnalysisService
+    IOptions<StockAnalysisOptions> Options,
+    IMemoryCache Cache) : IStockAnalysisService
 {
     public async Task<List<StockSummaryResult>> GetRankedStocks(
         DateOnly? referenceDate,
@@ -18,6 +20,11 @@ public class StockAnalysisService(
     {
         var (date, stalenessCutoff) = ResolveDates(referenceDate);
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+
+        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        foreach (var d in rawData)
+            if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
+                d.RsRating = rs;
 
         return rawData
             .Select(d => MapToSummary(d))
@@ -33,9 +40,13 @@ public class StockAnalysisService(
     {
         var (date, stalenessCutoff) = ResolveDates(referenceDate);
         var rawData = await Query.GetWithLatestData(symbol, date, stalenessCutoff, cancellationToken);
-        return rawData is null
-            ? null
-            : MapToDetail(rawData);
+        if (rawData is null) return null;
+
+        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
+            rawData.RsRating = rs;
+
+        return MapToDetail(rawData);
     }
 
     public async Task<StockDetailResult?> GetStockAnalysis(
@@ -45,12 +56,55 @@ public class StockAnalysisService(
     {
         var (date, stalenessCutoff) = ResolveDates(referenceDate);
         var rawData = await Query.GetWithLatestData(stockId, date, stalenessCutoff, cancellationToken);
-        return rawData is null
-            ? null
-            : MapToDetail(rawData);
+        if (rawData is null) return null;
+
+        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
+            rawData.RsRating = rs;
+
+        return MapToDetail(rawData);
     }
 
     // ── Private ───────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Fetches price anchors for the full active universe and computes a Relative Strength
+    /// percentile rank (0–100) for every stock that has both a 12-month-ago price and a
+    /// recent price.  The 12-month return <c>(PriceLatest − Price252d) / Price252d</c>
+    /// is ranked in ascending order; the resulting percentile is O(N log N) in-process.
+    /// Results are cached by reference date for <see cref="StockAnalysisOptions.RsCacheDurationMinutes"/>
+    /// minutes so that repeated detail-page loads do not re-query the full price table.
+    /// </summary>
+    private async Task<Dictionary<int, double>> ComputeRsRatingsAsync(
+        DateOnly referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var cacheKey = $"rs-ratings:{referenceDate:yyyy-MM-dd}";
+        if (Cache.TryGetValue(cacheKey, out Dictionary<int, double>? cached) && cached is not null)
+            return cached;
+
+        var anchors = await Query.GetPriceAnchors(referenceDate, cancellationToken);
+
+        var returns = new List<(int StockId, double Return12M)>(anchors.Count);
+        foreach (var (stockId, (price252d, priceLatest)) in anchors)
+        {
+            if (price252d is > 0 && priceLatest.HasValue)
+                returns.Add((stockId, (double)((priceLatest.Value - price252d.Value) / price252d.Value)));
+        }
+
+        if (returns.Count <= 1) return [];
+
+        returns.Sort((a, b) => a.Return12M.CompareTo(b.Return12M));
+        var n = returns.Count;
+        var result = new Dictionary<int, double>(n);
+        for (var i = 0; i < n; i++)
+            result[returns[i].StockId] = Math.Round((double)i / (n - 1) * 100.0, 1);
+
+        Cache.Set(cacheKey, result,
+            TimeSpan.FromMinutes(Options.Value.RsCacheDurationMinutes));
+
+        return result;
+    }
 
     private (DateOnly ReferenceDate, DateOnly StalenessCutoff) ResolveDates(DateOnly? referenceDate)
     {
