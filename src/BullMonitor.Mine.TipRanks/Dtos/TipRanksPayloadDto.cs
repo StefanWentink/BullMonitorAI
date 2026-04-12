@@ -31,16 +31,13 @@ internal sealed class TipRanksPayloadModelsDto
     [JsonPropertyName("stocks_extra")]
     public List<TipRanksStockExtraDto>? StocksExtra { get; set; }
 
-    /// <summary>Insider transactions from the stock-insider-trading tab (last 90 days).</summary>
-    [JsonPropertyName("insiderTransactions")]
-    public List<TipRanksInsiderTransactionDto>? InsiderTransactions { get; set; }
+    /// <summary>Earnings history per ticker from stock-earnings-calendar/payload.json.</summary>
+    [JsonPropertyName("stocks_earnings")]
+    public List<TipRanksStocksEarningsDto>? StocksEarnings { get; set; }
 
-    // ── New endpoint data (model-level) ───────────────────────────────────────
-    // ⚠ Field names are provisional — verify against each endpoint's payload.json
-
-    /// <summary>Options activity from stock-options-activity/payload.json (may be at stock level instead).</summary>
-    [JsonPropertyName("optionsActivity")]
-    public TipRanksOptionsActivityDto? OptionsActivity { get; set; }
+    /// <summary>Dividend history per ticker from stock-dividends/payload.json.</summary>
+    [JsonPropertyName("stocks_dividends")]
+    public List<TipRanksStocksDividendsDto>? StocksDividends { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -78,6 +75,10 @@ internal sealed class TipRanksRatingDto
 
     [JsonPropertyName("currency")]
     public string? Currency { get; set; }
+
+    /// <summary>Populated on the stock-insider-trading tab — describes the share transaction.</summary>
+    [JsonPropertyName("holding")]
+    public TipRanksRatingHoldingDto? Holding { get; set; }
 }
 
 /// <summary>
@@ -167,6 +168,16 @@ internal sealed class TipRanksExpertDto
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 
+    /// <summary>Role label used on the insider-trading tab (e.g. "Director", "Officer"). Analyst tab uses <see cref="Type"/> instead.</summary>
+    [JsonPropertyName("role")]
+    public string? Role { get; set; }
+
+    [JsonPropertyName("isDirector")]
+    public bool? IsDirector { get; set; }
+
+    [JsonPropertyName("isOfficer")]
+    public bool? IsOfficer { get; set; }
+
     /// <summary>Analyst rank position (lower value = higher-ranked analyst).</summary>
     [JsonPropertyName("rank")]
     public TipRanksRankValueDto? Rank { get; set; }
@@ -239,37 +250,15 @@ internal sealed class TipRanksStockPayloadDto
     public TipRanksInvestorActivityDto? InvestorActivity { get; set; }
 
     /// <summary>
-    /// Short interest and share statistics from the stock-statistics/payload.json endpoint.
-    /// Null for all other tabs.
-    /// </summary>
-    [JsonPropertyName("statistics")]
-    public TipRanksStatisticsDto? Statistics { get; set; }
-
-    /// <summary>
     /// OHLCV price bars from the stock-historical-prices/payload.json endpoint.
     /// Null for tabs that do not include price history (e.g. stock-aianalyst).
     /// </summary>
     [JsonPropertyName("priceHistory")]
     public List<TipRanksPriceBarDto>? PriceHistory { get; set; }
 
-    // ── New time-series collections — provisional field names ─────────────────
-    // ⚠ Verify actual JSON keys by inspecting temp files from ProbeAllCandidatePayloadEndpoints test
-
-    /// <summary>Quarterly EPS/revenue history from stock-earnings-calendar/payload.json.</summary>
-    [JsonPropertyName("earningsCalendar")]
-    public List<TipRanksEarningsCalendarEntryDto>? EarningsCalendar { get; set; }
-
-    /// <summary>Hedge-fund holding history from stock-hedge-funds/payload.json.</summary>
-    [JsonPropertyName("hedgeFunds")]
-    public TipRanksHedgeFundDto? HedgeFunds { get; set; }
-
-    /// <summary>Dividend history from stock-dividends/payload.json.</summary>
-    [JsonPropertyName("dividendHistory")]
-    public List<TipRanksDividendEntryDto>? DividendHistory { get; set; }
-
-    /// <summary>Options activity from stock-options-activity/payload.json (if at stock level).</summary>
-    [JsonPropertyName("optionsActivity")]
-    public TipRanksOptionsActivityDto? OptionsActivity { get; set; }
+    /// <summary>Financial ratios and margins from the stock-statistics/payload.json endpoint.</summary>
+    [JsonPropertyName("financial")]
+    public TipRanksStockFinancialDto? Financial { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -573,6 +562,18 @@ internal sealed class TipRanksStockExtraDto
 
     [JsonPropertyName("prices")]
     public TipRanksStockDailyDto? Prices { get; set; }
+
+    /// <summary>Hedge-fund aggregate holding history from stock-hedge-funds/payload.json.</summary>
+    [JsonPropertyName("hedgeFunds")]
+    public TipRanksHedgeFundsContainerDto? HedgeFunds { get; set; }
+
+    /// <summary>Options contract flow from stock-option-activity/payload.json.</summary>
+    [JsonPropertyName("options")]
+    public TipRanksStockExtraOptionsDto? Options { get; set; }
+
+    /// <summary>Technical indicators from stock-technical-analysis/payload.json.</summary>
+    [JsonPropertyName("technical")]
+    public TipRanksStockExtraTechnicalDto? Technical { get; set; }
 }
 
 internal sealed class TipRanksStockDailyDto
@@ -702,18 +703,7 @@ internal sealed class TipRanksTechnicalDto
     [JsonPropertyName("summary")]
     public string? Summary { get; set; }
 
-    // ── Extended from stock-technical-analysis endpoint ───────────────────────
-    // ⚠ Field names are provisional; verify against stock-technical-analysis/payload.json
-
-    [JsonPropertyName("rsi")]
-    public TipRanksRsiDto? Rsi { get; set; }
-
-    [JsonPropertyName("macd")]
-    public TipRanksMacdDto? Macd { get; set; }
-
-    [JsonPropertyName("bollingerBands")]
-    public TipRanksBollingerBandsDto? BollingerBands { get; set; }
-}
+    }
 
 internal sealed class TipRanksMovingAverageDto
 {
@@ -755,39 +745,6 @@ internal sealed class TipRanksTechnicalSignalsDto
 {
     [JsonPropertyName("sma")]
     public string? Sma { get; set; }
-}
-
-// ── Extended technical indicators — from stock-technical-analysis endpoint ────
-// ⚠ JSON field names are provisional; verify against stock-technical-analysis/payload.json
-
-internal sealed class TipRanksRsiDto
-{
-    [JsonPropertyName("value")]
-    public double? Value { get; set; }
-}
-
-internal sealed class TipRanksMacdDto
-{
-    [JsonPropertyName("macdLine")]
-    public double? MacdLine { get; set; }
-
-    [JsonPropertyName("signalLine")]
-    public double? SignalLine { get; set; }
-
-    [JsonPropertyName("histogram")]
-    public double? Histogram { get; set; }
-}
-
-internal sealed class TipRanksBollingerBandsDto
-{
-    [JsonPropertyName("upper")]
-    public double? Upper { get; set; }
-
-    [JsonPropertyName("middle")]
-    public double? Middle { get; set; }
-
-    [JsonPropertyName("lower")]
-    public double? Lower { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -1002,96 +959,37 @@ internal sealed class TipRanksPriceBarDtoConverter : JsonConverter<TipRanksPrice
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Insider trading (stock-insider-trading/payload.json → models.insiderTransactions[])
+// Insider trading — stock-insider-trading/payload.json
+// Data is in models.ratings[] (action="informativeBuy"/"informativeSell").
+// Insider name/role resolved from models.experts[] via expert.uid.
 // ──────────────────────────────────────────────────────────────────────────────
 
-internal sealed class TipRanksInsiderTransactionDto
+internal sealed class TipRanksRatingHoldingDto
+{
+    /// <summary>"buy" or "sell".</summary>
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("shares")]
+    public long? Shares { get; set; }
+
+    [JsonPropertyName("estimatedSharesValue")]
+    public decimal? EstimatedSharesValue { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Earnings calendar — stock-earnings-calendar/payload.json
+// Data is at models.stocks_earnings[n] where _id == ticker.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStocksEarningsDto
 {
     [JsonPropertyName("_id")]
     public string? Id { get; set; }
 
-    /// <summary>ISO-8601 transaction date.</summary>
-    [JsonPropertyName("date")]
-    public string? Date { get; set; }
-
-    /// <summary>"Buy" | "Sell".</summary>
-    [JsonPropertyName("transactionType")]
-    public string? TransactionType { get; set; }
-
-    [JsonPropertyName("sharesAmount")]
-    public long? SharesAmount { get; set; }
-
-    [JsonPropertyName("insider")]
-    public TipRanksInsiderDto? Insider { get; set; }
+    [JsonPropertyName("list")]
+    public List<TipRanksEarningsCalendarEntryDto>? List { get; set; }
 }
-
-internal sealed class TipRanksInsiderDto
-{
-    [JsonPropertyName("name")]
-    public string? Name { get; set; }
-
-    /// <summary>Role type e.g. "Director", "Officer".</summary>
-    [JsonPropertyName("type")]
-    public string? Type { get; set; }
-}
-
-// ──────────────────────────────────────────────────────────────────────────────
-// Statistics (stock-statistics/payload.json → models.stocks[].statistics)
-// ──────────────────────────────────────────────────────────────────────────────
-
-internal sealed class TipRanksStatisticsDto
-{
-    [JsonPropertyName("shortInterest")]
-    public TipRanksShortInterestDto? ShortInterest { get; set; }
-
-    // ⚠ Field names are provisional; verify against stock-statistics/payload.json
-    [JsonPropertyName("margins")]
-    public TipRanksMarginsDto? Margins { get; set; }
-
-    [JsonPropertyName("ratios")]
-    public TipRanksFinancialRatiosDto? Ratios { get; set; }
-}
-
-internal sealed class TipRanksShortInterestDto
-{
-    /// <summary>Short interest as a fraction of the float (e.g. 0.085 = 8.5 %).</summary>
-    [JsonPropertyName("short")]
-    public decimal? Short { get; set; }
-
-    /// <summary>Short-interest ratio — days to cover (shares short ÷ average daily volume).</summary>
-    [JsonPropertyName("shortRatio")]
-    public double? ShortRatio { get; set; }
-}
-
-// ── Extended statistics — from stock-statistics endpoint ──────────────────────
-// ⚠ JSON field names are provisional; verify against stock-statistics/payload.json
-
-internal sealed class TipRanksMarginsDto
-{
-    [JsonPropertyName("netMargin")]
-    public double? NetMargin { get; set; }
-
-    [JsonPropertyName("grossMargin")]
-    public double? GrossMargin { get; set; }
-
-    [JsonPropertyName("operatingMargin")]
-    public double? OperatingMargin { get; set; }
-}
-
-internal sealed class TipRanksFinancialRatiosDto
-{
-    [JsonPropertyName("debtToEquity")]
-    public double? DebtToEquity { get; set; }
-
-    [JsonPropertyName("currentRatio")]
-    public double? CurrentRatio { get; set; }
-
-    [JsonPropertyName("returnOnAssets")]
-    public double? ReturnOnAssets { get; set; }
-}
-
-// ── Earnings calendar — stock-earnings-calendar/payload.json ──────────────────
-// ⚠ Structure mirrors TipRanksEarningDto (already validated); list key to verify.
 
 internal sealed class TipRanksEarningsCalendarEntryDto
 {
@@ -1102,10 +1000,11 @@ internal sealed class TipRanksEarningsCalendarEntryDto
     [JsonPropertyName("fiscalPeriod")]
     public int? FiscalPeriod { get; set; }
 
-    [JsonPropertyName("fiscalQuarterEnding")]
-    public string? FiscalQuarterEnding { get; set; }
+    /// <summary>ISO-8601 report/announcement date.</summary>
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
 
-    /// <summary>ISO-8601 date the quarter was reported.</summary>
+    /// <summary>ISO-8601 date the quarter was reported (alias for <see cref="Date"/>).</summary>
     [JsonPropertyName("reported")]
     public string? ReportedDate { get; set; }
 
@@ -1117,65 +1016,43 @@ internal sealed class TipRanksEarningsCalendarEntryDto
     [JsonPropertyName("reportedEPS")]
     public double? ReportedEps { get; set; }
 
-    /// <summary>Consensus revenue estimate (USD).</summary>
-    [JsonPropertyName("revenueForecast")]
+    /// <summary>Consensus revenue estimate (USD); often null for past quarters.</summary>
+    [JsonPropertyName("salesEstimate")]
     public double? RevenueEstimate { get; set; }
 
-    /// <summary>Actual reported revenue (USD).</summary>
-    [JsonPropertyName("salesActual")]
-    public double? RevenueActual { get; set; }
+    /// <summary>Actual revenue — use <see cref="TipRanksEarningsRevenueDto.TotalRevenue"/> for the value.</summary>
+    [JsonPropertyName("revenue")]
+    public TipRanksEarningsRevenueDto? Revenue { get; set; }
 }
 
-// ── Hedge funds — stock-hedge-funds/payload.json ──────────────────────────────
-// ⚠ Outer container and trend array key to verify from probe JSON.
-
-internal sealed class TipRanksHedgeFundDto
+internal sealed class TipRanksEarningsRevenueDto
 {
-    [JsonPropertyName("holding")]
-    public int? Holding { get; set; }
-
-    [JsonPropertyName("holdingChange")]
-    public int? HoldingChange { get; set; }
-
-    [JsonPropertyName("sharesHeld")]
-    public long? SharesHeld { get; set; }
-
-    [JsonPropertyName("sharesChange")]
-    public long? SharesChange { get; set; }
-
-    /// <summary>Quarterly trend entries — one per reporting period.</summary>
-    [JsonPropertyName("trend")]
-    public List<TipRanksHedgeFundTrendEntryDto>? Trend { get; set; }
+    [JsonPropertyName("totalRevenue")]
+    public double? TotalRevenue { get; set; }
 }
 
-internal sealed class TipRanksHedgeFundTrendEntryDto
+// ──────────────────────────────────────────────────────────────────────────────
+// Dividends — stock-dividends/payload.json
+// Data is at models.stocks_dividends[n] where _id == ticker.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStocksDividendsDto
 {
-    [JsonPropertyName("date")]
-    public string? Date { get; set; }
+    [JsonPropertyName("_id")]
+    public string? Id { get; set; }
 
-    [JsonPropertyName("holding")]
-    public int? Holding { get; set; }
-
-    [JsonPropertyName("holdingChange")]
-    public int? HoldingChange { get; set; }
-
-    [JsonPropertyName("sharesHeld")]
-    public long? SharesHeld { get; set; }
-
-    [JsonPropertyName("sharesChange")]
-    public long? SharesChange { get; set; }
+    [JsonPropertyName("list")]
+    public List<TipRanksDividendEntryDto>? List { get; set; }
 }
-
-// ── Dividends — stock-dividends/payload.json ──────────────────────────────────
-// ⚠ Array and field names to verify from probe JSON.
 
 internal sealed class TipRanksDividendEntryDto
 {
-    [JsonPropertyName("exDividendDate")]
-    public string? ExDividendDate { get; set; }
+    /// <summary>Ex-dividend date.</summary>
+    [JsonPropertyName("executionDate")]
+    public string? ExecutionDate { get; set; }
 
-    [JsonPropertyName("paymentDate")]
-    public string? PaymentDate { get; set; }
+    [JsonPropertyName("payDate")]
+    public string? PayDate { get; set; }
 
     [JsonPropertyName("amount")]
     public decimal? Amount { get; set; }
@@ -1183,28 +1060,191 @@ internal sealed class TipRanksDividendEntryDto
     [JsonPropertyName("yield")]
     public double? Yield { get; set; }
 
-    [JsonPropertyName("frequency")]
-    public string? Frequency { get; set; }
+    [JsonPropertyName("payoutInterval")]
+    public string? PayoutInterval { get; set; }
 }
 
-// ── Options activity — stock-options-activity/payload.json ────────────────────
-// ⚠ Exact container path (models.stocks[] vs models.optionsActivity) to verify.
+// ──────────────────────────────────────────────────────────────────────────────
+// Hedge funds — stock-hedge-funds/payload.json
+// Data is at models.stocks_extra[n].hedgeFunds.holding[] where _id == ticker.
+// ──────────────────────────────────────────────────────────────────────────────
 
-internal sealed class TipRanksOptionsActivityDto
+internal sealed class TipRanksHedgeFundsContainerDto
 {
-    [JsonPropertyName("putCallRatio")]
-    public double? PutCallRatio { get; set; }
+    /// <summary>Fund ID strings for the most-recent quarter; Count gives TotalHolders.</summary>
+    [JsonPropertyName("ratings")]
+    public List<string>? Ratings { get; set; }
 
-    [JsonPropertyName("callVolume")]
-    public long? CallVolume { get; set; }
+    /// <summary>Quarterly share-holding snapshots ordered oldest-first.</summary>
+    [JsonPropertyName("holding")]
+    public List<TipRanksHedgeFundHoldingEntryDto>? Holding { get; set; }
+}
 
-    [JsonPropertyName("putVolume")]
-    public long? PutVolume { get; set; }
-
-    [JsonPropertyName("impliedVolatility")]
-    public double? ImpliedVolatility { get; set; }
-
-    /// <summary>ISO-8601 date string for the snapshot.</summary>
+internal sealed class TipRanksHedgeFundHoldingEntryDto
+{
+    /// <summary>ISO-8601 quarter-end date.</summary>
     [JsonPropertyName("date")]
     public string? Date { get; set; }
+
+    /// <summary>Total shares held by all tracked hedge funds at this date.</summary>
+    [JsonPropertyName("amount")]
+    public long? Amount { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Options activity — stock-options-activity/payload.json
+// Individual contracts at models.stocks_extra[n].options.activities.data[] where _id == ticker.
+// Aggregate type=="call"/"put" + volume to derive PutCallRatio.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStockExtraOptionsDto
+{
+    [JsonPropertyName("activities")]
+    public TipRanksOptionsActivitiesDto? Activities { get; set; }
+}
+
+internal sealed class TipRanksOptionsActivitiesDto
+{
+    [JsonPropertyName("data")]
+    public List<TipRanksOptionContractDto>? Data { get; set; }
+}
+
+internal sealed class TipRanksOptionContractDto
+{
+    /// <summary>"call" or "put".</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("volume")]
+    public long? Volume { get; set; }
+
+    [JsonPropertyName("closePrice")]
+    public decimal? ClosePrice { get; set; }
+
+    /// <summary>ISO-8601 date of last trade — used as the activity snapshot date.</summary>
+    [JsonPropertyName("lastTrade")]
+    public string? LastTrade { get; set; }
+
+    [JsonPropertyName("strike")]
+    public decimal? Strike { get; set; }
+
+    [JsonPropertyName("sentiment")]
+    public string? Sentiment { get; set; }
+
+    [JsonPropertyName("interest")]
+    public TipRanksOptionContractInterestDto? Interest { get; set; }
+}
+
+internal sealed class TipRanksOptionContractInterestDto
+{
+    [JsonPropertyName("volumeRatio")]
+    public double? VolumeRatio { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Financial ratios — stock-statistics/payload.json
+// Data is at models.stocks[n].financial.ttm.ratios where _id == ticker.
+// Short interest is NOT present in this endpoint.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStockFinancialDto
+{
+    [JsonPropertyName("ttm")]
+    public TipRanksStockFinancialTtmDto? Ttm { get; set; }
+}
+
+internal sealed class TipRanksStockFinancialTtmDto
+{
+    [JsonPropertyName("ratios")]
+    public TipRanksTtmRatiosDto? Ratios { get; set; }
+}
+
+internal sealed class TipRanksTtmRatiosDto
+{
+    [JsonPropertyName("grossProfitMargin")]
+    public double? GrossMargin { get; set; }
+
+    [JsonPropertyName("operatingProfitMargin")]
+    public double? OperatingMargin { get; set; }
+
+    [JsonPropertyName("netProfitMargin")]
+    public double? NetMargin { get; set; }
+
+    [JsonPropertyName("debtToEquityRatio")]
+    public double? DebtToEquity { get; set; }
+
+    [JsonPropertyName("currentRatio")]
+    public double? CurrentRatio { get; set; }
+
+    [JsonPropertyName("returnOnAssets")]
+    public double? ReturnOnAssets { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Technical analysis — stock-technical-analysis/payload.json
+// Data is at models.stocks_extra[n].technical.day where _id == ticker.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStockExtraTechnicalDto
+{
+    [JsonPropertyName("day")]
+    public TipRanksStockExtraTechnicalDayDto? Day { get; set; }
+}
+
+internal sealed class TipRanksStockExtraTechnicalDayDto
+{
+    [JsonPropertyName("indicators")]
+    public TipRanksIndicatorsDto? Indicators { get; set; }
+
+    [JsonPropertyName("movingAverages")]
+    public TipRanksMovingAveragesExtDto? MovingAverages { get; set; }
+}
+
+internal sealed class TipRanksIndicatorsDto
+{
+    [JsonPropertyName("rsI_14")]
+    public TipRanksIndicatorScoreDto? Rsi14 { get; set; }
+
+    [JsonPropertyName("macD_12_26")]
+    public TipRanksIndicatorScoreDto? Macd1226 { get; set; }
+}
+
+internal sealed class TipRanksIndicatorScoreDto
+{
+    [JsonPropertyName("score")]
+    public double? Score { get; set; }
+}
+
+internal sealed class TipRanksMovingAveragesExtDto
+{
+    [JsonPropertyName("mA10")]
+    public TipRanksMovingAverageValueDto? Ma10 { get; set; }
+
+    [JsonPropertyName("mA20")]
+    public TipRanksMovingAverageValueDto? Ma20 { get; set; }
+
+    [JsonPropertyName("mA50")]
+    public TipRanksMovingAverageValueDto? Ma50 { get; set; }
+
+    [JsonPropertyName("mA100")]
+    public TipRanksMovingAverageValueDto? Ma100 { get; set; }
+
+    [JsonPropertyName("mA200")]
+    public TipRanksMovingAverageValueDto? Ma200 { get; set; }
+}
+
+internal sealed class TipRanksMovingAverageValueDto
+{
+    [JsonPropertyName("simple")]
+    public TipRanksMaValueDto? Simple { get; set; }
+
+    [JsonPropertyName("exponential")]
+    public TipRanksMaValueDto? Exponential { get; set; }
+}
+
+internal sealed class TipRanksMaValueDto
+{
+    /// <summary>The SMA/EMA value; JSON key is "score" (not "value").</summary>
+    [JsonPropertyName("score")]
+    public double? Value { get; set; }
 }

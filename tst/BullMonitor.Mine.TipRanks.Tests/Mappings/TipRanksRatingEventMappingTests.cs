@@ -142,56 +142,61 @@ public sealed class TipRanksRatingEventMappingTests
     [Fact]
     public void ToInsiderTransactionRecords_MapsExternalIdAndFields()
     {
-        var transactions = new List<TipRanksInsiderTransactionDto>
+        var ratings = new List<TipRanksRatingDto>
         {
             new()
             {
-                Id              = "txn-99",
-                Date            = "2025-02-14T00:00:00",
-                TransactionType = "Buy",
-                SharesAmount    = 5_000L,
-                Insider         = new TipRanksInsiderDto { Name = "John CEO", Type = "Officer" },
+                Id     = "txn-99",
+                Date   = "2025-02-14T00:00:00",
+                Action = "informativeBuy",
+                Expert = new TipRanksRatingExpertRefDto { Uid = "e1" },
+                Holding = new TipRanksRatingHoldingDto { Description = "buy", Shares = 5_000L },
             },
         };
 
-        var records = transactions.ToInsiderTransactionRecords(Symbol);
+        var experts = new Dictionary<string, TipRanksExpertDto>
+        {
+            ["e1"] = new TipRanksExpertDto { Uid = "e1", Name = "John CEO", Role = "Officer" },
+        };
+
+        var records = ratings.ToInsiderTransactionRecords(Symbol, experts);
 
         records.Should().ContainSingle();
         var r = records[0];
         r.ExternalId.Should().Be("txn-99");
-        r.TransactionType.Should().Be("Buy");
+        r.TransactionType.Should().Be("buy");
         r.SharesAmount.Should().Be(5_000L);
         r.InsiderName.Should().Be("John CEO");
         r.InsiderRole.Should().Be("Officer");
     }
 
     [Fact]
-    public void ToInsiderTransactionRecords_SkipsTransactionsWithNullType()
+    public void ToInsiderTransactionRecords_SkipsTransactionsWithNullHolding()
     {
-        var transactions = new List<TipRanksInsiderTransactionDto>
+        var ratings = new List<TipRanksRatingDto>
         {
-            new() { Id = "t-1", Date = "2025-01-01", TransactionType = null },
+            new() { Id = "t-1", Date = "2025-01-01", Action = "informativeBuy", Holding = null },
         };
 
-        transactions.ToInsiderTransactionRecords(Symbol).Should().BeEmpty();
+        ratings.ToInsiderTransactionRecords(Symbol, []).Should().BeEmpty();
     }
 
     [Fact]
     public void ToInsiderTransactionRecords_SkipsTransactionsWithUnparsableDate()
     {
-        var transactions = new List<TipRanksInsiderTransactionDto>
+        var ratings = new List<TipRanksRatingDto>
         {
-            new() { Id = "t-bad", Date = "not-a-date", TransactionType = "Sell" },
+            new() { Id = "t-bad", Date = "not-a-date", Holding = new TipRanksRatingHoldingDto { Description = "sell" } },
         };
 
-        transactions.ToInsiderTransactionRecords(Symbol).Should().BeEmpty();
+        ratings.ToInsiderTransactionRecords(Symbol, []).Should().BeEmpty();
     }
 
     [Fact]
     public void ToInsiderTransactionRecords_NullList_ReturnsEmpty()
     {
-        ((List<TipRanksInsiderTransactionDto>?)null)
-            .ToInsiderTransactionRecords(Symbol)
+        ((List<TipRanksRatingDto>?)null)
+            .ToInsiderTransactionRecords(Symbol, [])
             .Should().BeEmpty();
     }
 

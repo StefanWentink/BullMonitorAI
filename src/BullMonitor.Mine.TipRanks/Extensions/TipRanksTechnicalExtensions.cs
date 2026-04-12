@@ -26,38 +26,49 @@ internal static class TipRanksTechnicalExtensions
             Score                = dto.Score,
             RatingId             = dto.RatingId,
             Summary              = dto.Summary,
-            Rsi14                = dto.Rsi?.Value,
-            MacdLine             = dto.Macd?.MacdLine,
-            MacdSignal           = dto.Macd?.SignalLine,
-            MacdHistogram        = dto.Macd?.Histogram,
-            BollingerUpper       = dto.BollingerBands?.Upper,
-            BollingerMiddle      = dto.BollingerBands?.Middle,
-            BollingerLower       = dto.BollingerBands?.Lower,
         };
     }
 
     /// <summary>
-    /// Returns a new <see cref="TechnicalData"/> that overlays non-null extended-indicator
-    /// fields from <paramref name="extended"/> onto the existing <paramref name="base"/> snapshot.
-    /// Used to merge RSI/MACD/Bollinger from the stock-technical-analysis endpoint into the
-    /// base technical data already obtained from stock-aianalyst.
+    /// Returns a new <see cref="TechnicalData"/> that overlays RSI and MACD indicators
+    /// from <paramref name="extended"/> (stock-technical-analysis endpoint) onto the
+    /// base snapshot already obtained from stock-aianalyst.
+    /// Moving averages from the extended endpoint are used when available.
+    /// Bollinger Bands are not provided by the technical-analysis endpoint.
     /// </summary>
     internal static TechnicalData? MergeExtended(
-        this TechnicalData? @base, TipRanksTechnicalDto? extended)
+        this TechnicalData? @base, TipRanksStockExtraTechnicalDayDto? extended)
     {
         if (@base is null && extended is null) return null;
 
-        if (@base is null) return extended?.ToTechnicalData(extended.RatingId ?? "");
+        var rsi14     = extended?.Indicators?.Rsi14?.Score;
+        var macdScore = extended?.Indicators?.Macd1226?.Score;
+        var sma50     = extended?.MovingAverages?.Ma50?.Simple?.Value;
+        var sma200    = extended?.MovingAverages?.Ma200?.Simple?.Value;
+        var ema50     = extended?.MovingAverages?.Ma50?.Exponential?.Value;
+
+        if (@base is null)
+        {
+            return new TechnicalData
+            {
+                Symbol   = string.Empty,
+                Rsi14    = rsi14,
+                MacdLine = macdScore,
+                Sma50    = sma50,
+                Sma200   = sma200,
+                Ema50    = ema50,
+            };
+        }
 
         return new TechnicalData
         {
             Symbol               = @base.Symbol,
             AsOfDate             = @base.AsOfDate,
             Sma21                = @base.Sma21,
-            Sma50                = @base.Sma50,
-            Sma200               = @base.Sma200,
+            Sma50                = sma50   ?? @base.Sma50,
+            Sma200               = sma200  ?? @base.Sma200,
             Ema21                = @base.Ema21,
-            Ema50                = @base.Ema50,
+            Ema50                = ema50   ?? @base.Ema50,
             Volume10DayAvg       = @base.Volume10DayAvg,
             Volume30DayAvg       = @base.Volume30DayAvg,
             Volume90DayAvg       = @base.Volume90DayAvg,
@@ -65,13 +76,13 @@ internal static class TipRanksTechnicalExtensions
             Score                = @base.Score,
             RatingId             = @base.RatingId,
             Summary              = @base.Summary,
-            Rsi14                = extended?.Rsi?.Value          ?? @base.Rsi14,
-            MacdLine             = extended?.Macd?.MacdLine       ?? @base.MacdLine,
-            MacdSignal           = extended?.Macd?.SignalLine      ?? @base.MacdSignal,
-            MacdHistogram        = extended?.Macd?.Histogram       ?? @base.MacdHistogram,
-            BollingerUpper       = extended?.BollingerBands?.Upper  ?? @base.BollingerUpper,
-            BollingerMiddle      = extended?.BollingerBands?.Middle ?? @base.BollingerMiddle,
-            BollingerLower       = extended?.BollingerBands?.Lower  ?? @base.BollingerLower,
+            Rsi14                = rsi14     ?? @base.Rsi14,
+            MacdLine             = macdScore ?? @base.MacdLine,
+            MacdSignal           = @base.MacdSignal,
+            MacdHistogram        = @base.MacdHistogram,
+            BollingerUpper       = @base.BollingerUpper,
+            BollingerMiddle      = @base.BollingerMiddle,
+            BollingerLower       = @base.BollingerLower,
         };
     }
 }

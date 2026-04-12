@@ -14,5 +14,5 @@ public interface IDateTimeProvider
     /// <summary>
     /// The most recent completed Mon–Fri trading day strictly before today UTC.
     /// </summary>
-    DateOnly MostRecentWorkingDay { get; }
+    DateOnly MostRecentTradingDay { get; }
 }

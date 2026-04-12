@@ -87,7 +87,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             return (0, 1, 0);
         }
 
-        var lastTradingDay = DateTimeProvider.MostRecentWorkingDay;
+        var lastTradingDay = DateTimeProvider.MostRecentTradingDay;
         var lastTradingDayDateTime = lastTradingDay.ToDateTime(TimeOnly.MinValue);
 
         if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDayDateTime, cancellationToken))

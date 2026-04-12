@@ -120,7 +120,7 @@ public sealed class StockPriceImportService(
     {
         var stopwatch = Stopwatch.StartNew();
 
-        var lastTradingDay = dateTimeProvider.MostRecentWorkingDay.ToDateTime(TimeOnly.MinValue);
+        var lastTradingDay = dateTimeProvider.MostRecentTradingDay.ToDateTime(TimeOnly.MinValue);
 
         if (latestStored is not null && latestStored >= lastTradingDay)
         {

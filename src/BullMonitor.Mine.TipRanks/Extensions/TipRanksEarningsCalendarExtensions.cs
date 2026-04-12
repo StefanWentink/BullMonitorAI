@@ -16,8 +16,10 @@ internal static class TipRanksEarningsCalendarExtensions
         {
             if (e.FiscalYear is null || e.FiscalPeriod is null) continue;
 
+            // Prefer "date" (primary field); fall back to "reported" (alias)
+            var dateStr = e.Date ?? e.ReportedDate;
             DateOnly? reportedDate = null;
-            if (e.ReportedDate is not null && DateOnly.TryParse(e.ReportedDate, out var d))
+            if (dateStr is not null && DateOnly.TryParse(dateStr, out var d))
                 reportedDate = d;
 
             results.Add(new EarningsRecordData
@@ -29,7 +31,7 @@ internal static class TipRanksEarningsCalendarExtensions
                 EpsEstimate     = e.EpsEstimate,
                 EpsActual       = e.ReportedEps,
                 RevenueEstimate = e.RevenueEstimate,
-                RevenueActual   = e.RevenueActual,
+                RevenueActual   = e.Revenue?.TotalRevenue,
             });
         }
 

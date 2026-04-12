@@ -7,23 +7,29 @@ internal static class TipRanksInsiderExtensions
 {
     private const int LookbackDays = 90;
 
+    // Insider data arrives in models.ratings[] with action="informativeBuy"/"informativeSell"
+    // and holding.description="buy"/"sell" + holding.shares.
+    // Expert name/role resolved from models.experts[] keyed by expert.uid.
+
     internal static InsiderActivityData? ToInsiderActivityData(
-        this List<TipRanksInsiderTransactionDto>? transactions, string symbol)
+        this List<TipRanksRatingDto>? ratings,
+        string symbol,
+        Dictionary<string, TipRanksExpertDto> experts)
     {
-        if (transactions is null || transactions.Count == 0) return null;
+        if (ratings is null || ratings.Count == 0) return null;
 
         var cutoff = DateTime.UtcNow.AddDays(-LookbackDays);
 
-        var recent = transactions
-            .Where(t => t.Date is not null
-                && DateTime.TryParse(t.Date, out var d)
+        var recent = ratings
+            .Where(r => r.Date is not null
+                && DateTime.TryParse(r.Date, out var d)
                 && d >= cutoff)
             .ToList();
 
         if (recent.Count == 0) return null;
 
-        var buys  = recent.Where(t => IsBuy(t.TransactionType)).ToList();
-        var sells = recent.Where(t => IsSell(t.TransactionType)).ToList();
+        var buys  = recent.Where(r => IsBuy(r.Holding?.Description)).ToList();
+        var sells = recent.Where(r => IsSell(r.Holding?.Description)).ToList();
 
         return new InsiderActivityData
         {
@@ -32,12 +38,12 @@ internal static class TipRanksInsiderExtensions
             BuyCount     = buys.Count,
             SellCount    = sells.Count,
             BuyersCount  = buys
-                .Select(t => t.Insider?.Name)
+                .Select(r => ResolveExpert(r, experts)?.Name)
                 .Where(n => n is not null)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count(),
             SellersCount = sells
-                .Select(t => t.Insider?.Name)
+                .Select(r => ResolveExpert(r, experts)?.Name)
                 .Where(n => n is not null)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Count(),
@@ -45,32 +51,44 @@ internal static class TipRanksInsiderExtensions
     }
 
     internal static List<InsiderTransactionRecord> ToInsiderTransactionRecords(
-        this List<TipRanksInsiderTransactionDto>? transactions, string symbol)
+        this List<TipRanksRatingDto>? ratings,
+        string symbol,
+        Dictionary<string, TipRanksExpertDto> experts)
     {
-        if (transactions is null || transactions.Count == 0) return [];
+        if (ratings is null || ratings.Count == 0) return [];
 
-        var results = new List<InsiderTransactionRecord>(transactions.Count);
+        var results = new List<InsiderTransactionRecord>(ratings.Count);
 
-        foreach (var t in transactions)
+        foreach (var r in ratings)
         {
-            if (t.TransactionType is null) continue;
-            if (!DateTime.TryParse(t.Date, out var date)) continue;
+            var direction = r.Holding?.Description;
+            if (direction is null) continue;
+            if (!DateTime.TryParse(r.Date, out var date)) continue;
+
+            var expert = ResolveExpert(r, experts);
 
             results.Add(new InsiderTransactionRecord
             {
                 Symbol          = symbol,
-                ExternalId      = t.Id,
+                ExternalId      = r.Id,
                 TransactionDate = date,
-                TransactionType = t.TransactionType,
-                SharesAmount    = t.SharesAmount,
-                InsiderName     = t.Insider?.Name,
-                InsiderRole     = t.Insider?.Type,
+                TransactionType = direction,
+                SharesAmount    = r.Holding?.Shares,
+                InsiderName     = expert?.Name,
+                InsiderRole     = expert?.Role ?? expert?.Type,
             });
         }
 
         return results;
     }
 
-    private static bool IsBuy(string? type)  => string.Equals(type, "Buy",  StringComparison.OrdinalIgnoreCase);
-    private static bool IsSell(string? type) => string.Equals(type, "Sell", StringComparison.OrdinalIgnoreCase);
+    private static TipRanksExpertDto? ResolveExpert(
+        TipRanksRatingDto rating, Dictionary<string, TipRanksExpertDto> experts)
+        => rating.Expert?.Uid is { } uid && experts.TryGetValue(uid, out var e) ? e : null;
+
+    private static bool IsBuy(string? description)
+        => string.Equals(description, "buy", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSell(string? description)
+        => string.Equals(description, "sell", StringComparison.OrdinalIgnoreCase);
 }

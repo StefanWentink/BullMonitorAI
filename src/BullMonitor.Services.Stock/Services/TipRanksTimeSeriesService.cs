@@ -98,8 +98,8 @@ internal sealed class TipRanksTimeSeriesService(
 
         var existing = (await ConsensusQuery.Get(
             x => x.StockId == stockId,
-            x => (x.Date, x.IsTopAnalysts),
             cancellationToken))
+            .Select(x => (x.Date, x.IsTopAnalysts))
             .ToHashSet();
 
         var toInsert = incoming
@@ -131,8 +131,8 @@ internal sealed class TipRanksTimeSeriesService(
 
         var existing = (await EarningsQuery.Get(
             x => x.StockId == stockId,
-            x => (x.FiscalYear, x.FiscalQuarter),
             cancellationToken))
+            .Select(x => (x.FiscalYear, x.FiscalQuarter))
             .ToHashSet();
 
         var toInsert = incoming

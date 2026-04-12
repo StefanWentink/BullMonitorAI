@@ -4,7 +4,7 @@ namespace BullMonitor.Common.Services;
 
 /// <summary>
 /// Production implementation of <see cref="IDateTimeProvider"/> that delegates to the system clock.
-/// <see cref="Today"/> and <see cref="MostRecentWorkingDay"/> are cached for
+/// <see cref="Today"/> and <see cref="MostRecentTradingDay"/> are cached for
 /// <see cref="CacheDuration"/> so that repeated calls within the same hour are free.
 /// <see cref="UtcNow"/> is never cached — it always reflects the live clock.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
         get { EnsureCacheFresh(); return _cachedToday; }
     }
 
-    public DateOnly MostRecentWorkingDay
+    public DateOnly MostRecentTradingDay
     {
         get { EnsureCacheFresh(); return _cachedMostRecentWorkingDay; }
     }

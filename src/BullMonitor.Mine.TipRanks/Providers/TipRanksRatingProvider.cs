@@ -156,7 +156,8 @@ internal sealed class TipRanksRatingProvider
 
     /// <summary>
     /// Fetches insider transactions from the stock-insider-trading tab.
-    /// Returns aggregate counts (non-fatal null when unavailable) plus the full transaction list.
+    /// Data is in models.ratings[] with action="informativeBuy"/"informativeSell".
+    /// Expert info (name/role) resolved from models.experts[] via expert.uid.
     /// </summary>
     private async Task<(InsiderActivityData? Activity, List<InsiderTransactionRecord> Records)> FetchInsiderTransactions(
         string symbol,
@@ -165,15 +166,28 @@ internal sealed class TipRanksRatingProvider
         var result = await FetchPayloadModels(symbol, "stock-insider-trading", cancellationToken);
         if (!result.IsSuccess) return (null, []);
 
-        var transactions = result.Result?.InsiderTransactions;
+        var ratings = result.Result?.Ratings?
+            .Where(r => IsInsiderAction(r.Action))
+            .ToList();
+
+        var experts = result.Result?.Experts?
+            .Where(e => e.Uid is not null)
+            .ToDictionary(e => e.Uid!, e => e)
+            ?? [];
+
         return (
-            transactions.ToInsiderActivityData(symbol),
-            transactions.ToInsiderTransactionRecords(symbol)
+            ratings.ToInsiderActivityData(symbol, experts),
+            ratings.ToInsiderTransactionRecords(symbol, experts)
         );
     }
 
+    private static bool IsInsiderAction(string? action)
+        => action is "informativeBuy" or "informativeSell";
+
     /// <summary>
-    /// Fetches short interest plus margin and ratio data from the stock-statistics tab.
+    /// Fetches financial ratios and margin data from the stock-statistics tab.
+    /// Data is at models.stocks[n].financial.ttm.ratios.
+    /// Note: Short interest is NOT available in this endpoint.
     /// Returns null (non-fatal) when the tab is unavailable for this symbol.
     /// </summary>
     private async Task<ShortInterestData?> FetchStatistics(
@@ -186,41 +200,41 @@ internal sealed class TipRanksRatingProvider
         var stock = result.Result?.Stocks?
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
-        var si = stock?.Statistics?.ShortInterest;
-        if (si is null && stock?.Statistics is null) return null;
+        var ratios = stock?.Financial?.Ttm?.Ratios;
+        if (ratios is null) return null;
 
         return new ShortInterestData
         {
-            Symbol = symbol,
-            ShortInterestPercent = si?.Short,
-            ShortRatioDays = si?.ShortRatio,
-            NetMargin = stock?.Statistics?.Margins?.NetMargin,
-            GrossMargin = stock?.Statistics?.Margins?.GrossMargin,
-            OperatingMargin = stock?.Statistics?.Margins?.OperatingMargin,
-            DebtToEquity = stock?.Statistics?.Ratios?.DebtToEquity,
-            CurrentRatio = stock?.Statistics?.Ratios?.CurrentRatio,
-            ReturnOnAssets = stock?.Statistics?.Ratios?.ReturnOnAssets,
+            Symbol           = symbol,
+            GrossMargin      = ratios.GrossMargin,
+            OperatingMargin  = ratios.OperatingMargin,
+            NetMargin        = ratios.NetMargin,
+            DebtToEquity     = ratios.DebtToEquity,
+            CurrentRatio     = ratios.CurrentRatio,
+            ReturnOnAssets   = ratios.ReturnOnAssets,
         };
     }
 
     /// <summary>
-    /// Fetches extended technical indicators (RSI, MACD, Bollinger) from stock-technical-analysis.
-    /// Returns null (non-fatal) when unavailable; the base technical data from stock-aianalyst is used.
+    /// Fetches extended technical indicators (RSI, MACD, moving averages) from stock-technical-analysis.
+    /// Data is at models.stocks_extra[n].technical.day.
+    /// Returns null (non-fatal) when unavailable; base technical data from stock-aianalyst is used.
     /// </summary>
-    private async Task<TipRanksTechnicalDto?> FetchTechnicalAnalysis(
+    private async Task<TipRanksStockExtraTechnicalDayDto?> FetchTechnicalAnalysis(
         string symbol,
         CancellationToken cancellationToken)
     {
         var result = await FetchPayloadModels(symbol, "stock-technical-analysis", cancellationToken);
         if (!result.IsSuccess) return null;
 
-        return result.Result?.Stocks?
+        return result.Result?.StocksExtra?
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
-            ?.Technical;
+            ?.Technical?.Day;
     }
 
     /// <summary>
     /// Fetches quarterly EPS / revenue history from stock-earnings-calendar.
+    /// Data is at models.stocks_earnings[n] where _id == ticker.
     /// </summary>
     private async Task<List<EarningsRecordData>> FetchEarningsCalendar(
         string symbol,
@@ -229,14 +243,16 @@ internal sealed class TipRanksRatingProvider
         var result = await FetchPayloadModels(symbol, "stock-earnings-calendar", cancellationToken);
         if (!result.IsSuccess) return [];
 
-        var stock = result.Result?.Stocks?
-            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+        var entries = result.Result?.StocksEarnings?
+            .FirstOrDefault(s => string.Equals(s.Id, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.List;
 
-        return stock?.EarningsCalendar.ToEarningsCalendar(symbol) ?? [];
+        return entries.ToEarningsCalendar(symbol);
     }
 
     /// <summary>
     /// Fetches quarterly hedge-fund holding trend from stock-hedge-funds.
+    /// Data is at models.stocks_extra[n].hedgeFunds.holding[].
     /// </summary>
     private async Task<List<HedgeFundActivityData>> FetchHedgeFunds(
         string symbol,
@@ -245,14 +261,16 @@ internal sealed class TipRanksRatingProvider
         var result = await FetchPayloadModels(symbol, "stock-hedge-funds", cancellationToken);
         if (!result.IsSuccess) return [];
 
-        var stock = result.Result?.Stocks?
-            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+        var hedgeFunds = result.Result?.StocksExtra?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.HedgeFunds;
 
-        return stock?.HedgeFunds.ToHedgeFundActivity(symbol) ?? [];
+        return hedgeFunds.ToHedgeFundActivity(symbol);
     }
 
     /// <summary>
     /// Fetches dividend payment history from stock-dividends.
+    /// Data is at models.stocks_dividends[n] where _id == ticker.
     /// </summary>
     private async Task<List<DividendData>> FetchDividends(
         string symbol,
@@ -261,31 +279,31 @@ internal sealed class TipRanksRatingProvider
         var result = await FetchPayloadModels(symbol, "stock-dividends", cancellationToken);
         if (!result.IsSuccess) return [];
 
-        var stock = result.Result?.Stocks?
-            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+        var entries = result.Result?.StocksDividends?
+            .FirstOrDefault(s => string.Equals(s.Id, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.List;
 
-        return stock?.DividendHistory.ToDividends(symbol) ?? [];
+        return entries.ToDividends(symbol);
     }
 
     /// <summary>
-    /// Fetches daily options put/call flow from stock-options-activity.
+    /// Fetches daily options put/call flow from stock-option-activity.
+    /// Individual contracts at models.stocks_extra[n].options.activities.data[]
+    /// are aggregated to produce call/put volumes and ratio.
     /// Returns null (non-fatal) when no activity is available.
     /// </summary>
     private async Task<OptionsActivityData?> FetchOptionsActivity(
         string symbol,
         CancellationToken cancellationToken)
     {
-        var result = await FetchPayloadModels(symbol, "stock-option-activity", cancellationToken);
+        var result = await FetchPayloadModels(symbol, "stock-options-activity", cancellationToken);
         if (!result.IsSuccess) return null;
 
-        // Options activity may live at models level OR at stock level — check both.
-        var modelsLevel = result.Result?.OptionsActivity?.ToOptionsActivityData(symbol);
-        if (modelsLevel is not null) return modelsLevel;
+        var contracts = result.Result?.StocksExtra?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.Options?.Activities?.Data;
 
-        var stock = result.Result?.Stocks?
-            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
-
-        return stock?.OptionsActivity?.ToOptionsActivityData(symbol);
+        return contracts.ToOptionsActivityData(symbol);
     }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(

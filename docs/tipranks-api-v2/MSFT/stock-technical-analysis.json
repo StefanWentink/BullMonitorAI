@@ -1,0 +1,386 @@
+{
+    "_meta": {
+        "take": 37,
+        "app": "backend",
+        "v": 2,
+        "time": "2026-04-12T17:21:52.757Z"
+    },
+    "models": {
+        "etfs": [
+        ],
+        "sectors": [
+            {
+                "_id": "technology"
+            }
+        ],
+        "ratings": [
+        ],
+        "experts": [
+        ],
+        "stocks_earnings": [
+            {
+            }
+        ],
+        "stocks_dividends": [
+            {
+            }
+        ],
+        "stocks_financials": [
+            {
+            }
+        ],
+        "stocks": [
+            {
+                "_id": "MSFT",
+                "company": {
+                    "name": "Microsoft",
+                    "fullName": "Microsoft",
+                    "address": "One Microsoft Way, Redmond, WA, 98052-6399, US",
+                    "ceo": "Satya Nadella",
+                    "tradeOn": "us",
+                    "employees": 228000,
+                    "isomic": "xnas",
+                    "sector": "technology",
+                    "followers": 241230,
+                    "industry": "Software - Infrastructure",
+                    "isin": "US5949181045",
+                    "description": "Microsoft Corporation develops, licenses, and supports software, services, devices, and solutions worldwide. The company operates in three segments: Productivity and Business Processes, Intelligent Cloud, and More Personal Computing. The Productivity and Business Processes segment offers Office, Exchange, SharePoint, Microsoft Teams, Office 365 Security and Compliance, Microsoft Viva, and Skype for Business; Skype, Outlook.com, OneDrive, and LinkedIn; and Dynamics 365, a set of cloud-based and on-premises business solutions for organizations and enterprise divisions. The Intelligent Cloud segment licenses SQL, Windows Servers, Visual Studio, System Center, and related Client Access Licenses; GitHub that provides a collaboration platform and code hosting service for developers; Nuance provides healthcare and enterprise AI solutions; and Azure, a cloud platform. It also offers enterprise support, Microsoft consulting, and nuance professional services to assist customers in developing, deploying, and managing Microsoft server and desktop solutions; and training and certification on Microsoft products. The More Personal Computing segment provides Windows original equipment manufacturer (OEM) licensing and other non-volume licensing of the Windows operating system; Windows Commercial, such as volume licensing of the Windows operating system, Windows cloud services, and other Windows commercial offerings; patent licensing; and Windows Internet of Things. It also offers Surface, PC accessories, PCs, tablets, gaming and entertainment consoles, and other devices; Gaming, including Xbox hardware, and Xbox content and services; video games and third-party video game royalties; and Search, including Bing and Microsoft advertising. The company sells its products through OEMs, distributors, and resellers; and directly through digital marketplaces, online stores, and retail stores. Microsoft Corporation was founded in 1975 and is headquartered in Redmond, Washington.",
+                    "website": "https://www.microsoft.com",
+                    "isSecondary": false,
+                    "websiteCategory": "se",
+                    "incomeSources": "Microsoft primarily makes money by selling subscriptions, usage-based cloud services, software licensing, and related support/consulting, with additional revenue from devices, gaming, and advertising. Key revenue streams include: (1) Cloud services: Azure generates revenue largely through consumption-based pricing (customers pay for compute, storage, networking, databases, and other cloud services) plus contracted/commitment arrangements; Microsoft also sells cloud-based server products and enterprise support tied to these deployments. (2) Productivity subscriptions and business applications: Microsoft 365 (consumer and commercial) is predominantly subscription-based (per-user/per-month or annual), and Dynamics 365 is sold via subscription licensing with related services; LinkedIn contributes through talent solutions (recruiting), marketing/ads, and premium subscriptions. (3) Software licensing: Windows revenue comes from OEM licensing to PC manufacturers, commercial licensing to enterprises, and other Windows-related offerings; Microsoft also monetizes on-premises server products (e.g., Windows Server and SQL Server) through licensing and associated client access licenses, plus software assurance/support programs. (4) Gaming and content: Xbox revenue comes from first- and third-party game sales (digital and physical), in-game content, subscriptions such as Game Pass, and platform/store fees on transactions, alongside hardware sales. (5) Devices: Surface and other hardware contribute through direct product sales, generally with lower margins than software and cloud. (6) Search and news advertising: Microsoft earns advertising revenue primarily from search (e.g., Bing) and partner distribution, as well as ad placements across certain Microsoft properties. Significant factors supporting earnings include the company’s large installed base of Windows and Office users, long-term enterprise contracts, a partner ecosystem that distributes and builds on Microsoft platforms (including OEM PC partners, cloud/channel partners, and independent software vendors), and product bundling/cross-selling across Microsoft 365, Azure, security, and Dynamics.",
+                    "last3DaysNewFollowers": 351,
+                    "companyName": "Microsoft",
+                    "market": "NASDAQ",
+                    "isPrimaryMarket": true
+                },
+                "prices": {
+                    "year": {
+                        "date": "2025-04-10T00:00:00.000Z",
+                        "gain": -0.027481316376032561,
+                        "price": 381.35,
+                        "range": {
+                            "high": 555.45,
+                            "low": 355.67,
+                            "lossBelowHigh": 0.33230713835628772,
+                            "gainAboveLow": 0.042736244271375116
+                        }
+                    },
+                    "5d": {
+                        "date": "2026-04-03T00:00:00.000Z",
+                        "gain": -0.0069351470036951085,
+                        "price": 373.46
+                    },
+                    "daily": {
+                        "date": "2026-04-10T00:00:00.000Z",
+                        "gain": -0.0058970166456697136,
+                        "price": 370.87,
+                        "volume": 28111131,
+                        "dollarVolume": 10425575153,
+                        "priceUSD": 370.87,
+                        "priceChange": -2.1999999999999886
+                    },
+                    "fiveYears": {
+                        "date": "2021-04-09T00:00:00.000Z",
+                        "gain": 0.44956028923197189,
+                        "price": 255.85
+                    },
+                    "month": {
+                        "date": "2026-03-10T00:00:00.000Z",
+                        "gain": -0.085986790220820161,
+                        "price": 405.76
+                    },
+                    "quarter": {
+                        "date": "2026-01-09T00:00:00.000Z",
+                        "gain": -0.22619345685194453,
+                        "price": 479.28
+                    },
+                    "sixMonth": {
+                        "date": "2025-10-10T00:00:00.000Z",
+                        "gain": -0.2741701894473148,
+                        "price": 510.96
+                    },
+                    "tenYears": {
+                        "date": "2016-01-11T00:00:00.000Z",
+                        "gain": 9.4413627429569775,
+                        "price": 45.79
+                    },
+                    "threeYears": {
+                        "date": "2023-04-10T00:00:00.000Z",
+                        "gain": 0.2815577594249975,
+                        "price": 289.39
+                    },
+                    "twoWeeks": {
+                        "date": "2025-12-22T00:00:00.000Z",
+                        "gain": -0.014043553575847566,
+                        "price": 484.92
+                    },
+                    "twoYears": {
+                        "date": "2024-01-05T00:00:00.000Z",
+                        "gain": 0.319470125569201,
+                        "price": 362.35
+                    },
+                    "week": {
+                        "date": "2025-12-29T00:00:00.000Z",
+                        "gain": -0.018456169164442638,
+                        "price": 487.1
+                    },
+                    "ytd": {
+                        "date": "2025-12-31T00:00:00.000Z",
+                        "gain": -0.2331375873619784,
+                        "price": 483.62
+                    }
+                },
+                "quotes": {
+                    "after": {
+                        "change": {
+                            "amount": 0.52000000000003865,
+                            "percent": 0.0012411982336795288
+                        },
+                        "price": 419.47,
+                        "lastTrade": "2025-01-11T00:59:56.000Z",
+                        "volume": 1524764
+                    },
+                    "realTime": true,
+                    "currency": "USD",
+                    "open": {
+                        "lastTrade": "2025-01-10T21:00:00.000Z",
+                        "change": {
+                            "percent": -0.013213680045223322,
+                            "amount": -5.6100000000000136
+                        },
+                        "price": 370.87,
+                        "ask": 0,
+                        "bid": 0,
+                        "volume": 20201132
+                    },
+                    "tradeTime": "close"
+                }
+            }
+        ],
+        "stocks_extra": [
+            {
+                "_id": "MSFT",
+                "technical": {
+                    "day": {
+                        "date": "2026-04-10T00:00:00.000Z",
+                        "indicators": {
+                            "adX_14": {
+                                "indicator": "Neutral",
+                                "score": 29.960217116436617
+                            },
+                            "atR_14": {
+                                "score": 8.4694223353843068
+                            },
+                            "bullBearPower_13": {
+                                "indicator": "Sell",
+                                "score": -2.211852090311254
+                            },
+                            "ccI_14": {
+                                "indicator": "Neutral",
+                                "score": -36.202625628567169
+                            },
+                            "macD_12_26": {
+                                "indicator": "Sell",
+                                "score": -8.3743595103444477
+                            },
+                            "roc": {
+                                "indicator": "Sell",
+                                "score": -2.8805614476130614
+                            },
+                            "rsI_14": {
+                                "indicator": "Neutral",
+                                "score": 38.3223970102302
+                            },
+                            "stocH_9_6": {
+                                "indicator": "Neutral",
+                                "score": 57.370009285051061
+                            },
+                            "stochrsI_14": {
+                                "indicator": "Neutral",
+                                "score": 50.434335471505619
+                            },
+                            "ultimateOscillator": {
+                                "indicator": "Neutral",
+                                "score": 49.672941186267039
+                            },
+                            "williamsR": {
+                                "indicator": "Buy",
+                                "score": -52.828968638861852
+                            }
+                        },
+                        "movingAverages": {
+                            "mA10": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 372.6569580750255
+                                },
+                                "simple": {
+                                    "indicator": "Buy",
+                                    "score": 369.2170000000001
+                                }
+                            },
+                            "mA100": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 424.71720226033403
+                                },
+                                "simple": {
+                                    "indicator": "Sell",
+                                    "score": 436.50210000000015
+                                }
+                            },
+                            "mA20": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 377.94262398067565
+                                },
+                                "simple": {
+                                    "indicator": "Sell",
+                                    "score": 377.12549999999982
+                                }
+                            },
+                            "mA200": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 448.38709466304789
+                                },
+                                "simple": {
+                                    "indicator": "Sell",
+                                    "score": 473.50899999999996
+                                }
+                            },
+                            "mA5": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 371.98803763029116
+                                },
+                                "simple": {
+                                    "indicator": "Sell",
+                                    "score": 372.68799999999936
+                                }
+                            },
+                            "mA50": {
+                                "exponential": {
+                                    "indicator": "Sell",
+                                    "score": 398.4354932051935
+                                },
+                                "simple": {
+                                    "indicator": "Sell",
+                                    "score": 393.88379999999989
+                                }
+                            }
+                        },
+                        "pivotPoints": {
+                            "classic": {
+                                "pivotPoint": 371.20666666666665,
+                                "r1": 375.36333333333329,
+                                "r2": 377.65666666666664,
+                                "r3": 381.81333333333328,
+                                "s1": 368.9133333333333,
+                                "s2": 364.75666666666666,
+                                "s3": 362.46333333333331
+                            },
+                            "fibonacci": {
+                                "pivotPoint": 371.20666666666665,
+                                "r1": 373.67056666666667,
+                                "r2": 375.19276666666661,
+                                "r3": 377.65666666666664,
+                                "s1": 368.74276666666663,
+                                "s2": 367.22056666666668,
+                                "s3": 364.75666666666666
+                            }
+                        },
+                        "scores": {
+                            "movingAverages": {
+                                "buy": 1,
+                                "neutral": 0,
+                                "scoreScale": 5,
+                                "sell": 11
+                            },
+                            "oscillators": {
+                                "buy": 1,
+                                "neutral": 6,
+                                "scoreScale": 4,
+                                "sell": 3
+                            },
+                            "summary": {
+                                "buy": 2,
+                                "neutral": 6,
+                                "scoreScale": 5,
+                                "sell": 14
+                            }
+                        }
+                    }
+                }
+            }
+        ],
+        "experts_aggregate": [
+            {
+                "_id": "analyst",
+                "_u": {
+                    "i": "2025-01-08T16:18:35.311Z",
+                    "u": "2026-04-12T02:52:56.417Z"
+                },
+                "total": 12128
+            },
+            {
+                "_id": "blogger",
+                "_u": {
+                    "i": "2025-01-08T16:18:35.312Z",
+                    "u": "2026-04-12T02:52:56.425Z"
+                },
+                "total": 32173
+            },
+            {
+                "_id": "hedgeFund",
+                "_u": {
+                    "i": "2025-01-08T16:18:35.312Z",
+                    "u": "2026-04-12T02:52:56.425Z"
+                },
+                "total": 487
+            },
+            {
+                "_id": "insider",
+                "_u": {
+                    "i": "2025-01-08T16:18:35.312Z",
+                    "u": "2026-04-12T02:52:56.425Z"
+                },
+                "total": 106487
+            },
+            {
+                "_id": "user",
+                "_u": {
+                    "i": "2025-01-08T16:18:35.312Z",
+                    "u": "2026-04-12T15:00:49.201Z"
+                },
+                "bestTotal": 171779,
+                "total": 858896,
+                "expertAgeStats": {
+                    "old": {
+                        "performance": {
+                            "averagePeRatio": 27.23659,
+                            "beta": 2.3630039067282809,
+                            "dividendYield": 0.036091638267338563
+                        }
+                    },
+                    "middleAged": {
+                        "performance": {
+                            "averagePeRatio": 29.506013,
+                            "beta": 5.7401872266493061,
+                            "dividendYield": 0.045793666497271006
+                        }
+                    },
+                    "young": {
+                        "performance": {
+                            "averagePeRatio": 35.098884,
+                            "beta": -3.2505198662437587,
+                            "dividendYield": 0.047639364969396088
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "ticker": "MSFT"
+}
