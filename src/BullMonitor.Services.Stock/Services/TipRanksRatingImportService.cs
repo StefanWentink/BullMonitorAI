@@ -48,7 +48,7 @@ public sealed class TipRanksRatingImportService(
             var existingPrice = await StockPriceQuery.GetForStockOnDate(stockId, date, cancellationToken);
             if (existingPrice is null)
             {
-                await StockPriceRepository.Insert(data.LatestPrice.ToStockPriceEntity(stockId), cancellationToken);
+                await StockPriceRepository.Insert(data.LatestPrice.ToEntity(stockId), cancellationToken);
                 Logger.LogDebug(
                     "Saved TipRanks price for stock {StockId}: close={Price} volume={Volume}",
                     stockId, data.LatestPrice.Close, data.LatestPrice.Volume);

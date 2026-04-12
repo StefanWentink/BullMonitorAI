@@ -1,5 +1,4 @@
 using BullMonitor.Data.Abstractions.Entities;
-using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.TipRanks;
 
 namespace BullMonitor.Services.Stock.Extensions;
@@ -67,18 +66,5 @@ internal static class TipRanksRatingDataExtensions
 
             ShortInterestPercent = data.ShortInterest?.ShortInterestPercent,
             ShortRatioDays       = data.ShortInterest?.ShortRatioDays,
-        };
-
-    internal static StockPrice ToStockPriceEntity(this StockPriceData price, int stockId) =>
-        new()
-        {
-            StockId = stockId,
-            Date = price.Date,
-            Open = price.Open,
-            High = price.High,
-            Low = price.Low,
-            Close = price.Close,
-            AdjustedClose = price.AdjustedClose,
-            Volume = price.Volume,
         };
 }

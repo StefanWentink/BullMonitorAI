@@ -224,7 +224,7 @@ public sealed class StockPriceImportService(
         if (priceData is null || priceData.Count == 0)
             return (StockImportResult.Failure($"No price data available for {stock.Symbol}"), false);
 
-        var prices = priceData.Select(p => p.ToStockPriceEntity(stock.Id)).ToList();
+        var prices = priceData.Select(p => p.ToEntity(stock.Id)).ToList();
         await stockPriceRepository.Insert(prices, cancellationToken);
         return (StockImportResult.Success(prices.Count, 0, 0, stopwatch.Elapsed), false);
     }

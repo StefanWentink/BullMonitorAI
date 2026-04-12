@@ -34,7 +34,7 @@ internal static class ZacksEarningsExtensions
             SurpriseHistory = surpriseHistory,
             ForwardPeRatio = ZacksParsingHelper.ParseDecimal(quote?.ForwardPeRatio),
             TrailingEps = ZacksParsingHelper.ParseDecimal(quote?.TrailingEps),
-            DividendYield = ZacksParsingHelper.ParseDecimal(quote?.DividendYield),
+            DividendYield = ZacksParsingHelper.ParseDecimal(quote?.DividendYield) is decimal dy ? dy / 100m : null,
             FiftyTwoWeekHigh = ZacksParsingHelper.ParseDecimal(quote?.Source?.Sungard?.YearHigh),
             FiftyTwoWeekLow = ZacksParsingHelper.ParseDecimal(quote?.Source?.Sungard?.YearLow),
             Volatility = ZacksParsingHelper.ParseDecimal(quote?.Source?.Sungard?.Volatility),

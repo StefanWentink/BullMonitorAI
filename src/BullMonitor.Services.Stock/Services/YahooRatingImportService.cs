@@ -46,7 +46,7 @@ public sealed class YahooRatingImportService(
             var existing = await StockPriceQuery.GetForStockOnDate(stockId, date, cancellationToken);
             if (existing is null)
             {
-                await StockPriceRepository.Insert(data.LatestPrice.ToStockPriceEntity(stockId), cancellationToken);
+                await StockPriceRepository.Insert(data.LatestPrice.ToEntity(stockId), cancellationToken);
                 Logger.LogDebug("Saved Yahoo Finance price for stock {StockId}: {Price}", stockId, data.LatestPrice.Close);
             }
         }
@@ -55,7 +55,7 @@ public sealed class YahooRatingImportService(
         {
             var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
             if (existing is null)
-                await StockPriceRepository.Insert(price.ToStockPriceEntity(stockId), cancellationToken);
+                await StockPriceRepository.Insert(price.ToEntity(stockId), cancellationToken);
         }
     }
 }

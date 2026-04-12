@@ -28,7 +28,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IProviderAvailabilityService, ProviderAvailabilityService>();
 
         services.AddSingleton<IPriceImportService, StockPriceImportService>();
-        services.AddSingleton<IStockImportService, StockImportService>();
         services.AddSingleton<IZacksSnapshotImportService, ZacksRatingImportService>();
         services.AddSingleton<ITipRanksRatingImportService, TipRanksRatingImportService>();
         services.AddSingleton<IFmpSnapshotImportService, FmpRatingImportService>();
