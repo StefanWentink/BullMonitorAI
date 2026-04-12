@@ -22,14 +22,23 @@ internal static class RateEndpoints
         CancellationToken cancellationToken)
     {
         var rate = await rateService.SyncTodayAsync(cancellationToken);
-        return rate is null
-            ? Results.Problem("Exchange rate service returned no data")
-            : Results.Ok(new
-            {
-                usdToEur = rate.UsdToEur,
-                eurToUsd = rate.EurToUsd,
-                updatedAt = rate.Date.ToString("yyyy-MM-dd"),
-            });
+        if (rate is null)
+            return Results.Problem("Exchange rate service returned no data");
+
+        var (week1, month1) = await rateService.GetHistoricalAnchorsAsync(cancellationToken);
+
+        // EUR/USD change: positive = EUR strengthened vs USD
+        double? eurWeekChange  = week1  is not null ? (double)((rate.EurToUsd - week1.EurToUsd)  / week1.EurToUsd  * 100) : null;
+        double? eurMonthChange = month1 is not null ? (double)((rate.EurToUsd - month1.EurToUsd) / month1.EurToUsd * 100) : null;
+
+        return Results.Ok(new
+        {
+            usdToEur       = rate.UsdToEur,
+            eurToUsd       = rate.EurToUsd,
+            updatedAt      = rate.Date.ToString("yyyy-MM-dd"),
+            eurWeekChange,
+            eurMonthChange,
+        });
     }
 
     private static async Task<IResult> GetLatestStoredRateAsync(

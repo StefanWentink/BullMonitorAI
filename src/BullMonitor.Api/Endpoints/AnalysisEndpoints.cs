@@ -15,6 +15,10 @@ internal static class AnalysisEndpoints
             .WithName("GetRankedStocks")
             .WithSummary("Get all active stocks ranked by OverallScore. Scores are computed on-the-fly from the latest available provider data.");
 
+        group.MapGet("/stats", GetStatsAsync)
+            .WithName("GetAnalysisStats")
+            .WithSummary("Aggregate stats over all active stocks: total, scored count, high-conviction count, average overall score.");
+
         group.MapGet("/{symbol}", GetStockAnalysisBySymbolAsync)
             .WithName("GetStockAnalysisBySymbol")
             .WithSummary("Get the full analysis for a single stock by ticker symbol.");
@@ -66,6 +70,29 @@ internal static class AnalysisEndpoints
                 r.Scores,
             });
         return Results.Ok(new { total, page = pageNum, pageSize = size, items });
+    }
+
+    private static async Task<IResult> GetStatsAsync(
+        DateOnly? referenceDate,
+        IStockAnalysisService analysisService,
+        CancellationToken cancellationToken)
+    {
+        var results   = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        // Only count stocks that have been synced with TipRanks — without it, too many scoring
+        // dimensions are missing and the coverage penalty makes the score meaningless.
+        var scoreable = results.Where(r => r.TipRanksDataDate != null).ToList();
+        var scored    = scoreable.Where(r => r.Scores.OverallScore != null).ToList();
+        var avgScore  = scored.Count > 0
+            ? scored.Average(r => r.Scores.OverallScore!.Value)
+            : (double?)null;
+        var highConviction = scored.Count(r => r.Scores.OverallScore!.Value >= 70);
+        return Results.Ok(new
+        {
+            totalCount       = scoreable.Count,
+            scoredCount      = scored.Count,
+            highConviction,
+            avgScore,
+        });
     }
 
     private static async Task<IResult> GetStockAnalysisBySymbolAsync(

@@ -32,26 +32,18 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   analystConvictionScore: {
     label: 'Conviction',
     tooltip:
-      'Blended analyst buy / hold / sell signal from four providers. Sell recommendations are ' +
-      'asymmetrically penalised (2×) because analysts rarely publish outright sells. ' +
-      'Coverage below 12 analysts is discounted via √(count / 12).',
-    weight: 0.23,
+      'Analyst buy / hold / sell conviction from TipRanks calibrated consensus label (35 %) and ' +
+      'asymmetric ratio (45 %), with Wall Street as reinforcement (20 %). ' +
+      'Zacks Rank moved to Growth — it encodes earnings revision momentum, not analyst sentiment. ' +
+      'Sells penalised 2×; coverage below 12 discounted via √(count / 12).',
+    weight: 0.20,
     components: [
-      {
-        label: 'Zacks Rank',
-        tooltip:
-          'Zacks proprietary rank 1 (Strong Buy) → 100 pts, 5 (Strong Sell) → 0. ' +
-          'Based on earnings estimate revisions, not just analyst opinion.',
-        weight: 0.25,
-        sourceKey: 'zacksRank',
-        sourceProvider: 'zacks',
-      },
       {
         label: 'TipRanks Label',
         tooltip:
           'Calibrated consensus label (Strong Buy / Buy / Hold / Sell / Strong Sell) from TipRanks. ' +
           'More stable than the raw buy/hold/sell ratio because TipRanks normalises for analyst coverage.',
-        weight: 0.25,
+        weight: 0.35,
         sourceKey: 'analystConsensusLabel',
         sourceProvider: 'tipranks',
       },
@@ -60,7 +52,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Asymmetric buy-ratio: (buys + 0.5 × holds) / (buys + holds + 2 × sells). ' +
           'Holds are weakly bullish; sells expand the denominator. Discounted for thin coverage.',
-        weight: 0.50,
+        weight: 0.45,
         sourceKey: 'analystBuyCount',
         sourceProvider: 'tipranks',
       },
@@ -69,7 +61,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Average of FMP and Yahoo analyst ratios using the same asymmetric formula. ' +
           'Provides independent reinforcement when TipRanks data is sparse.',
-        weight: 0.25,
+        weight: 0.20,
         sourceProvider: 'fmp',
       },
     ],
@@ -78,15 +70,15 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   momentumScore: {
     label: 'Momentum',
     tooltip:
-      'Price trend strength: RS Rating percentile vs the full universe (market-adjusted, dominant signal), ' +
-      'SMA-21/50/200 position with golden-cross alignment bonuses, TipRanks Technical Score and investor portfolio flow signals (7d, 30d, acceleration). ' +
-      '12-Month absolute return removed — RS captures the same signal with better market normalisation.',
-    weight: 0.15,
+      'Price trend strength: RS Rating percentile (market-adjusted, dominant signal), ' +
+      'SMA-21/50/200 position with golden-cross bonuses, 52-week range position, ' +
+      'TipRanks Technical Score, and investor portfolio flow signals (7d, 30d, acceleration).',
+    weight: 0.20,
     components: [
       {
         label: 'RS Rating',
         tooltip:
-          'Relative Strength percentile rank (1–100) of this stock vs all tracked stocks over 12 months. ' +
+          'Relative Strength percentile rank (1–100) vs all tracked stocks over 12 months. ' +
           '80+ = top-quintile outperformer. Market-adjusted: a +10% return in a flat market scores higher than +10% when peers are up 30%.',
         weight: 0.40,
       },
@@ -105,6 +97,15 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         weight: 0.40,
         sourceKey: 'technicalScore',
         sourceProvider: 'tipranks',
+      },
+      {
+        label: '52W Range',
+        tooltip:
+          'Position within the 52-week high/low band from Zacks. ' +
+          '0 = at annual low, 100 = at or above annual high. ' +
+          'Stocks consistently near their 52W high exhibit sustained price strength.',
+        weight: 0.20,
+        sourceProvider: 'zacks',
       },
       {
         label: 'Investor Change 7d',
@@ -138,9 +139,9 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   fundamentalScore: {
     label: 'Fundamental',
     tooltip:
-      'Valuation quality from five ratios. Favours companies with moderate P/E (5–25), ' +
-      'PEG < 1, low P/B, ROE 20–30 %, and a high TipRanks fundamental score.',
-    weight: 0.20,
+      'Valuation quality from six ratios. P/S fills the gap when P/E is negative. ' +
+      'Favours moderate P/E (5–25), PEG < 1, low P/B and P/S, ROE 20–30 %, and a high TipRanks fundamental score.',
+    weight: 0.18,
     components: [
       {
         label: 'P/E Ratio',
@@ -165,8 +166,17 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         tooltip:
           'Price-to-book value. Below 1× = trading below asset value (high score). ' +
           'Above 5× = significant premium (low score).',
-        weight: 0.15,
+        weight: 0.10,
         sourceKey: 'priceToBook',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Price / Sales',
+        tooltip:
+          'Price-to-sales ratio. Useful when P/E is negative (loss-making companies still get a valuation signal). ' +
+          'Sweet spot 1–2× for most industries. P/S > 10 typical for SaaS but signals risk without strong revenue growth.',
+        weight: 0.10,
+        sourceKey: 'priceToSales',
         sourceProvider: 'tipranks',
       },
       {
@@ -283,7 +293,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
     tooltip:
       'Crowd intelligence and social signals from TipRanks. High SmartScore, positive ' +
       'news sentiment with buzz, bullish bloggers and net investor buying all contribute.',
-    weight: 0.05,
+    weight: 0.12,
     components: [
       {
         label: 'SmartScore',
@@ -328,8 +338,8 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   aiInsightScore: {
     label: 'AI Insight',
     tooltip:
-      'TipRanks AI-powered composite score combining an overall AI score with ' +
-      'dedicated financial, technical and valuation sub-scores (all 0–100 → rescaled).',
+      'TipRanks AI-powered composite combining an overall AI score with ' +
+      'dedicated financial, technical, valuation, and earnings call sentiment sub-scores (all 0–100 → rescaled).',
     weight: 0.05,
     components: [
       {
@@ -342,22 +352,31 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
       {
         label: 'AI Financial',
         tooltip: 'AI assessment of financial health and earnings quality. 0–100.',
-        weight: 0.15,
+        weight: 0.20,
         sourceKey: 'aiFinancialScore',
         sourceProvider: 'tipranks',
       },
       {
         label: 'AI Technical',
         tooltip: 'AI assessment of price chart and momentum signals. 0–100.',
-        weight: 0.15,
+        weight: 0.20,
         sourceKey: 'aiTechnicalScore',
         sourceProvider: 'tipranks',
       },
       {
         label: 'AI Valuation',
         tooltip: 'AI assessment of valuation vs peers and growth prospects. 0–100.',
-        weight: 0.15,
+        weight: 0.20,
         sourceKey: 'aiValuationScore',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'AI Earnings Call',
+        tooltip:
+          'AI sentiment analysis of the latest earnings call transcript. ' +
+          'Captures tone, guidance language and management confidence signals that numbers alone miss.',
+        weight: 0.15,
+        sourceKey: 'aiEarningsCallScore',
         sourceProvider: 'tipranks',
       },
     ],
@@ -369,7 +388,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
       'Corporate insider net-buyer ratio and cluster signal over 90 days. ' +
       'Buys are strong conviction signals; sells penalised 1.5× (often liquidity-driven). ' +
       '3+ distinct insiders buying independently triggers a full cluster bonus (45% of sub-score).',
-    weight: 0.07,
+    weight: 0.05,
     components: [
       {
         label: 'Net Buyer Ratio',

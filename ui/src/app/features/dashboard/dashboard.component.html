@@ -3,33 +3,71 @@
   <!-- ── Stat cards ──────────────────────────────────────────────────────── -->
   <div class="stat-row">
 
-    <mat-card class="stat-card">
-      <mat-icon class="stat-icon">list_alt</mat-icon>
-      <div class="stat-body">
-        <div class="stat-value">{{ statsTotal() }}</div>
-        <div class="stat-label">Active Stocks</div>
-      </div>
+    <!-- Best Pick -->
+    <mat-card class="stat-card stat-card--best-pick" (click)="bestPick() && navigate(bestPick()!.symbol)" style="cursor:pointer">
+      <mat-icon class="stat-icon">trending_up</mat-icon>
+      @if (loading()) {
+        <div class="stat-body"><div class="stat-label">Loading…</div></div>
+      } @else if (bestPick()) {
+        <div class="stat-body">
+          <div class="best-pick-row">
+            <span class="best-pick-symbol">{{ bestPick()!.symbol }}</span>
+            <span class="best-pick-score">{{ bestPick()!.scores.overallScore | number:'1.0-0' }}</span>
+          </div>
+          <div class="best-pick-advice" [class]="'advice-' + adviceClass(bestPick()!.scores.buyAdvice)">
+            {{ bestPick()!.scores.buyAdvice }}
+          </div>
+          <div class="stat-label">Best Pick · {{ bestPick()!.name }}</div>
+        </div>
+      } @else {
+        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">Best Pick</div></div>
+      }
     </mat-card>
 
-    <mat-card class="stat-card stat-card--green">
-      <mat-icon class="stat-icon">thumb_up</mat-icon>
-      <div class="stat-body">
-        <div class="stat-value">{{ statsStrongBuys() }}</div>
-        <div class="stat-label">Strong Buys</div>
+    <!-- Macro Regime -->
+    <mat-card class="stat-card stat-card--regime" [class]="macroRegimeClass(macro())">
+      <div class="regime-stat-header">
+        <mat-icon class="stat-icon">public</mat-icon>
+        @if (macroLoading()) { <mat-spinner diameter="16" /> }
       </div>
+      @if (macro()) {
+        <div class="regime-stat-label">{{ macro()!.regimeLabel }}</div>
+        <div class="regime-mini-signals">
+          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')"
+                [matTooltip]="'Yield Curve: ' + (macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–')">
+            YC
+          </span>
+          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')"
+                [matTooltip]="'Fed Funds: ' + (macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–')">
+            FF
+          </span>
+          <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.vixClose, 'vix')"
+                [matTooltip]="'VIX: ' + (macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–')">
+            VIX
+          </span>
+        </div>
+        <div class="stat-label">Market Regime</div>
+      } @else if (!macroLoading()) {
+        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">Market Regime</div></div>
+      }
     </mat-card>
 
+    <!-- Avg Score -->
     <mat-card class="stat-card">
       <mat-icon class="stat-icon">bar_chart</mat-icon>
       <div class="stat-body">
         <div class="stat-value">
           {{ statsAvgScore() != null ? (statsAvgScore()! | number:'1.0-0') : '–' }}
         </div>
+        <div class="stat-sub">
+          {{ statsHighConviction() }} stocks ≥&thinsp;70
+          &nbsp;·&nbsp;{{ statsScoredCount() }} scored
+        </div>
         <div class="stat-label">Avg Overall Score</div>
       </div>
     </mat-card>
 
-    <!-- Exchange rate card -->
+    <!-- Exchange rate -->
     <mat-card class="stat-card stat-card--rate">
       <div class="rate-header">
         <mat-icon class="stat-icon">currency_exchange</mat-icon>
@@ -48,21 +86,28 @@
       @if (rate()) {
         <div class="stat-body">
           <div class="rate-pair">
-            <span class="rate-from">$1 USD</span>
-            <span class="rate-arrow">→</span>
-            <span class="rate-to">€{{ rate()!.usdToEur | number:'1.3-4' }}</span>
-          </div>
-          <div class="rate-pair rate-pair--secondary">
             <span class="rate-from">€1 EUR</span>
             <span class="rate-arrow">→</span>
             <span class="rate-to">${{ rate()!.eurToUsd | number:'1.3-4' }}</span>
+          </div>
+          <div class="rate-trends">
+            <span class="rate-trend-item" [class]="trendClass(rate()!.eurWeekChange)"
+                  [matTooltip]="'EUR/USD 7-day change'">
+              7d {{ trendArrow(rate()!.eurWeekChange) }}
+              {{ rate()!.eurWeekChange != null ? (rate()!.eurWeekChange! | number:'1.2-2') + '%' : '–' }}
+            </span>
+            <span class="rate-trend-item" [class]="trendClass(rate()!.eurMonthChange)"
+                  [matTooltip]="'EUR/USD 30-day change'">
+              30d {{ trendArrow(rate()!.eurMonthChange) }}
+              {{ rate()!.eurMonthChange != null ? (rate()!.eurMonthChange! | number:'1.2-2') + '%' : '–' }}
+            </span>
           </div>
           <div class="stat-label">
             @if (rate()!.updatedAt) { Updated {{ rate()!.updatedAt | date:'d MMM' }} }
           </div>
         </div>
       } @else if (!rateLoading()) {
-        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">USD / EUR</div></div>
+        <div class="stat-body"><div class="stat-value">–</div><div class="stat-label">EUR / USD</div></div>
       }
     </mat-card>
 
@@ -150,25 +195,21 @@
         } @else {
           <table mat-table [dataSource]="top25()" class="top25-table">
 
-            <!-- Rank -->
             <ng-container matColumnDef="rank">
               <th mat-header-cell *matHeaderCellDef class="col-rank">#</th>
               <td mat-cell *matCellDef="let row; let i = index" class="col-rank">{{ i + 1 }}</td>
             </ng-container>
 
-            <!-- Symbol -->
             <ng-container matColumnDef="symbol">
               <th mat-header-cell *matHeaderCellDef>Symbol</th>
               <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
             </ng-container>
 
-            <!-- Name -->
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Name</th>
               <td mat-cell *matCellDef="let row" class="name-cell">{{ row.name }}</td>
             </ng-container>
 
-            <!-- Price -->
             <ng-container matColumnDef="currentPrice">
               <th mat-header-cell *matHeaderCellDef class="num-col">Price</th>
               <td mat-cell *matCellDef="let row" class="num-col">
@@ -176,7 +217,6 @@
               </td>
             </ng-container>
 
-            <!-- Upside -->
             <ng-container matColumnDef="analystUpsidePercent">
               <th mat-header-cell *matHeaderCellDef class="num-col">Upside</th>
               <td mat-cell *matCellDef="let row" class="num-col"
@@ -186,7 +226,6 @@
               </td>
             </ng-container>
 
-            <!-- Overall score -->
             <ng-container matColumnDef="overallScore">
               <th mat-header-cell *matHeaderCellDef class="num-col">Score</th>
               <td mat-cell *matCellDef="let row" class="num-col">
@@ -194,7 +233,6 @@
               </td>
             </ng-container>
 
-            <!-- Advice -->
             <ng-container matColumnDef="buyAdvice">
               <th mat-header-cell *matHeaderCellDef>Advice</th>
               <td mat-cell *matCellDef="let row"
@@ -211,59 +249,124 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- Sync panel -->
-    <mat-card class="panel sync-panel">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>sync</mat-icon>
-        <mat-card-title>Synchronize</mat-card-title>
-        <mat-card-subtitle>Fetch latest data from external providers</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
+    <!-- Right sidebar: Sync + Macro detail -->
+    <div class="right-sidebar">
 
-        <div class="sync-list">
-          @for (item of syncItems; track item.id) {
-            @let status = syncStatus(item.id);
-            @let progress = syncProgress(item.id);
-            <div class="sync-row">
-              <mat-icon class="sync-provider-icon">{{ item.icon }}</mat-icon>
-              <div class="sync-info">
-                <div class="sync-name">{{ item.label }}</div>
-                <div class="sync-desc">{{ item.description }}</div>
-                @if (status === 'syncing' && progress) {
-                  <div class="sync-progress">
-                    <mat-progress-bar
-                      mode="determinate"
-                      [value]="progress.total > 0 ? (progress.completed / progress.total) * 100 : 0" />
-                    <span class="sync-progress-text">
-                      {{ progress.completed }} / {{ progress.total }} stocks
-                    </span>
-                  </div>
-                } @else if (progress?.message) {
-                  <div class="sync-msg"
-                       [class.sync-msg--done]="status === 'done'"
-                       [class.sync-msg--error]="status === 'error'">
-                    {{ progress!.message }}
-                  </div>
-                }
+      <!-- Sync panel -->
+      <mat-card class="panel sync-panel">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>sync</mat-icon>
+          <mat-card-title>Synchronize</mat-card-title>
+          <mat-card-subtitle>Fetch latest data from external providers</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="sync-list">
+            @for (item of syncItems; track item.id) {
+              @let status = syncStatus(item.id);
+              @let progress = syncProgress(item.id);
+              <div class="sync-row">
+                <mat-icon class="sync-provider-icon">{{ item.icon }}</mat-icon>
+                <div class="sync-info">
+                  <div class="sync-name">{{ item.label }}</div>
+                  <div class="sync-desc">{{ item.description }}</div>
+                  @if (status === 'syncing' && progress) {
+                    <div class="sync-progress">
+                      <mat-progress-bar
+                        mode="determinate"
+                        [value]="progress.total > 0 ? (progress.completed / progress.total) * 100 : 0" />
+                      <span class="sync-progress-text">
+                        {{ progress.completed }} / {{ progress.total }} stocks
+                      </span>
+                    </div>
+                  } @else if (progress?.message) {
+                    <div class="sync-msg"
+                         [class.sync-msg--done]="status === 'done'"
+                         [class.sync-msg--error]="status === 'error'">
+                      {{ progress!.message }}
+                    </div>
+                  }
+                </div>
+                <button mat-stroked-button
+                        class="sync-btn"
+                        [disabled]="status === 'syncing'"
+                        (click)="sync(item.id)">
+                  @if (status === 'syncing') {
+                    <mat-spinner diameter="18" class="btn-spinner" />
+                  } @else {
+                    <mat-icon>{{ status === 'done' ? 'check_circle' : status === 'error' ? 'error' : 'play_arrow' }}</mat-icon>
+                  }
+                  {{ status === 'syncing' ? 'Syncing…' : 'Sync' }}
+                </button>
               </div>
-              <button mat-stroked-button
-                      class="sync-btn"
-                      [disabled]="status === 'syncing'"
-                      (click)="sync(item.id)">
-                @if (status === 'syncing') {
-                  <mat-spinner diameter="18" class="btn-spinner" />
-                } @else {
-                  <mat-icon>{{ status === 'done' ? 'check_circle' : status === 'error' ? 'error' : 'play_arrow' }}</mat-icon>
-                }
-                {{ status === 'syncing' ? 'Syncing…' : 'Sync' }}
-              </button>
-            </div>
-            <mat-divider />
-          }
-        </div>
+              <mat-divider />
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
 
-      </mat-card-content>
-    </mat-card>
+      <!-- Macro detail panel -->
+      <mat-card class="panel macro-panel">
+        <mat-card-header>
+          <mat-icon mat-card-avatar>insights</mat-icon>
+          <mat-card-title>Market Environment</mat-card-title>
+          <mat-card-subtitle>FRED macro signals · plain language</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          @if (macroLoading()) {
+            <div class="centered"><mat-spinner diameter="32" /></div>
+          } @else if (macro()) {
+            <div class="macro-signals">
+
+              <div class="macro-signal-row">
+                <div class="macro-signal-label">
+                  <mat-icon class="macro-signal-icon">show_chart</mat-icon>
+                  Yield Curve
+                </div>
+                <div class="macro-signal-value"
+                     [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')">
+                  {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}
+                </div>
+              </div>
+
+              <div class="macro-signal-row">
+                <div class="macro-signal-label">
+                  <mat-icon class="macro-signal-icon">account_balance</mat-icon>
+                  Fed Funds Rate
+                </div>
+                <div class="macro-signal-value"
+                     [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')">
+                  {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}
+                </div>
+              </div>
+
+              <div class="macro-signal-row">
+                <div class="macro-signal-label">
+                  <mat-icon class="macro-signal-icon">electric_bolt</mat-icon>
+                  VIX (Fear Index)
+                </div>
+                <div class="macro-signal-value"
+                     [class]="macroSignalClass(macro()!.vixClose, 'vix')">
+                  {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}
+                </div>
+              </div>
+
+            </div>
+
+            <mat-divider class="macro-divider" />
+
+            <div class="macro-plain-text">
+              @for (line of macroPlainText(macro()!); track line) {
+                <p class="macro-plain-line">{{ line }}</p>
+              }
+            </div>
+
+          } @else {
+            <div class="no-data">No macro data yet — run a sync to fetch FRED indicators.</div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+    </div>
 
   </div>
 </div>

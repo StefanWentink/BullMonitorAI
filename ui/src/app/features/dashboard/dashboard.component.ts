@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component, inject, signal, computed, OnInit, DestroyRef
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,9 +18,11 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
+import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
+import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
 
@@ -48,6 +50,7 @@ export class DashboardComponent implements OnInit {
   private readonly svc          = inject(StockAnalysisService);
   private readonly syncStateSvc = inject(SyncStateService);
   private readonly rateSvc      = inject(ExchangeRateService);
+  private readonly macroSvc     = inject(MacroService);
   private readonly portfolioSvc = inject(PortfolioService);
   private readonly router       = inject(Router);
   private readonly destroyRef   = inject(DestroyRef);
@@ -56,9 +59,16 @@ export class DashboardComponent implements OnInit {
 
   readonly loading    = signal(true);
   readonly error      = signal<string | null>(null);
-  readonly allStocks  = signal<StockSummary[]>([]);
+  readonly top25Stocks  = signal<StockSummary[]>([]);
   readonly rate       = signal<ExchangeRate | null>(null);
   readonly rateLoading = signal(false);
+  readonly macro       = signal<MacroRegime | null>(null);
+  readonly macroLoading = signal(false);
+
+  readonly stats = signal<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null } | null>(null);
+  readonly statsAvgScore       = computed(() => this.stats()?.avgScore ?? null);
+  readonly statsHighConviction = computed(() => this.stats()?.highConviction ?? 0);
+  readonly statsScoredCount    = computed(() => this.stats()?.scoredCount ?? 0);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
   readonly portfolioLoading  = signal(false);
@@ -67,22 +77,9 @@ export class DashboardComponent implements OnInit {
   );
   readonly portfolioColumns  = ['symbol', 'shares', 'costUsd', 'valueEur', 'pnlEur', 'pnlPct'];
 
-  readonly top25 = computed(() =>
-    [...this.allStocks()]
-      .filter(s => s.scores.overallScore != null)
-      .sort((a, b) => (b.scores.overallScore! - a.scores.overallScore!))
-      .slice(0, 25)
-  );
+  readonly top25 = computed(() => this.top25Stocks());
 
-  readonly statsTotal   = computed(() => this.allStocks().length);
-  readonly statsStrongBuys = computed(() =>
-    this.allStocks().filter(s => s.scores.buyAdvice === 'Strong Buy').length
-  );
-  readonly statsAvgScore = computed(() => {
-    const scored = this.allStocks().filter(s => s.scores.overallScore != null);
-    if (!scored.length) return null;
-    return scored.reduce((sum, s) => sum + s.scores.overallScore!, 0) / scored.length;
-  });
+  readonly bestPick = computed(() => this.top25()[0] ?? null);
 
   // ── Sync panel ────────────────────────────────────────────────────────────
 
@@ -101,15 +98,26 @@ export class DashboardComponent implements OnInit {
     this.loadStocks();
     this.loadRate();
     this.loadPortfolio();
+    this.loadMacro();
+    this.loadStats();
   }
 
   private loadStocks(): void {
     this.loading.set(true);
-    this.svc.getRankedStocks(1, 500)
+    this.svc.getRankedStocks(1, 25)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => { this.allStocks.set(data.items); this.loading.set(false); },
+        next: data => { this.top25Stocks.set(data.items); this.loading.set(false); },
         error: () => { this.error.set('Failed to load stock data.'); this.loading.set(false); },
+      });
+  }
+
+  private loadStats(): void {
+    this.svc.getStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: s  => this.stats.set(s),
+        error: () => {},
       });
   }
 
@@ -157,7 +165,73 @@ export class DashboardComponent implements OnInit {
     return this.syncStatus(id) === 'syncing';
   }
 
-  private updateSyncItem(_id: string, _status: unknown, _message: string): void { /* replaced by SyncStateService */ }
+  loadMacro(): void {
+    this.macroLoading.set(true);
+    this.macroSvc.getRegime()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: m  => { this.macro.set(m); this.macroLoading.set(false); },
+        error: () => { this.macroLoading.set(false); },
+      });
+  }
+
+  macroRegimeClass(m: MacroRegime | null): string {
+    if (!m) return '';
+    return m.regimeLabel === 'Green' ? 'stat-card--regime-green'
+         : m.regimeLabel === 'Red'   ? 'stat-card--regime-red'
+         : 'stat-card--regime-amber';
+  }
+
+  macroSignalClass(value: number | null, series: 'yc' | 'ff' | 'vix'): string {
+    if (value == null) return 'regime-mini-signal--ok';
+    if (series === 'yc')  return value < -0.25 ? 'regime-mini-signal--bearish' : value < 0.25 ? 'regime-mini-signal--caution' : 'regime-mini-signal--ok';
+    if (series === 'ff')  return value > 5.0   ? 'regime-mini-signal--bearish' : value > 3.0  ? 'regime-mini-signal--caution' : 'regime-mini-signal--ok';
+    /* vix */             return value > 25    ? 'regime-mini-signal--bearish' : value > 18   ? 'regime-mini-signal--caution' : 'regime-mini-signal--ok';
+  }
+
+  yieldCurveLabel(spread: number | null): string {
+    if (spread == null) return 'YC: –';
+    if (spread < -0.5)  return `YC ${spread.toFixed(2)}% ▼`;
+    if (spread < 0)     return `YC ${spread.toFixed(2)}%`;
+    return `YC +${spread.toFixed(2)}%`;
+  }
+
+  macroPlainText(m: MacroRegime): string[] {
+    const lines: string[] = [];
+    const yc = m.yieldCurveSpread;
+    const ff = m.fedFundsRate;
+    const vx = m.vixClose;
+    if (yc != null) {
+      if (yc < -0.5)      lines.push('Yield curve is inverted — historically precedes recession within 12–18 months.');
+      else if (yc < 0)    lines.push('Yield curve is slightly inverted — slowdown risk is rising.');
+      else if (yc < 0.5)  lines.push('Yield curve is flat — neutral outlook, watch for direction.');
+      else                lines.push('Yield curve is normal — growth outlook is positive for equities.');
+    }
+    if (ff != null) {
+      if (ff > 5.5)       lines.push(`Fed rate is ${ff.toFixed(2)}% — highly restrictive, headwind for high-multiple growth stocks.`);
+      else if (ff > 4)    lines.push(`Fed rate is ${ff.toFixed(2)}% — restrictive, prefer value and cash-generating stocks.`);
+      else if (ff > 2)    lines.push(`Fed rate is ${ff.toFixed(2)}% — neutral; balanced environment for equities.`);
+      else                lines.push(`Fed rate is ${ff.toFixed(2)}% — stimulative, tailwind for growth stocks and multiple expansion.`);
+    }
+    if (vx != null) {
+      if (vx > 40)        lines.push(`VIX at ${vx.toFixed(1)} — extreme fear. Historically near a short-term market bottom.`);
+      else if (vx > 30)   lines.push(`VIX at ${vx.toFixed(1)} — high fear. Selective opportunities forming for patient investors.`);
+      else if (vx > 20)   lines.push(`VIX at ${vx.toFixed(1)} — elevated anxiety. Risk-off sentiment, be selective.`);
+      else if (vx > 15)   lines.push(`VIX at ${vx.toFixed(1)} — mild concern in the market, within normal range.`);
+      else                lines.push(`VIX at ${vx.toFixed(1)} — market is calm. Watch for potential complacency.`);
+    }
+    return lines;
+  }
+
+  trendArrow(change: number | null | undefined): string {
+    if (change == null) return '';
+    return change > 0 ? '▲' : change < 0 ? '▼' : '→';
+  }
+
+  trendClass(change: number | null | undefined): string {
+    if (change == null) return '';
+    return change > 0 ? 'positive' : change < 0 ? 'negative' : '';
+  }
 
   toEur(usd: number | null): number | null {
     const r = this.rate()?.usdToEur;

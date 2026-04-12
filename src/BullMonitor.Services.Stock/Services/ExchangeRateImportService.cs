@@ -44,6 +44,18 @@ public sealed class ExchangeRateImportService(
     public async Task<ExchangeRateHistory?> GetLatestAsync(CancellationToken cancellationToken) =>
         await rateQuery.First(null, r => r.Date, descending: true, cancellationToken);
 
+    public async Task<(ExchangeRateHistory? Week1, ExchangeRateHistory? Month1)> GetHistoricalAnchorsAsync(
+        CancellationToken cancellationToken)
+    {
+        var target7d  = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-7));
+        var target30d = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+
+        var week1  = await rateQuery.First(r => r.Date <= target7d,  r => r.Date, descending: true, cancellationToken);
+        var month1 = await rateQuery.First(r => r.Date <= target30d, r => r.Date, descending: true, cancellationToken);
+
+        return (week1, month1);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private async Task<ExchangeRateHistory?> FetchFromApiAsync(CancellationToken cancellationToken)

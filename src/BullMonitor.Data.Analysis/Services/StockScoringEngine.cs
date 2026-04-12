@@ -23,7 +23,7 @@ internal static class StockScoringEngine
         var f = data.LatestFmp;
         var y = data.LatestYahoo;
 
-        var analystConviction = ComputeAnalystConvictionDimension(z, tr, f, y, options);
+        var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, options);
 
         // Short interest modifier — applied to conviction before the overall roll-up.
         analystConviction = ApplyShortInterestModifier(analystConviction, tr?.ShortInterestPercent, options);
@@ -70,26 +70,24 @@ internal static class StockScoringEngine
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
-    // Sources: Zacks proprietary rank (0.25), TipRanks analyst consensus (0.50),
-    //          FMP + Yahoo Wall Street consensus averaged (0.25 reinforcement).
+    // Sources: TipRanks consensus label (0.35), TipRanks asymmetric buy/hold/sell ratio (0.45),
+    //          FMP + Yahoo Wall Street consensus averaged (0.20 reinforcement).
+    //
+    // ZacksRank removed: it encodes earnings estimate REVISION MOMENTUM, not analyst
+    // sentiment — it belongs exclusively in Growth (ZacksRevisionMomentum leaf).
     //
     // Key design decisions:
     //   • Sell signals are asymmetrically penalised (default 2×): analysts rarely publish
     //     outright sell recommendations, so any sell carries an outsized warning.
     //   • Coverage is discounted via sqrt(total / reference): a clean 3/1/0 reading from
     //     4 analysts is clearly less reliable than a 16/4/2 reading from 22 analysts.
-    //   • The TipRanks calibrated label (60 %) anchors the blended score while the
-    //     asymmetric ratio (40 %) shifts it according to the actual buy/sell distribution.
+    //   • The calibrated label (35 %) anchors the blended score; the asymmetric ratio
+    //     (45 %) shifts it to reward breadth and penalise sell-heavy distributions.
 
     private static ScoreDimension? ComputeAnalystConvictionDimension(
-        ZacksRating? z, TipRanksRating? t, FmpRating? f, YahooRating? y,
+        TipRanksRating? t, FmpRating? f, YahooRating? y,
         StockAnalysisOptions options)
     {
-        // Zacks Rank 1 (Strong Buy) → 1.0, Rank 5 (Strong Sell) → 0.0
-        double? zacksScore = z?.ZacksRank is byte rank
-            ? (5.0 - rank) / 4.0
-            : null;
-
         // TipRanks: calibrated consensus label anchors the conviction reading
         double? tipRanksScore = ConsensusLabelToScore(t?.AnalystConsensusLabel);
 
@@ -108,16 +106,15 @@ internal static class StockScoringEngine
 
         ScoreDimension[] leaves =
         [
-            Leaf("ZacksRank",      "Zacks proprietary rank (1–5) normalised to 0–1",                  0, zacksScore,       0.25),
-            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",   1, tipRanksScore,    0.25),
-            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",             2, tipRanksConsensus, 0.50),
-            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                  3, wallStreetScore,  0.25),
+            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",  0, tipRanksScore,    0.35),
+            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",            1, tipRanksConsensus, 0.45),
+            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                 2, wallStreetScore,  0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("AnalystConviction", "Conviction",
-                "Blended analyst buy/hold/sell conviction from Zacks Rank, TipRanks consensus label and ratio, plus FMP/Yahoo Wall Street reinforcement. Sells penalised 2×; thin coverage discounted via √(n/12).",
+                "Analyst buy/hold/sell conviction from TipRanks calibrated consensus label (35 %) and asymmetric ratio (45 %), plus FMP/Yahoo Wall Street reinforcement (20 %). Sells penalised 2×; thin coverage discounted via √(n/12).",
                 1, score, options.AnalystConvictionWeight, leaves)
             : null;
     }
@@ -202,7 +199,8 @@ internal static class StockScoringEngine
 
     // ── Momentum ──────────────────────────────────────────────────────────────────
     // Sources: RS Rating percentile (0.40 configurable), SMA position + golden-cross (0.50),
-    //          TipRanks technical score (0.40), investor portfolio flows (0.15 / 0.12 / 0.10).
+    //          TipRanks technical score (0.40), 52-week range position (0.20),
+    //          investor portfolio flows (0.15 / 0.12 / 0.10).
     //
     // PriceMomentum12M removed: it is the same signal as RS Rating (12M return), just
     // expressed as an absolute return instead of a market-relative percentile rank.
@@ -242,6 +240,17 @@ internal static class StockScoringEngine
             if (count > 0) smaScore = (double)points / count;
         }
 
+        // 52-week range position: 0 = at annual low, 1 = at or above annual high (new 52W high is very bullish).
+        double? fiftyTwoWeekRangeScore = null;
+        if (zackRating?.FiftyTwoWeekHigh is decimal fwkHigh &&
+            zackRating.FiftyTwoWeekLow is decimal fwkLow &&
+            fwkHigh > fwkLow &&
+            currentPrice.HasValue)
+        {
+            var position = (currentPrice.Value - (double)fwkLow) / ((double)fwkHigh - (double)fwkLow);
+            fiftyTwoWeekRangeScore = Math.Clamp(position, 0.0, 1.0);
+        }
+
         // TipRanks Technical Score (0–100) → (0–1)
         double? technicalScore = tipranksRating?.TechnicalScore is int ts
             ? ts / 100.0
@@ -273,25 +282,28 @@ internal static class StockScoringEngine
                  1, smaScore,            0.50),
             Leaf("TechnicalScore",       "TipRanks composite technical score 0–100 incorporating breadth, momentum and trend indicators",
                  2, technicalScore,      0.40),
+            Leaf("FiftyTwoWeekRange",    "Position within the 52-week high/low band: 0 = at annual low, 100 = at or above annual high. Sustained strength shows as consistently high range position.",
+                 3, fiftyTwoWeekRangeScore, 0.20),
             Leaf("InvestorChange7d",     "Short-term 7-day change in investor portfolio allocation (−5 % → 0 pts, neutral → 50 pts, +5 % → 100 pts)",
-                 3, investor7dScore,     0.15),
+                 4, investor7dScore,     0.15),
             Leaf("InvestorChange30d",    "Mid-term 30-day change in investor portfolio allocation — captures sustained directional conviction",
-                 4, investor30dScore,    0.12),
+                 5, investor30dScore,    0.12),
             Leaf("InvestorAcceleration", "Difference between 7-day and 30-day allocation changes — positive when investors are increasing allocation at an accelerating pace",
-                 5, investorAccelScore,  0.10),
+                 6, investorAccelScore,  0.10),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Momentum", "Momentum",
-                "Price trend strength: RS Rating percentile vs the full universe (dominant signal, market-adjusted), SMA-21/50/200 position with golden-cross alignment bonuses, TipRanks Technical Score, and investor portfolio allocation flows (7d, 30d, acceleration).",
+                "Price trend strength: RS Rating percentile (dominant signal, market-adjusted), SMA-21/50/200 position with golden-cross alignment bonuses, TipRanks Technical Score, 52-week range position, and investor portfolio allocation flows (7d, 30d, acceleration).",
                 2, score, options.MomentumWeight, leaves)
             : null;
     }
 
     // ── Fundamental ───────────────────────────────────────────────────────────────
-    // Sources: P/E ratio (0.25), PEG ratio (0.20), P/B ratio (0.15),
+    // Sources: P/E ratio (0.25), PEG ratio (0.20), P/B ratio (0.10), P/S ratio (0.10),
     //          Return on Equity (0.20), TipRanks fundamental score (0.20).
+    // P/S added: fills the scoring gap for loss-making companies where P/E is null/negative.
 
     private static ScoreDimension? ComputeFundamentalDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
     {
@@ -300,6 +312,7 @@ internal static class StockScoringEngine
         double? peScore = pe.HasValue ? ScorePeRatio(pe.Value) : null;
         double? pegScore = t?.PegRatio is double peg ? ScorePegRatio(peg) : null;
         double? pbScore = t?.PriceToBook is double pb ? ScorePriceToBook(pb) : null;
+        double? psScore = t?.PriceToSales is double ps ? ScorePriceToSales(ps) : null;
         double? roeScore = t?.ReturnOnEquity is double roe ? ScoreReturnOnEquity(roe) : null;
 
         // TipRanks FundamentalScore (0–100) → (0–1)
@@ -309,15 +322,16 @@ internal static class StockScoringEngine
         [
             Leaf("PeRatio",             "Price-to-earnings ratio scoring curve",                                              0, peScore,      0.25),
             Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.20),
-            Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.15),
-            Leaf("ReturnOnEquity",      "Return on equity % (20–30 % is peak)",                                               3, roeScore,     0.20),
-            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       4, tipFundScore, 0.20),
+            Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.10),
+            Leaf("PriceToSales",        "Price-to-sales ratio — useful when P/E is negative; sweet spot 1–2× for most industries", 3, psScore, 0.10),
+            Leaf("ReturnOnEquity",      "Return on equity % (20–30 % is peak)",                                               4, roeScore,     0.20),
+            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Fundamental", "Fundamental",
-                "Valuation quality: P/E, PEG, Price/Book, Return on Equity and TipRanks Fundamental Score. Favours moderate P/E, PEG < 1, low P/B and ROE 20–30 %.",
+                "Valuation quality: P/E, PEG, Price/Book, Price/Sales, Return on Equity and TipRanks Fundamental Score. P/S fills the gap when earnings are negative.",
                 3, score, options.FundamentalWeight, leaves)
             : null;
     }
@@ -461,7 +475,8 @@ internal static class StockScoringEngine
     }
 
     // ── AI Insight ────────────────────────────────────────────────────────────────
-    // Sources: TipRanks AiScore (0.40) + AiFinancial / AiTechnical / AiValuation (0.20 each).
+    // Sources: TipRanks AiScore (0.40) + AiFinancial / AiTechnical / AiValuation (0.20 each)
+    //          + AiEarningsCallScore (0.15) — AI sentiment analysis of the earnings call transcript.
 
     private static ScoreDimension? ComputeAiInsightDimension(TipRanksRating? t, StockAnalysisOptions options)
     {
@@ -471,19 +486,21 @@ internal static class StockScoringEngine
         double? aiFinancial = t.AiFinancialScore is int aif ? aif / 100.0 : null;
         double? aiTechnical = t.AiTechnicalScore is int ait ? ait / 100.0 : null;
         double? aiValuation = t.AiValuationScore is int aiv ? aiv / 100.0 : null;
+        double? aiEarningsCall = t.AiEarningsCallScore is int aiec ? aiec / 100.0 : null;
 
         ScoreDimension[] leaves =
         [
-            Leaf("AiScore",     "TipRanks AI composite score 0–100 primary anchor",                              0, aiScore,     0.40),
-            Leaf("AiFinancial", "TipRanks AI financial health and earnings quality assessment",                   1, aiFinancial, 0.20),
-            Leaf("AiTechnical", "TipRanks AI price chart and momentum signal assessment",                         2, aiTechnical, 0.20),
-            Leaf("AiValuation", "TipRanks AI valuation vs peers and growth prospects assessment",                 3, aiValuation, 0.20),
+            Leaf("AiScore",        "TipRanks AI composite score 0–100 primary anchor",                                0, aiScore,        0.40),
+            Leaf("AiFinancial",    "TipRanks AI financial health and earnings quality assessment",                     1, aiFinancial,    0.20),
+            Leaf("AiTechnical",    "TipRanks AI price chart and momentum signal assessment",                           2, aiTechnical,    0.20),
+            Leaf("AiValuation",    "TipRanks AI valuation vs peers and growth prospects assessment",                   3, aiValuation,    0.20),
+            Leaf("AiEarningsCall", "TipRanks AI sentiment analysis of the latest earnings call transcript",            4, aiEarningsCall, 0.15),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("AiInsight", "AI Insight",
-                "TipRanks AI-derived composite: overall AI score (40 %) plus financial health, technical chart and valuation sub-scores (20 % each).",
+                "TipRanks AI-derived composite: overall AI score (40 %) plus financial health, technical chart, valuation and earnings call sentiment sub-scores.",
                 6, score, options.AiInsightWeight, leaves)
             : null;
     }
@@ -671,8 +688,8 @@ internal static class StockScoringEngine
         ["AnalystRatio"] = "Analyst Ratio",
         ["WallStreet"] = "Wall Street",
         ["RsRating"] = "RS Rating",
-        ["PriceMomentum12M"] = "12M Momentum",
         ["SmaPosition"] = "SMA Alignment",
+        ["FiftyTwoWeekRange"] = "52W Range",
         ["TechnicalScore"] = "Technical Score",
         ["InvestorChange7d"] = "Investor 7d",
         ["InvestorChange30d"] = "Investor 30d",
@@ -680,6 +697,7 @@ internal static class StockScoringEngine
         ["PeRatio"] = "P/E Ratio",
         ["PegRatio"] = "PEG Ratio",
         ["PriceToBook"] = "Price / Book",
+        ["PriceToSales"] = "Price / Sales",
         ["ReturnOnEquity"] = "Return on Equity",
         ["TipRanksFundamental"] = "TipRanks Fundamental",
         ["ZacksRevisionMomentum"] = "EPS Revision Momentum",
@@ -698,6 +716,7 @@ internal static class StockScoringEngine
         ["AiFinancial"] = "AI Financial",
         ["AiTechnical"] = "AI Technical",
         ["AiValuation"] = "AI Valuation",
+        ["AiEarningsCall"] = "AI Earnings Call",
         ["NetBuyerRatio"] = "Net Buyer Ratio",
         ["ClusterSignal"] = "Cluster Signal",
     };
@@ -781,6 +800,17 @@ internal static class StockScoringEngine
         < 3.0 => 0.70,      // Normal for most industries
         < 5.0 => 0.40,
         _ => 0.10,
+    };
+
+    private static double ScorePriceToSales(double ps) => ps switch
+    {
+        < 0 => 0.0,
+        < 1.0 => 0.90,    // Below 1× sales — uncommon, often deep value
+        < 2.0 => 1.0,     // Sweet spot for most traditional industries
+        < 5.0 => 0.70,    // Acceptable growth premium
+        < 10.0 => 0.40,   // Elevated — typical for tech / SaaS
+        < 20.0 => 0.15,   // Very high — requires strong revenue growth
+        _ => 0.05,
     };
 
     private static double ScoreReturnOnEquity(double roe) => roe switch

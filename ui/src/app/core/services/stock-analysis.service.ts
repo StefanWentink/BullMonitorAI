@@ -13,6 +13,11 @@ export class StockAnalysisService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBase;
 
+  getStats(referenceDate?: string): Observable<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null }> {
+    const params = referenceDate ? new HttpParams().set('referenceDate', referenceDate) : undefined;
+    return this.http.get<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null }>(`${this.base}/analysis/stats`, { params });
+  }
+
   getRankedStocks(page = 1, pageSize = 50, referenceDate?: string): Observable<PagedStocks<StockSummary>> {
     let params = new HttpParams()
       .set('page', page.toString())

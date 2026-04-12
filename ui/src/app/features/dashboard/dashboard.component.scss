@@ -160,7 +160,125 @@
 .positive { color: #69f0ae; }
 .negative { color: #ff5252; }
 
-// ── Sync panel ────────────────────────────────────────────────────────────────
+.rate-trends {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.rate-trend-item {
+  font-size: 0.78rem;
+  color: #90a4ae;
+  white-space: nowrap;
+
+  &.positive { color: #69f0ae; }
+  &.negative { color: #ff5252; }
+}
+
+// ── Best pick stat card ───────────────────────────────────────────────────────
+
+.stat-card--best-pick {
+  .stat-icon { color: #69f0ae; }
+  &:hover { background: #252525; }
+}
+
+.best-pick-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.best-pick-symbol {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #00bcd4;
+}
+
+.best-pick-score {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #e0e0e0;
+}
+
+.best-pick-advice {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 1px;
+}
+
+// ── Sub-label under stat value ────────────────────────────────────────────────
+
+.stat-sub {
+  font-size: 0.72rem;
+  color: #78909c;
+  margin-top: 1px;
+}
+
+// ── Macro detail panel ────────────────────────────────────────────────────────
+
+.macro-panel { background: #1e1e1e; }
+
+.macro-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px;
+}
+
+.macro-signal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.macro-signal-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #90a4ae;
+}
+
+.macro-signal-icon {
+  font-size: 1rem;
+  width: 1rem;
+  height: 1rem;
+  color: #546e7a;
+}
+
+.macro-signal-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  &.regime-mini-signal--ok      { color: #69f0ae; }
+  &.regime-mini-signal--caution { color: #ffd740; }
+  &.regime-mini-signal--bearish { color: #ff5252; }
+}
+
+.macro-divider { margin: 10px 0; }
+
+.macro-plain-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.macro-plain-line {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #b0bec5;
+  line-height: 1.5;
+
+  &::before {
+    content: '›  ';
+    color: #546e7a;
+    font-weight: 700;
+  }
+}
+
 
 .sync-list { display: flex; flex-direction: column; }
 

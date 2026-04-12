@@ -7,6 +7,10 @@ export interface ExchangeRate {
   usdToEur: number | null;
   eurToUsd: number | null;
   updatedAt: string | null;
+  /** % change in EUR/USD over the past 7 days. Positive = EUR strengthened. */
+  eurWeekChange?: number | null;
+  /** % change in EUR/USD over the past 30 days. Positive = EUR strengthened. */
+  eurMonthChange?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

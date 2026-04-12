@@ -21,14 +21,17 @@ public class StockAnalysisOptions
 
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
     // IncomeScore is intentionally excluded so growth stocks are not penalised.
+    // Momentum and Growth raised: both are well-validated return predictors.
+    // Conviction reduced: Zacks Rank moved to Growth; pure TipRanks analyst signal now.
+    // Sentiment reduced: soft signal — supporting role only.
 
-    public double AnalystConvictionWeight { get; set; } = 0.23;
-    public double FundamentalWeight { get; set; } = 0.20;
-    public double MomentumWeight { get; set; } = 0.15;
-    public double GrowthWeight { get; set; } = 0.15;
-    public double SentimentWeight { get; set; } = 0.15;
+    public double AnalystConvictionWeight { get; set; } = 0.20;
+    public double FundamentalWeight { get; set; } = 0.18;
+    public double MomentumWeight { get; set; } = 0.20;
+    public double GrowthWeight { get; set; } = 0.20;
+    public double SentimentWeight { get; set; } = 0.12;
     public double AiInsightWeight { get; set; } = 0.05;
-    public double InsiderActivityWeight { get; set; } = 0.07;
+    public double InsiderActivityWeight { get; set; } = 0.05;
 
     // ── Analyst conviction tuning ─────────────────────────────────────────────────
 
