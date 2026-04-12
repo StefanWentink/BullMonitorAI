@@ -1,5 +1,35 @@
 # Copilot Instructions
 
+## Skill Files
+Detailed technical reference files are in `.github/skills/`. **Always read the relevant skill file before generating code in that area.**
+
+| File | Topics |
+|---|---|
+| `clean-architecture.md` | Layer model, DDD patterns, bounded contexts, anti-patterns |
+| `mediatr-cqrs.md` | MediatR setup, Query/Command patterns, behaviours, domain events |
+| `csharp-dotnet10.md` | C# 14 / .NET 10 idioms, naming, complexity limits, forbidden patterns |
+| `ef-core.md` | EF query patterns, caching, migrations, index strategy |
+| `minimal-api-openapi.md` | Endpoint structure, OpenAPI, Scalar, route design, contracts |
+| `testing.md` | Unit/integration split, scoring test patterns, coverage requirements |
+| `angular19.md` | Signals, standalone components, Material, SCSS conventions |
+| `aspire.md` | Aspire AppHost, ServiceDefaults, Redis, SyncWorker, migration steps |
+| `ml-dotnet.md` | IScoreContributor injection point, ML.NET, PredictionEnginePool |
+
+---
+
+## Roadmap — 5 Phases
+Always remind the user which phase is next when a phase is completed.
+
+| Phase | Goal | Key deliverables |
+|---|---|---|
+| **1 — Tests** | Full scoring coverage before any weight changes | Test classes for all 8 dimensions + WeightedScore + golden-record |
+| **2 — Scoring excellence** | Diamond-quality stock selection | EPS beat streak, PT revision velocity, diamond qualifier endpoint |
+| **3 — Clean Architecture** | Application layer, thin endpoints | `BullMonitor.Application`, MediatR handlers, domain events, dead code removed |
+| **4 — Aspire** | Distributed services, observability | AppHost, ServiceDefaults, SyncWorker BackgroundService, Redis cache |
+| **5 — ML / Data width** | Learning signals, broader data | IScoreContributor ML model, institutional 13F, sector normalisation |
+
+---
+
 ## Project Overview
 BullMonitor is a .NET 10 / Angular 19 stock-analysis application.
 Back-end: Minimal API, EF Core (SQL Server), primary-constructor DI throughout.
