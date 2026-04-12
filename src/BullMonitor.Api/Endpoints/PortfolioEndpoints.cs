@@ -157,6 +157,8 @@ internal static class PortfolioEndpoints
             created.Note,
         });
     }
+
+    private static async Task<IResult> GetPortfolioByIdAsync(
         int stockId,
         IEntityQueryService<Stock> stockQuery,
         IEntityQueryService<StockTransaction> transactionQuery,

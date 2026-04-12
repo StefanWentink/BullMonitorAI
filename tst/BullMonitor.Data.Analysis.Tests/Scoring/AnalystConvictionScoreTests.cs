@@ -1,4 +1,4 @@
-﻿using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Services;
@@ -19,9 +19,9 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///   wallstreet = averaged FMP + Yahoo ratios (null when absent)         (weight 0.25)
 ///
 /// When only TipRanks data is provided (Zacks=null, wallstreet=null):
-///   totalDeclaredWeight = 1.25, coveredWeight = 0.75 → missingFraction = 0.40
-///   coverageMultiplier  = 1 − 0.40^1.5 ≈ 0.747
-///   AnalystConvictionScore = normalizedScore × 0.747 × 100
+///   totalDeclaredWeight = 1.00, coveredWeight = 0.80 → missingFraction = 0.20
+///   coverageMultiplier  = 1 − 0.20^1.5 ≈ 0.911
+///   AnalystConvictionScore = normalizedScore × 0.911 × 100
 ///
 /// Default options: SellPenaltyFactor = 2.0, AnalystCoverageReference = 12.
 /// </summary>
@@ -88,13 +88,13 @@ public sealed class AnalystConvictionScoreTests
     // Expected values are derived from the exact formula above.
 
     [Theory]
-    [InlineData(16, 4,  2, "Strong Buy",  62.3)]  // norm=0.833, missingFraction=0.40, mult≈0.747 → 0.833×0.747×100
-    [InlineData( 8, 2,  1, "Strong Buy",  60.7)]  // norm=0.812, missingFraction=0.40, mult≈0.747 → 0.812×0.747×100
-    [InlineData( 3, 1,  0, "Strong Buy",  50.1)]  // norm=0.670, missingFraction=0.40, mult≈0.747 → 0.670×0.747×100
-    [InlineData(10, 4,  6, "Hold",        35.4)]  // norm=0.474, missingFraction=0.40, mult≈0.747 → 0.474×0.747×100
-    [InlineData(10, 0,  0, "Strong Buy",  70.4)]  // norm=0.942, missingFraction=0.40, mult≈0.747 → 0.942×0.747×100
-    [InlineData( 0, 0, 10, "Strong Sell",  1.2)]  // norm=0.017, missingFraction=0.40, mult≈0.747 → 0.017×0.747×100
-    [InlineData( 0, 10, 0, "Hold",        35.2)]  // norm=0.471, missingFraction=0.40, mult≈0.747 → 0.471×0.747×100
+    [InlineData(16, 4,  2, "Strong Buy",  78.2)]  // labelNorm=1.00 ratioNorm=0.750 → (35+33.75)/0.80=85.94×0.911
+    [InlineData( 8, 2,  1, "Strong Buy",  76.6)]  // labelNorm=1.00 ratioNorm=0.718 → (35+32.31)/0.80=84.14×0.911
+    [InlineData( 3, 1,  0, "Strong Buy",  65.7)]  // labelNorm=1.00 ratioNorm=0.505 → (35+22.73)/0.80=72.16×0.911
+    [InlineData(10, 4,  6, "Hold",        43.6)]  // labelNorm=0.50 ratioNorm=0.462 → (17.5+20.79)/0.80=47.86×0.911
+    [InlineData(10, 0,  0, "Strong Buy",  86.6)]  // labelNorm=1.00 ratioNorm=0.913 → (35+41.09)/0.80=95.11×0.911
+    [InlineData( 0, 0, 10, "Strong Sell",  2.0)]  // labelNorm=0.05 ratioNorm=0.000 → (1.75+0.00)/0.80=2.19×0.911
+    [InlineData( 0, 10, 0, "Hold",        43.3)]  // labelNorm=0.50 ratioNorm=0.456 → (17.5+20.52)/0.80=47.53×0.911
     public void AnalystConviction_TipRanksOnly_ReturnsExpectedScore(
         int buy, int hold, int sell, string label, double expected)
     {
@@ -165,9 +165,9 @@ public sealed class AnalystConvictionScoreTests
     [Fact]
     public void LabelOnly_NoCountData_ReturnsLabelAnchoredPenalizedScore()
     {
-        // Only label is present; zacks=null, ratio=null, wallstreet=null
-        // coveredWeight=0.25, missingFraction=0.80, coverageMultiplier=1−0.80^1.5≈0.284
-        // result = 1.00 × 0.284 × 100 ≈ 28.4
+        // Only label is present; ratio=null (no counts), wallstreet=null
+        // coveredWeight=0.35, missingFraction=0.65, coverageMultiplier=1−0.65^1.5≈0.476
+        // result = 1.00 × 0.476 × 100 ≈ 47.6
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -184,7 +184,7 @@ public sealed class AnalystConvictionScoreTests
 
         conviction.Should().NotBeNull();
         conviction!.Score.Should().HaveValue();
-        conviction.Score!.Value.Should().BeApproximately(28.4, precision: 0.15);
+        conviction.Score!.Value.Should().BeApproximately(47.6, precision: 0.15);
     }
 
     [Fact]

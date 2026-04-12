@@ -1,0 +1,185 @@
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Models;
+using BullMonitor.Data.Analysis.Configuration;
+using BullMonitor.Data.Analysis.Services;
+using FluentAssertions;
+using Xunit;
+
+namespace BullMonitor.Data.Analysis.Tests.Scoring;
+
+/// <summary>
+/// Unit tests for the Insider Activity scoring dimension in <see cref="StockScoringEngine"/>.
+///
+/// Leaf weights (total 1.00):
+///   NetBuyerRatio = 0.55  asymmetric: effectiveTotal = buyers + sellers × InsiderSellPenaltyFactor(1.5)
+///                          netBuyerRatio × coverage;  coverage = sqrt(total / InsiderCoverageReference(6))
+///   ClusterSignal = 0.45  buyers≥3→1.0, 2→0.7, 1→0.4, 0→0.0
+///
+/// Null guard: returns null if BOTH InsiderBuyCount3M AND InsiderSellCount3M are null.
+/// Zero guard: returns null if total (buys+sells) = 0.
+/// Note: uses InsiderBuyersCount3M / InsiderSellersCount3M (distinct insiders) for ratio/cluster.
+///
+/// 3 buyers, 0 sellers, 3 buys total: netScore=1.0×√(3/6)=0.707 → leaf=70.7; cluster=1.0
+///   weighted=(0.55×70.7+0.45×100)/1.0=83.9; mult=1.0 → score=83.9
+/// </summary>
+public sealed class InsiderActivityScoreTests
+{
+    private static readonly StockAnalysisOptions DefaultOptions = new();
+
+    private static Stock SomeStock() => new() { Symbol = "TEST", Name = "Test Stock" };
+
+    // ── Null / zero guards ────────────────────────────────────────────────────────
+
+    [Fact]
+    public void NullTipRanks_ReturnsInsiderNull()
+    {
+        var data = new StockAnalysisData { Stock = SomeStock() };
+
+        Dimension(data).Should().BeNull();
+    }
+
+    [Fact]
+    public void BothCountsNull_ReturnsInsiderNull()
+    {
+        // InsiderBuyCount3M null AND InsiderSellCount3M null → early return
+        var data = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = null,
+                InsiderSellCount3M = null,
+            },
+        };
+
+        Dimension(data).Should().BeNull();
+    }
+
+    [Fact]
+    public void TotalZero_BothExplicitlyZero_ReturnsInsiderNull()
+    {
+        // Even when both counts are set to 0 → total=0 → null
+        var data = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = 0,
+                InsiderSellCount3M = 0,
+            },
+        };
+
+        Dimension(data).Should().BeNull();
+    }
+
+    // ── ClusterSignal thresholds ──────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(1, 40.4)]   // 1 buyer:  netScore=0.408 → leaf=40.8; cluster=0.4 → leaf=40.0; score≈40.4
+    [InlineData(2, 63.2)]   // 2 buyers: netScore=0.577 → leaf=57.7; cluster=0.7 → leaf=70.0; score≈63.2
+    [InlineData(3, 83.9)]   // 3 buyers: netScore=0.707 → leaf=70.7; cluster=1.0 → leaf=100;  score≈83.9
+    [InlineData(5, 95.2)]   // 5 buyers: netScore=0.913 → leaf=91.3; cluster=1.0 → leaf=100;  score≈95.2
+    public void ClusterSignal_BuyerCount_MapToExpectedScore(int buyers, double expectedScore)
+    {
+        var data = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = buyers,
+                InsiderSellCount3M = 0,
+                InsiderBuyersCount3M = buyers,
+                InsiderSellersCount3M = 0,
+            },
+        };
+
+        Dimension(data)!.Value.Should().BeApproximately(expectedScore, precision: 0.3);
+    }
+
+    [Fact]
+    public void ClusterSignal_ThreePlusBuyers_ScoresHigherThanOneBuyer()
+    {
+        var cluster3 = DataWithBuyers(buyers: 3, buys: 3);
+        var cluster1 = DataWithBuyers(buyers: 1, buys: 1);
+
+        Dimension(cluster3)!.Value.Should().BeGreaterThan(Dimension(cluster1)!.Value);
+    }
+
+    // ── Net buyer ratio ───────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(83.9)]  // 3 buyers / 3 buys / 0 sells: netScore=0.707 → leaf=70.7; cluster=100; score=83.9
+    public void ThreeBuyers_ZeroSellers_ReturnsExpectedScore(double expected)
+    {
+        var data = DataWithBuyers(buyers: 3, buys: 3);
+
+        Dimension(data)!.Value.Should().BeApproximately(expected, precision: 0.3);
+    }
+
+    [Fact]
+    public void PureSellers_ZeroBuyers_ScoresLow()
+    {
+        // 0 buyers, 5 sellers: effectiveTotal>0, netBuyerRatio=0, cluster=0 → score=0
+        var data = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = 0,
+                InsiderSellCount3M = 5,
+                InsiderBuyersCount3M = 0,
+                InsiderSellersCount3M = 5,
+            },
+        };
+
+        Dimension(data).Should().HaveValue();
+        Dimension(data)!.Value.Should().BeApproximately(0.0, precision: 0.01);
+    }
+
+    [Fact]
+    public void SellPenalty_SellersReduceScore()
+    {
+        // 3 buyers only vs 3 buyers + 3 sellers
+        var noSells = DataWithBuyers(buyers: 3, buys: 3);
+        var withSells = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = 3, InsiderSellCount3M = 3,
+                InsiderBuyersCount3M = 3, InsiderSellersCount3M = 3,
+            },
+        };
+
+        Dimension(noSells)!.Value.Should().BeGreaterThan(Dimension(withSells)!.Value);
+    }
+
+    [Fact]
+    public void Coverage_MoreTransactions_ScoresHigherThanSameRatioFewer()
+    {
+        // Same ratio (all buyers) but different total transaction count
+        var thin = DataWithBuyers(buyers: 1, buys: 1);   // coverage=sqrt(1/6)=0.408
+        var thick = DataWithBuyers(buyers: 6, buys: 6);  // coverage=sqrt(6/6)=1.0
+
+        Dimension(thick)!.Value.Should().BeGreaterThan(Dimension(thin)!.Value);
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────────
+
+    private static double? Dimension(StockAnalysisData data, StockAnalysisOptions? options = null) =>
+        StockScoringEngine.Compute(data, options ?? DefaultOptions)
+            .Dimensions.FirstOrDefault(d => d.Name == "InsiderActivity")?.Score;
+
+    private static StockAnalysisData DataWithBuyers(int buyers, int buys) =>
+        new()
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                InsiderBuyCount3M = buys,
+                InsiderSellCount3M = 0,
+                InsiderBuyersCount3M = buyers,
+                InsiderSellersCount3M = 0,
+            },
+        };
+}
