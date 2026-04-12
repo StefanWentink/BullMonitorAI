@@ -107,10 +107,13 @@ public sealed class ZacksEarningsProviderIntegrationTests(ITestOutputHelper outp
         var earnings = result.Result!.EarningsEstimate!;
 
         earnings.ForwardPeRatio.Should().BeGreaterThan(0);
-        Skip.If(earnings.TrailingEps is null, "Trailing EPS not available.");
+        // TrailingEps and MarketCap may be absent for some tickers (Zacks returns "N/A") — assert only when present
+        if (earnings.TrailingEps.HasValue)
+            earnings.TrailingEps.Value.Should().NotBe(0);
+        if (earnings.MarketCap.HasValue)
+            earnings.MarketCap.Value.Should().BeGreaterThan(0);
         Skip.If(earnings.FiftyTwoWeekHigh is null || earnings.FiftyTwoWeekLow is null, "52-week range not available.");
         earnings.FiftyTwoWeekHigh!.Value.Should().BeGreaterThan(earnings.FiftyTwoWeekLow!.Value);
         earnings.NextEarningsDate.Should().NotBeNull();
-        earnings.MarketCap.Should().BeGreaterThan(0);
     }
 }

@@ -128,7 +128,7 @@ public sealed class ZacksMappingTests
         data.Volume.Should().Be(12_345_678L);
         data.ForwardPeRatio.Should().Be(8.23m);
         data.MarketCap.Should().Be(60_000_000_000m);
-        data.DividendYield.Should().Be(5.10m);
+        data.DividendYield.Should().Be(0.051m);   // Zacks sends "5.10" as a %; mapping stores fraction
         data.TrailingEps.Should().Be(2.85m);
         data.NextEarningsDate.Should().Be(new DateTime(2026, 4, 30, 0, 0, 0, DateTimeKind.Local));
         data.FiftyTwoWeekHigh.Should().Be(62.50m);
