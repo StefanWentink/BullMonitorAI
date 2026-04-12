@@ -1,4 +1,4 @@
-﻿@if (loading()) {
+@if (loading()) {
   <div class="centered"><mat-spinner /></div>
 } @else if (error()) {
   <div class="error">{{ error() }}</div>
@@ -312,91 +312,38 @@
     }
   </mat-card>
 
-  <!-- ── Score overview grid ── -->
-  <h2 class="section-title">Score Overview</h2>
-  <div class="score-grid">
-    @for (key of scoreKeys; track key) {
-      @if (metaFor(key); as meta) {
-        <mat-card class="score-card" [matTooltip]="meta.tooltip" matTooltipPosition="above">
-          <div class="score-card-label">{{ meta.label }}</div>
-          <div class="score-card-value {{ scoreClass(scoreOf(key)) }}">
-            {{ scoreOf(key) != null ? (scoreOf(key)! | number:'1.0-1') : '–' }}
-          </div>
-          <mat-progress-bar
-            mode="determinate"
-            [value]="scoreOf(key) ?? 0"
-            [class]="scoreClass(scoreOf(key))"
-          />
-          @if (meta.weight) {
-            <div class="score-weight">{{ meta.weight | percent }} of Overall</div>
-          }
-        </mat-card>
-      }
-    }
+  <!-- ── Score analysis ── -->
+  <h2 class="section-title">Score Analysis</h2>
+  <div class="score-visual-layout">
+    <bm-score-radar [dimensions]="s.scores" />
 
-    <!-- Expected price card -->
-    <mat-card class="score-card"
-              [matTooltip]="'Coverage-adjusted consensus target blended from TipRanks, FMP and Yahoo, pulled toward current price as analyst count grows'"
-              matTooltipPosition="above">
-      <div class="score-card-label">Expected Price</div>
-      <div class="score-card-value price">
-        {{ s.meta.expectedPrice != null ? '$' + (s.meta.expectedPrice | number:'1.2-2') : '–' }}
-      </div>
-      <div class="score-sub"
-           [class.positive]="(s.meta.expectedUpsidePercentage ?? 0) > 0"
-           [class.negative]="(s.meta.expectedUpsidePercentage ?? 0) < 0"
-           [matTooltip]="'Upside of the Expected Price vs current price (negative = target is below current price)'"
+    <div class="dimension-bars-side">
+      <!-- Expected price summary card -->
+      <div class="expected-price-card"
+           matTooltip="Coverage-adjusted consensus target blended from TipRanks, FMP and Yahoo, pulled toward current price as analyst count grows"
            matTooltipPosition="above">
-        Upside: {{ s.meta.expectedUpsidePercentage != null
-          ? (s.meta.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
+        <span class="ep-label">Expected Price</span>
+        <span class="ep-value">
+          {{ s.meta.expectedPrice != null ? '$' + (s.meta.expectedPrice | number:'1.2-2') : '–' }}
+        </span>
+        <span class="ep-upside"
+              [class.positive]="(s.meta.expectedUpsidePercentage ?? 0) > 0"
+              [class.negative]="(s.meta.expectedUpsidePercentage ?? 0) < 0"
+              matTooltip="Upside of Expected Price vs current price (negative = target below current)"
+              matTooltipPosition="above">
+          Upside: {{ s.meta.expectedUpsidePercentage != null
+            ? (s.meta.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
+        </span>
       </div>
-    </mat-card>
-  </div>
 
-  <!-- ── Score breakdown accordion ── -->
-  <h2 class="section-title">Score Breakdown</h2>
-  <mat-accordion multi>
-    @for (key of scoreKeys; track key) {
-      @if (metaFor(key); as meta) {
-        @if (meta.components && meta.components.length > 0) {
-          <mat-expansion-panel>
-            <mat-expansion-panel-header>
-              <mat-panel-title>
-                <bm-score-badge [value]="scoreOf(key)" />
-                <span class="panel-label">&nbsp; {{ meta.label }}</span>
-              </mat-panel-title>
-              <mat-panel-description [matTooltip]="meta.tooltip" matTooltipPosition="above">
-                {{ meta.tooltip | slice:0:80 }}{{ meta.tooltip.length > 80 ? '…' : '' }}
-              </mat-panel-description>
-            </mat-expansion-panel-header>
-
-            <div class="component-list">
-              @for (comp of meta.components; track comp.label) {
-                <div class="component-row">
-                  <div class="comp-header">
-                    <span class="comp-label"
-                          [matTooltip]="comp.tooltip"
-                          matTooltipPosition="right">
-                      {{ comp.label }}
-                      <mat-icon class="info-icon">info_outline</mat-icon>
-                    </span>
-                    <span class="comp-weight">weight {{ comp.weight | percent }}</span>
-                  </div>
-                  @if (rawValueOf(comp); as raw) {
-                    <span class="comp-raw">
-                      Raw: <code>{{ raw }}</code>
-                    </span>
-                  }
-                  <mat-progress-bar mode="determinate" [value]="(comp.weight / 1) * 100" class="weight-bar" />
-                </div>
-                <mat-divider />
-              }
-            </div>
-          </mat-expansion-panel>
+      <!-- Dimension sub-score bar cards -->
+      <div class="dimension-bars-grid">
+        @for (dim of scoreDimensions(); track dim.name) {
+          <bm-dimension-bars [dimension]="dim" />
         }
-      }
-    }
-  </mat-accordion>
+      </div>
+    </div>
+  </div>
 
   <!-- ── Raw provider data ── -->
   <h2 class="section-title">Provider Data</h2>

@@ -201,11 +201,12 @@ internal static class StockScoringEngine
     }
 
     // ── Momentum ──────────────────────────────────────────────────────────────────
-    // Sources: RS Rating percentile (1.50), 12-month price momentum (0.35),
-    //          position vs SMA 21/50/200 (0.30), TipRanks technical score (0.25),
-    //          investor portfolio flows (0.25).
+    // Sources: RS Rating percentile (0.40), 12-month price momentum (0.35),
+    //          SMA position + golden-cross bonuses (0.30), TipRanks technical score (0.25),
+    //          investor portfolio flows (0.10 / 0.08 / 0.07).
     //
-    // RS weight 1.50 vs TipRanks sum ~1.15 ≈ 57/43 split when all signals are present.
+    // RS weight reduced from 1.50 to 0.40 so a missing RS incurs only ~14 % coverage
+    // penalty rather than the previous 43 % that capped the dimension at ~57 pts.
     // WeightedDimensionScore re-normalises when RS is null, restoring full TipRanks-only behaviour.
 
     private static ScoreDimension? ComputeMomentumDimension(
@@ -230,30 +231,13 @@ internal static class StockScoringEngine
         {
             var points = 0;
             var count  = 0;
-            if (t.TechnicalSma21.HasValue)
-            {
-                count++;
-                count++;
-                if (currentPrice.Value > t.TechnicalSma21.Value)
-                {
-                    points++;
-                    points++;
-                }
-            }
-            if (t.TechnicalSma50.HasValue)
-            {
-                count++;
-                count++;
-                if (currentPrice.Value > t.TechnicalSma50.Value) points++;
-                if (t.TechnicalSma21.HasValue && t.TechnicalSma21.Value > t.TechnicalSma50.Value) points++;
-            }
-            if (t.TechnicalSma200.HasValue)
-            {
-                count++;
-                count++;
-                if (currentPrice.Value > t.TechnicalSma200.Value) points++;
-                if (t.TechnicalSma50.HasValue && t.TechnicalSma50.Value > t.TechnicalSma200.Value) points++;
-            }
+            // Price vs each SMA: 1 pt each
+            if (t.TechnicalSma21.HasValue)  { count++; if (currentPrice.Value > t.TechnicalSma21.Value)  points++; }
+            if (t.TechnicalSma50.HasValue)  { count++; if (currentPrice.Value > t.TechnicalSma50.Value)  points++; }
+            if (t.TechnicalSma200.HasValue) { count++; if (currentPrice.Value > t.TechnicalSma200.Value) points++; }
+            // Golden-cross alignment bonuses: 1 pt each when faster SMA is above slower SMA
+            if (t.TechnicalSma21.HasValue  && t.TechnicalSma50.HasValue)  { count++; if (t.TechnicalSma21.Value  > t.TechnicalSma50.Value)  points++; }
+            if (t.TechnicalSma50.HasValue  && t.TechnicalSma200.HasValue) { count++; if (t.TechnicalSma50.Value  > t.TechnicalSma200.Value) points++; }
             if (count > 0) smaScore = (double)points / count;
         }
 
@@ -282,19 +266,19 @@ internal static class StockScoringEngine
 
         ScoreDimension[] leaves =
         [
-            Leaf("RsRating",             "Relative Strength percentile rank across the stock universe (1=weakest, 100=strongest)", 0, rsScore,             options.RsMomentumWeight),
-            Leaf("PriceMomentum12M",     "12-month price return clamped to ±50 % mapped to 0–1",                                  1, momentumScore,       0.35),
-            Leaf("SmaPosition",          "Price vs SMA-21/50/200 with golden-cross bonus points",                                  2, smaScore,            0.30),
-            Leaf("TechnicalScore",       "TipRanks composite technical score 0–100",                                               3, technicalScore,      0.25),
-            Leaf("InvestorChange7d",     "Short-term (7-day) investor portfolio allocation change",                                4, investor7dScore,     0.10),
-            Leaf("InvestorChange30d",    "Mid-term (30-day) investor portfolio allocation change",                                 5, investor30dScore,    0.08),
-            Leaf("InvestorAcceleration", "Investor momentum acceleration: 7-day vs 30-day allocation delta",                      6, investorAccelScore,  0.07),
+            Leaf("RsRating",             "Percentile rank of 12-month price performance vs all tracked stocks (80+ = top-quintile outperformer, historically market-beating)",           0, rsScore,             options.RsMomentumWeight),
+            Leaf("PriceMomentum12M",     "12-month price return clamped to ±50 % then mapped to 0–100 (flat = 50 pts, +50 % = 100 pts)",                                              1, momentumScore,       0.35),
+            Leaf("SmaPosition",          "Price vs SMA-21/50/200 (1 pt each) plus golden-cross alignment bonuses SMA21>SMA50 and SMA50>SMA200 (1 pt each) — max 5 pts",              2, smaScore,            0.30),
+            Leaf("TechnicalScore",       "TipRanks composite technical score 0–100 incorporating breadth, momentum and trend indicators",                                               3, technicalScore,      0.25),
+            Leaf("InvestorChange7d",     "Short-term 7-day change in investor portfolio allocation (−5 % → 0 pts, neutral → 50 pts, +5 % → 100 pts)",                                4, investor7dScore,     0.10),
+            Leaf("InvestorChange30d",    "Mid-term 30-day change in investor portfolio allocation — captures sustained directional conviction",                                          5, investor30dScore,    0.08),
+            Leaf("InvestorAcceleration", "Difference between 7-day and 30-day allocation changes — positive when investors are increasing allocation at an accelerating pace",          6, investorAccelScore,  0.07),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Momentum", "Momentum",
-                "Price trend strength: 12-month return, position vs SMA-21/50/200 with golden-cross bonus, TipRanks Technical Score, and investor portfolio allocation flows (7d, 30d, acceleration).",
+                "Price trend strength: RS Rating percentile (dominant signal), 12-month return, SMA-21/50/200 position with golden-cross bonuses, TipRanks Technical Score, and investor portfolio allocation flows (7d, 30d, acceleration).",
                 2, score, options.MomentumWeight, leaves)
             : null;
     }
@@ -673,9 +657,48 @@ internal static class StockScoringEngine
 
     // ── Core helpers ──────────────────────────────────────────────────────────────
 
+    /// <summary>Maps machine-friendly leaf names to human-readable display labels.</summary>
+    private static readonly Dictionary<string, string> LeafLabels = new()
+    {
+        ["ZacksRank"]             = "Zacks Rank",
+        ["ConsensusLabel"]        = "Consensus Label",
+        ["AnalystRatio"]          = "Analyst Ratio",
+        ["WallStreet"]            = "Wall Street",
+        ["RsRating"]              = "RS Rating",
+        ["PriceMomentum12M"]      = "12M Momentum",
+        ["SmaPosition"]           = "SMA Alignment",
+        ["TechnicalScore"]        = "Technical Score",
+        ["InvestorChange7d"]      = "Investor 7d",
+        ["InvestorChange30d"]     = "Investor 30d",
+        ["InvestorAcceleration"]  = "Acceleration",
+        ["PeRatio"]               = "P/E Ratio",
+        ["PegRatio"]              = "PEG Ratio",
+        ["PriceToBook"]           = "Price / Book",
+        ["ReturnOnEquity"]        = "Return on Equity",
+        ["TipRanksFundamental"]   = "TipRanks Fundamental",
+        ["ZacksRevisionMomentum"] = "EPS Revision Momentum",
+        ["EpsGrowth"]             = "EPS Growth",
+        ["RevenueGrowth"]         = "Revenue Growth",
+        ["AnalystUpside"]         = "Analyst Upside",
+        ["EpsSurprise"]           = "EPS Surprise",
+        ["DividendYield"]         = "Dividend Yield",
+        ["Stability"]             = "Stability",
+        ["PayoutSustainability"]  = "Payout Sustainability",
+        ["SmartScore"]            = "SmartScore",
+        ["NewsSentiment"]         = "News Sentiment",
+        ["BloggerSignal"]         = "Blogger Signal",
+        ["InvestorActivity"]      = "Investor Activity",
+        ["AiScore"]               = "AI Score",
+        ["AiFinancial"]           = "AI Financial",
+        ["AiTechnical"]           = "AI Technical",
+        ["AiValuation"]           = "AI Valuation",
+        ["NetBuyerRatio"]         = "Net Buyer Ratio",
+        ["ClusterSignal"]         = "Cluster Signal",
+    };
+
     /// <summary>Creates a leaf <see cref="ScoreDimension"/> with Score on the 0–100 scale.</summary>
     private static ScoreDimension Leaf(string name, string description, int order, double? value01, double weight) =>
-        new(name, name, description, order,
+        new(name, LeafLabels.GetValueOrDefault(name, name), description, order,
             value01.HasValue ? Math.Round(value01.Value * 100.0, 1) : (double?)null,
             weight, []);
 

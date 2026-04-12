@@ -1,4 +1,4 @@
-﻿import { StockScores } from '../core/models/stock-summary.model';
+import { StockScores } from '../core/models/stock-summary.model';
 
 export type ScoreKey = keyof StockScores;
 
@@ -35,7 +35,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
       'Blended analyst buy / hold / sell signal from four providers. Sell recommendations are ' +
       'asymmetrically penalised (2×) because analysts rarely publish outright sells. ' +
       'Coverage below 12 analysts is discounted via √(count / 12).',
-    weight: 0.30,
+    weight: 0.23,
     components: [
       {
         label: 'Zacks Rank',
@@ -78,10 +78,18 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   momentumScore: {
     label: 'Momentum',
     tooltip:
-      'Price trend strength: 12-month return, position vs SMA-21/50/200, TipRanks Technical Score ' +
-      'and investor portfolio flow signals (7d, 30d, acceleration). High score = price trending up on multiple timeframes.',
-    weight: 0.20,
+      'Price trend strength: RS Rating percentile (dominant signal at 40% weight), 12-month return, SMA-21/50/200 position ' +
+      'with golden-cross alignment bonuses, TipRanks Technical Score and investor portfolio flow signals (7d, 30d, acceleration).',
+    weight: 0.15,
     components: [
+      {
+        label: 'RS Rating',
+        tooltip:
+          'Relative Strength percentile rank (1–100) of this stock vs all tracked stocks over 12 months. ' +
+          '80+ = top-quintile outperformer, historically correlated with continued market-beating returns. ' +
+          'Dominant signal at 40% weight within Momentum.',
+        weight: 0.40,
+      },
       {
         label: '12-Month Momentum',
         tooltip:
@@ -94,8 +102,10 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
       {
         label: 'SMA Position',
         tooltip:
-          'Fraction of the three moving averages (SMA-21, SMA-50, SMA-200) that the current price beats. ' +
-          '3/3 → 100 pts, 0/3 → 0 pts.',
+          'Price above SMA-21 (+1 pt), SMA-50 (+1 pt), SMA-200 (+1 pt) plus golden-cross alignment bonuses: ' +
+          'SMA-21 > SMA-50 (+1 pt) and SMA-50 > SMA-200 (+1 pt). Max 5 pts → 100. ' +
+          'Full alignment (all SMAs stacked, price above all three) = ideal bull trend.',
+
         weight: 0.30,
         sourceProvider: 'tipranks',
       },
@@ -218,7 +228,7 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         label: 'Revenue Growth',
         tooltip:
           'TipRanks revenue growth rate. ≥ 20 % → 100 pts; negative → penalty.',
-        weight: 0.20,
+        weight: 0.15,
         sourceKey: 'revenueGrowth',
         sourceProvider: 'tipranks',
       },
@@ -342,21 +352,21 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
       {
         label: 'AI Financial',
         tooltip: 'AI assessment of financial health and earnings quality. 0–100.',
-        weight: 0.20,
+        weight: 0.15,
         sourceKey: 'aiFinancialScore',
         sourceProvider: 'tipranks',
       },
       {
         label: 'AI Technical',
         tooltip: 'AI assessment of price chart and momentum signals. 0–100.',
-        weight: 0.20,
+        weight: 0.15,
         sourceKey: 'aiTechnicalScore',
         sourceProvider: 'tipranks',
       },
       {
         label: 'AI Valuation',
         tooltip: 'AI assessment of valuation vs peers and growth prospects. 0–100.',
-        weight: 0.20,
+        weight: 0.15,
         sourceKey: 'aiValuationScore',
         sourceProvider: 'tipranks',
       },
@@ -366,9 +376,9 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
   insiderActivityScore: {
     label: 'Insider Activity',
     tooltip:
-      'Corporate insider buy / sell activity over 90 days. ' +
-      'Buys are strong conviction signals; sells are penalised less (1.5×) as they are often liquidity-driven. ' +
-      '3+ distinct insiders buying independently triggers a full cluster bonus.',
+      'Corporate insider net-buyer ratio and cluster signal over 90 days. ' +
+      'Buys are strong conviction signals; sells penalised 1.5× (often liquidity-driven). ' +
+      '3+ distinct insiders buying independently triggers a full cluster bonus (45% of sub-score).',
     weight: 0.07,
     components: [
       {

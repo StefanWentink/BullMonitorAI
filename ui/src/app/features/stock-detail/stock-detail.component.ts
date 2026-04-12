@@ -1,7 +1,7 @@
-﻿import { Component, inject, signal, computed, OnInit, DestroyRef, input } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { DecimalPipe, PercentPipe, SlicePipe, DatePipe } from '@angular/common';
+import { DecimalPipe, PercentPipe, DatePipe } from '@angular/common';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,9 +22,10 @@ import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
-import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
+import { ScoreRadarComponent } from '../../shared/components/score-radar/score-radar.component';
+import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
 import {
   SCORE_META, SCORE_COLUMNS, ScoreKey, ScoreMeta, ComponentMeta, adviceClass, scoreClass
 } from '../../shared/score-meta';
@@ -37,11 +38,12 @@ import {
   selector: 'bm-stock-detail',
   standalone: true,
   imports: [
-    RouterLink, DecimalPipe, PercentPipe, SlicePipe, DatePipe,
+    RouterLink, DecimalPipe, PercentPipe, DatePipe,
     MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
     MatProgressSpinnerModule, MatExpansionModule, MatDividerModule,
     MatChipsModule, MatProgressBarModule, MatTableModule,
-    ScoreBadgeComponent, DetailRowComponent, PriceChartComponent,
+    DetailRowComponent, PriceChartComponent,
+    ScoreRadarComponent, DimensionBarsComponent,
     MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './stock-detail.component.html',
@@ -106,6 +108,13 @@ export class StockDetailComponent implements OnInit {
   });
 
   readonly overallScore = computed(() => this.stock()?.scores.find(d => d.name === 'Overall')?.score ?? null);
+
+  /** Dimensions excluding Overall, sorted by display order — fed to radar + bar components. */
+  readonly scoreDimensions = computed(() =>
+    (this.stock()?.scores ?? [])
+      .filter(d => d.name !== 'Overall')
+      .sort((a, b) => a.order - b.order)
+  );
   readonly rsRating     = computed(() => this.stock()?.meta?.rsRating ?? null);
 
   // ── Flags ─────────────────────────────────────────────────────────────────

@@ -56,11 +56,13 @@ public class StockAnalysisOptions
     // ── RS Rating ─────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Weight of the Relative Strength percentile signal within ComputeMomentumScore
-    /// relative to the sum of the other TipRanks momentum components (~1.15 total).
-    /// Default 1.5 gives RS ≈ 57 % of the blended momentum score when all signals are present.
+    /// Weight of the Relative Strength percentile signal within ComputeMomentumScore.
+    /// Total momentum leaf weight is ~1.55 when all signals present; RS at 0.40 contributes
+    /// ~26 % so a missing RS applies a modest ~14 % coverage penalty rather than the
+    /// previous 43 % penalty that capped momentum at ~57 pts.
+    /// Default: 0.40.
     /// </summary>
-    public double RsMomentumWeight { get; set; } = 1.5;
+    public double RsMomentumWeight { get; set; } = 0.40;
 
     // ── Earnings risk ─────────────────────────────────────────────────────────────
 
