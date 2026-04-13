@@ -75,6 +75,15 @@ public class StockAnalysisOptions
     /// </summary>
     public double RsMomentumWeight { get; set; } = 0.40;
 
+    // ── Price-target revision velocity ────────────────────────────────────────────
+
+    /// <summary>
+    /// Number of calendar days to look back when computing PT revision velocity.
+    /// Analyst ratings older than this window are excluded from the signal.
+    /// Default: 90 — approximately one fiscal quarter of analyst activity.
+    /// </summary>
+    public int PtRevisionWindowDays { get; set; } = 90;
+
     // ── Earnings risk ─────────────────────────────────────────────────────────────
 
     /// <summary>

@@ -167,17 +167,21 @@ internal static class ScoringCurves
     };
 
     /// <summary>
-    /// Price-target revision velocity: fraction of analysts who RAISED their target
-    /// vs. those who lowered it in the look-back window.  0.0 = all lowering, 1.0 = all raising.
+    /// Price-target revision velocity curve.
+    /// Input is the quality-weighted signed composite from <c>ComputePtRevisionScore</c>,
+    /// normalised to [0, 1] where 0.5 = net neutral, &gt;0.5 = net raises, &lt;0.5 = net cuts.
+    /// Approximate mapping back to percentage change:
+    ///   0.75 ≈ avg raise of +18 % | 0.65 ≈ +9 % | 0.50 = 0 % | 0.35 ≈ −9 % | 0.25 ≈ −18 %.
     /// </summary>
-    internal static double PtRevisionVelocity(double upwardFraction) => upwardFraction switch
+    internal static double PtRevisionVelocity(double weightedComposite) => weightedComposite switch
     {
-        >= 0.80 => 1.0,
-        >= 0.60 => 0.80,
-        >= 0.50 => 0.60,
-        >= 0.40 => 0.40,
-        >= 0.20 => 0.20,
-        _       => 0.05,
+        >= 0.75 => 1.0,   // strong consensus raises (avg ≥ +18 %)
+        >= 0.65 => 0.85,  // solid raises (~+9–17 %)
+        >= 0.55 => 0.70,  // mild net positive
+        >= 0.45 => 0.55,  // approximately neutral
+        >= 0.35 => 0.35,  // mild net negative
+        >= 0.25 => 0.20,  // avg cuts (~−9–18 %)
+        _       => 0.05,  // strong consensus cuts (avg ≥ −18 %)
     };
 
     /// <summary>

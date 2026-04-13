@@ -57,7 +57,7 @@ internal static class StockScoringEngine
 
         // ── Execution signals (from time-series tables) ───────────────────────────
         var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
-        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings);
+        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
         var execution = ComputeExecutionDimension(epsBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
@@ -484,17 +484,44 @@ internal static class StockScoringEngine
     /// Fraction of analyst ratings (with both current and previous price target) in which
     /// the analyst RAISED their target.  Returns null when no comparable rating events exist.
     /// </summary>
-    private static double? ComputePtRevisionScore(IReadOnlyList<TipRanksAnalystRating> ratings)
+    /// <summary>
+    /// Computes a quality-weighted PT revision composite on [0, 1].
+    /// Each revision within <paramref name="options"/>.<see cref="StockAnalysisOptions.PtRevisionWindowDays"/>
+    /// contributes a signed percentage change — positive for raises, negative for cuts —
+    /// capped at ±30 % to prevent outliers dominating.  The per-revision weight is the
+    /// analyst's <see cref="TipRanksAnalystRating.AnalystSuccessRate"/> (default 0.5 when unknown).
+    /// The quality-weighted average is then normalised from [−0.30, +0.30] → [0, 1]
+    /// where 0.5 = net neutral, &gt;0.5 = net raises, &lt;0.5 = net cuts.
+    /// Returns null when no qualifying revisions exist in the window.
+    /// </summary>
+    private static double? ComputePtRevisionScore(
+        IReadOnlyList<TipRanksAnalystRating> ratings,
+        StockAnalysisOptions options)
     {
-        int raised = 0, lowered = 0;
-        foreach (var r in ratings)
+        var cutoff = DateTime.UtcNow.AddDays(-options.PtRevisionWindowDays);
+
+        double numerator   = 0.0;
+        double denominator = 0.0;
+
+        foreach (var r in ratings.Where(r => r.RatingDate >= cutoff))
         {
-            if (r.PriceTarget is null || r.PreviousPriceTarget is null) continue;
-            if (r.PriceTarget > r.PreviousPriceTarget) raised++;
-            else if (r.PriceTarget < r.PreviousPriceTarget) lowered++;
+            if (r.PriceTarget is not decimal pt || r.PreviousPriceTarget is not decimal prev || prev == 0m) continue;
+
+            // Analyst quality: use AnalystSuccessRate when available; default 0.5 (neutral weight).
+            double quality = r.AnalystSuccessRate ?? 0.5;
+
+            // Signed percentage change; cap each revision at ±30 % to prevent outliers.
+            double signedPct = Math.Clamp((double)((pt - prev) / prev), -0.30, 0.30);
+
+            numerator   += quality * signedPct;
+            denominator += quality;
         }
-        var total = raised + lowered;
-        return total > 0 ? (double)raised / total : null;
+
+        if (denominator < double.Epsilon) return null;
+
+        // Normalise [-0.30, +0.30] → [0, 1]: neutral maps to 0.50.
+        double composite = numerator / denominator;
+        return Math.Clamp((composite + 0.30) / 0.60, 0.0, 1.0);
     }
 
     /// <summary>
@@ -541,7 +568,7 @@ internal static class StockScoringEngine
         [
             Leaf("EpsBeatStreak",        "Consecutive quarters beating EPS estimates (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100)",
                  0, beatLeaf,          0.40),
-            Leaf("PtRevisionVelocity",   "Fraction of recent analyst ratings where price target was raised vs. lowered",
+            Leaf("PtRevisionVelocity",   "Quality-weighted average PT revision magnitude and direction over the last 90 days (0 = consensus cuts, 0.5 = neutral, 1 = strong consensus raises)",
                  1, ptLeaf,            0.30),
             Leaf("HedgeFundAccumulation","Latest quarter's hedge-fund share change as a fraction of total holdings",
                  2, hedgeFundScore,    0.15),
