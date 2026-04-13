@@ -1,6 +1,7 @@
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
+using BullMonitor.Data.Analysis.Models;
 using BullMonitor.Data.Analysis.Services;
 using FluentAssertions;
 using Xunit;
@@ -23,6 +24,7 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///   InsiderActivity     ≈  81.7    (3 buyers, 1 seller, 5 buys, 1 sell)
 ///   Overall             ≈  84.9    (weighted composite, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
+///   Execution           ≈  95.8    (streak=4, all raises, HF accumulating 5%, PCR=0.70)
 /// </summary>
 public sealed class GoldenRecordTests
 {
@@ -47,6 +49,7 @@ public sealed class GoldenRecordTests
         names.Should().Contain("AiInsight");
         names.Should().Contain("InsiderActivity");
         names.Should().Contain("Income");
+        names.Should().Contain("Execution");
     }
 
     [Fact]
@@ -132,6 +135,60 @@ public sealed class GoldenRecordTests
         conviction.Should().BeLessThanOrEqualTo(40.0);
     }
 
+    // ── Execution dimension (weight=0, excluded from Overall) ────────────────────
+
+    [Fact]
+    public void BullishProfile_Execution_PinnedScore()
+    {
+        // EpsBeatStreak=4 → 0.95 → leaf=95; PtRevision=3/3 raised → 1.0 → leaf=100;
+        // HedgeFundAccumulation=+5% → 1.0 → leaf=100; PutCallRatio=0.70 avg → 0.85 → leaf=85
+        // WeightedScore = (95×0.40 + 100×0.30 + 100×0.15 + 85×0.15) = 38+30+15+12.75 = 95.75
+        Dimension("Execution").Should().BeApproximately(95.8, precision: 0.5);
+    }
+
+    [Fact]
+    public void BearishProfile_Execution_PinnedScore()
+    {
+        // EpsBeatStreak=0 → 0.0 → leaf=0; PtRevision=0/2 raised → 0.05 → leaf=5;
+        // HedgeFundAccumulation=−5% → 0.05 → leaf=5; PutCallRatio=1.70 avg → 0.05 → leaf=5
+        // WeightedScore = (0×0.40 + 5×0.30 + 5×0.15 + 5×0.15) = 0+1.5+0.75+0.75 = 3.0
+        Dimension("Execution", BearishProfile()).Should().BeApproximately(3.0, precision: 0.3);
+    }
+
+    [Fact]
+    public void BullishProfile_Execution_ExcludedFromOverallContributors()
+    {
+        var result = StockScoringEngine.Compute(BullishProfile(), DefaultOptions);
+
+        var execution = result.Dimensions.FirstOrDefault(d => d.Name == "Execution");
+        execution.Should().NotBeNull();
+        execution!.Weight.Should().Be(0.0);
+    }
+
+    // ── Investment profile classification ─────────────────────────────────────────
+
+    [Fact]
+    public void BullishProfile_AllThreeHorizons_AndIsDiamond()
+    {
+        var result = StockScoringEngine.Compute(BullishProfile(), DefaultOptions);
+
+        result.InvestmentProfile.IsLongTermBuy.Should().BeTrue("fundamental≥70, growth≥62, conviction≥60, SI<15%, SmartScore=9≥7, streak=4≥3");
+        result.InvestmentProfile.IsMediumTermBuy.Should().BeTrue("overall≥65, conviction≥62, growth≥58, upside=25%≥12%, insiderActivity≥48");
+        result.InvestmentProfile.IsQuickWin.Should().BeTrue("momentum≥72, RS=85≥75, conviction≥65, sentiment≥60, SI<20%, no earnings risk");
+        result.InvestmentProfile.IsDiamond.Should().BeTrue("QuickWin && (LongTerm || MediumTerm)");
+    }
+
+    [Fact]
+    public void BearishProfile_NoHorizons_NotDiamond()
+    {
+        var result = StockScoringEngine.Compute(BearishProfile(), DefaultOptions);
+
+        result.InvestmentProfile.IsLongTermBuy.Should().BeFalse();
+        result.InvestmentProfile.IsMediumTermBuy.Should().BeFalse();
+        result.InvestmentProfile.IsQuickWin.Should().BeFalse();
+        result.InvestmentProfile.IsDiamond.Should().BeFalse();
+    }
+
     // ── DaysUntilEarnings passthrough ─────────────────────────────────────────────
 
     [Fact]
@@ -194,6 +251,31 @@ public sealed class GoldenRecordTests
                 FiftyTwoWeekHigh = 160m, FiftyTwoWeekLow = 90m,
                 DividendYield = 0.025m, TrailingEps = 4.8m, Volatility = 20m,
             },
+            // Execution signals — streak=4, all analysts raised PT, HF accumulating, bullish options
+            EarningsHistory =
+            [
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 4, EpsSurprisePercent = 0.08 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 3, EpsSurprisePercent = 0.05 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 2, EpsSurprisePercent = 0.04 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 1, EpsSurprisePercent = 0.03 },
+            ],
+            HedgeFundTrend =
+            [
+                new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 12, 31), TotalShares = 1_000_000, SharesChange = 50_000 },
+                new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 9, 30),  TotalShares = 950_000,   SharesChange = 30_000 },
+            ],
+            OptionsFlow =
+            [
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 7), PutCallRatio = 0.70 },
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 4), PutCallRatio = 0.72 },
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 3), PutCallRatio = 0.68 },
+            ],
+            RecentAnalystRatings =
+            [
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-30), PriceTarget = 158m, PreviousPriceTarget = 145m },
+            ],
         };
 
     private static StockAnalysisData BearishProfile() =>
@@ -234,5 +316,27 @@ public sealed class GoldenRecordTests
                 EpsLatestSurprise = -0.5m,
                 FiftyTwoWeekHigh = 100m, FiftyTwoWeekLow = 45m,
             },
+            // Execution signals — streak=0 (last quarter missed), analysts cut targets, HF exiting, bearish options
+            EarningsHistory =
+            [
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 4, EpsSurprisePercent = -0.10 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 3, EpsSurprisePercent =  0.01 },
+            ],
+            HedgeFundTrend =
+            [
+                new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 12, 31), TotalShares = 500_000, SharesChange = -60_000 },
+                new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 9, 30),  TotalShares = 560_000, SharesChange = -40_000 },
+            ],
+            OptionsFlow =
+            [
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 7), PutCallRatio = 1.70 },
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 4), PutCallRatio = 1.80 },
+                new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 3), PutCallRatio = 1.60 },
+            ],
+            RecentAnalystRatings =
+            [
+                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateTime.UtcNow.AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
+                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateTime.UtcNow.AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },
+            ],
         };
 }

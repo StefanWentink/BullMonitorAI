@@ -1,4 +1,4 @@
-﻿using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Analysis.Models;
 
@@ -53,6 +53,12 @@ public class StockDetailResult
 
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from the Overall score.</summary>
     public string BuyAdvice { get; init; } = "Unknown";
+
+    /// <summary>
+    /// Investment horizon classification produced by the scoring engine.
+    /// See <see cref="Models.InvestmentProfile.IsDiamond"/> for the decisive "buy now" signal.
+    /// </summary>
+    public InvestmentProfile InvestmentProfile { get; init; } = new();
 
     /// <summary>Financial and timing metadata: expected price, RS rating, earnings dates, short interest.</summary>
     public StockAnalysisMeta Meta { get; init; } = new();

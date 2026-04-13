@@ -37,4 +37,10 @@ public record StockAnalysisMeta
     /// Null when not available.  When above threshold a modifier was applied to the Conviction score.
     /// </summary>
     public decimal? ShortInterestPercent { get; init; }
+
+    /// <summary>
+    /// Number of consecutive fiscal quarters in which the company beat the EPS consensus estimate.
+    /// Null when no earnings history has been synced yet.
+    /// </summary>
+    public int? EpsBeatStreak { get; init; }
 }

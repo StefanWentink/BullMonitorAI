@@ -13,7 +13,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// </summary>
 internal static class StockScoringEngine
 {
-    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings) Compute(
+    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings, InvestmentProfile InvestmentProfile, int? EpsBeatStreak) Compute(
         this StockAnalysisData data,
         StockAnalysisOptions options)
     {
@@ -55,13 +55,24 @@ internal static class StockScoringEngine
 
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
+        // ── Execution signals (from time-series tables) ───────────────────────────
+        var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
+        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings);
+        var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
+        var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
+        var execution = ComputeExecutionDimension(epsBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
+        var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
+        var profile = ClassifyInvestmentProfile(
+            analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
+            epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating, options);
+
         List<ScoreDimension> dimensions =
         [
-            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, income }
+            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, income, execution }
                .OfType<ScoreDimension>()
         ];
 
-        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings);
+        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak);
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
@@ -449,6 +460,164 @@ internal static class StockScoringEngine
     /// </summary>
     private static double NormaliseInvestorFlow(double change) =>
         Math.Clamp((change + 0.05) / 0.10, 0.0, 1.0);
+
+    // ── Execution signals ─────────────────────────────────────────────────────────
+    // Derived from the four time-series tables.  Null when no data is available.
+
+    /// <summary>
+    /// Counts consecutive quarters where <c>EpsSurprisePercent &gt; 0</c>, walking
+    /// most-recent-first.  Returns null when no earnings history is available.
+    /// </summary>
+    private static int? ComputeEpsBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        if (records.Count == 0) return null;
+        var streak = 0;
+        foreach (var r in records.OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter))
+        {
+            if (r.EpsSurprisePercent > 0) streak++;
+            else break;
+        }
+        return streak;
+    }
+
+    /// <summary>
+    /// Fraction of analyst ratings (with both current and previous price target) in which
+    /// the analyst RAISED their target.  Returns null when no comparable rating events exist.
+    /// </summary>
+    private static double? ComputePtRevisionScore(IReadOnlyList<TipRanksAnalystRating> ratings)
+    {
+        int raised = 0, lowered = 0;
+        foreach (var r in ratings)
+        {
+            if (r.PriceTarget is null || r.PreviousPriceTarget is null) continue;
+            if (r.PriceTarget > r.PreviousPriceTarget) raised++;
+            else if (r.PriceTarget < r.PreviousPriceTarget) lowered++;
+        }
+        var total = raised + lowered;
+        return total > 0 ? (double)raised / total : null;
+    }
+
+    /// <summary>
+    /// Scores the latest quarter's hedge-fund share change as a fraction of total holdings.
+    /// Returns null when SharesChange is unavailable.
+    /// </summary>
+    private static double? ComputeHedgeFundScore(IReadOnlyList<TipRanksHedgeFundActivity> trend)
+    {
+        var latest = trend.OrderByDescending(h => h.Date).FirstOrDefault();
+        if (latest?.SharesChange is not long sharesChange) return null;
+        if (latest.TotalShares is long totalShares && totalShares > 0)
+            return ScoringCurves.HedgeFundAccumulation((double)sharesChange / totalShares);
+        return sharesChange > 0 ? 0.75 : sharesChange < 0 ? 0.25 : 0.50;
+    }
+
+    /// <summary>Average put/call ratio over the available daily flow entries, scored 0–1.</summary>
+    private static double? ComputeOptionsSentimentScore(IReadOnlyList<TipRanksOptionsActivity> flow)
+    {
+        var ratios = flow.Where(o => o.PutCallRatio.HasValue).Select(o => o.PutCallRatio!.Value).ToList();
+        return ratios.Count > 0 ? ScoringCurves.PutCallRatio(ratios.Average()) : null;
+    }
+
+    /// <summary>True when the most recent quarterly hedge-fund snapshot shows net share accumulation.</summary>
+    private static bool IsHedgeFundAccumulating(IReadOnlyList<TipRanksHedgeFundActivity> trend)
+        => trend.OrderByDescending(h => h.Date).FirstOrDefault()?.SharesChange > 0;
+
+    // ── Execution dimension ───────────────────────────────────────────────────────
+    // Excluded from OverallScore (weight=0) — informational signal used for
+    // investment profile classification.
+    //
+    // Sources: EPS beat streak (0.40), PT revision velocity (0.30),
+    //          hedge-fund accumulation (0.15), options flow sentiment (0.15).
+
+    private static ScoreDimension? ComputeExecutionDimension(
+        int? epsBeatStreak,
+        double? ptRevisionScore,
+        double? hedgeFundScore,
+        double? optionsSentimentScore)
+    {
+        double? beatLeaf = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
+        double? ptLeaf   = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
+
+        ScoreDimension[] leaves =
+        [
+            Leaf("EpsBeatStreak",        "Consecutive quarters beating EPS estimates (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100)",
+                 0, beatLeaf,          0.40),
+            Leaf("PtRevisionVelocity",   "Fraction of recent analyst ratings where price target was raised vs. lowered",
+                 1, ptLeaf,            0.30),
+            Leaf("HedgeFundAccumulation","Latest quarter's hedge-fund share change as a fraction of total holdings",
+                 2, hedgeFundScore,    0.15),
+            Leaf("OptionsSentiment",     "Average put/call ratio over recent trading days (lower = more bullish call positioning)",
+                 3, optionsSentimentScore, 0.15),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("Execution", "Execution",
+                "Smart-money and execution composite: EPS beat streak (40 %), PT revision velocity (30 %), hedge-fund share accumulation (15 %), options flow sentiment (15 %). Excluded from Overall — used for investment profile classification.",
+                9, score, 0, leaves)
+            : null;
+    }
+
+    // ── Investment profile classification ─────────────────────────────────────────
+    // Three independent horizon profiles; a stock may qualify for multiple.
+    // Diamond = QuickWin with LongTerm or MediumTerm backing.
+
+    private static InvestmentProfile ClassifyInvestmentProfile(
+        ScoreDimension? analystConviction,
+        ScoreDimension? momentum,
+        ScoreDimension? fundamental,
+        ScoreDimension? growth,
+        ScoreDimension? sentiment,
+        ScoreDimension? aiInsight,
+        ScoreDimension? insiderActivity,
+        ScoreDimension? overall,
+        int? epsBeatStreak,
+        bool hedgeFundAccumulating,
+        int? daysUntilEarnings,
+        TipRanksRating? tipRanks,
+        double? rsRating,
+        StockAnalysisOptions options)
+    {
+        var si = tipRanks?.ShortInterestPercent is decimal siRaw ? (double)siRaw : 0.0;
+
+        // ── Long-term ("Buy and forget") ──────────────────────────────────────────
+        // Strong fundamentals + consistent execution + analyst conviction + low contention.
+        // EPS beat streak check is skipped when no earnings data is available yet.
+        var longTerm =
+            fundamental?.Score >= options.LongTermMinFundamentalScore &&
+            growth?.Score >= options.LongTermMinGrowthScore &&
+            analystConviction?.Score >= options.LongTermMinConvictionScore &&
+            si < options.LongTermMaxShortInterest &&
+            (tipRanks?.SmartScore >= options.LongTermMinSmartScore || aiInsight?.Score >= options.LongTermMinAiInsightScore) &&
+            (!epsBeatStreak.HasValue || epsBeatStreak.Value >= options.LongTermMinEpsBeatStreak);
+
+        // ── Medium-term ("6 months to 3 years") ──────────────────────────────────
+        // Catalyst building: solid overall score + analyst upside + smart money entering.
+        var mediumTerm =
+            overall?.Score >= options.MediumTermMinOverallScore &&
+            analystConviction?.Score >= options.MediumTermMinConvictionScore &&
+            growth?.Score >= options.MediumTermMinGrowthScore &&
+            tipRanks?.AnalystUpsidePercent >= options.MediumTermMinAnalystUpside &&
+            (insiderActivity?.Score >= options.MediumTermMinInsiderScore || hedgeFundAccumulating);
+
+        // ── Quick Win ("beat the market in 3 months") ────────────────────────────
+        // Technical breakout confirmed by top-quartile RS, analyst backing and crowd
+        // sentiment — but blocked when an earnings binary event is imminent.
+        var inEarningsRisk = daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays;
+        var quickWin =
+            !inEarningsRisk &&
+            momentum?.Score >= options.QuickWinMinMomentumScore &&
+            rsRating >= options.QuickWinMinRsRating &&
+            analystConviction?.Score >= options.QuickWinMinConvictionScore &&
+            sentiment?.Score >= options.QuickWinMinSentimentScore &&
+            si < options.QuickWinMaxShortInterest;
+
+        return new InvestmentProfile
+        {
+            IsLongTermBuy  = longTerm,
+            IsMediumTermBuy = mediumTerm,
+            IsQuickWin     = quickWin,
+        };
+    }
 
     // ── AI Insight ────────────────────────────────────────────────────────────────
     // Sources: TipRanks AiScore (0.40) + AiFinancial / AiTechnical / AiValuation (0.20 each)

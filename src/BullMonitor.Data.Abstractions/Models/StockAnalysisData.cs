@@ -6,8 +6,9 @@ namespace BullMonitor.Data.Abstractions.Models;
 /// Raw data bag returned from the database for a single active stock.
 /// All rating snapshots are the latest available within the configured staleness window.
 /// A null snapshot means no fresh data exists for that provider.
+/// Time-series collections contain the most recent N rows; empty lists indicate no data synced yet.
 /// </summary>
-public class StockAnalysisData
+public record StockAnalysisData
 {
     public required Stock Stock { get; init; }
     public ZacksRating? LatestZacks { get; init; }
@@ -16,6 +17,18 @@ public class StockAnalysisData
     public FmpRating? LatestFmp { get; init; }
     public YahooRating? LatestYahoo { get; init; }
 
+    /// <summary>Last 8 earnings quarters, most-recent-first. Used for EPS beat-streak scoring.</summary>
+    public IReadOnlyList<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
+
+    /// <summary>Last 4 quarterly hedge-fund snapshots, most-recent-first. Used for institutional accumulation signal.</summary>
+    public IReadOnlyList<TipRanksHedgeFundActivity> HedgeFundTrend { get; init; } = [];
+
+    /// <summary>Last 20 daily options-flow aggregates, most-recent-first. Used for put/call sentiment signal.</summary>
+    public IReadOnlyList<TipRanksOptionsActivity> OptionsFlow { get; init; } = [];
+
+    /// <summary>Most recent 50 individual analyst rating events, most-recent-first. Used for price-target revision velocity.</summary>
+    public IReadOnlyList<TipRanksAnalystRating> RecentAnalystRatings { get; init; } = [];
+
     /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
     /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
@@ -23,3 +36,4 @@ public class StockAnalysisData
     /// </summary>
     public double? RsRating { get; set; }
 }
+

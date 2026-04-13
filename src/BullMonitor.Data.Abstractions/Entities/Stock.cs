@@ -27,4 +27,8 @@ public class Stock
     public ICollection<YahooRating> YahooRatings { get; set; } = [];
     public ICollection<StockProviderAvailability> ProviderAvailabilities { get; set; } = [];
     public ICollection<StockTransaction> Transactions { get; set; } = [];
+    public ICollection<TipRanksEarningsRecord> EarningsRecords { get; set; } = [];
+    public ICollection<TipRanksHedgeFundActivity> HedgeFundActivities { get; set; } = [];
+    public ICollection<TipRanksOptionsActivity> OptionsActivities { get; set; } = [];
+    public ICollection<TipRanksAnalystRating> AnalystRatings { get; set; } = [];
 }

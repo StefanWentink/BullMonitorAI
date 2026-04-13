@@ -9,7 +9,9 @@ internal static class StockDimensionExtensions
     /// <see cref="Services.StockScoringEngine.Compute"/>) into a <see cref="StockScores"/> record
     /// for use in list/summary views.
     /// </summary>
-    internal static StockScores ToStockScores(this IReadOnlyList<ScoreDimension> dimensions)
+    internal static StockScores ToStockScores(
+        this IReadOnlyList<ScoreDimension> dimensions,
+        InvestmentProfile profile)
     {
         double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
 
@@ -25,6 +27,7 @@ internal static class StockDimensionExtensions
             AiInsightScore         = Score("AiInsight"),
             InsiderActivityScore   = Score("InsiderActivity"),
             BuyAdvice              = dimensions.ToBuyAdvice(),
+            InvestmentProfile      = profile,
         };
     }
 

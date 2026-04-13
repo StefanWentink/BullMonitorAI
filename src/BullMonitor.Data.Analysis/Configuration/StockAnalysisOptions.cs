@@ -109,4 +109,67 @@ public class StockAnalysisOptions
     /// Default: 0.30.
     /// </summary>
     public double ShortInterestVeryHighThreshold { get; set; } = 0.30;
+
+    // ── Investment profile thresholds ─────────────────────────────────────────────
+    // Each profile is independently evaluated; a stock may qualify for multiple.
+
+    // Long-term ("Buy and forget") — strong fundamental quality + proven execution.
+
+    /// <summary>Minimum Fundamental score to qualify as a long-term buy. Default: 70.</summary>
+    public double LongTermMinFundamentalScore { get; set; } = 70.0;
+
+    /// <summary>Minimum Growth score to qualify as a long-term buy. Default: 62.</summary>
+    public double LongTermMinGrowthScore { get; set; } = 62.0;
+
+    /// <summary>Minimum AnalystConviction score to qualify as a long-term buy. Default: 60.</summary>
+    public double LongTermMinConvictionScore { get; set; } = 60.0;
+
+    /// <summary>Maximum short interest (fraction) allowed for a long-term buy. Default: 0.15.</summary>
+    public double LongTermMaxShortInterest { get; set; } = 0.15;
+
+    /// <summary>Minimum TipRanks SmartScore to satisfy the quality anchor for long-term. Default: 7.</summary>
+    public int LongTermMinSmartScore { get; set; } = 7;
+
+    /// <summary>Minimum AiInsight score as an alternative quality anchor for long-term. Default: 60.</summary>
+    public double LongTermMinAiInsightScore { get; set; } = 60.0;
+
+    /// <summary>
+    /// Minimum consecutive EPS beat streak to qualify as a long-term buy.
+    /// Ignored when no earnings history is available. Default: 3.
+    /// </summary>
+    public int LongTermMinEpsBeatStreak { get; set; } = 3;
+
+    // Medium-term ("6 months to 3 years") — catalyst building + smart money entering.
+
+    /// <summary>Minimum Overall score to qualify as a medium-term buy. Default: 65.</summary>
+    public double MediumTermMinOverallScore { get; set; } = 65.0;
+
+    /// <summary>Minimum AnalystConviction score to qualify as a medium-term buy. Default: 62.</summary>
+    public double MediumTermMinConvictionScore { get; set; } = 62.0;
+
+    /// <summary>Minimum Growth score to qualify as a medium-term buy. Default: 58.</summary>
+    public double MediumTermMinGrowthScore { get; set; } = 58.0;
+
+    /// <summary>Minimum analyst upside fraction (e.g. 0.12 = 12 %) to qualify as a medium-term buy. Default: 0.12.</summary>
+    public double MediumTermMinAnalystUpside { get; set; } = 0.12;
+
+    /// <summary>Minimum InsiderActivity score for the smart-money gate in medium-term. Default: 48.</summary>
+    public double MediumTermMinInsiderScore { get; set; } = 48.0;
+
+    // Quick Win ("beat the market in 3 months") — technical breakout + crowd confirmation.
+
+    /// <summary>Minimum Momentum score to qualify as a quick win. Default: 72.</summary>
+    public double QuickWinMinMomentumScore { get; set; } = 72.0;
+
+    /// <summary>Minimum RS Rating percentile to qualify as a quick win. Default: 75.</summary>
+    public double QuickWinMinRsRating { get; set; } = 75.0;
+
+    /// <summary>Minimum AnalystConviction score to qualify as a quick win. Default: 65.</summary>
+    public double QuickWinMinConvictionScore { get; set; } = 65.0;
+
+    /// <summary>Minimum Sentiment score to qualify as a quick win. Default: 60.</summary>
+    public double QuickWinMinSentimentScore { get; set; } = 60.0;
+
+    /// <summary>Maximum short interest (fraction) allowed for a quick win. Default: 0.20.</summary>
+    public double QuickWinMaxShortInterest { get; set; } = 0.20;
 }

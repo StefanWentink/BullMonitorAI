@@ -1,4 +1,4 @@
-﻿namespace BullMonitor.Data.Analysis.Models;
+namespace BullMonitor.Data.Analysis.Models;
 
 /// <summary>
 /// Named per-dimension scores used to drive the columnar stock-list table.
@@ -62,4 +62,10 @@ public record StockScores
 
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from OverallScore.</summary>
     public string BuyAdvice { get; init; } = "Unknown";
+
+    /// <summary>
+    /// Investment horizon classification: LongTermBuy, MediumTermBuy, QuickWin and the
+    /// derived Diamond flag. Each flag is independently evaluated by the scoring engine.
+    /// </summary>
+    public InvestmentProfile InvestmentProfile { get; init; } = new();
 }

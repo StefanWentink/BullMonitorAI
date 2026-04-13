@@ -15,5 +15,9 @@ public static class StockEntityExtensions
             LatestPrice = stock.Prices.FirstOrDefault(),
             LatestFmp = stock.FmpRatings.FirstOrDefault(),
             LatestYahoo = stock.YahooRatings.FirstOrDefault(),
+            EarningsHistory = stock.EarningsRecords.ToList(),
+            HedgeFundTrend = stock.HedgeFundActivities.ToList(),
+            OptionsFlow = stock.OptionsActivities.ToList(),
+            RecentAnalystRatings = stock.AnalystRatings.ToList(),
         };
 }

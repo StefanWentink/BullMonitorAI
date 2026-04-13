@@ -164,6 +164,15 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
                 .OrderByDescending(f => f.RatingDate).Take(1))
             .Include(s => s.YahooRatings
                 .Where(y => y.RatingDate >= lower && y.RatingDate < upper)
-                .OrderByDescending(y => y.RatingDate).Take(1));
+                .OrderByDescending(y => y.RatingDate).Take(1))
+            // Time-series collections — no staleness window; use row limits only.
+            .Include(s => s.EarningsRecords
+                .OrderByDescending(e => e.FiscalYear).ThenByDescending(e => e.FiscalQuarter).Take(8))
+            .Include(s => s.HedgeFundActivities
+                .OrderByDescending(h => h.Date).Take(4))
+            .Include(s => s.OptionsActivities
+                .OrderByDescending(o => o.Date).Take(20))
+            .Include(s => s.AnalystRatings
+                .OrderByDescending(ar => ar.RatingDate).Take(50));
     }
 }

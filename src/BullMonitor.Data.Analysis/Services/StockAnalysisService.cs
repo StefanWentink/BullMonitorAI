@@ -176,7 +176,7 @@ public sealed class StockAnalysisService(
 
     private StockSummaryResult MapToSummary(StockAnalysisData data)
     {
-        var (dimensions, rawPriceTarget, _, analystCount, _) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
         double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
@@ -203,13 +203,13 @@ public sealed class StockAnalysisService(
             ZacksDataDate    = AsDate(data.LatestZacks?.SyncDate),
             TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
             PriceDataDate    = AsDate(data.LatestPrice?.Date),
-            Scores = dimensions.ToStockScores(),
+            Scores = dimensions.ToStockScores(profile),
         };
     }
 
     private StockDetailResult MapToDetail(StockAnalysisData data)
     {
-        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
         double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
@@ -240,6 +240,7 @@ public sealed class StockAnalysisService(
             TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
             PriceDataDate    = AsDate(data.LatestPrice?.Date),
             BuyAdvice = dimensions.ToBuyAdvice(),
+            InvestmentProfile = profile,
             Meta = new StockAnalysisMeta
             {
                 ExpectedPrice = expectedPrice,
@@ -247,6 +248,7 @@ public sealed class StockAnalysisService(
                 RsRating = data.RsRating,
                 DaysUntilEarnings = daysUntilEarnings,
                 ShortInterestPercent = data.LatestTipRanks?.ShortInterestPercent,
+                EpsBeatStreak = epsBeatStreak,
             },
             Scores = dimensions,
             LatestZacks = data.LatestZacks,

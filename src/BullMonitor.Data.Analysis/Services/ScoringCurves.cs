@@ -42,8 +42,12 @@ internal static class ScoringCurves
         ["AiTechnical"]           = "AI Technical",
         ["AiValuation"]           = "AI Valuation",
         ["AiEarningsCall"]        = "AI Earnings Call",
-        ["NetBuyerRatio"]         = "Net Buyer Ratio",
-        ["ClusterSignal"]         = "Cluster Signal",
+        ["NetBuyerRatio"]          = "Net Buyer Ratio",
+        ["ClusterSignal"]          = "Cluster Signal",
+        ["EpsBeatStreak"]          = "EPS Beat Streak",
+        ["PtRevisionVelocity"]     = "PT Revision Velocity",
+        ["HedgeFundAccumulation"]  = "Hedge Fund Accumulation",
+        ["OptionsSentiment"]       = "Options Sentiment",
     };
 
     /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
@@ -146,6 +150,64 @@ internal static class ScoringCurves
         < 0.25  => 0.60,
         < 0.50  => 0.80,
         _       => 1.0,
+    };
+
+    /// <summary>
+    /// Consecutive EPS beat streak scoring curve.
+    /// 0 = never beat or missed last quarter; 5+ = exceptional consistent execution.
+    /// </summary>
+    internal static double EpsBeatStreak(int streak) => streak switch
+    {
+        <= 0 => 0.0,
+        1    => 0.35,
+        2    => 0.60,
+        3    => 0.80,
+        4    => 0.95,
+        _    => 1.0,  // 5+ consecutive beats
+    };
+
+    /// <summary>
+    /// Price-target revision velocity: fraction of analysts who RAISED their target
+    /// vs. those who lowered it in the look-back window.  0.0 = all lowering, 1.0 = all raising.
+    /// </summary>
+    internal static double PtRevisionVelocity(double upwardFraction) => upwardFraction switch
+    {
+        >= 0.80 => 1.0,
+        >= 0.60 => 0.80,
+        >= 0.50 => 0.60,
+        >= 0.40 => 0.40,
+        >= 0.20 => 0.20,
+        _       => 0.05,
+    };
+
+    /// <summary>
+    /// Hedge-fund share accumulation score.  Input is the latest quarter's
+    /// <c>SharesChange / TotalShares</c> (e.g. 0.05 = +5 %).
+    /// </summary>
+    internal static double HedgeFundAccumulation(double changeFraction) => changeFraction switch
+    {
+        >= 0.05    => 1.0,   // Added > 5% of total — strong conviction buying
+        >= 0.02    => 0.85,
+        >= 0.005   => 0.70,
+        >= 0.0005  => 0.55,  // Slight accumulation
+        >= -0.0005 => 0.50,  // Effectively flat
+        >= -0.005  => 0.35,
+        >= -0.02   => 0.20,
+        _          => 0.05,  // Strong distribution
+    };
+
+    /// <summary>
+    /// Put/call ratio scoring curve.  Lower ratio = more calls than puts = bullish.
+    /// Input is the average PCR over recent trading days.
+    /// </summary>
+    internal static double PutCallRatio(double pcr) => pcr switch
+    {
+        <= 0.6 => 1.0,   // Strongly bullish options positioning
+        <= 0.8 => 0.85,
+        <= 1.0 => 0.65,  // Slightly bullish to neutral
+        <= 1.2 => 0.45,
+        <= 1.5 => 0.25,
+        _      => 0.05,  // Heavily bearish options skew
     };
 
     /// <summary>
