@@ -145,6 +145,8 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
         DateTime lower,
         DateTime upper)
     {
+        var hfCutoff      = DateOnly.FromDateTime(upper).AddMonths(-548); // ~18 months, 6 quarterly 13F cycles
+        var hfCutoff      = DateOnly.FromDateTime(upper).AddMonths(-218); // ~18 months, 6 quarterly 13F cycles
         return query
             .Where(s => s.IsActive)
             .Include(s => s.Industry).ThenInclude(i => i.Sector)
