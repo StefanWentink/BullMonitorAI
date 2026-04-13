@@ -239,7 +239,7 @@ public sealed class InvestmentProfileTests
                 AnalystConsensusLabel = "Strong Buy",
                 AnalystPriceTarget = 160m, AnalystUpsidePercent = 0.25,
                 ShortInterestPercent = 0.05m,
-                TechnicalScore = 75,
+                TechnicalScore = 75, TechnicalMomentum12M = 0.30,
                 TechnicalSma21 = 120.0, TechnicalSma50 = 110.0, TechnicalSma200 = 95.0,
                 SmartScore = 9,
                 NewsSentimentScore = 0.75, NewsBuzzRatio = 1.5,

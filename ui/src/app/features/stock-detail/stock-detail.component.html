@@ -159,6 +159,28 @@
           {{ overallScore() != null ? (overallScore()! | number:'1.0-1') : '–' }}
         </div>
         <span class="advice-badge advice-{{ adviceClass(s.buyAdvice) }}">{{ s.buyAdvice }}</span>
+
+        <!-- Profile scores -->
+        <div class="profile-scores">
+          <div class="profile-score-item"
+               matTooltip="Long-term quality composite: Fundamental ×0.30, Growth ×0.25, Conviction ×0.20, AI Insight ×0.15, Sentiment ×0.10"
+               matTooltipPosition="left">
+            <span class="profile-score-label">Compounder</span>
+            <bm-score-badge [value]="compounderScore()" tooltip="Compounder score" />
+          </div>
+          <div class="profile-score-item"
+               matTooltip="Medium-term catalyst composite: Conviction ×0.30, Growth ×0.25, Momentum ×0.20, Execution ×0.15, Sentiment ×0.10"
+               matTooltipPosition="left">
+            <span class="profile-score-label">Catalyst</span>
+            <bm-score-badge [value]="catalystScore()" tooltip="Catalyst score" />
+          </div>
+          <div class="profile-score-item"
+               matTooltip="Quick-win composite: Momentum ×0.40, Conviction ×0.25, Sentiment ×0.20, Execution ×0.15"
+               matTooltipPosition="left">
+            <span class="profile-score-label">Momentum</span>
+            <bm-score-badge [value]="momentumProfileScore()" tooltip="Momentum profile score" />
+          </div>
+        </div>
       </div>
 
     </div>

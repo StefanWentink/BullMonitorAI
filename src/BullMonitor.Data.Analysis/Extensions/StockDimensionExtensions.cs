@@ -11,7 +11,10 @@ internal static class StockDimensionExtensions
     /// </summary>
     internal static StockScores ToStockScores(
         this IReadOnlyList<ScoreDimension> dimensions,
-        InvestmentProfile profile)
+        InvestmentProfile profile,
+        double? compounderScore,
+        double? catalystScore,
+        double? momentumProfileScore)
     {
         double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
 
@@ -28,6 +31,9 @@ internal static class StockDimensionExtensions
             InsiderActivityScore   = Score("InsiderActivity"),
             BuyAdvice              = dimensions.ToBuyAdvice(),
             InvestmentProfile      = profile,
+            CompounderScore        = compounderScore,
+            CatalystScore          = catalystScore,
+            MomentumProfileScore   = momentumProfileScore,
         };
     }
 

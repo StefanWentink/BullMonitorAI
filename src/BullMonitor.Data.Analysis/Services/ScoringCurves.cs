@@ -13,12 +13,15 @@ internal static class ScoringCurves
         ["AnalystRatio"]          = "Analyst Ratio",
         ["WallStreet"]            = "Wall Street",
         ["RsRating"]              = "RS Rating",
-        ["SmaPosition"]           = "SMA Alignment",
-        ["FiftyTwoWeekRange"]     = "52W Range",
+        ["SmaPosition"]           = "SMA Alignment",      // kept for legacy tests
+        ["TrendAlignment"]        = "Trend Alignment",
+        ["FiftyTwoWeekRange"]     = "52W Range",           // kept for legacy tests
         ["TechnicalScore"]        = "Technical Score",
-        ["InvestorChange7d"]      = "Investor 7d",
-        ["InvestorChange30d"]     = "Investor 30d",
-        ["InvestorAcceleration"]  = "Acceleration",
+        ["Momentum12M"]           = "12M Momentum",
+        ["SmartMoneyFlow"]        = "Smart Money Flow",
+        ["InvestorChange7d"]      = "Investor 7d",         // kept for legacy tests
+        ["InvestorChange30d"]     = "Investor 30d",        // kept for legacy tests
+        ["InvestorAcceleration"]  = "Acceleration",        // kept for legacy tests
         ["PeRatio"]               = "P/E Ratio",
         ["PegRatio"]              = "PEG Ratio",
         ["PriceToBook"]           = "Price / Book",
@@ -218,6 +221,30 @@ internal static class ScoringCurves
     /// Dividend yield scoring curve. Sweet spot is 4–6 %; very high yields are penalised
     /// because they often signal a stressed payout that will eventually be cut.
     /// </summary>
+    /// <summary>
+    /// Maps the TipRanks 12-month technical momentum value to a [0, 1] score.
+    /// The value may be a return fraction (0.25 = +25 %) or a percentage (25.0 = +25 %);
+    /// values with absolute magnitude &gt; 2.0 are treated as percentages and normalised.
+    /// Curve rewards sustained positive returns; penalises meaningful drawdowns.
+    /// </summary>
+    internal static double Momentum12M(double momentum)
+    {
+        // Normalise: absolute values > 2 are assumed to be percentage-form (e.g. 25.0 % → 0.25).
+        var m = Math.Abs(momentum) > 2.0 ? momentum / 100.0 : momentum;
+        return m switch
+        {
+            >= 0.60 => 1.00,
+            >= 0.40 => 0.92,
+            >= 0.25 => 0.80,
+            >= 0.15 => 0.68,
+            >= 0.05 => 0.54,
+            >= 0.00 => 0.40,
+            >= -0.10 => 0.26,
+            >= -0.25 => 0.14,
+            _ => 0.05,
+        };
+    }
+
     internal static double DividendYield(double yield) => yield switch
     {
         <= 0   => 0.0,

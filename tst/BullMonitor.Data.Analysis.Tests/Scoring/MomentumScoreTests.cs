@@ -10,20 +10,18 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// <summary>
 /// Unit tests for the Momentum scoring dimension in <see cref="StockScoringEngine"/>.
 ///
-/// Leaf weights (total 1.87 when all present):
-///   RsRating             = 0.40  (configurable, default)
-///   SmaPosition          = 0.50  (golden-cross check: 5 pts max)
-///   TechnicalScore       = 0.40
-///   FiftyTwoWeekRange    = 0.20
-///   InvestorChange7d     = 0.15
-///   InvestorChange30d    = 0.12
-///   InvestorAcceleration = 0.10
+/// Leaf weights (total 1.60 when all present):
+///   RsRating       = 0.40  (configurable via RsMomentumWeight, default)
+///   TrendAlignment = 0.45  (SMA-200 ×2, SMA-50, SMA-21, two golden-cross, two 52W-high pts)
+///   TechnicalScore = 0.30
+///   Momentum12M    = 0.25
+///   SmartMoneyFlow = 0.20
 ///
-/// RS-only coverage: covered=0.40, missingFraction=1.47/1.87=0.786
-///   mult = 1 − 0.786^1.5 ≈ 0.303
+/// RS-only coverage: covered=0.40, missingFraction=1.20/1.60=0.75
+///   mult = 1 − 0.75^1.5 ≈ 0.3505
 ///
-/// SMA-only coverage: covered=0.50, missingFraction=1.37/1.87=0.733
-///   mult = 1 − 0.733^1.5 ≈ 0.373
+/// TrendAlignment-only coverage: covered=0.45, missingFraction=1.15/1.60=0.71875
+///   mult = 1 − 0.71875^1.5 ≈ 0.3906
 /// </summary>
 public sealed class MomentumScoreTests
 {
@@ -46,9 +44,9 @@ public sealed class MomentumScoreTests
     // ── RS Rating (single-leaf coverage) ─────────────────────────────────────────
 
     [Theory]
-    [InlineData(90, 27.2)]   // rsScore=0.8485 → leaf=84.8; norm=84.8; mult≈0.303 → 84.8×0.303
-    [InlineData(50, 15.0)]   // rsScore=0.4949 → leaf=49.5; norm=49.5; mult≈0.303 → 49.5×0.303
-    [InlineData(10,  2.8)]   // rsScore=0.0909 → leaf=9.1;  norm=9.1;  mult≈0.303 → 9.1×0.303
+    [InlineData(90, 31.5)]   // rsScore=0.8990 → leaf=89.9; mult≈0.3505 → 89.9×0.3505
+    [InlineData(50, 17.3)]   // rsScore=0.4949 → leaf=49.5; mult≈0.3505 → 49.5×0.3505
+    [InlineData(10,  3.2)]   // rsScore=0.0909 → leaf=9.1;  mult≈0.3505 → 9.1×0.3505
     public void RsRatingOnly_ReturnsExpectedScore(double rsRating, double expected)
     {
         var data = new StockAnalysisData { Stock = SomeStock(), RsRating = rsRating };
@@ -88,10 +86,11 @@ public sealed class MomentumScoreTests
     [Fact]
     public void GoldenCross_AllFivePoints_ReturnsExpectedScore()
     {
-        // 5/5 points → smaScore=1.0 → leaf=100; covered=0.50; mult≈0.373 → 100×0.373=37.3
+        // SMA-200 ×2 (2pt) + SMA-50 (1pt) + SMA-21 (1pt) + GC21>50 (1pt) + GC50>200 (1pt) = 6/6 pts → trendScore=1.0
+        // No ZacksRating → no 52W-high pts; covered=0.45, mult≈0.3906 → 100×0.3906=39.1
         var data = DataWithSmaOnly(price: 200m, sma21: 150.0, sma50: 120.0, sma200: 100.0);
 
-        Dimension(data)!.Value.Should().BeApproximately(37.3, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(39.1, precision: 0.3);
     }
 
     [Fact]
@@ -154,7 +153,9 @@ public sealed class MomentumScoreTests
     [Fact]
     public void InvestorAcceleration_HigherThan30d_ScoresHigher()
     {
-        // Acceleration = 7d change - 30d change — positive means increasing buy rate
+        // SmartMoneyFlow = 7d*0.60 + 30d*0.40 — higher 7d weight means acceleration shows up
+        // accelerating: 7d=0.03, 30d=0.01  → flow = 0.8*0.60 + 0.6*0.40 = 0.72
+        // decelerating: 7d=0.01, 30d=0.03  → flow = 0.6*0.60 + 0.8*0.40 = 0.68
         var accelerating = DataWithFlows(change7d: 0.03, change30d: 0.01);
         var decelerating = DataWithFlows(change7d: 0.01, change30d: 0.03);
 

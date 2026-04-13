@@ -71,8 +71,8 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
     label: 'Momentum',
     tooltip:
       'Price trend strength: RS Rating percentile (market-adjusted, dominant signal), ' +
-      'SMA-21/50/200 position with golden-cross bonuses, 52-week range position, ' +
-      'TipRanks Technical Score, and investor portfolio flow signals (7d, 30d, acceleration).',
+      'trend alignment (SMA-21/50/200 position + golden-cross + 52W high breakout), ' +
+      'TipRanks Technical Score, 12-month momentum signal, and smart-money investor flow (7d + 30d).',
     weight: 0.20,
     components: [
       {
@@ -83,54 +83,38 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         weight: 0.40,
       },
       {
-        label: 'SMA Position',
+        label: 'Trend Alignment',
         tooltip:
-          'Price above SMA-21 (+1 pt), SMA-50 (+1 pt), SMA-200 (+1 pt) plus golden-cross alignment bonuses: ' +
-          'SMA-21 > SMA-50 (+1 pt) and SMA-50 > SMA-200 (+1 pt). Max 5 pts → 100. ' +
-          'Full alignment (all SMAs stacked, price above all three) = ideal bull trend.',
-        weight: 0.50,
+          'SMA-200 position (double-weight — the primary trend anchor), SMA-50 and SMA-21 position, ' +
+          'plus golden-cross bonuses (SMA-21 > SMA-50 and SMA-50 > SMA-200). ' +
+          'Topped by 52-week high proximity (+1 pt within 3 %) and confirmed breakout (+1 pt at/above 52W high). ' +
+          'Proportional: covered_pts / possible_pts. Full bull alignment at a 52W high = 1.0.',
+        weight: 0.45,
         sourceProvider: 'tipranks',
       },
       {
         label: 'Technical Score',
         tooltip: 'TipRanks proprietary Technical Score 0–100, incorporating breadth, trend and momentum indicators.',
-        weight: 0.40,
+        weight: 0.30,
         sourceKey: 'technicalScore',
         sourceProvider: 'tipranks',
       },
       {
-        label: '52W Range',
+        label: '12M Momentum',
         tooltip:
-          'Position within the 52-week high/low band from Zacks. ' +
-          '0 = at annual low, 100 = at or above annual high. ' +
-          'Stocks consistently near their 52W high exhibit sustained price strength.',
+          'TipRanks 12-month technical momentum signal: sustained price return trend independent of the RS Rating universe rank. ' +
+          'Rewards stocks with strong absolute returns over the past year; penalises negative-returning stocks.',
+        weight: 0.25,
+        sourceKey: 'technicalMomentum12M',
+        sourceProvider: 'tipranks',
+      },
+      {
+        label: 'Smart Money Flow',
+        tooltip:
+          'Weighted investor portfolio allocation changes: 7-day near-term (60 %) + 30-day sustained flow (40 %). ' +
+          'Maps ±5 % range to 0–100; positive when money is rotating into the stock.',
         weight: 0.20,
-        sourceProvider: 'zacks',
-      },
-      {
-        label: 'Investor Change 7d',
-        tooltip:
-          'Short-term 7-day change in investor portfolio allocation (fraction). ' +
-          '+5 % → 100 pts; neutral → 50 pts; −5 % → 0 pts.',
-        weight: 0.15,
         sourceKey: 'investorChange7Days',
-        sourceProvider: 'tipranks',
-      },
-      {
-        label: 'Investor Change 30d',
-        tooltip:
-          'Mid-term 30-day change in investor portfolio allocation (fraction). ' +
-          'Captures sustained directional conviction in investor flows.',
-        weight: 0.12,
-        sourceKey: 'investorChange30Days',
-        sourceProvider: 'tipranks',
-      },
-      {
-        label: 'Investor Acceleration',
-        tooltip:
-          'Difference between 7-day and 30-day allocation changes. ' +
-          'Positive = investors are increasing allocation at a faster pace recently (momentum building).',
-        weight: 0.10,
         sourceProvider: 'tipranks',
       },
     ],
@@ -409,6 +393,27 @@ export const SCORE_META: Partial<Record<ScoreKey, ScoreMeta>> = {
         sourceProvider: 'tipranks',
       },
     ],
+  },
+
+  compounderScore: {
+    label: 'Compounder',
+    tooltip:
+      'Long-term quality composite: Fundamental ×0.30, Growth ×0.25, Conviction ×0.20, ' +
+      'AI Insight ×0.15, Sentiment ×0.10. High score = buy-and-hold candidate.',
+  },
+
+  catalystScore: {
+    label: 'Catalyst',
+    tooltip:
+      'Medium-term catalyst composite: Conviction ×0.30, Growth ×0.25, Momentum ×0.20, ' +
+      'Execution ×0.15, Sentiment ×0.10. High score = catalyst-driven opportunity.',
+  },
+
+  momentumProfileScore: {
+    label: 'Momentum',
+    tooltip:
+      'Quick-win composite: Momentum ×0.40, Conviction ×0.25, Sentiment ×0.20, ' +
+      'Execution ×0.15. High score = confirmed price-trend momentum play.',
   },
 };
 

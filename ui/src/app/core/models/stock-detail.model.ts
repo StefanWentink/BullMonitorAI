@@ -1,4 +1,4 @@
-﻿export interface StockPricePoint {
+export interface StockPricePoint {
   date: string;
   open: number;
   high: number;
@@ -13,6 +13,10 @@ export interface StockAnalysisMeta {
   rsRating: number | null;
   daysUntilEarnings: number | null;
   shortInterestPercent: number | null;
+  epsBeatStreak: number | null;
+  compounderScore: number | null;
+  catalystScore: number | null;
+  momentumProfileScore: number | null;
 }
 
 export interface ScoreDimension {
@@ -131,6 +135,7 @@ export interface StockDetail {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   buyAdvice: string;
+  investmentProfile: { isLongTermBuy: boolean; isMediumTermBuy: boolean; isQuickWin: boolean; isDiamond: boolean; };
   meta: StockAnalysisMeta;
   scores: ScoreDimension[];
   latestZacks: ZacksSnapshot | null;

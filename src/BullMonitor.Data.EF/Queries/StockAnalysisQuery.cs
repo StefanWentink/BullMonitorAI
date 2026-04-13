@@ -9,13 +9,17 @@ namespace BullMonitor.Data.EF.Queries;
 
 /// <summary>
 /// Loads the single latest rating snapshot and price per provider for active stocks within a staleness window.
-/// Each filtered <c>Include</c> uses <c>OrderByDescending + Take(1)</c> so the database returns at most one
-/// row per collection per stock, eliminating the cartesian-product concern without needing
-/// <c>AsSplitQuery</c>.  EF Core translates <c>Take(1)</c> inside a filtered include to a
-/// <c>ROW_NUMBER() OVER (PARTITION BY StockId …)</c> sub-query in single-query mode.
-/// The in-memory <c>FirstOrDefault</c> is therefore a trivial O(1) pick.
+/// Uses <c>AsSplitQuery()</c> so EF Core issues one focused SQL statement per <c>Include</c> collection
+/// rather than a single JOIN that expands into a cartesian product of all collection rows.
+/// With nine filtered includes (five snapshot + four time-series), the single-query path generated
+/// result sets of thousands of rows per stock (Take(50) × Take(20) × Take(8) × …) which caused
+/// SQL Server execution timeouts even for single-symbol requests.
+/// Split-query mode keeps each round-trip simple, allows SQL Server to apply index seeks on each
+/// table independently, and eliminates the ROW_NUMBER window-function overhead in the join tree.
 /// </summary>
-internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContextFactory) : IStockAnalysisQuery
+internal sealed class StockAnalysisQuery(
+IFactory<BullMonitorDbContext> DbContextFactory)
+: IStockAnalysisQuery
 {
     public async Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
         DateOnly referenceDate,
@@ -145,36 +149,50 @@ internal sealed class StockAnalysisQuery(IFactory<BullMonitorDbContext> DbContex
         DateTime lower,
         DateTime upper)
     {
-        var hfCutoff      = DateOnly.FromDateTime(upper).AddMonths(-548); // ~18 months, 6 quarterly 13F cycles
-        var hfCutoff      = DateOnly.FromDateTime(upper).AddMonths(-218); // ~18 months, 6 quarterly 13F cycles
+        // Time-series date cutoffs derived from the reference-date upper boundary.
+        // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
+        // quarters regardless of age.
+        var hfCutoff = DateOnly.FromDateTime(upper).AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var optionsCutoff = DateOnly.FromDateTime(upper).AddMonths(-1);  // 30 calendar days = ~20 trading sessions
+        var analystCutoff = upper.AddMonths(-3);                          // ~90 days, matches PtRevisionWindowDays default
+
         return query
             .Where(s => s.IsActive)
+            .AsSplitQuery()
             .Include(s => s.Industry).ThenInclude(i => i.Sector)
             .Include(s => s.StockMarket)
             .Include(s => s.Currency)
             .Include(s => s.ZacksRatings
                 .Where(z => z.SyncDate >= lower && z.SyncDate < upper)
-                .OrderByDescending(z => z.SyncDate).Take(1))
+                .OrderByDescending(z => z.SyncDate)
+                .Take(1))
             .Include(s => s.TipRanksRatings
                 .Where(t => t.RatingDate >= lower && t.RatingDate < upper)
-                .OrderByDescending(t => t.RatingDate).Take(1))
+                .OrderByDescending(t => t.RatingDate)
+                .Take(1))
             .Include(s => s.Prices
                 .Where(p => p.Date >= lower && p.Date < upper)
                 .OrderByDescending(p => p.Date).Take(1))
             .Include(s => s.FmpRatings
                 .Where(f => f.RatingDate >= lower && f.RatingDate < upper)
-                .OrderByDescending(f => f.RatingDate).Take(1))
+                .OrderByDescending(f => f.RatingDate)
+                .Take(1))
             .Include(s => s.YahooRatings
                 .Where(y => y.RatingDate >= lower && y.RatingDate < upper)
-                .OrderByDescending(y => y.RatingDate).Take(1))
-            // Time-series collections — no staleness window; use row limits only.
+                .OrderByDescending(y => y.RatingDate)
+                .Take(1))
             .Include(s => s.EarningsRecords
-                .OrderByDescending(e => e.FiscalYear).ThenByDescending(e => e.FiscalQuarter).Take(8))
+                .OrderByDescending(e => e.FiscalYear)
+                .ThenByDescending(e => e.FiscalQuarter)
+                .Take(8))
             .Include(s => s.HedgeFundActivities
-                .OrderByDescending(h => h.Date).Take(4))
+                .Where(h => h.Date >= hfCutoff)
+                .OrderByDescending(h => h.Date))
             .Include(s => s.OptionsActivities
-                .OrderByDescending(o => o.Date).Take(20))
+                .Where(o => o.Date >= optionsCutoff)
+                .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
+                .Where(ar => ar.RatingDate >= analystCutoff)
                 .OrderByDescending(ar => ar.RatingDate).Take(50));
     }
 }

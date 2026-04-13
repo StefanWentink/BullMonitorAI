@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component, inject, signal, OnInit, DestroyRef, ViewChild, AfterViewInit, OnDestroy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,6 +27,8 @@ import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { SCORE_META, adviceClass } from '../../shared/score-meta';
+
+type ProfileFilter = 'all' | 'compounder' | 'catalyst' | 'momentum';
 
 interface ColumnDef {
   key: string;
@@ -67,39 +69,39 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly dataSource   = new MatTableDataSource<StockSummary>([]);
   readonly ownedSymbols = signal<Set<string>>(new Set());
 
-  // ── Server-side paging state ──
-  currentPage     = 1;
-  currentPageSize = 50;
+  private allItems: StockSummary[] = [];
 
-  // ── Filter state (applied client-side on the current page) ──
+  // ── Filter state ──
   searchText = '';
   minOverall = 0;
-
-  // ── Sector filter state ──
+  readonly profileFilter   = signal<ProfileFilter>('all');
   readonly selectedSectors = signal<Set<string>>(new Set());
   readonly sectors         = signal<string[]>([]);
 
   // ── Column visibility ──
   readonly columns: ColumnDef[] = [
-    { key: 'owned',                label: '',         tooltip: 'You own this stock', visible: true, isScore: false },
-    { key: 'symbol',               label: 'Symbol',   tooltip: 'Stock ticker symbol', visible: true, isScore: false },
-    { key: 'name',                 label: 'Name',     tooltip: 'Company name', visible: true, isScore: false },
-    { key: 'sector',               label: 'Sector',   tooltip: 'GICS sector', visible: true, isScore: false },
-    { key: 'exchange',             label: 'Exch.',    tooltip: 'Stock exchange', visible: false, isScore: false },
-    { key: 'currentPrice',         label: 'Price',    tooltip: 'Most recent closing price', visible: true, isScore: false },
-    { key: 'zacksRank',            label: 'Zacks',    tooltip: 'Zacks Rank 1–5 (1=Strong Buy)', visible: true, isScore: false },
-    { key: 'smartScore',           label: 'Smart',    tooltip: 'TipRanks SmartScore 1–10', visible: true, isScore: false },
-    { key: 'analystPriceTarget',   label: 'Target',   tooltip: 'Analyst consensus price target', visible: true, isScore: false },
-    { key: 'analystUpsidePercent', label: 'Upside%',  tooltip: 'Target upside vs current price', visible: true, isScore: false },
-    { key: 'overallScore',         label: 'Overall',  tooltip: SCORE_META['overallScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'analystConvictionScore', label: 'Conv.',  tooltip: SCORE_META['analystConvictionScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'momentumScore',        label: 'Mom.',     tooltip: SCORE_META['momentumScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'fundamentalScore',     label: 'Fund.',    tooltip: SCORE_META['fundamentalScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'growthScore',          label: 'Growth',   tooltip: SCORE_META['growthScore']?.tooltip ?? '', visible: true, isScore: true },
-    { key: 'sentimentScore',       label: 'Sent.',    tooltip: SCORE_META['sentimentScore']?.tooltip ?? '', visible: false, isScore: true },
-    { key: 'aiInsightScore',       label: 'AI',       tooltip: SCORE_META['aiInsightScore']?.tooltip ?? '', visible: false, isScore: true },
-    { key: 'incomeScore',          label: 'Income',   tooltip: SCORE_META['incomeScore']?.tooltip ?? '', visible: false, isScore: true },
-    { key: 'buyAdvice',            label: 'Advice',   tooltip: 'Buy advice derived from OverallScore', visible: true, isScore: false },
+    { key: 'owned',                  label: '',              tooltip: 'You own this stock',                       visible: true,  isScore: false },
+    { key: 'symbol',                 label: 'Symbol',        tooltip: 'Stock ticker symbol',                      visible: true,  isScore: false },
+    { key: 'name',                   label: 'Name',          tooltip: 'Company name',                             visible: true,  isScore: false },
+    { key: 'sector',                 label: 'Sector',        tooltip: 'GICS sector',                              visible: true,  isScore: false },
+    { key: 'exchange',               label: 'Exch.',         tooltip: 'Stock exchange',                           visible: false, isScore: false },
+    { key: 'currentPrice',           label: 'Price',         tooltip: 'Most recent closing price',                visible: true,  isScore: false },
+    { key: 'zacksRank',              label: 'Zacks',         tooltip: 'Zacks Rank 1–5 (1=Strong Buy)',            visible: true,  isScore: false },
+    { key: 'smartScore',             label: 'Smart',         tooltip: 'TipRanks SmartScore 1–10',                 visible: true,  isScore: false },
+    { key: 'analystPriceTarget',     label: 'Target',        tooltip: 'Analyst consensus price target',           visible: true,  isScore: false },
+    { key: 'analystUpsidePercent',   label: 'Upside%',       tooltip: 'Target upside vs current price',           visible: true,  isScore: false },
+    { key: 'overallScore',           label: 'Overall',       tooltip: SCORE_META['overallScore']?.tooltip ?? '',  visible: true,  isScore: true  },
+    { key: 'compounderScore',        label: 'Compounder',    tooltip: SCORE_META['compounderScore']?.tooltip ?? '',  visible: true, isScore: true },
+    { key: 'catalystScore',          label: 'Catalyst',      tooltip: SCORE_META['catalystScore']?.tooltip ?? '',    visible: true, isScore: true },
+    { key: 'momentumProfileScore',   label: 'Momentum',      tooltip: SCORE_META['momentumProfileScore']?.tooltip ?? '', visible: true, isScore: true },
+    { key: 'analystConvictionScore', label: 'Conv.',         tooltip: SCORE_META['analystConvictionScore']?.tooltip ?? '', visible: false, isScore: true },
+    { key: 'momentumScore',          label: 'Mom.',          tooltip: SCORE_META['momentumScore']?.tooltip ?? '',  visible: false, isScore: true  },
+    { key: 'fundamentalScore',       label: 'Fund.',         tooltip: SCORE_META['fundamentalScore']?.tooltip ?? '', visible: false, isScore: true },
+    { key: 'growthScore',            label: 'Growth',        tooltip: SCORE_META['growthScore']?.tooltip ?? '',   visible: false, isScore: true  },
+    { key: 'sentimentScore',         label: 'Sent.',         tooltip: SCORE_META['sentimentScore']?.tooltip ?? '', visible: false, isScore: true  },
+    { key: 'aiInsightScore',         label: 'AI',            tooltip: SCORE_META['aiInsightScore']?.tooltip ?? '', visible: false, isScore: true  },
+    { key: 'incomeScore',            label: 'Income',        tooltip: SCORE_META['incomeScore']?.tooltip ?? '',   visible: false, isScore: true  },
+    { key: 'buyAdvice',              label: 'Advice',        tooltip: 'Buy advice derived from OverallScore',     visible: true,  isScore: false },
   ];
 
   get displayedColumns(): string[] {
@@ -111,17 +113,22 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.filterChange$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (this.paginator) this.paginator.pageIndex = 0;
-        this.loadPage(1);
-      });
+      .subscribe(() => this.applyFilters());
 
-    this.loadPage(1);
+    this.loadAll();
     this.loadOwnedSymbols();
   }
 
   ngAfterViewInit(): void {
-    this.dataSource.sort = this.sort;
+    // Score columns are nested under row.scores — override the default accessor.
+    this.dataSource.sortingDataAccessor = (row, id) => {
+      const scoreVal = (row.scores as unknown as Record<string, unknown>)[id];
+      if (scoreVal !== undefined) return typeof scoreVal === 'number' ? scoreVal : -1;
+      const val = (row as unknown as Record<string, unknown>)[id];
+      return typeof val === 'number' ? val : typeof val === 'string' ? val : '';
+    };
+    this.dataSource.sort      = this.sort;
+    this.dataSource.paginator = this.paginator;
   }
 
   ngOnDestroy(): void {
@@ -130,18 +137,17 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Data loading ─────────────────────────────────────────────────────────
 
-  loadPage(page: number): void {
+  private loadAll(): void {
     this.loading.set(true);
-    this.currentPage = page;
-    this.svc.getRankedStocks(page, this.currentPageSize)
+    // Fetch top 500 in a single request; all subsequent filtering is client-side.
+    this.svc.getRankedStocks(1, 500)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: paged => {
-          this.dataSource.data = paged.items;
-          this.totalItems.set(paged.total);
-          const existing = new Set(this.sectors());
-          paged.items.forEach(d => existing.add(d.sector));
-          this.sectors.set([...existing].sort());
+          this.allItems = paged.items;
+          const sectorSet = new Set(paged.items.map(d => d.sector));
+          this.sectors.set([...sectorSet].sort());
+          this.applyFilters();
           this.loading.set(false);
         },
         error: () => {
@@ -165,12 +171,35 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
+  // ── Client-side filtering ─────────────────────────────────────────────────
+
+  private applyFilters(): void {
+    const text    = this.searchText.toLowerCase();
+    const minScore = this.minOverall;
+    const sectors  = this.selectedSectors();
+    const profile  = this.profileFilter();
+
+    const filtered = this.allItems.filter(row => {
+      if (text && !row.symbol.toLowerCase().includes(text) && !row.name.toLowerCase().includes(text))
+        return false;
+      if (minScore > 0 && (row.scores.overallScore ?? -1) < minScore)
+        return false;
+      if (sectors.size > 0 && !sectors.has(row.sector))
+        return false;
+      if (profile === 'compounder' && (row.scores.compounderScore      ?? 0) < 55) return false;
+      if (profile === 'catalyst'   && (row.scores.catalystScore        ?? 0) < 55) return false;
+      if (profile === 'momentum'   && (row.scores.momentumProfileScore ?? 0) < 55) return false;
+      return true;
+    });
+
+    this.dataSource.data = filtered;
+    this.totalItems.set(filtered.length);
+    if (this.paginator) this.paginator.firstPage();
+  }
+
   // ── Paginator event ──────────────────────────────────────────────────────
 
-  onPage(e: PageEvent): void {
-    this.currentPageSize = e.pageSize;
-    this.loadPage(e.pageIndex + 1);
-  }
+  onPage(_e: PageEvent): void { /* handled by MatTableDataSource.paginator */ }
 
   // ── Filters ──────────────────────────────────────────────────────────────
 
@@ -178,10 +207,16 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
     this.filterChange$.next();
   }
 
+  setProfileFilter(f: ProfileFilter): void {
+    this.profileFilter.set(f);
+    this.applyFilters();
+  }
+
   toggleSector(sector: string): void {
     const s = new Set(this.selectedSectors());
     s.has(sector) ? s.delete(sector) : s.add(sector);
     this.selectedSectors.set(s);
+    this.applyFilters();
   }
 
   isSectorSelected(sector: string): boolean {

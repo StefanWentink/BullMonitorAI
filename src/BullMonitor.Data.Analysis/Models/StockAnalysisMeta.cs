@@ -43,4 +43,15 @@ public record StockAnalysisMeta
     /// Null when no earnings history has been synced yet.
     /// </summary>
     public int? EpsBeatStreak { get; init; }
+
+    // ── Investment-profile composites ─────────────────────────────────────────────
+
+    /// <summary>Quality + growth composite for long-term compounders.  0–100.</summary>
+    public double? CompounderScore { get; init; }
+
+    /// <summary>Catalyst composite for medium-term trades.  0–100.</summary>
+    public double? CatalystScore { get; init; }
+
+    /// <summary>Momentum-profile composite for quick wins.  0–100.</summary>
+    public double? MomentumProfileScore { get; init; }
 }

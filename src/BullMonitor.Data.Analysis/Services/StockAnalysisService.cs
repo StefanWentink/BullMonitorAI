@@ -176,7 +176,7 @@ public sealed class StockAnalysisService(
 
     private StockSummaryResult MapToSummary(StockAnalysisData data)
     {
-        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
         double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
@@ -203,13 +203,13 @@ public sealed class StockAnalysisService(
             ZacksDataDate    = AsDate(data.LatestZacks?.SyncDate),
             TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
             PriceDataDate    = AsDate(data.LatestPrice?.Date),
-            Scores = dimensions.ToStockScores(profile),
+            Scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore),
         };
     }
 
     private StockDetailResult MapToDetail(StockAnalysisData data)
     {
-        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
         double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
@@ -249,6 +249,9 @@ public sealed class StockAnalysisService(
                 DaysUntilEarnings = daysUntilEarnings,
                 ShortInterestPercent = data.LatestTipRanks?.ShortInterestPercent,
                 EpsBeatStreak = epsBeatStreak,
+                CompounderScore      = compounderScore,
+                CatalystScore        = catalystScore,
+                MomentumProfileScore = momentumProfileScore,
             },
             Scores = dimensions,
             LatestZacks = data.LatestZacks,

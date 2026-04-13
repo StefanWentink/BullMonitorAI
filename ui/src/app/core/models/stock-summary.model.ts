@@ -1,4 +1,11 @@
 /** Shape returned by GET /api/analysis (list projection). */
+export interface InvestmentProfile {
+  isLongTermBuy: boolean;
+  isMediumTermBuy: boolean;
+  isQuickWin: boolean;
+  isDiamond: boolean;
+}
+
 export interface StockScores {
   analystConvictionScore: number | null;
   momentumScore: number | null;
@@ -9,8 +16,12 @@ export interface StockScores {
   aiInsightScore: number | null;
   insiderActivityScore: number | null;
   overallScore: number | null;
+  compounderScore: number | null;
+  catalystScore: number | null;
+  momentumProfileScore: number | null;
   /** Strong Sell / Sell / Hold / Buy / Strong Buy */
   buyAdvice: string;
+  investmentProfile: InvestmentProfile;
 }
 
 export interface StockSummary {

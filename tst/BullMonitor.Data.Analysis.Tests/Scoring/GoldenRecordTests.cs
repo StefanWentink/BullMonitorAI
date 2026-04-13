@@ -61,7 +61,7 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Momentum_PinnedScore()
     {
-        Dimension("Momentum").Should().BeApproximately(79.7, precision: 0.3);
+        Dimension("Momentum").Should().BeApproximately(77.1, precision: 0.3);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Overall_PinnedScore()
     {
-        Dimension("Overall").Should().BeApproximately(84.9, precision: 0.4);
+        Dimension("Overall").Should().BeApproximately(84.4, precision: 0.4);
     }
 
     // ── Income excluded from Overall ──────────────────────────────────────────────
@@ -143,9 +143,10 @@ public sealed class GoldenRecordTests
         // EpsBeatStreak=4 → 0.95 → leaf=95
         // PtRevision: 3 ratings, no AnalystSuccessRate (quality=0.5), avg signed change ≈ +7.4 %
         //   composite ≈ 0.074 → normalized ≈ 0.622 → curve → 0.70 → leaf=70
-        // HedgeFundAccumulation=+5% → 1.0 → leaf=100; PutCallRatio=0.70 avg → 0.85 → leaf=85
-        // WeightedScore = (95×0.40 + 70×0.30 + 100×0.15 + 85×0.15) = 38+21+15+12.75 = 86.75
-        Dimension("Execution").Should().BeApproximately(86.8, precision: 0.5);
+        // HedgeFund: Q4=+5%→1.0 (w=1.0), Q3=+3.2%→0.85 (w=0.5) → 1.425/1.5 = 0.95 → leaf=95
+        // Options: PCR avg=0.70 → curve → 0.85 → leaf=85
+        // WeightedScore = (95×0.40 + 70×0.30 + 95×0.15 + 85×0.15) = 38+21+14.25+12.75 = 86.0
+        Dimension("Execution").Should().BeApproximately(86.0, precision: 0.5);
     }
 
     [Fact]
@@ -226,7 +227,7 @@ public sealed class GoldenRecordTests
                 AiValuationScore = 72, AiEarningsCallScore = 68,
 
                 // Technicals (golden cross: price 130 > SMA21 120 > SMA50 110 > SMA200 95)
-                TechnicalScore = 75,
+                TechnicalScore = 75, TechnicalMomentum12M = 0.30,
                 TechnicalSma21 = 120.0, TechnicalSma50 = 110.0, TechnicalSma200 = 95.0,
 
                 // Fundamentals

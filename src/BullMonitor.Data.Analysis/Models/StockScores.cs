@@ -63,6 +63,26 @@ public record StockScores
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from OverallScore.</summary>
     public string BuyAdvice { get; init; } = "Unknown";
 
+    // ── Investment-profile composites ──────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Quality + growth composite for long-term compounders: Fundamental ×0.30, Growth ×0.25,
+    /// AnalystConviction ×0.20, AiInsight ×0.15, Sentiment ×0.10.  0–100.
+    /// </summary>
+    public double? CompounderScore { get; init; }
+
+    /// <summary>
+    /// Catalyst composite for medium-term trades: AnalystConviction ×0.30, Growth ×0.25,
+    /// Momentum ×0.20, Execution ×0.15, Sentiment ×0.10.  0–100.
+    /// </summary>
+    public double? CatalystScore { get; init; }
+
+    /// <summary>
+    /// Momentum-profile composite for quick wins: Momentum ×0.40, AnalystConviction ×0.25,
+    /// Sentiment ×0.20, Execution ×0.15.  0–100.
+    /// </summary>
+    public double? MomentumProfileScore { get; init; }
+
     /// <summary>
     /// Investment horizon classification: LongTermBuy, MediumTermBuy, QuickWin and the
     /// derived Diamond flag. Each flag is independently evaluated by the scoring engine.

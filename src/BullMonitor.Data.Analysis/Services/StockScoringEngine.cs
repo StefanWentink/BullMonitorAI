@@ -13,7 +13,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// </summary>
 internal static class StockScoringEngine
 {
-    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings, InvestmentProfile InvestmentProfile, int? EpsBeatStreak) Compute(
+    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings, InvestmentProfile InvestmentProfile, int? EpsBeatStreak, double? CompounderScore, double? CatalystScore, double? MomentumProfileScore) Compute(
         this StockAnalysisData data,
         StockAnalysisOptions options)
     {
@@ -66,13 +66,16 @@ internal static class StockScoringEngine
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
             epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating, options);
 
+        var (compounderScore, catalystScore, momentumProfileScore) =
+            ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
+
         List<ScoreDimension> dimensions =
         [
             .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, income, execution }
                .OfType<ScoreDimension>()
         ];
 
-        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak);
+        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, compounderScore, catalystScore, momentumProfileScore);
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
@@ -203,64 +206,60 @@ internal static class StockScoringEngine
         // RS Rating (percentile 1–100) → 0–1
         double? rsScore = rsRating.HasValue ? (rsRating.Value - 1.0) / 99.0 : null;
 
-        // Is the current price above each moving average, and are the SMAs stacked correctly?
-        double? smaScore = null;
         double? currentPrice = null;
         if (price?.Close is decimal pc) currentPrice = (double)pc;
         else if (zackRating?.Last is decimal zl) currentPrice = (double)zl;
 
-        if (currentPrice.HasValue && tipranksRating is not null)
-            smaScore = ScoreSmaAlignment(tipranksRating, currentPrice.Value);
-
-        // 52-week range position: 0 = at annual low, 1 = at or above annual high (new 52W high is very bullish).
-        double? fiftyTwoWeekRangeScore = null;
-        if (zackRating?.FiftyTwoWeekHigh is decimal fwkHigh &&
-            zackRating.FiftyTwoWeekLow is decimal fwkLow &&
-            fwkHigh > fwkLow &&
-            currentPrice.HasValue)
-        {
-            var position = (currentPrice.Value - (double)fwkLow) / ((double)fwkHigh - (double)fwkLow);
-            fiftyTwoWeekRangeScore = Math.Clamp(position, 0.0, 1.0);
-        }
+        // Trend alignment: SMA position (double-weight for 200d) + golden-cross bonuses
+        // + 52W high proximity/breakout.  Proportional: covered pts / possible pts → [0,1].
+        double? trendScore = currentPrice.HasValue
+            ? ScoreTrendAlignment(tipranksRating, zackRating, currentPrice.Value)
+            : null;
 
         // TipRanks Technical Score (0–100) → (0–1)
         double? technicalScore = tipranksRating?.TechnicalScore is int ts
             ? ts / 100.0
             : null;
 
-        // Investor portfolio allocation changes (fractions; e.g. 0.02 = +2 %).
-        // Map ±5 % range to [0, 1]: −5 % → 0.0, neutral → 0.5, +5 % → 1.0.
+        // TipRanks 12-month technical momentum signal.
+        // Value may be a return fraction (0.25 = +25 %) or a percentage (25.0 = +25 %);
+        // ScoringCurves.Momentum12M normalises both representations before scoring.
+        double? momentum12mScore = tipranksRating?.TechnicalMomentum12M is double m12
+            ? ScoringCurves.Momentum12M(m12)
+            : null;
+
+        // Smart Money Flow: weighted average of 7-day (near-term signal, 60 %) and
+        // 30-day (sustained direction, 40 %) investor portfolio allocation changes.
+        // Computed inline to preserve sub-percent precision in the [0,1] range.
+        // Coverage penalty mirrors WeightedDimensionScore: 1 − missingFraction^1.5.
         double? investor7dScore  = tipranksRating?.InvestorChange7Days  is double c7  ? NormaliseInvestorFlow(c7)  : null;
         double? investor30dScore = tipranksRating?.InvestorChange30Days is double c30 ? NormaliseInvestorFlow(c30) : null;
-
-        // Acceleration: positive when 7-day pace exceeds 30-day (investors buying at increasing rate).
-        double? investorAccelScore = tipranksRating?.InvestorChange7Days  is double ac7 &&
-                                     tipranksRating.InvestorChange30Days is double ac30
-            ? NormaliseInvestorFlow(ac7 - ac30)
-            : null;
+        double? smartMoneyFlow   = (investor7dScore, investor30dScore) switch
+        {
+            ({ } d7, { } d30) => d7 * 0.60 + d30 * 0.40,
+            ({ } d7, null)    => d7  * (1.0 - Math.Pow(0.40, 1.5)),
+            (null, { } d30)   => d30 * (1.0 - Math.Pow(0.60, 1.5)),
+            _                 => (double?)null,
+        };
 
         ScoreDimension[] leaves =
         [
-            Leaf("RsRating",             "Percentile rank of 12-month price performance vs all tracked stocks (80+ = top-quintile outperformer). Market-adjusted: a 10% gain in a flat market scores higher than the same gain when peers are up 30%.",
-                 0, rsScore,             options.RsMomentumWeight),
-            Leaf("SmaPosition",          "Price vs SMA-21/50/200 (1 pt each) plus golden-cross alignment bonuses SMA21>SMA50 and SMA50>SMA200 (1 pt each) — max 5 pts",
-                 1, smaScore,            0.50),
-            Leaf("TechnicalScore",       "TipRanks composite technical score 0–100 incorporating breadth, momentum and trend indicators",
-                 2, technicalScore,      0.40),
-            Leaf("FiftyTwoWeekRange",    "Position within the 52-week high/low band: 0 = at annual low, 100 = at or above annual high. Sustained strength shows as consistently high range position.",
-                 3, fiftyTwoWeekRangeScore, 0.20),
-            Leaf("InvestorChange7d",     "Short-term 7-day change in investor portfolio allocation (−5 % → 0 pts, neutral → 50 pts, +5 % → 100 pts)",
-                 4, investor7dScore,     0.15),
-            Leaf("InvestorChange30d",    "Mid-term 30-day change in investor portfolio allocation — captures sustained directional conviction",
-                 5, investor30dScore,    0.12),
-            Leaf("InvestorAcceleration", "Difference between 7-day and 30-day allocation changes — positive when investors are increasing allocation at an accelerating pace",
-                 6, investorAccelScore,  0.10),
+            Leaf("RsRating",        "Percentile rank of 12-month price performance vs all tracked stocks. Market-adjusted: a +10 % gain in a flat market scores higher than +10 % when peers are up 30 %. 80+ = top-quintile outperformer.",
+                 0, rsScore,        options.RsMomentumWeight),
+            Leaf("TrendAlignment",  "SMA-21/50/200 position (SMA-200 weighted ×2 as the primary trend anchor) plus golden-cross bonuses (SMA-21>SMA-50 and SMA-50>SMA-200), capped by 52-week high proximity (+1 pt within 3 %) and confirmed breakout (+1 pt above 52W high). Score is proportional: covered pts / total possible pts.",
+                 1, trendScore,     0.45),
+            Leaf("TechnicalScore",  "TipRanks composite technical score 0–100 incorporating breadth, trend and short-term momentum indicators.",
+                 2, technicalScore, 0.30),
+            Leaf("Momentum12M",     "TipRanks 12-month technical momentum signal: sustained return trend independent of the RS rating universe percentile. Strong returns score high; negative-returning stocks score near zero.",
+                 3, momentum12mScore, 0.25),
+            Leaf("SmartMoneyFlow",  "Weighted investor portfolio allocation flow: 7-day near-term change (60 %) + 30-day sustained direction (40 %). Maps ±5 % range to 0–100; positive when institutional and retail money is rotating into the stock.",
+                 4, smartMoneyFlow, 0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Momentum", "Momentum",
-                "Price trend strength: RS Rating percentile (dominant signal, market-adjusted), SMA-21/50/200 position with golden-cross alignment bonuses, TipRanks Technical Score, 52-week range position, and investor portfolio allocation flows (7d, 30d, acceleration).",
+                "Price trend strength: RS Rating (market-adjusted 12M percentile rank), trend alignment (SMA-21/50/200 position + golden-cross + 52W high breakout detection), TipRanks Technical Score, 12M momentum signal, and smart-money investor flow (7d + 30d).",
                 2, score, options.MomentumWeight, leaves)
             : null;
     }
@@ -443,15 +442,37 @@ internal static class StockScoringEngine
     /// Scores SMA alignment: price vs each of SMA-21/50/200 (1 pt each), plus golden-cross
     /// bonuses when a faster SMA is above a slower SMA (1 pt each) — max 5 pts total.
     /// </summary>
-    private static double? ScoreSmaAlignment(TipRanksRating tr, double price)
+    /// <summary>
+    /// Unified trend alignment score.
+    /// SMA-200 is double-weighted (the primary trend anchor), SMA-50 and SMA-21 add one point
+    /// each, golden-cross relationships add one point each, and proximity to / break above the
+    /// 52-week high adds one point each.  Score = covered_pts / possible_pts → [0, 1].
+    /// Proportional scoring ensures missing data reduces the signal rather than zeroing it.
+    /// </summary>
+    private static double? ScoreTrendAlignment(TipRanksRating? tr, ZacksRating? z, double price)
     {
-        int points = 0, count = 0;
-        if (tr.TechnicalSma21.HasValue)  { count++; if (price > tr.TechnicalSma21.Value)  points++; }
-        if (tr.TechnicalSma50.HasValue)  { count++; if (price > tr.TechnicalSma50.Value)  points++; }
-        if (tr.TechnicalSma200.HasValue) { count++; if (price > tr.TechnicalSma200.Value) points++; }
-        if (tr.TechnicalSma21.HasValue && tr.TechnicalSma50.HasValue)  { count++; if (tr.TechnicalSma21.Value  > tr.TechnicalSma50.Value)  points++; }
-        if (tr.TechnicalSma50.HasValue && tr.TechnicalSma200.HasValue) { count++; if (tr.TechnicalSma50.Value  > tr.TechnicalSma200.Value) points++; }
-        return count > 0 ? (double)points / count : null;
+        if (tr is null) return null;
+        int pts = 0, possible = 0;
+
+        // SMA position — SMA-200 is the major trend anchor; weight it ×2.
+        if (tr.TechnicalSma200 is double sma200) { possible += 2; if (price > sma200) pts += 2; }
+        if (tr.TechnicalSma50  is double sma50)  { possible++;    if (price > sma50)  pts++;    }
+        if (tr.TechnicalSma21  is double sma21)  { possible++;    if (price > sma21)  pts++;    }
+
+        // Golden-cross bonuses — short-term cross and major cross scored independently.
+        if (tr.TechnicalSma21 is double gc21 && tr.TechnicalSma50  is double gc50)  { possible++; if (gc21 > gc50)  pts++; }
+        if (tr.TechnicalSma50 is double mc50 && tr.TechnicalSma200 is double mc200) { possible++; if (mc50 > mc200) pts++; }
+
+        // 52-week high proximity — breakout territory is distinctly bullish.
+        if (z?.FiftyTwoWeekHigh is decimal fwkHigh && fwkHigh > 0)
+        {
+            var high = (double)fwkHigh;
+            possible += 2;
+            if (price >= high * 0.97) pts++;  // within 3 % of 52W high
+            if (price >= high)        pts++;  // at or above 52W high (confirmed breakout)
+        }
+
+        return possible > 0 ? (double)pts / possible : null;
     }
 
     /// <summary>
@@ -528,13 +549,37 @@ internal static class StockScoringEngine
     /// Scores the latest quarter's hedge-fund share change as a fraction of total holdings.
     /// Returns null when SharesChange is unavailable.
     /// </summary>
+    /// <summary>
+    /// Recency-weighted hedge-fund accumulation score across the available quarterly snapshots.
+    /// Each quarter is scored individually via <see cref="ScoringCurves.HedgeFundAccumulation"/>;
+    /// weights halve for each older quarter (1.0, 0.5, 0.25, 0.125, …) so the most recent
+    /// filing dominates while multi-quarter consistency raises or lowers the final signal.
+    /// Returns null when no entry with share-change data is available.
+    /// </summary>
     private static double? ComputeHedgeFundScore(IReadOnlyList<TipRanksHedgeFundActivity> trend)
     {
-        var latest = trend.OrderByDescending(h => h.Date).FirstOrDefault();
-        if (latest?.SharesChange is not long sharesChange) return null;
-        if (latest.TotalShares is long totalShares && totalShares > 0)
-            return ScoringCurves.HedgeFundAccumulation((double)sharesChange / totalShares);
-        return sharesChange > 0 ? 0.75 : sharesChange < 0 ? 0.25 : 0.50;
+        double weightedScore = 0.0;
+        double totalWeight   = 0.0;
+        double weight        = 1.0;
+
+        foreach (var entry in trend.OrderByDescending(h => h.Date))
+        {
+            if (entry.SharesChange is not long sharesChange)
+            {
+                weight *= 0.5;
+                continue;
+            }
+
+            double fraction = entry.TotalShares is long totalShares && totalShares > 0
+                ? (double)sharesChange / totalShares
+                : sharesChange > 0 ? 0.05 : sharesChange < 0 ? -0.05 : 0.0;
+
+            weightedScore += weight * ScoringCurves.HedgeFundAccumulation(fraction);
+            totalWeight   += weight;
+            weight        *= 0.5;
+        }
+
+        return totalWeight > double.Epsilon ? weightedScore / totalWeight : null;
     }
 
     /// <summary>Average put/call ratio over the available daily flow entries, scored 0–1.</summary>
@@ -570,7 +615,7 @@ internal static class StockScoringEngine
                  0, beatLeaf,          0.40),
             Leaf("PtRevisionVelocity",   "Quality-weighted average PT revision magnitude and direction over the last 90 days (0 = consensus cuts, 0.5 = neutral, 1 = strong consensus raises)",
                  1, ptLeaf,            0.30),
-            Leaf("HedgeFundAccumulation","Latest quarter's hedge-fund share change as a fraction of total holdings",
+            Leaf("HedgeFundAccumulation","Recency-weighted trend across recent quarterly 13F snapshots (latest quarter carries full weight; each older quarter halves)",
                  2, hedgeFundScore,    0.15),
             Leaf("OptionsSentiment",     "Average put/call ratio over recent trading days (lower = more bullish call positioning)",
                  3, optionsSentimentScore, 0.15),
@@ -818,6 +863,53 @@ internal static class StockScoringEngine
 
     // ── Overall ───────────────────────────────────────────────────────────────────
     // Weighted composite of the 7 scored dimensions (Income excluded).
+
+    // ── Profile scores ─────────────────────────────────────────────────────────────
+    // Three investment-profile composites derived from existing dimension scores.
+    // Each weight vector is re-normalised when inputs are null so coverage gaps never
+    // produce artificially low readings — same guarantee as WeightedDimensionScore.
+    //
+    //   Compounder  : quality + growth story for long-term holders
+    //   Catalyst    : analyst + growth + momentum + execution for medium-term plays
+    //   Momentum    : price trend + conviction + sentiment + execution for quick wins
+
+    private static (double? Compounder, double? Catalyst, double? MomentumProfile) ComputeProfileScores(
+        ScoreDimension? conviction,
+        ScoreDimension? momentum,
+        ScoreDimension? fundamental,
+        ScoreDimension? growth,
+        ScoreDimension? sentiment,
+        ScoreDimension? aiInsight,
+        ScoreDimension? execution) => (
+            ProfileScore((fundamental?.Score, 0.30), (growth?.Score, 0.25), (conviction?.Score, 0.20), (aiInsight?.Score, 0.15), (sentiment?.Score, 0.10)),
+            ProfileScore((conviction?.Score, 0.30), (growth?.Score, 0.25), (momentum?.Score, 0.20), (execution?.Score, 0.15), (sentiment?.Score, 0.10)),
+            ProfileScore((momentum?.Score, 0.40), (conviction?.Score, 0.25), (sentiment?.Score, 0.20), (execution?.Score, 0.15)));
+
+    /// <summary>
+    /// Weighted average of score/weight pairs with the same convex coverage penalty as
+    /// <see cref="WeightedDimensionScore"/>: <c>1 − (missingFraction)^1.5</c>.
+    /// Returns null when all inputs are null.
+    /// </summary>
+    private static double? ProfileScore(params (double? Score, double Weight)[] inputs)
+    {
+        var totalWeight   = 0.0;
+        var coveredWeight = 0.0;
+        var weightedSum   = 0.0;
+
+        foreach (var (score, weight) in inputs)
+        {
+            totalWeight += weight;
+            if (score.HasValue)
+            {
+                coveredWeight += weight;
+                weightedSum   += weight * score.Value;
+            }
+        }
+
+        if (coveredWeight < double.Epsilon) return null;
+        var missingFraction = (totalWeight - coveredWeight) / totalWeight;
+        return Math.Round(weightedSum / coveredWeight * (1.0 - Math.Pow(missingFraction, 1.5)), 1);
+    }
 
     private static ScoreDimension? ComputeOverallDimension(
         ScoreDimension? analystConviction,

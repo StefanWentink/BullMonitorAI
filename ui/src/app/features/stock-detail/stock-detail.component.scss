@@ -115,6 +115,32 @@
   white-space: nowrap;
 }
 
+.profile-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  width: 100%;
+  align-items: center;
+}
+
+.profile-score-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: help;
+}
+
+.profile-score-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #78909c;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  min-width: 64px;
+  text-align: right;
+}
+
 /* ── Header footer ── */
 .header-footer {
   display: flex;

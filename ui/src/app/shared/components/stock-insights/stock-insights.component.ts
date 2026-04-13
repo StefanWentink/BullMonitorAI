@@ -89,123 +89,153 @@ export class StockInsightsComponent {
   }
 
   readonly insights = computed<Insight[]>(() => {
-    const s  = this.stock();
-    const z  = s.latestZacks;
-    const t  = s.latestTipRanks;
+    const s   = this.stock();
+    const z   = s.latestZacks;
+    const t   = s.latestTipRanks;
+    const ip  = s.investmentProfile;
     const items: Insight[] = [];
 
-    const overall   = s.scores.find(d => d.name === 'Overall')?.score;
-    const momentum  = s.scores.find(d => d.name === 'Momentum')?.score;
-    const sentiment = s.scores.find(d => d.name === 'Sentiment')?.score;
+    const dim = (name: string) => s.scores.find(d => d.name === name)?.score ?? null;
+    const overall   = dim('Overall');
+    const momentum  = dim('Momentum');
+    const trend     = s.scores.find(d => d.name === 'Momentum')?.subScores?.find(d => d.name === 'TrendAlignment')?.score ?? null;
+    const rs        = s.meta?.rsRating;
+    const epsBeat   = s.meta?.epsBeatStreak;
+    const si        = s.meta?.shortInterestPercent;
+    const days      = s.meta?.daysUntilEarnings;
+    const upside    = s.analystUpsidePercent ?? 0;
 
-    // ── Overall score ───────────────────────────────────────────────────────────
-    if (overall != null && overall >= 75)
-      items.push({ type: 'strength', text: `Strong composite score of ${overall.toFixed(1)}/100 — most major signals are aligned bullishly.` });
-    else if (overall != null && overall < 35)
-      items.push({ type: 'warning', text: `Very low composite score of ${overall.toFixed(1)}/100 — most signals point negative.` });
+    // ── Diamond & profile qualifications ──────────────────────────────────────────
+    if (ip?.isDiamond)
+      items.push({ type: 'strength', text: '💎 Diamond: confirmed quick-win momentum backed by long-term or medium-term quality conviction — the highest-conviction buy signal.', detail: 'A Diamond stock qualifies as a QuickWin AND satisfies at least one of the long-term or medium-term buy profiles simultaneously. Rare and highly selective.' });
+
+    const profileCount = [ip?.isLongTermBuy, ip?.isMediumTermBuy, ip?.isQuickWin].filter(Boolean).length;
+    if (profileCount >= 2 && !ip?.isDiamond)
+      items.push({ type: 'strength', text: `Qualifies for ${profileCount} investment profiles simultaneously — multi-horizon conviction across different time frames.` });
+    else if (ip?.isLongTermBuy)
+      items.push({ type: 'strength', text: 'Long-term Compounder: strong fundamentals, earnings execution and analyst conviction meet the buy-and-hold quality bar.' });
+    else if (ip?.isMediumTermBuy)
+      items.push({ type: 'strength', text: 'Catalyst play: a catalyst is building — analysts raising targets, smart money entering, meaningful upside potential.' });
+    else if (ip?.isQuickWin)
+      items.push({ type: 'strength', text: 'Quick Win: confirmed price momentum, strong RS Rating and crowd alignment — expect market outperformance in the next 3 months.' });
+
+    // ── EPS beat streak ───────────────────────────────────────────────────────────
+    if (epsBeat != null && epsBeat >= 6)
+      items.push({ type: 'strength', text: `Beat analyst EPS estimates for ${epsBeat} consecutive quarters — exceptional earnings execution consistency.`, detail: 'A 6+ quarter EPS beat streak is a rare signal of management credibility and earnings visibility.' });
+    else if (epsBeat != null && epsBeat >= 3)
+      items.push({ type: 'strength', text: `${epsBeat} consecutive EPS beats — reliable earnings execution trend building.` });
+    else if (epsBeat === 0)
+      items.push({ type: 'warning', text: 'Most recent earnings missed analyst estimates — the execution record is interrupted.' });
+
+    // ── RS Rating & breakout ──────────────────────────────────────────────────────
+    if (rs != null && rs >= 90)
+      items.push({ type: 'strength', text: `RS Rating ${rs.toFixed(0)}: outperforming ${rs.toFixed(0)}% of all tracked stocks over 12 months — elite price leadership.`, detail: 'IBD research: the biggest winning stocks typically show RS Ratings above 80 before their major price advances.' });
+    else if (rs != null && rs >= 80)
+      items.push({ type: 'strength', text: `RS Rating ${rs.toFixed(0)}: top-quintile price performer — institutional-grade momentum.` });
+    else if (rs != null && rs < 30)
+      items.push({ type: 'warning', text: `RS Rating ${rs.toFixed(0)}: underperforming ${(100 - rs).toFixed(0)}% of tracked stocks over the past year — price trend structurally weak.` });
+
+    // ── 52W high proximity and trend alignment ───────────────────────────────────
+    if (trend != null && trend >= 85) {
+      items.push({ type: 'strength', text: 'Full trend alignment: price above SMA-21, SMA-50 and SMA-200 with golden-cross configuration — near or above 52W high territory.',
+        detail: 'SMA-21 > SMA-50 > SMA-200 with price above all three is the textbook institutional accumulation formation.'
+      });
+    } else if (trend != null && trend < 25) {
+      items.push({ type: 'warning', text: 'Price is below multiple key moving averages — trend is structurally broken. Wait for SMA recapture before committing.' });
+    }
 
     // ── Zacks Rank ──────────────────────────────────────────────────────────────
     if (s.zacksRank === 1)
-      items.push({ type: 'strength', text: 'Zacks Rank #1 Strong Buy: earnings estimates are being revised strongly upward.', detail: 'Zacks Rank 1 stocks have historically outperformed the S&P 500 since 1988.' });
+      items.push({ type: 'strength', text: 'Zacks Rank #1 Strong Buy — analysts are actively and broadly raising earnings estimates.', detail: 'Zacks Rank 1 stocks have historically outperformed the S&P 500 by a wide margin since 1988.' });
     else if (s.zacksRank === 2)
-      items.push({ type: 'strength', text: 'Zacks Rank #2 Buy: positive earnings revision trend.' });
+      items.push({ type: 'strength', text: 'Zacks Rank #2 Buy — positive earnings revision momentum building.' });
     else if (s.zacksRank === 4)
-      items.push({ type: 'warning', text: 'Zacks Rank #4 Sell: analysts are actively cutting earnings estimates.' });
+      items.push({ type: 'warning', text: 'Zacks Rank #4 Sell — analysts are actively cutting earnings estimates. Momentum is eroding.' });
     else if (s.zacksRank === 5)
-      items.push({ type: 'warning', text: 'Zacks Rank #5 Strong Sell: significant downward earnings revision pressure.' });
+      items.push({ type: 'warning', text: 'Zacks Rank #5 Strong Sell — significant downward earnings revision pressure. Avoid until trend reverses.' });
 
     // ── SmartScore ──────────────────────────────────────────────────────────────
-    if (s.smartScore != null && s.smartScore >= 8)
-      items.push({ type: 'strength', text: `TipRanks SmartScore of ${s.smartScore}/10 — scores 8+ have historically outperformed the S&P 500.` });
+    if (s.smartScore != null && s.smartScore >= 9)
+      items.push({ type: 'strength', text: `TipRanks SmartScore ${s.smartScore}/10 — near-perfect composite of analyst, insider, news and investor signals.` });
+    else if (s.smartScore != null && s.smartScore >= 8)
+      items.push({ type: 'strength', text: `SmartScore ${s.smartScore}/10 — above the 8+ historical outperformance threshold.` });
     else if (s.smartScore != null && s.smartScore <= 3)
-      items.push({ type: 'warning', text: `Low SmartScore of ${s.smartScore}/10 — below typical buy thresholds.` });
+      items.push({ type: 'warning', text: `Low SmartScore ${s.smartScore}/10 — multiple TipRanks signals are negative simultaneously.` });
 
-    // ── RS Rating ───────────────────────────────────────────────────────────────
-    const rs = s.meta?.rsRating;
-    if (rs != null && rs >= 80)
-      items.push({ type: 'strength', text: `RS Rating ${rs.toFixed(0)}: top-quintile 12-month price performer vs all tracked stocks.`, detail: 'IBD research shows market leaders typically have RS Ratings above 80 before their biggest price moves.' });
-    else if (rs != null && rs < 30)
-      items.push({ type: 'warning', text: `Weak RS Rating of ${rs.toFixed(0)}: underperforming 70%+ of tracked stocks over the last 12 months.` });
+    // ── Analyst coverage & upside ────────────────────────────────────────────────
+    if (s.analystCount >= 10 && upside >= 0.20)
+      items.push({ type: 'strength', text: `${s.analystCount} analysts — strong coverage consensus — see ${(upside * 100).toFixed(0)}% upside to consensus target.` });
+    else if (s.analystCount >= 5 && upside >= 0.15)
+      items.push({ type: 'strength', text: `${s.analystCount} analysts see ${(upside * 100).toFixed(0)}% upside to consensus target.` });
+    else if (s.analystCount > 0 && s.analystCount < 4)
+      items.push({ type: 'info', text: `Only ${s.analystCount} analyst${s.analystCount !== 1 ? 's' : ''} covering this stock — conviction readings carry higher uncertainty.` });
 
-    // ── Analyst coverage & upside ───────────────────────────────────────────────
-    const upside = s.analystUpsidePercent ?? 0;
-    if (s.analystCount >= 5 && upside >= 0.15)
-      items.push({ type: 'strength', text: `${s.analystCount} analysts see ${(upside * 100).toFixed(0)}% upside from the current price.` });
-    else if (s.analystCount > 0 && s.analystCount < 5)
-      items.push({ type: 'info', text: `Low analyst coverage (${s.analystCount} analyst${s.analystCount !== 1 ? 's' : ''}) — consensus is less statistically reliable.` });
+    // ── Valuation ────────────────────────────────────────────────────────────────
+    if (t?.pe != null && t.pe > 0 && t.pe < 12)
+      items.push({ type: 'strength', text: `P/E of ${t.pe.toFixed(1)}× — deep value territory. Priced below the historical market average.` });
+    else if (t?.pe != null && t.pe > 60)
+      items.push({ type: 'warning', text: `P/E of ${t.pe.toFixed(1)}× — richly priced. Even small earnings disappointments can cause significant multiple compression.` });
 
-    // ── Expected price ──────────────────────────────────────────────────────────
-    const eu = s.meta?.expectedUpsidePercentage ?? 0;
-    if (eu >= 0.12)
-      items.push({ type: 'strength', text: `Coverage-adjusted expected price implies ${(eu * 100).toFixed(0)}% upside.` });
-    else if (eu <= -0.08)
-      items.push({ type: 'warning', text: `Expected price is ${(Math.abs(eu) * 100).toFixed(0)}% below current price — consensus targets suggest downside risk.` });
+    if (t?.pegRatio != null && t.pegRatio > 0 && t.pegRatio < 0.75)
+      items.push({ type: 'strength', text: `PEG ratio ${t.pegRatio.toFixed(2)} — growth at a bargain price. Paying less than 0.75× per unit of projected earnings growth.`, detail: 'PEG < 1 is Peter Lynch\'s classic GARP (Growth At a Reasonable Price) signal. Below 0.75 is rare.' });
+    else if (t?.pegRatio != null && t.pegRatio > 3.5)
+      items.push({ type: 'warning', text: `PEG of ${t.pegRatio.toFixed(1)} — paying a steep premium for projected growth. Downside risk if growth misses.` });
 
-    // ── Valuation ───────────────────────────────────────────────────────────────
-    if (t?.pe != null && t.pe > 0 && t.pe < 15)
-      items.push({ type: 'strength', text: `Low trailing P/E of ${t.pe.toFixed(1)}× — potentially undervalued versus the broader market.` });
-    else if (t?.pe != null && t.pe > 50)
-      items.push({ type: 'warning', text: `Elevated trailing P/E of ${t.pe.toFixed(1)}× — priced for high growth; sensitive to estimate misses.` });
-
-    if (t?.pegRatio != null && t.pegRatio > 0 && t.pegRatio < 1)
-      items.push({ type: 'strength', text: `PEG ratio of ${t.pegRatio.toFixed(2)} — below 1.0 (growth at a reasonable price territory).`, detail: 'A PEG below 1 means you pay less than 1× for each unit of projected growth — Peter Lynch\'s classic value signal.' });
-    else if (t?.pegRatio != null && t.pegRatio > 3)
-      items.push({ type: 'warning', text: `High PEG of ${t.pegRatio.toFixed(1)} — growth expectations may not justify the current valuation.` });
-
-    // ── EPS growth & surprise ────────────────────────────────────────────────────
+    // ── EPS growth & surprise ─────────────────────────────────────────────────────
     if (z?.epsCurrentYearEstimate != null && z.epsNextYearEstimate != null && z.epsCurrentYearEstimate > 0) {
       const g = (z.epsNextYearEstimate - z.epsCurrentYearEstimate) / Math.abs(z.epsCurrentYearEstimate);
-      if (g >= 0.10)
-        items.push({ type: 'strength', text: `EPS expected to grow ${(g * 100).toFixed(0)}% next year ($${z.epsCurrentYearEstimate.toFixed(2)} → $${z.epsNextYearEstimate.toFixed(2)}).` });
-      else if (g <= -0.10)
-        items.push({ type: 'warning', text: `EPS expected to fall ${(Math.abs(g) * 100).toFixed(0)}% next year — negative earnings growth momentum.` });
+      if (g >= 0.25)
+        items.push({ type: 'strength', text: `EPS consensus projects ${(g * 100).toFixed(0)}% growth next year ($${z.epsCurrentYearEstimate.toFixed(2)} → $${z.epsNextYearEstimate.toFixed(2)}) — strong forward earnings trajectory.` });
+      else if (g <= -0.15)
+        items.push({ type: 'warning', text: `EPS expected to fall ${(Math.abs(g) * 100).toFixed(0)}% next year — earnings contraction priced in but multiple expansion is unlikely.` });
     }
-    if (z?.epsLatestSurprise != null && z.epsLatestSurprise > 0)
-      items.push({ type: 'strength', text: `Latest earnings beat estimates by $${z.epsLatestSurprise.toFixed(2)} per share.` });
-    else if (z?.epsLatestSurprise != null && z.epsLatestSurprise < 0)
-      items.push({ type: 'warning', text: `Latest earnings missed estimates by $${Math.abs(z.epsLatestSurprise).toFixed(2)} per share.` });
+    if (z?.epsLatestSurprise != null && z.epsLatestSurprise > 0.15)
+      items.push({ type: 'strength', text: `Most recent quarter beat estimates by $${z.epsLatestSurprise.toFixed(2)} — upside surprise signals management execution strength.` });
+    else if (z?.epsLatestSurprise != null && z.epsLatestSurprise < -0.05)
+      items.push({ type: 'warning', text: `Missed estimates by $${Math.abs(z.epsLatestSurprise).toFixed(2)} last quarter — execution concern. Watch for estimate revisions.` });
 
-    // ── Dividend ─────────────────────────────────────────────────────────────────
+    // ── Dividend ──────────────────────────────────────────────────────────────────
     if (s.dividendYield != null) {
       const yPct = Number(s.dividendYield) * 100;
-      if (yPct >= 2 && yPct <= 6)
-        items.push({ type: 'strength', text: `Healthy dividend yield of ${yPct.toFixed(1)}% — within the 2–6% sweet spot for sustainable income.` });
-      else if (yPct > 8)
-        items.push({ type: 'warning', text: `Very high dividend yield of ${yPct.toFixed(1)}% — may indicate financial stress or an unsustainable payout.` });
+      if (yPct >= 3.5 && yPct <= 6)
+        items.push({ type: 'strength', text: `Dividend yield of ${yPct.toFixed(1)}% — healthy income with room for payout sustainability.` });
+      else if (yPct > 9)
+        items.push({ type: 'warning', text: `Yield of ${yPct.toFixed(1)}% is abnormally high — verify the payout is funded from earnings, not capital erosion.` });
     }
 
-    // ── Insider activity ─────────────────────────────────────────────────────────
-    if (t?.insiderBuyersCount3M != null && t.insiderBuyersCount3M >= 3)
-      items.push({ type: 'strength', text: `${t.insiderBuyersCount3M} distinct insiders bought shares in the last 90 days — cluster buy signal.`, detail: 'Multiple independent insiders buying simultaneously is a strong conviction indicator that insiders see undervaluation.' });
+    // ── Insider activity ──────────────────────────────────────────────────────────
+    if (t?.insiderBuyersCount3M != null && t.insiderBuyersCount3M >= 4)
+      items.push({ type: 'strength', text: `${t.insiderBuyersCount3M} distinct insiders made open-market purchases in 90 days — cluster signal. Insiders rarely buy unless they expect price appreciation.`, detail: 'Independent purchases from 4+ insiders suggest coordinated conviction, not diversification or compensation exercise.' });
+    else if (t?.insiderBuyersCount3M != null && t.insiderBuyersCount3M >= 3)
+      items.push({ type: 'strength', text: `${t.insiderBuyersCount3M} separate insiders bought shares in the last 90 days — cluster buy signal.` });
     else if (t?.insiderSellCount3M != null && t.insiderBuyCount3M != null
-             && t.insiderSellCount3M > (t.insiderBuyCount3M ?? 0) * 2 && t.insiderSellCount3M > 3)
-      items.push({ type: 'warning', text: `Insiders sold ${t.insiderSellCount3M} vs ${t.insiderBuyCount3M ?? 0} buy transactions in the last 90 days — net insider selling.` });
+             && t.insiderSellCount3M > (t.insiderBuyCount3M ?? 0) * 3 && t.insiderSellCount3M > 4)
+      items.push({ type: 'warning', text: `Net insider selling: ${t.insiderSellCount3M} sell vs ${t.insiderBuyCount3M ?? 0} buy transactions in 90 days — insiders are reducing exposure.` });
 
-    // ── Short interest ────────────────────────────────────────────────────────────
-    const si = s.meta?.shortInterestPercent;
+    // ── Short interest & squeeze potential ───────────────────────────────────────
     if (si != null) {
       const siPct = Number(si) * 100;
       if (siPct >= 30)
-        items.push({ type: 'warning', text: `Very high short interest of ${siPct.toFixed(1)}% — conviction score hard-capped at 40. Elevated bearish positioning or potential squeeze.` });
+        items.push({ type: 'warning', text: `Very high short interest of ${siPct.toFixed(1)}% — strong bearish conviction in the market. Conviction score hard-capped.`, detail: 'Short sellers are betting against this stock with significant conviction. Price could be suppressed until fundamental reversal or short squeeze.' });
       else if (siPct >= 20)
-        items.push({ type: 'warning', text: `High short interest of ${siPct.toFixed(1)}% — significant bearish sentiment. Conviction score penalised.` });
+        items.push({ type: 'warning', text: `High short interest of ${siPct.toFixed(1)}% — significant bearish positioning.` });
+      else if (siPct >= 15 && momentum != null && momentum >= 65)
+        items.push({ type: 'info', text: `Short squeeze setup: ${siPct.toFixed(1)}% short interest combined with strong price momentum — short-covering could amplify upside moves.` });
     }
 
-    // ── Earnings proximity ─────────────────────────────────────────────────────
-    const days = s.meta?.daysUntilEarnings;
-    if (days != null && days <= 5)
-      items.push({ type: 'warning', text: days === 0 ? 'Earnings announced today — elevated volatility expected.' : `Earnings in ${days} day${days !== 1 ? 's' : ''} — near-term uncertainty elevated and an earnings risk penalty is applied.` });
+    // ── Earnings proximity ────────────────────────────────────────────────────────
+    if (days != null && days <= 3)
+      items.push({ type: 'warning', text: days === 0 ? 'Earnings announced today — extreme short-term volatility possible. The earnings risk penalty is applied to the overall score.' : `${days} day${days !== 1 ? 's' : ''} to earnings — binary event risk elevated. An earnings risk penalty has been applied to the overall score.` });
+    else if (days != null && days <= 7)
+      items.push({ type: 'info', text: `Earnings in ${days} days — near-term uncertainty window. Plan position sizing accordingly.` });
 
-    // ── Momentum & Sentiment ───────────────────────────────────────────────────
-    if (momentum != null && momentum >= 70)
-      items.push({ type: 'strength', text: `Strong momentum score (${momentum.toFixed(0)}/100) — price trending above key moving averages with positive investor flows.` });
-    else if (momentum != null && momentum < 30)
-      items.push({ type: 'warning', text: `Weak momentum (${momentum.toFixed(0)}/100) — price underperforming on most timeframes.` });
+    // ── Momentum quality callout ──────────────────────────────────────────────────
+    if (momentum != null && momentum >= 80 && (rs ?? 0) >= 75)
+      items.push({ type: 'strength', text: `Strong momentum across all timeframes — both RS Rating (${rs?.toFixed(0)}) and technical momentum score (${momentum.toFixed(0)}/100) are above thresholds simultaneously.` });
+    else if (momentum != null && momentum < 25 && (rs ?? 100) < 35)
+      items.push({ type: 'warning', text: 'Broad-based momentum breakdown: both RS Rating and technical momentum signals are weak. Counter-trend buying carries significant timing risk.' });
 
-    if (sentiment != null && sentiment >= 70)
-      items.push({ type: 'strength', text: `High sentiment score (${sentiment.toFixed(0)}/100) — positive news flow, blogger consensus and investor interest aligned.` });
-
-    // ── Sort: warnings first, then strengths, then info ───────────────────────
+    // ── Sort: warnings first, then strengths, then info ──────────────────────────
     return [
       ...items.filter(i => i.type === 'warning'),
       ...items.filter(i => i.type === 'strength'),

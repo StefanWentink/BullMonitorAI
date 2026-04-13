@@ -26,6 +26,7 @@ import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price
 import { ScoreRadarComponent } from '../../shared/components/score-radar/score-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
 import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
+import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import {
   SCORE_META, SCORE_COLUMNS, ScoreKey, ScoreMeta, ComponentMeta, adviceClass, scoreClass
 } from '../../shared/score-meta';
@@ -44,6 +45,7 @@ import {
     MatChipsModule, MatProgressBarModule, MatTableModule,
     DetailRowComponent, PriceChartComponent,
     ScoreRadarComponent, DimensionBarsComponent, StockInsightsComponent,
+    ScoreBadgeComponent,
     MatFormFieldModule, MatSelectModule,
   ],
   templateUrl: './stock-detail.component.html',
@@ -107,7 +109,10 @@ export class StockDetailComponent implements OnInit {
     ];
   });
 
-  readonly overallScore = computed(() => this.stock()?.scores.find(d => d.name === 'Overall')?.score ?? null);
+  readonly overallScore    = computed(() => this.stock()?.scores.find(d => d.name === 'Overall')?.score ?? null);
+  readonly compounderScore = computed(() => this.stock()?.meta?.compounderScore ?? null);
+  readonly catalystScore   = computed(() => this.stock()?.meta?.catalystScore   ?? null);
+  readonly momentumProfileScore = computed(() => this.stock()?.meta?.momentumProfileScore ?? null);
 
   /** Dimensions excluding Overall, sorted by display order — fed to radar + bar components. */
   readonly scoreDimensions = computed(() =>
