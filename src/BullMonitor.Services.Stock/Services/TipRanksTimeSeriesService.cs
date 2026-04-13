@@ -35,13 +35,29 @@ internal sealed class TipRanksTimeSeriesService(
         int stockId,
         CancellationToken cancellationToken)
     {
-        await SyncAnalystRatings(data.RatingEvents, stockId, cancellationToken);
-        await SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken);
-        await SyncEarnings(data.EarningsCalendar, stockId, cancellationToken);
-        await SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken);
-        await SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken);
-        await SyncDividends(data.Dividends, stockId, cancellationToken);
-        await SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken);
+        await RunStep("analyst-ratings", stockId, () => SyncAnalystRatings(data.RatingEvents, stockId, cancellationToken));
+        await RunStep("consensus",       stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken));
+        await RunStep("earnings",        stockId, () => SyncEarnings(data.EarningsCalendar, stockId, cancellationToken));
+        await RunStep("insider-tx",      stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken));
+        await RunStep("hedge-fund",      stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
+        await RunStep("dividends",       stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
+        await RunStep("options",         stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
+    }
+
+    private async Task RunStep(string name, int stockId, Func<Task> step)
+    {
+        Logger.LogDebug("TipRanks time-series [{Step}] starting for stockId={StockId}", name, stockId);
+        try
+        {
+            await step();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex,
+                "TipRanks time-series [{Step}] failed for stockId={StockId}",
+                name, stockId);
+            throw;
+        }
     }
 
     private async Task SyncAnalystRatings(
@@ -103,6 +119,7 @@ internal sealed class TipRanksTimeSeriesService(
             .ToHashSet();
 
         var toInsert = incoming
+            .DistinctBy(s => (s.Date, s.IsTopAnalysts))
             .Where(s => !existing.Contains((s.Date, s.IsTopAnalysts)))
             .Select(s => new TipRanksConsensusSnapshot
             {
@@ -136,8 +153,9 @@ internal sealed class TipRanksTimeSeriesService(
             .ToHashSet();
 
         var toInsert = incoming
-            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue
-                && !existing.Contains((r.FiscalYear.Value, r.FiscalQuarter.Value)))
+            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue)
+            .DistinctBy(r => (r.FiscalYear, r.FiscalQuarter))
+            .Where(r => !existing.Contains((r.FiscalYear!.Value, r.FiscalQuarter!.Value)))
             .Select(r => new TipRanksEarningsRecord
             {
                 StockId               = stockId,
@@ -172,8 +190,10 @@ internal sealed class TipRanksTimeSeriesService(
             cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
+        // Rows without an ExternalId are skipped — they lack a reliable natural key for idempotent inserts.
         var toInsert = incoming
-            .Where(r => r.ExternalId is null || !existingIds.Contains(r.ExternalId))
+            .Where(r => r.ExternalId is not null && !existingIds.Contains(r.ExternalId))
+            .DistinctBy(r => r.ExternalId!)
             .Select(r => new TipRanksInsiderTransaction
             {
                 StockId         = stockId,
@@ -206,6 +226,7 @@ internal sealed class TipRanksTimeSeriesService(
             .ToHashSet();
 
         var toInsert = incoming
+            .DistinctBy(r => r.Date)
             .Where(r => !existing.Contains(r.Date))
             .Select(r => new TipRanksHedgeFundActivity
             {
@@ -238,6 +259,7 @@ internal sealed class TipRanksTimeSeriesService(
             .ToHashSet();
 
         var toInsert = incoming
+            .DistinctBy(r => r.ExDate)
             .Where(r => !existing.Contains(r.ExDate))
             .Select(r => new TipRanksDividend
             {
@@ -270,6 +292,7 @@ internal sealed class TipRanksTimeSeriesService(
             .ToHashSet();
 
         var toInsert = incoming
+            .DistinctBy(r => r.Date)
             .Where(r => !existing.Contains(r.Date))
             .Select(r => new TipRanksOptionsActivity
             {

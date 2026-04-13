@@ -1,9 +1,11 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.FinancialModelingPrep;
 
 /// <summary>
 /// Configuration options for Financial Modeling Prep API provider
 /// </summary>
-public sealed class FinancialModelingPrepOptions
+public sealed class FinancialModelingPrepOptions : IExternalDataProviderOptions
 {
     /// <summary>
     /// Base URL for Financial Modeling Prep API (default: https://financialmodelingprep.com/api)

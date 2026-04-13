@@ -1,5 +1,7 @@
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Data.EF.Repositories;
 
@@ -8,7 +10,9 @@ namespace BullMonitor.Data.EF.Repositories;
 /// Uses factory pattern to create DbContext instances on demand.
 /// </summary>
 /// <typeparam name="T">Entity type</typeparam>
-internal sealed class EntityRepository<T>(IFactory<BullMonitorDbContext> DbContextFactory)
+internal sealed class EntityRepository<T>(
+    IFactory<BullMonitorDbContext> DbContextFactory,
+    ILogger<EntityRepository<T>> Logger)
     : IEntityRepository<T>
     where T : class
 {
@@ -19,7 +23,15 @@ internal sealed class EntityRepository<T>(IFactory<BullMonitorDbContext> DbConte
         await using var dbContext = await DbContextFactory.Create(cancellationToken);
 
         await dbContext.Set<T>().AddAsync(value, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            Logger.LogError(ex, "Insert<{Entity}> failed — {Inner}", typeof(T).Name, ex.InnerException?.Message ?? ex.Message);
+            throw;
+        }
 
         return value;
     }
@@ -36,7 +48,16 @@ internal sealed class EntityRepository<T>(IFactory<BullMonitorDbContext> DbConte
         await using var dbContext = await DbContextFactory.Create(cancellationToken);
 
         await dbContext.Set<T>().AddRangeAsync(value, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            Logger.LogError(ex, "Insert<{Entity}> ({Count} rows) failed — {Inner}",
+                typeof(T).Name, value.Count, ex.InnerException?.Message ?? ex.Message);
+            throw;
+        }
 
         return value;
     }

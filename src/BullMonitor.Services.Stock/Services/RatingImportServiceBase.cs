@@ -123,7 +123,16 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             "Saved {ProviderName} rating for {Symbol}",
             ExternalDataProvider.ProviderName.ToString(), stock.Symbol);
 
-        await AlsoSyncOne(ratingResult.Result!, stock.Id, today, cancellationToken);
+        try
+        {
+            await AlsoSyncOne(ratingResult.Result!, stock.Id, today, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex,
+                "Time-series sync failed for {Provider} {Symbol} — will retry on next run",
+                ExternalDataProvider.ProviderName, stock.Symbol);
+        }
 
         return (1, 0, 0);
     }

@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
@@ -46,14 +45,6 @@ internal sealed class TipRanksRatingProvider
             if (!raw.IsSuccess)
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(raw);
 
-            var insiderTask = FetchInsiderTransactions(symbol, cancellationToken);
-            var shortInterestTask = FetchStatistics(symbol, cancellationToken);
-            var extendedTechnicalTask = FetchTechnicalAnalysis(symbol, cancellationToken);
-            var earningsCalendarTask = FetchEarningsCalendar(symbol, cancellationToken);
-            var hedgeFundActivityTask = FetchHedgeFunds(symbol, cancellationToken);
-            var dividendsTask = FetchDividends(symbol, cancellationToken);
-            var optionsActivityTask = FetchOptionsActivity(symbol, cancellationToken);
-
             var models = raw.Result!.Models;
 
             var snapshot = TipRanksSnapshotExtensions.ToSnapshotData(symbol, models);
@@ -75,13 +66,15 @@ internal sealed class TipRanksRatingProvider
             var bloggerSentiment = stock?.BloggerOpinions?.ToBloggerSentimentData(symbol);
             var investorActivity = stock?.InvestorActivity?.ToInvestorActivityData(symbol);
 
-            var (insiderActivity, insiderRecords) = await insiderTask;
-            var shortInterest = await shortInterestTask;
-            var extendedTechnical = await extendedTechnicalTask;
-            var earningsCalendar = await earningsCalendarTask;
-            var hedgeFundActivity = await hedgeFundActivityTask;
-            var dividends = await dividendsTask;
-            var optionsActivity = await optionsActivityTask;
+            // Sequential — every call goes through EnforceRateLimit in FetchPayloadModels.
+            // Concurrent task starts caused burst-throttling on TipRanks after 3-4 stocks.
+            var (insiderActivity, insiderRecords) = await FetchInsiderTransactions(symbol, cancellationToken);
+            var shortInterest = await FetchStatistics(symbol, cancellationToken);
+            var extendedTechnical = await FetchTechnicalAnalysis(symbol, cancellationToken);
+            var earningsCalendar = await FetchEarningsCalendar(symbol, cancellationToken);
+            var hedgeFundActivity = await FetchHedgeFunds(symbol, cancellationToken);
+            var dividends = await FetchDividends(symbol, cancellationToken);
+            var optionsActivity = await FetchOptionsActivity(symbol, cancellationToken);
 
             // Overlay RSI / MACD / Bollinger from the dedicated endpoint onto the base snapshot
             technical = technical.MergeExtended(extendedTechnical);
@@ -205,13 +198,13 @@ internal sealed class TipRanksRatingProvider
 
         return new ShortInterestData
         {
-            Symbol           = symbol,
-            GrossMargin      = ratios.GrossMargin,
-            OperatingMargin  = ratios.OperatingMargin,
-            NetMargin        = ratios.NetMargin,
-            DebtToEquity     = ratios.DebtToEquity,
-            CurrentRatio     = ratios.CurrentRatio,
-            ReturnOnAssets   = ratios.ReturnOnAssets,
+            Symbol = symbol,
+            GrossMargin = ratios.GrossMargin,
+            OperatingMargin = ratios.OperatingMargin,
+            NetMargin = ratios.NetMargin,
+            DebtToEquity = ratios.DebtToEquity,
+            CurrentRatio = ratios.CurrentRatio,
+            ReturnOnAssets = ratios.ReturnOnAssets,
         };
     }
 
@@ -311,44 +304,19 @@ internal sealed class TipRanksRatingProvider
         string tab,
         CancellationToken cancellationToken)
     {
+        Logger.LogDebug("TipRanks [{Tab}] requesting {Symbol}", tab, symbol);
         using var client = CreateClient();
-        // Symbol must be UPPERCASE; payload endpoints require no cookie.
         var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/{tab}/payload.json";
 
-        var response = await client.GetAsync(url, cancellationToken);
+        var raw = await FetchJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
+        if (!raw.IsSuccess)
+            return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPayloadModelsDto>>(raw);
 
-        if (!response.IsSuccessStatusCode)
+        return new ProviderResult<TipRanksPayloadModelsDto>
         {
-            Logger.LogWarning(
-                "TipRanks {Tab} payload returned {StatusCode} for {Symbol}",
-                tab, response.StatusCode, symbol);
-
-            var isNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound
-                || response.StatusCode == System.Net.HttpStatusCode.BadRequest;
-
-            return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPayloadModelsDto>>(
-                symbol,
-                ProviderName,
-                $"TipRanks {tab} payload returned {response.StatusCode} for {symbol}",
-                isNotFound: isNotFound);
-        }
-
-        try
-        {
-            var payload = await response.Content.ReadFromJsonAsync<TipRanksPayloadDto>(
-                cancellationToken: cancellationToken);
-
-            return new ProviderResult<TipRanksPayloadModelsDto>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                Result = payload?.Models
-            };
-        }
-        catch (System.Text.Json.JsonException jsonException)
-        {
-            Logger.LogError(jsonException, jsonException.Message);
-            return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPayloadModelsDto>>(symbol, ProviderName, jsonException.Message);
-        }
+            Symbol = symbol,
+            ProviderName = ProviderName,
+            Result = raw.Result?.Models
+        };
     }
 }

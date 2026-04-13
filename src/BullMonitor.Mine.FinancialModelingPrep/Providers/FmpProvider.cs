@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text.Json;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Fmp;
@@ -95,48 +94,7 @@ internal sealed class FmpProvider
     {
         using var client = CreateClient();
         var url = $"/v4/upgrades-downgrades?symbol={symbol}&limit=1000&apikey={Options.ApiKey}";
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-            Logger.LogWarning("FMP upgrades-downgrades returned {StatusCode} for {Symbol}: {Error}",
-                response.StatusCode, symbol, error);
-            return new ProviderResult<FmpUpgradeDowngrade[]>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {response.StatusCode}: {error}"
-            };
-        }
-
-        try
-        {
-            var upgrades = await response.Content.ReadFromJsonAsync<FmpUpgradeDowngrade[]>(
-                cancellationToken: cancellationToken);
-
-            return new ProviderResult<FmpUpgradeDowngrade[]>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = true,
-                Result = upgrades ?? []
-            };
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogError(ex, "Error deserializing FMP upgrades-downgrades for {Symbol}", symbol);
-            return new ProviderResult<FmpUpgradeDowngrade[]>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                ErrorMessage = ex.Message
-            };
-        }
+        return await FetchJsonAsync<FmpUpgradeDowngrade[]>(client, url, symbol, cancellationToken);
     }
 
     private async Task<ProviderResult<FmpQuote>> FetchLatestQuote(
@@ -145,46 +103,15 @@ internal sealed class FmpProvider
     {
         using var client = CreateClient();
         var url = $"/v3/quote/{symbol}?apikey={Options.ApiKey}";
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        var raw = await FetchJsonAsync<FmpQuote[]>(client, url, symbol, cancellationToken);
+        if (!raw.IsSuccess)
+            return ProviderResultFactory.CreateFailure<ProviderResult<FmpQuote>>(raw);
+        return new ProviderResult<FmpQuote>
         {
-            Logger.LogWarning("FMP quote returned {StatusCode} for {Symbol}", response.StatusCode, symbol);
-            return new ProviderResult<FmpQuote>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {response.StatusCode}"
-            };
-        }
-
-        try
-        {
-            var quotes = await response.Content.ReadFromJsonAsync<FmpQuote[]>(
-                cancellationToken: cancellationToken);
-
-            return new ProviderResult<FmpQuote>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = true,
-                Result = quotes?.FirstOrDefault()
-            };
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogError(ex, "Error deserializing FMP quote for {Symbol}", symbol);
-            return new ProviderResult<FmpQuote>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                ErrorMessage = ex.Message
-            };
-        }
+            Symbol = symbol,
+            ProviderName = ProviderName,
+            Result = raw.Result?.FirstOrDefault()
+        };
     }
 
     private async Task<RatingConsensus?> FetchPriceTargetConsensus(

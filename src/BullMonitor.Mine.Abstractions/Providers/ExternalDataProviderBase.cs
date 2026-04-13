@@ -1,0 +1,118 @@
+using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Factories;
+using BullMonitor.Mine.Abstractions.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace BullMonitor.Mine.Zacks.Providers;
+
+public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
+    where TOptions : class, IExternalDataProviderOptions
+{
+    protected readonly IHttpClientFactory _httpClientFactory;
+    private readonly SemaphoreSlim _rateLimiter = new(1, 1);
+    private readonly Queue<DateTime> _requestTimestamps = new();
+
+    protected readonly TOptions Options;
+    protected readonly ILogger Logger;
+
+    protected ExternalDataProviderBase(
+        IHttpClientFactory httpClientFactory,
+        IOptions<TOptions> options,
+        ILogger logger)
+    {
+        _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+        Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        Options = options?.Value ?? throw new ArgumentNullException(nameof(options));
+        Options.Validate();
+    }
+    public abstract ProviderName ProviderName { get; }
+
+    protected async Task EnforceRateLimit(CancellationToken cancellationToken)
+    {
+        TimeSpan? waitTime = null;
+
+        await _rateLimiter.WaitAsync(cancellationToken);
+
+        try
+        {
+            var now = DateTime.UtcNow;
+            var oneMinuteAgo = now.AddMinutes(-1);
+
+            while (_requestTimestamps.Count > 0 && _requestTimestamps.Peek() < oneMinuteAgo)
+                _requestTimestamps.Dequeue();
+
+            if (_requestTimestamps.Count >= Options.MaxRequestsPerMinute)
+            {
+                var oldestRequest = _requestTimestamps.Peek();
+                var delay = oldestRequest.AddMinutes(1) - now;
+                if (delay > TimeSpan.Zero)
+                    waitTime = delay;
+            }
+
+            _requestTimestamps.Enqueue(now);
+        }
+        finally
+        {
+            // Release before waiting so other callers are not blocked during the delay.
+            _rateLimiter.Release();
+        }
+
+        if (waitTime.HasValue)
+        {
+            Logger.LogWarning(
+                "{Provider} rate limit reached — waiting {WaitMs:F0} ms before next request",
+                ProviderName, waitTime.Value.TotalMilliseconds);
+            await Task.Delay(waitTime.Value, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Executes a GET request and deserialises the JSON response body into <typeparamref name="TDto"/>.
+    /// Handles non-success status codes (Warning log + CreateFailure) and JSON parse errors
+    /// (Error log + CreateFailure) so every sub-fetch helper reduces to 2–3 lines.
+    /// </summary>
+    protected async Task<ProviderResult<TDto>> FetchJsonAsync<TDto>(
+        HttpClient client,
+        string url,
+        string symbol,
+        CancellationToken cancellationToken)
+        where TDto : class
+    {
+        var response = await client.GetAsync(url, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            Logger.LogWarning(
+                "{Provider} returned {StatusCode} for {Symbol}",
+                ProviderName, (int)response.StatusCode, symbol);
+
+            return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(
+                symbol, ProviderName,
+                $"HTTP {(int)response.StatusCode}",
+                isNotFound: response.StatusCode is System.Net.HttpStatusCode.NotFound
+                         or System.Net.HttpStatusCode.BadRequest);
+        }
+
+        try
+        {
+            var result = await response.Content.ReadFromJsonAsync<TDto>(
+                cancellationToken: cancellationToken);
+
+            return new ProviderResult<TDto>
+            {
+                Symbol = symbol,
+                ProviderName = ProviderName,
+                Result = result,
+            };
+        }
+        catch (JsonException ex)
+        {
+            Logger.LogError(ex, "{Provider} failed to parse response for {Symbol}", ProviderName, symbol);
+            return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(symbol, ProviderName, ex.Message);
+        }
+    }
+}

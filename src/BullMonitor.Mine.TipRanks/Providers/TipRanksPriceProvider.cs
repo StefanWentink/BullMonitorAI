@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
@@ -47,43 +46,16 @@ internal sealed class TipRanksPriceProvider
             // Symbol must be UPPERCASE; stock-historical-prices requires no cookie.
             var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/stock-historical-prices/payload.json";
 
-            var response = await client.GetAsync(url, cancellationToken);
+            var raw = await FetchJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
+            if (!raw.IsSuccess)
+                return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(raw);
 
-            if (!response.IsSuccessStatusCode)
-            {
-                Logger.LogWarning(
-                    "TipRanks stock-historical-prices returned {StatusCode} for {Symbol}",
-                    response.StatusCode, symbol);
-
-                var isNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound
-                    || response.StatusCode == System.Net.HttpStatusCode.BadRequest;
-
-                return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(
-                    symbol,
-                    ProviderName,
-                    $"HTTP {(int)response.StatusCode} from stock-historical-prices for {symbol}",
-                    isNotFound: isNotFound);
-            }
-
-            TipRanksPayloadDto? payload;
-            try
-            {
-                payload = await response.Content.ReadFromJsonAsync<TipRanksPayloadDto>(
-                    cancellationToken: cancellationToken);
-            }
-            catch (System.Text.Json.JsonException ex)
-            {
-                Logger.LogError(ex, "Failed to parse TipRanks price history for {Symbol}", symbol);
-                return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(
-                    symbol, ProviderName, ex.Message);
-            }
-
-            var stock = payload?
+            var stock = raw.Result?
                 .Models?
                 .Stocks?
                 .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
-            var stockExtra = payload?
+            var stockExtra = raw.Result?
                 .Models?
                 .StocksExtra?
                 .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));

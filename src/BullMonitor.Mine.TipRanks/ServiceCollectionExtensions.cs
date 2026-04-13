@@ -4,6 +4,7 @@ using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Providers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Extensions.Http;
@@ -63,9 +64,9 @@ public static class ServiceCollectionExtensions
             .AddPolicyHandler((sp, _) =>
             {
                 var options = sp.GetRequiredService<IOptions<TipRanksOptions>>().Value;
-                return options.EnableRetry
-                    ? GetRetryPolicy(options.MaxRetryAttempts)
-                    : Policy.NoOpAsync<HttpResponseMessage>();
+                if (!options.EnableRetry) return Policy.NoOpAsync<HttpResponseMessage>();
+                var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(TipRanksRatingProvider));
+                return GetRetryPolicy(options.MaxRetryAttempts, logger);
             });
     }
 
@@ -78,7 +79,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IExternalDataProvider<ProviderResult<TipRanksPriceData>>>(sp => sp.GetRequiredService<TipRanksPriceProvider>());
     }
 
-    private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts)
+    private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts, ILogger logger)
     {
         return HttpPolicyExtensions
             .HandleTransientHttpError()
@@ -86,9 +87,12 @@ public static class ServiceCollectionExtensions
             .WaitAndRetryAsync(
                 maxRetryAttempts,
                 retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)),
-                onRetry: (outcome, timespan, retryCount, context) =>
+                onRetry: (outcome, timespan, retryCount, _) =>
                 {
-                    Console.WriteLine($"TipRanks request failed. Retry {retryCount} after {timespan.TotalSeconds}s");
+                    logger.LogWarning(
+                        "TipRanks request failed ({Status}) — retry {RetryCount}/{MaxRetries} after {Delay:F1}s",
+                        outcome.Result?.StatusCode.ToString() ?? outcome.Exception?.GetType().Name,
+                        retryCount, maxRetryAttempts, timespan.TotalSeconds);
                 });
     }
 }

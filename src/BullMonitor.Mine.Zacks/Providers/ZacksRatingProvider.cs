@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
@@ -91,69 +89,21 @@ internal sealed class ZacksRatingProvider
     {
         using var client = CreateQuoteFeedClient();
         var url = $"index.php?t={TickerSymbolUtilities.CleanUrlTicker(symbol)}";
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        var raw = await FetchJsonAsync<Dictionary<string, ZacksQuoteEntryDto>>(client, url, symbol, cancellationToken);
+        if (!raw.IsSuccess)
+            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(raw);
+        return new ProviderResult<ZacksQuoteEntryDto>
         {
-            Logger.LogWarning("Zacks quote feed returned {StatusCode} for {Symbol}", response.StatusCode, symbol);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(
-                symbol, ProviderName,
-                $"Zacks quote feed returned {response.StatusCode} for {symbol}",
-                isNotFound: response.StatusCode == System.Net.HttpStatusCode.NotFound);
-        }
-
-        try
-        {
-            var feed = await response.Content.ReadFromJsonAsync<Dictionary<string, ZacksQuoteEntryDto>>(
-                cancellationToken: cancellationToken);
-
-            return new ProviderResult<ZacksQuoteEntryDto>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                Result = feed?.GetValueOrDefault(symbol.ToUpperInvariant())
-            };
-        }
-        catch (JsonException jsonException)
-        {
-            Logger.LogError(jsonException, jsonException.Message);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(symbol, ProviderName, jsonException.Message);
-        }
+            Symbol = symbol,
+            ProviderName = ProviderName,
+            Result = raw.Result?.GetValueOrDefault(symbol.ToUpperInvariant())
+        };
     }
 
     private async Task<ProviderResult<ZacksChartDataDto>> FetchChartData(string symbol, CancellationToken cancellationToken)
     {
         using var client = CreateChartDataClient();
         var url = BuildChartDataPath(symbol.ToUpperInvariant());
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            Logger.LogWarning("Zacks chart data returned {StatusCode} for {Symbol}", response.StatusCode, symbol);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksChartDataDto>>(
-                symbol, ProviderName,
-                $"Zacks chart data returned {response.StatusCode} for {symbol}",
-                isNotFound: response.StatusCode == System.Net.HttpStatusCode.NotFound);
-        }
-
-        try
-        {
-            var result = await response.Content.ReadFromJsonAsync<ZacksChartDataDto>(
-                cancellationToken: cancellationToken);
-
-            return new ProviderResult<ZacksChartDataDto>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                Result = result
-            };
-        }
-        catch (JsonException jsonException)
-        {
-            Logger.LogError(jsonException, jsonException.Message);
-            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksChartDataDto>>(symbol, ProviderName, jsonException.Message);
-        }
+        return await FetchJsonAsync<ZacksChartDataDto>(client, url, symbol, cancellationToken);
     }
 }

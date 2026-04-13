@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
@@ -105,51 +103,15 @@ internal sealed class YahooFinanceProvider
         var url = $"/v10/finance/quoteSummary/{cleanSymbol}"
                 + $"?modules=upgradeDowngradeHistory,recommendationTrend"
                 + $"&crumb={Uri.EscapeDataString(crumb)}";
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        var raw = await FetchJsonAsync<YahooQuoteSummaryResponse>(client, url, symbol, cancellationToken);
+        if (!raw.IsSuccess)
+            return ProviderResultFactory.CreateFailure<ProviderResult<YahooQuoteSummaryResult>>(raw);
+        return new ProviderResult<YahooQuoteSummaryResult>
         {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-            Logger.LogWarning("Yahoo Finance quoteSummary returned {StatusCode} for {Symbol}: {Error}",
-                response.StatusCode, symbol, error);
-            return new ProviderResult<YahooQuoteSummaryResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {(int)response.StatusCode}: {error}"
-            };
-        }
-
-        try
-        {
-            var yahooResponse = await response.Content.ReadFromJsonAsync<YahooQuoteSummaryResponse>(
-                cancellationToken: cancellationToken);
-
-            var result = yahooResponse?.QuoteSummary?.Result?.FirstOrDefault();
-
-            return new ProviderResult<YahooQuoteSummaryResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = result is not null,
-                ErrorMessage = result is null ? "No data returned from Yahoo Finance quoteSummary" : null,
-                Result = result
-            };
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogError(ex, "Error deserializing Yahoo Finance quoteSummary for {Symbol}", symbol);
-            return new ProviderResult<YahooQuoteSummaryResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                ErrorMessage = ex.Message
-            };
-        }
+            Symbol = symbol,
+            ProviderName = ProviderName,
+            Result = raw.Result?.QuoteSummary?.Result?.FirstOrDefault()
+        };
     }
 
     private async Task<ProviderResult<YahooChartResult>> FetchChart(
@@ -164,51 +126,15 @@ internal sealed class YahooFinanceProvider
         var url = $"/v8/finance/chart/{cleanSymbol}"
                 + $"?period1={period1}&period2={period2}&interval=1d&events=history"
                 + $"&crumb={Uri.EscapeDataString(crumb)}";
-
-        var response = await client.GetAsync(url, cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
+        var raw = await FetchJsonAsync<YahooChartResponse>(client, url, symbol, cancellationToken);
+        if (!raw.IsSuccess)
+            return ProviderResultFactory.CreateFailure<ProviderResult<YahooChartResult>>(raw);
+        return new ProviderResult<YahooChartResult>
         {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-            Logger.LogWarning("Yahoo Finance chart returned {StatusCode} for {Symbol}: {Error}",
-                response.StatusCode, symbol, error);
-            return new ProviderResult<YahooChartResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                IsNotFound = response.StatusCode == System.Net.HttpStatusCode.NotFound,
-                ErrorMessage = $"HTTP {(int)response.StatusCode}: {error}"
-            };
-        }
-
-        try
-        {
-            var yahooResponse = await response.Content.ReadFromJsonAsync<YahooChartResponse>(
-                cancellationToken: cancellationToken);
-
-            var result = yahooResponse?.Chart?.Result?.FirstOrDefault();
-
-            return new ProviderResult<YahooChartResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = result is not null,
-                ErrorMessage = result is null ? "No data returned from Yahoo Finance chart" : null,
-                Result = result
-            };
-        }
-        catch (JsonException ex)
-        {
-            Logger.LogError(ex, "Error deserializing Yahoo Finance chart for {Symbol}", symbol);
-            return new ProviderResult<YahooChartResult>
-            {
-                Symbol = symbol,
-                ProviderName = ProviderName,
-                IsSuccess = false,
-                ErrorMessage = ex.Message
-            };
-        }
+            Symbol = symbol,
+            ProviderName = ProviderName,
+            Result = raw.Result?.Chart?.Result?.FirstOrDefault()
+        };
     }
 
     private static StockPriceData? ExtractLatestPrice(YahooChartResult? chartResult, string symbol)

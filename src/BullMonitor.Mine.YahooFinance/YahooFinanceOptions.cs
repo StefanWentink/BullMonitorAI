@@ -1,9 +1,11 @@
+using BullMonitor.Mine.Abstractions.Interfaces;
+
 namespace BullMonitor.Mine.YahooFinance;
 
 /// <summary>
 /// Configuration options for Yahoo Finance provider
 /// </summary>
-public sealed class YahooFinanceOptions
+public sealed class YahooFinanceOptions : IExternalDataProviderOptions
 {
     /// <summary>
     /// Base URL for Yahoo Finance API (default: https://query1.finance.yahoo.com or query2.finance.yahoo.com)
@@ -52,4 +54,12 @@ public sealed class YahooFinanceOptions
     /// </summary>
     public string UserAgent { get; set; } =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+    public void Validate()
+    {
+        if (MaxRequestsPerMinute <= 0)
+            throw new InvalidOperationException("MaxRequestsPerMinute must be greater than 0");
+        if (TimeoutSeconds <= 0)
+            throw new InvalidOperationException("TimeoutSeconds must be greater than 0");
+    }
 }
