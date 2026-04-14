@@ -15,7 +15,7 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///
 /// Threshold defaults (from <see cref="StockAnalysisOptions"/>):
 ///   LongTerm:   Fundamental≥70, Growth≥62, Conviction≥60, SI&lt;15%, SmartScore≥7 OR AiInsight≥60, EpsBeatStreak≥3
-///   MediumTerm: Overall≥65, Conviction≥62, Growth≥58, AnalystUpside≥12%, InsiderActivity≥48 OR HFAccumulating
+///   MediumTerm: Overall≥62, Conviction≥62, Growth≥58, AnalystUpside≥12%, InsiderActivity≥48 OR HFAccumulating
 ///   QuickWin:   Momentum≥72, RS≥75, Conviction≥65, Sentiment≥60, SI&lt;20%, NOT in earnings-risk window
 /// </summary>
 public sealed class InvestmentProfileTests
@@ -206,11 +206,14 @@ public sealed class InvestmentProfileTests
                 new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 12, 31), TotalShares = 800_000, SharesChange = 40_000 },
             ],
         };
-        // Clear insider data so HF gate is the only path
-        data.LatestTipRanks!.InsiderBuyCount3M = 0;
-        data.LatestTipRanks!.InsiderSellCount3M = 5;
-        data.LatestTipRanks!.InsiderBuyersCount3M = 0;
-        data.LatestTipRanks!.InsiderSellersCount3M = 3;
+        // Set marginal insider activity: 1 buyer vs 2 sellers keeps InsiderActivity well below
+        // the 48-point gate, so HF accumulation is still the only qualifying path for MediumTerm.
+        // Using pure-zero buyers would score InsiderActivity=0 and collapse the geometric mean
+        // overall below the threshold — that is correct engine behaviour, not the scenario being tested.
+        data.LatestTipRanks!.InsiderBuyCount3M = 1;
+        data.LatestTipRanks!.InsiderSellCount3M = 3;
+        data.LatestTipRanks!.InsiderBuyersCount3M = 1;
+        data.LatestTipRanks!.InsiderSellersCount3M = 2;
 
         var result = StockScoringEngine.Compute(data, DefaultOptions);
 

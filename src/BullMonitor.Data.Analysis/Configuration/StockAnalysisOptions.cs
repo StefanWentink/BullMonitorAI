@@ -150,8 +150,14 @@ public class StockAnalysisOptions
 
     // Medium-term ("6 months to 3 years") — catalyst building + smart money entering.
 
-    /// <summary>Minimum Overall score to qualify as a medium-term buy. Default: 65.</summary>
-    public double MediumTermMinOverallScore { get; set; } = 65.0;
+    /// <summary>
+    /// Minimum Overall score to qualify as a medium-term buy.
+    /// Calibrated for the weighted geometric mean: the geometric mean naturally scores lower
+    /// than an arithmetic mean when any dimension is imbalanced, so 62 is the equivalent
+    /// of the former 65 arithmetic-mean threshold.
+    /// Default: 62.
+    /// </summary>
+    public double MediumTermMinOverallScore { get; set; } = 62.0;
 
     /// <summary>Minimum AnalystConviction score to qualify as a medium-term buy. Default: 62.</summary>
     public double MediumTermMinConvictionScore { get; set; } = 62.0;

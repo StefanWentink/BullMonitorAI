@@ -22,7 +22,7 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///   Sentiment           ≈  80.2    (SmartScore=9, News=0.75 buzzed, Bloggers=14, Investor=0.75)
 ///   AiInsight           ≈  74.4    (AI=80/75/70/72/68)
 ///   InsiderActivity     ≈  81.7    (3 buyers, 1 seller, 5 buys, 1 sell)
-///   Overall             ≈  84.9    (weighted composite, no earnings penalty)
+///   Overall             ≈  84.1    (weighted geometric mean, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
 ///   Execution           ≈  95.8    (streak=4, all raises, HF accumulating 5%, PCR=0.70)
 /// </summary>
@@ -97,7 +97,7 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Overall_PinnedScore()
     {
-        Dimension("Overall").Should().BeApproximately(84.4, precision: 0.4);
+        Dimension("Overall").Should().BeApproximately(84.1, precision: 0.3);
     }
 
     // ── Income excluded from Overall ──────────────────────────────────────────────

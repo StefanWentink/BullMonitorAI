@@ -146,10 +146,10 @@ internal static class StockScoringEngine
         var total = buy.Value + hold.Value + sell.Value;
         if (total == 0) return null;
 
-        var effectiveBuys  = (double)buy.Value + 0.5 * hold.Value;
+        var effectiveBuys = (double)buy.Value + 0.5 * hold.Value;
         var effectiveTotal = (double)buy.Value + hold.Value + options.SellPenaltyFactor * sell.Value;
-        var normalized     = effectiveBuys / effectiveTotal;
-        var coverage       = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
+        var normalized = effectiveBuys / effectiveTotal;
+        var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
         return normalized * coverage;
     }
 
@@ -232,14 +232,14 @@ internal static class StockScoringEngine
         // 30-day (sustained direction, 40 %) investor portfolio allocation changes.
         // Computed inline to preserve sub-percent precision in the [0,1] range.
         // Coverage penalty mirrors WeightedDimensionScore: 1 − missingFraction^1.5.
-        double? investor7dScore  = tipranksRating?.InvestorChange7Days  is double c7  ? NormaliseInvestorFlow(c7)  : null;
+        double? investor7dScore = tipranksRating?.InvestorChange7Days is double c7 ? NormaliseInvestorFlow(c7) : null;
         double? investor30dScore = tipranksRating?.InvestorChange30Days is double c30 ? NormaliseInvestorFlow(c30) : null;
-        double? smartMoneyFlow   = (investor7dScore, investor30dScore) switch
+        double? smartMoneyFlow = (investor7dScore, investor30dScore) switch
         {
             ({ } d7, { } d30) => d7 * 0.60 + d30 * 0.40,
-            ({ } d7, null)    => d7  * (1.0 - Math.Pow(0.40, 1.5)),
-            (null, { } d30)   => d30 * (1.0 - Math.Pow(0.60, 1.5)),
-            _                 => (double?)null,
+            ({ } d7, null) => d7 * (1.0 - Math.Pow(0.40, 1.5)),
+            (null, { } d30) => d30 * (1.0 - Math.Pow(0.60, 1.5)),
+            _ => (double?)null,
         };
 
         ScoreDimension[] leaves =
@@ -273,11 +273,11 @@ internal static class StockScoringEngine
     {
         // Prefer TipRanks trailing P/E; fall back to Zacks forward P/E
         var pe = t?.Pe ?? (z?.ForwardPeRatio is decimal fpe ? (double)fpe : (double?)null);
-        double? peScore  = pe.HasValue                        ? ScoringCurves.PeRatio(pe.Value)        : null;
-        double? pegScore = t?.PegRatio      is double peg      ? ScoringCurves.PegRatio(peg)            : null;
-        double? pbScore  = t?.PriceToBook   is double pb       ? ScoringCurves.PriceToBook(pb)          : null;
-        double? psScore  = t?.PriceToSales  is double ps       ? ScoringCurves.PriceToSales(ps)         : null;
-        double? roeScore = t?.ReturnOnEquity is double roe     ? ScoringCurves.ReturnOnEquity(roe)      : null;
+        double? peScore = pe.HasValue ? ScoringCurves.PeRatio(pe.Value) : null;
+        double? pegScore = t?.PegRatio is double peg ? ScoringCurves.PegRatio(peg) : null;
+        double? pbScore = t?.PriceToBook is double pb ? ScoringCurves.PriceToBook(pb) : null;
+        double? psScore = t?.PriceToSales is double ps ? ScoringCurves.PriceToSales(ps) : null;
+        double? roeScore = t?.ReturnOnEquity is double roe ? ScoringCurves.ReturnOnEquity(roe) : null;
 
         // TipRanks FundamentalScore (0–100) → (0–1)
         double? tipFundScore = t?.FundamentalScore is double fs ? fs / 100.0 : null;
@@ -319,9 +319,9 @@ internal static class StockScoringEngine
             epsGrowthScore = ScoringCurves.EpsGrowth(growth);
         }
 
-        double? revenueGrowthScore = t?.RevenueGrowth        is double rg ? ScoringCurves.RevenueGrowth(rg)       : null;
-        double? upsideScore        = t?.AnalystUpsidePercent  is double up ? ScoringCurves.AnalystUpside(up)       : null;
-        double? surpriseScore      = z?.EpsLatestSurprise     is decimal s ? ScoringCurves.EpsSurprise((double)s)  : null;
+        double? revenueGrowthScore = t?.RevenueGrowth is double rg ? ScoringCurves.RevenueGrowth(rg) : null;
+        double? upsideScore = t?.AnalystUpsidePercent is double up ? ScoringCurves.AnalystUpside(up) : null;
+        double? surpriseScore = z?.EpsLatestSurprise is decimal s ? ScoringCurves.EpsSurprise((double)s) : null;
 
         ScoreDimension[] leaves =
         [
@@ -357,8 +357,8 @@ internal static class StockScoringEngine
         if (z is not null)
         {
             double sum = 0; int cnt = 0;
-            if (z.ZacksRank is byte rank)                    { sum += (5.0 - rank) / 4.0; cnt++; }
-            if (z.Volatility is decimal vol && vol > 0)      { sum += Math.Max(0.0, 1.0 - (double)vol / 100.0); cnt++; }
+            if (z.ZacksRank is byte rank) { sum += (5.0 - rank) / 4.0; cnt++; }
+            if (z.Volatility is decimal vol && vol > 0) { sum += Math.Max(0.0, 1.0 - (double)vol / 100.0); cnt++; }
             if (cnt > 0) stabilityScore = sum / cnt;
         }
 
@@ -456,11 +456,11 @@ internal static class StockScoringEngine
 
         // SMA position — SMA-200 is the major trend anchor; weight it ×2.
         if (tr.TechnicalSma200 is double sma200) { possible += 2; if (price > sma200) pts += 2; }
-        if (tr.TechnicalSma50  is double sma50)  { possible++;    if (price > sma50)  pts++;    }
-        if (tr.TechnicalSma21  is double sma21)  { possible++;    if (price > sma21)  pts++;    }
+        if (tr.TechnicalSma50 is double sma50) { possible++; if (price > sma50) pts++; }
+        if (tr.TechnicalSma21 is double sma21) { possible++; if (price > sma21) pts++; }
 
         // Golden-cross bonuses — short-term cross and major cross scored independently.
-        if (tr.TechnicalSma21 is double gc21 && tr.TechnicalSma50  is double gc50)  { possible++; if (gc21 > gc50)  pts++; }
+        if (tr.TechnicalSma21 is double gc21 && tr.TechnicalSma50 is double gc50) { possible++; if (gc21 > gc50) pts++; }
         if (tr.TechnicalSma50 is double mc50 && tr.TechnicalSma200 is double mc200) { possible++; if (mc50 > mc200) pts++; }
 
         // 52-week high proximity — breakout territory is distinctly bullish.
@@ -469,7 +469,7 @@ internal static class StockScoringEngine
             var high = (double)fwkHigh;
             possible += 2;
             if (price >= high * 0.97) pts++;  // within 3 % of 52W high
-            if (price >= high)        pts++;  // at or above 52W high (confirmed breakout)
+            if (price >= high) pts++;  // at or above 52W high (confirmed breakout)
         }
 
         return possible > 0 ? (double)pts / possible : null;
@@ -521,7 +521,7 @@ internal static class StockScoringEngine
     {
         var cutoff = DateTime.UtcNow.AddDays(-options.PtRevisionWindowDays);
 
-        double numerator   = 0.0;
+        double numerator = 0.0;
         double denominator = 0.0;
 
         foreach (var r in ratings.Where(r => r.RatingDate >= cutoff))
@@ -534,7 +534,7 @@ internal static class StockScoringEngine
             // Signed percentage change; cap each revision at ±30 % to prevent outliers.
             double signedPct = Math.Clamp((double)((pt - prev) / prev), -0.30, 0.30);
 
-            numerator   += quality * signedPct;
+            numerator += quality * signedPct;
             denominator += quality;
         }
 
@@ -559,8 +559,8 @@ internal static class StockScoringEngine
     private static double? ComputeHedgeFundScore(IReadOnlyList<TipRanksHedgeFundActivity> trend)
     {
         double weightedScore = 0.0;
-        double totalWeight   = 0.0;
-        double weight        = 1.0;
+        double totalWeight = 0.0;
+        double weight = 1.0;
 
         foreach (var entry in trend.OrderByDescending(h => h.Date))
         {
@@ -575,8 +575,8 @@ internal static class StockScoringEngine
                 : sharesChange > 0 ? 0.05 : sharesChange < 0 ? -0.05 : 0.0;
 
             weightedScore += weight * ScoringCurves.HedgeFundAccumulation(fraction);
-            totalWeight   += weight;
-            weight        *= 0.5;
+            totalWeight += weight;
+            weight *= 0.5;
         }
 
         return totalWeight > double.Epsilon ? weightedScore / totalWeight : null;
@@ -640,7 +640,7 @@ internal static class StockScoringEngine
         double? optionsSentimentScore)
     {
         double? beatLeaf = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
-        double? ptLeaf   = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
+        double? ptLeaf = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
 
         ScoreDimension[] leaves =
         [
@@ -718,9 +718,9 @@ internal static class StockScoringEngine
 
         return new InvestmentProfile
         {
-            IsLongTermBuy  = longTerm,
+            IsLongTermBuy = longTerm,
             IsMediumTermBuy = mediumTerm,
-            IsQuickWin     = quickWin,
+            IsQuickWin = quickWin,
         };
     }
 
@@ -925,9 +925,9 @@ internal static class StockScoringEngine
     /// </summary>
     private static double? ProfileScore(params (double? Score, double Weight)[] inputs)
     {
-        var totalWeight   = 0.0;
+        var totalWeight = 0.0;
         var coveredWeight = 0.0;
-        var weightedSum   = 0.0;
+        var weightedSum = 0.0;
 
         foreach (var (score, weight) in inputs)
         {
@@ -935,7 +935,7 @@ internal static class StockScoringEngine
             if (score.HasValue)
             {
                 coveredWeight += weight;
-                weightedSum   += weight * score.Value;
+                weightedSum += weight * score.Value;
             }
         }
 
@@ -967,10 +967,13 @@ internal static class StockScoringEngine
             new("InsiderActivity",   "Insider Activity",  "", 6, insiderActivity?.Score,    options.InsiderActivityWeight,   []),
         ];
 
-        var score = WeightedDimensionScore(contributors);
+        var score = GeometricMeanDimensionScore(contributors);
         return score.HasValue
-            ? new ScoreDimension("Overall", "Overall",
-                "Weighted composite of Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider Activity.",
+            ? new ScoreDimension(
+                "Overall",
+                "Overall",
+                "Weighted geometric mean of Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider Activity. " +
+                "Any broken dimension drags the composite down more aggressively than a plain weighted average.",
                 0, score, 0, [])
             : null;
     }
@@ -1010,5 +1013,40 @@ internal static class StockScoringEngine
         var normalizedScore = weightedSum / coveredWeight;
         var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
         return Math.Round(normalizedScore * coverageMultiplier, 1);
+    }
+
+    /// <summary>
+    /// Computes a weighted geometric mean of <see cref="ScoreDimension"/> nodes (0–100 scale).
+    /// Unlike the arithmetic mean, the geometric mean penalises imbalance: a single weak
+    /// dimension cannot be hidden by strong scores elsewhere.
+    /// Applies the same non-linear coverage penalty as <see cref="WeightedDimensionScore"/>:
+    /// <c>1 − (missingFraction)^1.5</c>.
+    /// Scores below 1.0 are clamped to 1.0 before log-transformation to avoid <c>ln(0)</c>.
+    /// Returns <see langword="null"/> when no node has a value.
+    /// </summary>
+    private static double? GeometricMeanDimensionScore(IReadOnlyList<ScoreDimension> nodes)
+    {
+        var totalDeclaredWeight = 0.0;
+        var coveredWeight = 0.0;
+        var weightedLogSum = 0.0;
+
+        foreach (var node in nodes)
+        {
+            totalDeclaredWeight += node.Weight;
+            if (node.Score.HasValue)
+            {
+                coveredWeight += node.Weight;
+                // Clamp to 1.0: a genuine near-zero score still drags the mean well below any
+                // real signal. ln(0) = −∞ would be numerically meaningless.
+                weightedLogSum += node.Weight * Math.Log(Math.Max(1.0, node.Score.Value));
+            }
+        }
+
+        if (coveredWeight < double.Epsilon) return null;
+
+        var missingFraction = (totalDeclaredWeight - coveredWeight) / totalDeclaredWeight;
+        var geometricMean = Math.Exp(weightedLogSum / coveredWeight);
+        var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
+        return Math.Round(geometricMean * coverageMultiplier, 1);
     }
 }
