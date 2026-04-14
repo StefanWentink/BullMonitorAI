@@ -197,4 +197,12 @@ public class StockAnalysisOptions
     /// Default: 3.0 points.
     /// </summary>
     public double AcceleratingVelocityThreshold { get; set; } = 3.0;
+
+    /// <summary>
+    /// Maximum age (calendar days) of a stored score snapshot for it to be used
+    /// in velocity computation.  Snapshots older than this window yield a null
+    /// velocity so that stale baselines cannot trigger spurious flame signals.
+    /// Default: 14 days.
+    /// </summary>
+    public int ScoreVelocityWindowDays { get; set; } = 14;
 }

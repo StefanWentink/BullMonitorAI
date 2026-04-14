@@ -1,4 +1,3 @@
-using System.Globalization;
 using BullMonitor.Common.Enums;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.TipRanks.Dtos;
@@ -26,7 +25,7 @@ internal static class TipRanksPriceExtensions
         return new StockPriceData
         {
             Symbol = symbol,
-            Date = DateTime.UtcNow.Date,
+            Date = DateOnly.FromDateTime(DateTime.UtcNow),
             Open = price.Value,
             High = price.Value,
             Low = price.Value,
@@ -88,7 +87,7 @@ internal static class TipRanksPriceExtensions
             results.Add(new StockPriceData
             {
                 Symbol = symbol,
-                Date = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+                Date = date,
                 Open = open,
                 High = high,
                 Low = low,
@@ -122,7 +121,7 @@ internal static class TipRanksPriceExtensions
             if (price.Date is null || price.Close is null)
                 continue;
 
-            if (!DateTime.TryParse(price.Date!.Split('T', StringSplitOptions.RemoveEmptyEntries)[0], CultureInfo.CurrentCulture, out var date))
+            if (!DateOnly.TryParse(price.Date!.Split('T', StringSplitOptions.RemoveEmptyEntries)[0], out var date))
                 continue;
 
             var close = price.Close.Value;

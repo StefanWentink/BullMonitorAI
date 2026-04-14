@@ -34,7 +34,7 @@ public sealed class EarningsPenaltyTests
     public void NoEarningsDate_NoPenalty()
     {
         var noEarnings = GoodStockData(nextEarningsDate: null);
-        var farEarnings = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(30));
+        var farEarnings = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(30));
 
         var noEarningsOverall = OverallScore(noEarnings);
         var farEarningsOverall = OverallScore(farEarnings);
@@ -48,7 +48,7 @@ public sealed class EarningsPenaltyTests
     public void EarningsAtWindowEdge_NoPenaltyApplied()
     {
         // Exactly at window (day 14): fraction=0.0 → penalty=0
-        var atEdge = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(14));
+        var atEdge = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(14));
         var outside = GoodStockData(nextEarningsDate: null);
 
         OverallScore(atEdge)!.Value.Should()
@@ -60,9 +60,9 @@ public sealed class EarningsPenaltyTests
     [Fact]
     public void EarningsPenalty_CloserToEarnings_LowerOverallScore()
     {
-        var outside = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(30));
-        var midWindow = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(7));
-        var eve = GoodStockData(nextEarningsDate: DateTime.UtcNow);
+        var outside = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(30));
+        var midWindow = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(7));
+        var eve = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today));
 
         var scoreOutside = OverallScore(outside)!.Value;
         var scoreMid = OverallScore(midWindow)!.Value;
@@ -79,7 +79,7 @@ public sealed class EarningsPenaltyTests
     {
         // day 7: fraction=0.5, penalty=0.5×0.25=0.125 → score×0.875
         var base_ = GoodStockData(nextEarningsDate: null);
-        var day7 = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(7));
+        var day7 = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(7));
 
         var baseScore = OverallScore(base_)!.Value;
         var expected = Math.Round(baseScore * 0.875, 1);
@@ -95,7 +95,7 @@ public sealed class EarningsPenaltyTests
     {
         // day 0: fraction=1.0, penalty=0.50×1.0=0.50 → score×0.50
         var base_ = GoodStockData(nextEarningsDate: null);
-        var eve = GoodStockData(nextEarningsDate: DateTime.UtcNow);
+        var eve = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today));
 
         var baseScore = OverallScore(base_)!.Value;
         var expected = Math.Round(baseScore * 0.50, 1);
@@ -109,7 +109,7 @@ public sealed class EarningsPenaltyTests
     [Fact]
     public void EarningsPenalty_OnlyAffectsOverall_NotIndividualDimensions()
     {
-        var eve = GoodStockData(nextEarningsDate: DateTime.UtcNow);
+        var eve = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today));
         var noPenalty = GoodStockData(nextEarningsDate: null);
 
         var result = StockScoringEngine.Compute(eve, DefaultOptions);
@@ -135,7 +135,7 @@ public sealed class EarningsPenaltyTests
         var shortWindow = new StockAnalysisOptions { EarningsRiskWindowDays = 5 };
 
         // 7 days out: within default window (14) but outside short window (5)
-        var data = GoodStockData(nextEarningsDate: DateTime.UtcNow.AddDays(7));
+        var data = GoodStockData(nextEarningsDate: DateOnly.FromDateTime(DateTime.Today).AddDays(7));
         var dataBase = GoodStockData(nextEarningsDate: null);
 
         var penalised = OverallScore(data, shortWindow)!.Value;
@@ -155,7 +155,7 @@ public sealed class EarningsPenaltyTests
     /// A stock with enough data to generate a meaningful Overall score:
     /// TipRanks conviction + Zacks growth revision, varying earnings date.
     /// </summary>
-    private static StockAnalysisData GoodStockData(DateTime? nextEarningsDate) =>
+    private static StockAnalysisData GoodStockData(DateOnly? nextEarningsDate) =>
         new()
         {
             Stock = SomeStock(),

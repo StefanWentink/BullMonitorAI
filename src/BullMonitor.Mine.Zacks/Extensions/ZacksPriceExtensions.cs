@@ -24,7 +24,7 @@ internal static class ZacksPriceExtensions
         return new StockPriceData
         {
             Symbol = symbol,
-            Date = DateTime.UtcNow.Date,
+            Date = DateOnly.FromDateTime(DateTime.UtcNow.Date),
             Open = open,
             High = high,
             Low = low,
@@ -42,8 +42,8 @@ internal static class ZacksPriceExtensions
     internal static List<StockPriceData> ToPriceHistory(
         this ZacksChartDataDto dto,
         string symbol,
-        DateTime startDate,
-        DateTime endDate)
+        DateOnly startDate,
+        DateOnly endDate)
     {
         if (dto.DailyPrice is null) return [];
 

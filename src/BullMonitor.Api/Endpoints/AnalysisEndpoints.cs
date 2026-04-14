@@ -39,6 +39,10 @@ internal static class AnalysisEndpoints
             .WithName("GetStockPriceHistoryById")
             .WithSummary("Get historical OHLC price data for a stock by integer ID.");
 
+        group.MapGet("/by-id/{id:int}/score-history", GetScoreHistoryByIdAsync)
+            .WithName("GetScoreHistoryById")
+            .WithSummary("Get historical score snapshots for a stock by integer ID. Days defaults to 90.");
+
         group.MapPost("/snapshot", SnapshotScoresAsync)
             .WithName("SnapshotScores")
             .WithSummary("Persists today's computed scores for all active stocks to the score-history table. Idempotent — safe to re-run on the same day.");
@@ -118,10 +122,10 @@ internal static class AnalysisEndpoints
         IEntityQuery<StockPrice> priceQuery,
         CancellationToken cancellationToken)
     {
-        var cutoff = DateTime.UtcNow.AddDays(-(days ?? 90));
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
         var prices = await priceQuery.Get(
             p => p.Stock.Symbol == symbol && p.Date >= cutoff,
-            p => new { Date = DateOnly.FromDateTime(p.Date), p.Open, p.High, p.Low, p.Close, p.Volume },
+            p => new { Date = p.Date, p.Open, p.High, p.Low, p.Close, p.Volume },
             cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for '{symbol}'" })
@@ -134,14 +138,32 @@ internal static class AnalysisEndpoints
         IEntityQuery<StockPrice> priceQuery,
         CancellationToken cancellationToken)
     {
-        var cutoff = DateTime.UtcNow.AddDays(-(days ?? 90));
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
         var prices = await priceQuery.Get(
-            p => p.StockId == id && p.Date >= cutoff,
-            p => new { Date = DateOnly.FromDateTime(p.Date), p.Open, p.High, p.Low, p.Close, p.Volume },
+            p => p.StockId == id && p.Date.Day >= cutoff.Day,
+            p => new { Date = p.Date, p.Open, p.High, p.Low, p.Close, p.Volume },
             cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for stock id {id}" })
             : Results.Ok(prices.OrderBy(p => p.Date));
+    }
+
+    private static async Task<IResult> GetScoreHistoryByIdAsync(
+        int id,
+        int? days,
+        IStockScoreHistoryRepository scoreHistoryRepo,
+        CancellationToken cancellationToken)
+    {
+        var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 90, cancellationToken);
+        var result = history.Select(h => new
+        {
+            date            = h.SnapshotDate,
+            overallScore    = h.OverallScore,
+            momentumScore   = h.MomentumScore,
+            fundamentalScore= h.FundamentalScore,
+            growthScore     = h.GrowthScore,
+        });
+        return Results.Ok(result);
     }
 
     private static async Task<IResult> SnapshotScoresAsync(

@@ -20,4 +20,10 @@ public interface IStockScoreHistoryRepository
     /// Used to compute score velocity relative to the live computed score.
     /// </summary>
     Task<Dictionary<int, StockScoreHistory>> GetLatestPerStockAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns snapshots for a single stock ordered by date ascending,
+    /// limited to the most recent <paramref name="days"/> calendar days.
+    /// </summary>
+    Task<List<StockScoreHistory>> GetForStockAsync(int stockId, int days, CancellationToken cancellationToken);
 }

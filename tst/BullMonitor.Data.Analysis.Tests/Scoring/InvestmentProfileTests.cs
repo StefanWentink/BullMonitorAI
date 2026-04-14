@@ -30,9 +30,9 @@ public sealed class InvestmentProfileTests
         // A stock that is LongTerm + MediumTerm but NOT QuickWin is NOT a diamond
         var profile = new BullMonitor.Data.Analysis.Models.InvestmentProfile
         {
-            IsLongTermBuy   = true,
+            IsLongTermBuy = true,
             IsMediumTermBuy = true,
-            IsQuickWin      = false,
+            IsQuickWin = false,
         };
 
         profile.IsDiamond.Should().BeFalse();
@@ -44,9 +44,9 @@ public sealed class InvestmentProfileTests
         // A pure momentum play with no fundamental backing is not a diamond
         var profile = new BullMonitor.Data.Analysis.Models.InvestmentProfile
         {
-            IsLongTermBuy   = false,
+            IsLongTermBuy = false,
             IsMediumTermBuy = false,
-            IsQuickWin      = true,
+            IsQuickWin = true,
         };
 
         profile.IsDiamond.Should().BeFalse();
@@ -57,9 +57,9 @@ public sealed class InvestmentProfileTests
     {
         var profile = new BullMonitor.Data.Analysis.Models.InvestmentProfile
         {
-            IsLongTermBuy   = true,
+            IsLongTermBuy = true,
             IsMediumTermBuy = false,
-            IsQuickWin      = true,
+            IsQuickWin = true,
         };
 
         profile.IsDiamond.Should().BeTrue();
@@ -70,9 +70,9 @@ public sealed class InvestmentProfileTests
     {
         var profile = new BullMonitor.Data.Analysis.Models.InvestmentProfile
         {
-            IsLongTermBuy   = false,
+            IsLongTermBuy = false,
             IsMediumTermBuy = true,
-            IsQuickWin      = true,
+            IsQuickWin = true,
         };
 
         profile.IsDiamond.Should().BeTrue();
@@ -83,9 +83,9 @@ public sealed class InvestmentProfileTests
     {
         var profile = new BullMonitor.Data.Analysis.Models.InvestmentProfile
         {
-            IsLongTermBuy   = true,
+            IsLongTermBuy = true,
             IsMediumTermBuy = true,
-            IsQuickWin      = true,
+            IsQuickWin = true,
         };
 
         profile.IsDiamond.Should().BeTrue();
@@ -98,7 +98,7 @@ public sealed class InvestmentProfileTests
     {
         // A stock with all QuickWin signals but an earnings date within 14 days is blocked
         var data = StrongMomentumData();
-        data.LatestZacks!.NextEarningsDate = DateTime.UtcNow.AddDays(5);
+        data.LatestZacks!.NextEarningsDate = DateOnly.FromDateTime(DateTime.Today).AddDays(5);
 
         var result = StockScoringEngine.Compute(data, DefaultOptions);
 
@@ -110,7 +110,7 @@ public sealed class InvestmentProfileTests
     {
         // Same stock but earnings are 30 days away — outside the 14-day window
         var data = StrongMomentumData();
-        data.LatestZacks!.NextEarningsDate = DateTime.UtcNow.AddDays(30);
+        data.LatestZacks!.NextEarningsDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30);
 
         var result = StockScoringEngine.Compute(data, DefaultOptions);
 
@@ -208,8 +208,7 @@ public sealed class InvestmentProfileTests
         };
         // Set marginal insider activity: 1 buyer vs 2 sellers keeps InsiderActivity well below
         // the 48-point gate, so HF accumulation is still the only qualifying path for MediumTerm.
-        // Using pure-zero buyers would score InsiderActivity=0 and collapse the geometric mean
-        // overall below the threshold — that is correct engine behaviour, not the scenario being tested.
+        // With the log-ratio formula, 1/2 scores ~42 (below 48), preserving the test intent.
         data.LatestTipRanks!.InsiderBuyCount3M = 1;
         data.LatestTipRanks!.InsiderSellCount3M = 3;
         data.LatestTipRanks!.InsiderBuyersCount3M = 1;
@@ -238,29 +237,53 @@ public sealed class InvestmentProfileTests
             LatestPrice = new StockPrice { Close = 130m },
             LatestTipRanks = new TipRanksRating
             {
-                AnalystBuyCount = 14, AnalystHoldCount = 2, AnalystSellCount = 1,
+                AnalystBuyCount = 14,
+                AnalystHoldCount = 2,
+                AnalystSellCount = 1,
                 AnalystConsensusLabel = "Strong Buy",
-                AnalystPriceTarget = 160m, AnalystUpsidePercent = 0.25,
+                AnalystPriceTarget = 160m,
+                AnalystUpsidePercent = 0.25,
                 ShortInterestPercent = 0.05m,
-                TechnicalScore = 75, TechnicalMomentum12M = 0.30,
-                TechnicalSma21 = 120.0, TechnicalSma50 = 110.0, TechnicalSma200 = 95.0,
+                TechnicalScore = 75,
+                TechnicalMomentum12M = 0.30,
+                TechnicalSma21 = 120.0,
+                TechnicalSma50 = 110.0,
+                TechnicalSma200 = 95.0,
                 SmartScore = 9,
-                NewsSentimentScore = 0.75, NewsBuzzRatio = 1.5,
-                BloggerRatioPositive = 0.70, BloggerPositiveCount = 10, BloggerNegativeCount = 4,
-                InvestorScore = 0.75, InvestorChange7Days = 0.02, InvestorChange30Days = 0.01,
-                Pe = 18.0, PegRatio = 0.9, PriceToBook = 2.0, PriceToSales = 1.8,
-                ReturnOnEquity = 24.0, FundamentalScore = 78.0, RevenueGrowth = 0.18,
-                AiScore = 80, AiFinancialScore = 75, AiTechnicalScore = 70,
-                AiValuationScore = 72, AiEarningsCallScore = 68,
-                InsiderBuyCount3M = 5, InsiderSellCount3M = 1,
-                InsiderBuyersCount3M = 3, InsiderSellersCount3M = 1,
+                NewsSentimentScore = 0.75,
+                NewsBuzzRatio = 1.5,
+                BloggerRatioPositive = 0.70,
+                BloggerPositiveCount = 10,
+                BloggerNegativeCount = 4,
+                InvestorScore = 0.75,
+                InvestorChange7Days = 0.02,
+                InvestorChange30Days = 0.01,
+                Pe = 18.0,
+                PegRatio = 0.9,
+                PriceToBook = 2.0,
+                PriceToSales = 1.8,
+                ReturnOnEquity = 24.0,
+                FundamentalScore = 78.0,
+                RevenueGrowth = 0.18,
+                AiScore = 80,
+                AiFinancialScore = 75,
+                AiTechnicalScore = 70,
+                AiValuationScore = 72,
+                AiEarningsCallScore = 68,
+                InsiderBuyCount3M = 5,
+                InsiderSellCount3M = 1,
+                InsiderBuyersCount3M = 3,
+                InsiderSellersCount3M = 1,
             },
             LatestZacks = new ZacksRating
             {
-                ZacksRank = 1, Last = 130m,
-                EpsCurrentYearEstimate = 5.0m, EpsNextYearEstimate = 7.0m,
+                ZacksRank = 1,
+                Last = 130m,
+                EpsCurrentYearEstimate = 5.0m,
+                EpsNextYearEstimate = 7.0m,
                 EpsLatestSurprise = 0.5m,
-                FiftyTwoWeekHigh = 160m, FiftyTwoWeekLow = 90m,
+                FiftyTwoWeekHigh = 160m,
+                FiftyTwoWeekLow = 90m,
             },
         };
 
@@ -275,29 +298,52 @@ public sealed class InvestmentProfileTests
             LatestPrice = new StockPrice { Close = 100m },
             LatestTipRanks = new TipRanksRating
             {
-                AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
+                AnalystBuyCount = 10,
+                AnalystHoldCount = 2,
+                AnalystSellCount = 0,
                 AnalystConsensusLabel = "Strong Buy",
-                AnalystPriceTarget = 120m, AnalystUpsidePercent = 0.20,
+                AnalystPriceTarget = 120m,
+                AnalystUpsidePercent = 0.20,
                 ShortInterestPercent = 0.08m,
                 SmartScore = 8,
-                AiScore = 75, AiFinancialScore = 70, AiTechnicalScore = 65,
-                AiValuationScore = 68, AiEarningsCallScore = 62,
-                TechnicalSma21 = 95.0, TechnicalSma50 = 90.0, TechnicalSma200 = 80.0,
+                AiScore = 75,
+                AiFinancialScore = 70,
+                AiTechnicalScore = 65,
+                AiValuationScore = 68,
+                AiEarningsCallScore = 62,
+                TechnicalSma21 = 95.0,
+                TechnicalSma50 = 90.0,
+                TechnicalSma200 = 80.0,
                 TechnicalScore = 65,
-                Pe = 20.0, PegRatio = 1.0, PriceToBook = 2.5, PriceToSales = 2.0,
-                ReturnOnEquity = 20.0, FundamentalScore = 75.0, RevenueGrowth = 0.15,
-                NewsSentimentScore = 0.65, NewsBuzzRatio = 1.2,
-                BloggerRatioPositive = 0.65, BloggerPositiveCount = 8, BloggerNegativeCount = 4,
-                InvestorScore = 0.65, InvestorChange7Days = 0.01, InvestorChange30Days = 0.01,
-                InsiderBuyCount3M = 4, InsiderSellCount3M = 1,
-                InsiderBuyersCount3M = 3, InsiderSellersCount3M = 1,
+                Pe = 20.0,
+                PegRatio = 1.0,
+                PriceToBook = 2.5,
+                PriceToSales = 2.0,
+                ReturnOnEquity = 20.0,
+                FundamentalScore = 75.0,
+                RevenueGrowth = 0.15,
+                NewsSentimentScore = 0.65,
+                NewsBuzzRatio = 1.2,
+                BloggerRatioPositive = 0.65,
+                BloggerPositiveCount = 8,
+                BloggerNegativeCount = 4,
+                InvestorScore = 0.65,
+                InvestorChange7Days = 0.01,
+                InvestorChange30Days = 0.01,
+                InsiderBuyCount3M = 4,
+                InsiderSellCount3M = 1,
+                InsiderBuyersCount3M = 3,
+                InsiderSellersCount3M = 1,
             },
             LatestZacks = new ZacksRating
             {
-                ZacksRank = 1, Last = 100m,
-                EpsCurrentYearEstimate = 4.0m, EpsNextYearEstimate = 5.5m,
+                ZacksRank = 1,
+                Last = 100m,
+                EpsCurrentYearEstimate = 4.0m,
+                EpsNextYearEstimate = 5.5m,
                 EpsLatestSurprise = 0.3m,
-                FiftyTwoWeekHigh = 120m, FiftyTwoWeekLow = 80m,
+                FiftyTwoWeekHigh = 120m,
+                FiftyTwoWeekLow = 80m,
             },
         };
 
@@ -313,29 +359,52 @@ public sealed class InvestmentProfileTests
             LatestPrice = new StockPrice { Close = 110m },
             LatestTipRanks = new TipRanksRating
             {
-                AnalystBuyCount = 12, AnalystHoldCount = 3, AnalystSellCount = 1,
+                AnalystBuyCount = 12,
+                AnalystHoldCount = 3,
+                AnalystSellCount = 1,
                 AnalystConsensusLabel = "Strong Buy",
-                AnalystPriceTarget = 135m, AnalystUpsidePercent = 0.23,
+                AnalystPriceTarget = 135m,
+                AnalystUpsidePercent = 0.23,
                 ShortInterestPercent = 0.07m,
                 SmartScore = 8,
-                AiScore = 76, AiFinancialScore = 70, AiTechnicalScore = 68,
-                AiValuationScore = 70, AiEarningsCallScore = 65,
-                TechnicalSma21 = 105.0, TechnicalSma50 = 100.0, TechnicalSma200 = 90.0,
+                AiScore = 76,
+                AiFinancialScore = 70,
+                AiTechnicalScore = 68,
+                AiValuationScore = 70,
+                AiEarningsCallScore = 65,
+                TechnicalSma21 = 105.0,
+                TechnicalSma50 = 100.0,
+                TechnicalSma200 = 90.0,
                 TechnicalScore = 68,
-                Pe = 20.0, PegRatio = 1.1, PriceToBook = 2.8, PriceToSales = 2.2,
-                ReturnOnEquity = 18.0, FundamentalScore = 72.0, RevenueGrowth = 0.14,
-                NewsSentimentScore = 0.68, NewsBuzzRatio = 1.3,
-                BloggerRatioPositive = 0.62, BloggerPositiveCount = 9, BloggerNegativeCount = 5,
-                InvestorScore = 0.70, InvestorChange7Days = 0.015, InvestorChange30Days = 0.01,
-                InsiderBuyCount3M = 3, InsiderSellCount3M = 1,
-                InsiderBuyersCount3M = 2, InsiderSellersCount3M = 1,
+                Pe = 20.0,
+                PegRatio = 1.1,
+                PriceToBook = 2.8,
+                PriceToSales = 2.2,
+                ReturnOnEquity = 18.0,
+                FundamentalScore = 72.0,
+                RevenueGrowth = 0.14,
+                NewsSentimentScore = 0.68,
+                NewsBuzzRatio = 1.3,
+                BloggerRatioPositive = 0.62,
+                BloggerPositiveCount = 9,
+                BloggerNegativeCount = 5,
+                InvestorScore = 0.70,
+                InvestorChange7Days = 0.015,
+                InvestorChange30Days = 0.01,
+                InsiderBuyCount3M = 3,
+                InsiderSellCount3M = 1,
+                InsiderBuyersCount3M = 2,
+                InsiderSellersCount3M = 1,
             },
             LatestZacks = new ZacksRating
             {
-                ZacksRank = 1, Last = 110m,
-                EpsCurrentYearEstimate = 4.5m, EpsNextYearEstimate = 6.0m,
+                ZacksRank = 1,
+                Last = 110m,
+                EpsCurrentYearEstimate = 4.5m,
+                EpsNextYearEstimate = 6.0m,
                 EpsLatestSurprise = 0.4m,
-                FiftyTwoWeekHigh = 140m, FiftyTwoWeekLow = 85m,
+                FiftyTwoWeekHigh = 140m,
+                FiftyTwoWeekLow = 85m,
             },
         };
 }

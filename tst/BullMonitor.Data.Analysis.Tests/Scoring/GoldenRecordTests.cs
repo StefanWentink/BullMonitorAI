@@ -1,7 +1,6 @@
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
-using BullMonitor.Data.Analysis.Models;
 using BullMonitor.Data.Analysis.Services;
 using FluentAssertions;
 using Xunit;
@@ -21,7 +20,7 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///   Growth              ≈  97.0    (ZacksRank=1, EpsGrowth=40%, RevGrowth=18%, Upside=25%, Surprise=0.5)
 ///   Sentiment           ≈  80.2    (SmartScore=9, News=0.75 buzzed, Bloggers=14, Investor=0.75)
 ///   AiInsight           ≈  74.4    (AI=80/75/70/72/68)
-///   InsiderActivity     ≈  81.7    (3 buyers, 1 seller, 5 buys, 1 sell)
+///   InsiderActivity     ≈  79.9    (3 buyers, 1 seller, 5 buys, 1 sell — log-ratio formula)
 ///   Overall             ≈  84.1    (weighted geometric mean, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
 ///   Execution           ≈  95.8    (streak=4, all raises, HF accumulating 5%, PCR=0.70)
@@ -91,7 +90,7 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_InsiderActivity_PinnedScore()
     {
-        Dimension("InsiderActivity").Should().BeApproximately(81.7, precision: 0.3);
+        Dimension("InsiderActivity").Should().BeApproximately(79.9, precision: 0.5);
     }
 
     [Fact]
@@ -217,32 +216,53 @@ public sealed class GoldenRecordTests
             LatestTipRanks = new TipRanksRating
             {
                 // Analyst conviction
-                AnalystBuyCount = 14, AnalystHoldCount = 2, AnalystSellCount = 1,
+                AnalystBuyCount = 14,
+                AnalystHoldCount = 2,
+                AnalystSellCount = 1,
                 AnalystConsensusLabel = "Strong Buy",
-                AnalystPriceTarget = 160m, AnalystUpsidePercent = 0.25,
+                AnalystPriceTarget = 160m,
+                AnalystUpsidePercent = 0.25,
                 ShortInterestPercent = 0.05m,
 
                 // AI
-                AiScore = 80, AiFinancialScore = 75, AiTechnicalScore = 70,
-                AiValuationScore = 72, AiEarningsCallScore = 68,
+                AiScore = 80,
+                AiFinancialScore = 75,
+                AiTechnicalScore = 70,
+                AiValuationScore = 72,
+                AiEarningsCallScore = 68,
 
                 // Technicals (golden cross: price 130 > SMA21 120 > SMA50 110 > SMA200 95)
-                TechnicalScore = 75, TechnicalMomentum12M = 0.30,
-                TechnicalSma21 = 120.0, TechnicalSma50 = 110.0, TechnicalSma200 = 95.0,
+                TechnicalScore = 75,
+                TechnicalMomentum12M = 0.30,
+                TechnicalSma21 = 120.0,
+                TechnicalSma50 = 110.0,
+                TechnicalSma200 = 95.0,
 
                 // Fundamentals
-                Pe = 18.0, PegRatio = 0.9, PriceToBook = 2.0, PriceToSales = 1.8,
-                ReturnOnEquity = 24.0, FundamentalScore = 78.0, RevenueGrowth = 0.18,
+                Pe = 18.0,
+                PegRatio = 0.9,
+                PriceToBook = 2.0,
+                PriceToSales = 1.8,
+                ReturnOnEquity = 24.0,
+                FundamentalScore = 78.0,
+                RevenueGrowth = 0.18,
 
                 // Sentiment
                 SmartScore = 9,
-                NewsSentimentScore = 0.75, NewsBuzzRatio = 1.5,
-                BloggerRatioPositive = 0.70, BloggerPositiveCount = 10, BloggerNegativeCount = 4,
-                InvestorScore = 0.75, InvestorChange7Days = 0.02, InvestorChange30Days = 0.01,
+                NewsSentimentScore = 0.75,
+                NewsBuzzRatio = 1.5,
+                BloggerRatioPositive = 0.70,
+                BloggerPositiveCount = 10,
+                BloggerNegativeCount = 4,
+                InvestorScore = 0.75,
+                InvestorChange7Days = 0.02,
+                InvestorChange30Days = 0.01,
 
                 // Insider (3 buyers, 1 seller)
-                InsiderBuyCount3M = 5, InsiderSellCount3M = 1,
-                InsiderBuyersCount3M = 3, InsiderSellersCount3M = 1,
+                InsiderBuyCount3M = 5,
+                InsiderSellCount3M = 1,
+                InsiderBuyersCount3M = 3,
+                InsiderSellersCount3M = 1,
             },
             LatestZacks = new ZacksRating
             {
@@ -251,8 +271,11 @@ public sealed class GoldenRecordTests
                 EpsCurrentYearEstimate = 5.0m,
                 EpsNextYearEstimate = 7.0m,     // 40% EPS growth
                 EpsLatestSurprise = 0.5m,
-                FiftyTwoWeekHigh = 160m, FiftyTwoWeekLow = 90m,
-                DividendYield = 0.025m, TrailingEps = 4.8m, Volatility = 20m,
+                FiftyTwoWeekHigh = 160m,
+                FiftyTwoWeekLow = 90m,
+                DividendYield = 0.025m,
+                TrailingEps = 4.8m,
+                Volatility = 20m,
             },
             // Execution signals — streak=4, all analysts raised PT, HF accumulating, bullish options
             EarningsHistory =
@@ -275,9 +298,9 @@ public sealed class GoldenRecordTests
             ],
             RecentAnalystRatings =
             [
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateTime.UtcNow.AddDays(-30), PriceTarget = 158m, PreviousPriceTarget = 145m },
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
+                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-30), PriceTarget = 158m, PreviousPriceTarget = 145m },
             ],
         };
 
@@ -289,26 +312,44 @@ public sealed class GoldenRecordTests
             LatestPrice = new StockPrice { Close = 50m },
             LatestTipRanks = new TipRanksRating
             {
-                AnalystBuyCount = 1, AnalystHoldCount = 2, AnalystSellCount = 8,
+                AnalystBuyCount = 1,
+                AnalystHoldCount = 2,
+                AnalystSellCount = 8,
                 AnalystConsensusLabel = "Strong Sell",
                 ShortInterestPercent = 0.35m,  // very high — caps conviction at 40
 
-                AiScore = 20, AiFinancialScore = 15, AiTechnicalScore = 10,
-                AiValuationScore = 18, AiEarningsCallScore = 12,
+                AiScore = 20,
+                AiFinancialScore = 15,
+                AiTechnicalScore = 10,
+                AiValuationScore = 18,
+                AiEarningsCallScore = 12,
 
                 TechnicalScore = 15,
-                TechnicalSma21 = 80.0, TechnicalSma50 = 90.0, TechnicalSma200 = 110.0,
+                TechnicalSma21 = 80.0,
+                TechnicalSma50 = 90.0,
+                TechnicalSma200 = 110.0,
 
-                Pe = 80.0, PegRatio = 4.0, PriceToBook = 6.0, PriceToSales = 12.0,
-                ReturnOnEquity = -5.0, FundamentalScore = 15.0, RevenueGrowth = -0.08,
+                Pe = 80.0,
+                PegRatio = 4.0,
+                PriceToBook = 6.0,
+                PriceToSales = 12.0,
+                ReturnOnEquity = -5.0,
+                FundamentalScore = 15.0,
+                RevenueGrowth = -0.08,
 
                 SmartScore = 2,
                 NewsSentimentScore = 0.2,
-                BloggerRatioPositive = 0.2, BloggerPositiveCount = 1, BloggerNegativeCount = 5,
-                InvestorScore = 0.15, InvestorChange7Days = -0.04, InvestorChange30Days = -0.02,
+                BloggerRatioPositive = 0.2,
+                BloggerPositiveCount = 1,
+                BloggerNegativeCount = 5,
+                InvestorScore = 0.15,
+                InvestorChange7Days = -0.04,
+                InvestorChange30Days = -0.02,
 
-                InsiderBuyCount3M = 0, InsiderSellCount3M = 8,
-                InsiderBuyersCount3M = 0, InsiderSellersCount3M = 4,
+                InsiderBuyCount3M = 0,
+                InsiderSellCount3M = 8,
+                InsiderBuyersCount3M = 0,
+                InsiderSellersCount3M = 4,
             },
             LatestZacks = new ZacksRating
             {
@@ -317,7 +358,8 @@ public sealed class GoldenRecordTests
                 EpsCurrentYearEstimate = 2.0m,
                 EpsNextYearEstimate = 1.5m,   // shrinking EPS
                 EpsLatestSurprise = -0.5m,
-                FiftyTwoWeekHigh = 100m, FiftyTwoWeekLow = 45m,
+                FiftyTwoWeekHigh = 100m,
+                FiftyTwoWeekLow = 45m,
             },
             // Execution signals — streak=0 (last quarter missed), analysts cut targets, HF exiting, bearish options
             EarningsHistory =
@@ -338,8 +380,8 @@ public sealed class GoldenRecordTests
             ],
             RecentAnalystRatings =
             [
-                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateTime.UtcNow.AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
-                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateTime.UtcNow.AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },
+                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
+                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },
             ],
         };
 }

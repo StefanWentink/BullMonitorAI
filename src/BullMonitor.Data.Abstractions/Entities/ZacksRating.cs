@@ -9,8 +9,8 @@ public class ZacksRating
     public long Id { get; set; }
     public int StockId { get; set; }
 
-    /// <summary>UTC calendar date on which this snapshot was synced (unique per stock per day).</summary>
-    public DateTime SyncDate { get; set; }
+    /// <summary>Calendar date on which this snapshot was synced (unique per stock per day).</summary>
+    public DateOnly SyncDate { get; set; }
 
     // ── Rank ──────────────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ public class ZacksRating
 
     // ── Events ────────────────────────────────────────────────────────────────
 
-    public DateTime? NextEarningsDate { get; set; }
+    public DateOnly? NextEarningsDate { get; set; }
 
     // ── After hours ───────────────────────────────────────────────────────────
 

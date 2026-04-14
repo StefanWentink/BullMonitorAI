@@ -63,7 +63,7 @@ internal static class TipRanksInsiderExtensions
         {
             var direction = r.Holding?.Description;
             if (direction is null) continue;
-            if (!DateTime.TryParse(r.Date, out var date)) continue;
+            if (!DateTime.TryParse(r.Date, out var parsed)) continue;
 
             var expert = ResolveExpert(r, experts);
 
@@ -71,7 +71,7 @@ internal static class TipRanksInsiderExtensions
             {
                 Symbol          = symbol,
                 ExternalId      = r.Id,
-                TransactionDate = date,
+                TransactionDate = DateOnly.FromDateTime(parsed),
                 TransactionType = direction,
                 SharesAmount    = r.Holding?.Shares,
                 InsiderName     = expert?.Name,

@@ -33,7 +33,7 @@ public sealed class TipRanksRatingImportService(
         SyncProgress)
     , ITipRanksRatingImportService
 {
-    protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateTime date)
+    protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateOnly date)
         => data.ToRatingEntity(stockId, date);
 
     // TipRanks supplies a single-session close + volume (Open/High/Low all equal Close).
@@ -41,7 +41,7 @@ public sealed class TipRanksRatingImportService(
     protected override async Task AlsoSyncOne(
         TipRanksData data,
         int stockId,
-        DateTime date,
+        DateOnly date,
         CancellationToken cancellationToken)
     {
         if (data.LatestPrice is not null)

@@ -10,7 +10,7 @@ public class RatingEvent
     public required string Symbol { get; init; }
     /// <summary>TipRanks _id — used as deduplication key when persisting individual rating events.</summary>
     public string? ExternalId { get; init; }
-    public DateTime Date { get; init; }
+    public DateOnly Date { get; init; }
     public required string AnalystFirm { get; init; }
     public string? AnalystName { get; init; }
     public string? PreviousRating { get; init; }
@@ -46,7 +46,7 @@ public enum RatingAction
 public class RatingConsensus
 {
     public required string Symbol { get; init; }
-    public DateTime AsOfDate { get; init; }
+    public DateOnly AsOfDate { get; init; }
     // All-analyst consensus
     public int BuyCount { get; init; }
     public int HoldCount { get; init; }
@@ -59,7 +59,7 @@ public class RatingConsensus
     /// <summary>Upside from current price to consensus price target (0.06 = 6%).</summary>
     public double? UpsidePercent { get; init; }
     /// <summary>Date of the most recent analyst rating.</summary>
-    public DateTime? LastRatingDate { get; init; }
+    public DateOnly? LastRatingDate { get; init; }
     // Best (top-rated) analysts only
     public int BestBuyCount { get; init; }
     public int BestHoldCount { get; init; }
@@ -75,7 +75,7 @@ public class RatingConsensus
 /// <summary>Monthly snapshot of analyst consensus counts over time.</summary>
 public class ConsensusSnapshot
 {
-    public DateTime Date { get; init; }
+    public DateOnly Date { get; init; }
     public int Buy { get; init; }
     public int Hold { get; init; }
     public int Sell { get; init; }

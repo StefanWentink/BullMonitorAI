@@ -9,7 +9,7 @@ internal static class StockPriceDataExtensions
         new()
         {
             StockId       = stockId,
-            Date          = data.Date.Date,
+            Date          = data.Date,
             Open          = data.Open,
             High          = data.High,
             Low           = data.Low,

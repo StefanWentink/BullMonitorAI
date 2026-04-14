@@ -18,7 +18,7 @@ internal static class YahooQuoteSummaryResultExtensions
     public static List<RatingEvent> ToRatingEvents(
         this YahooQuoteSummaryResult result,
         string symbol,
-        DateTime? startDate = null)
+        DateOnly? startDate = null)
     {
         var events = new List<RatingEvent>();
 
@@ -36,7 +36,7 @@ internal static class YahooQuoteSummaryResultExtensions
 
             var eventDate = DateTimeOffset.FromUnixTimeSeconds(history.EpochGradeDate.Value).UtcDateTime;
 
-            if (startDate.HasValue && eventDate < startDate.Value)
+            if (startDate.HasValue && DateOnly.FromDateTime(eventDate) < startDate.Value)
             {
                 continue;
             }
@@ -46,7 +46,7 @@ internal static class YahooQuoteSummaryResultExtensions
             events.Add(new RatingEvent
             {
                 Symbol = symbol,
-                Date = eventDate,
+                Date = DateOnly.FromDateTime(eventDate),
                 AnalystFirm = history.Firm,
                 AnalystName = null,
                 PreviousRating = history.FromGrade,
@@ -96,7 +96,7 @@ internal static class YahooQuoteSummaryResultExtensions
         return new RatingConsensus
         {
             Symbol = symbol,
-            AsOfDate = DateTime.UtcNow,
+            AsOfDate = DateOnly.FromDateTime(DateTime.UtcNow),
             BuyCount = buyCount,
             HoldCount = holdCount,
             SellCount = sellCount,

@@ -6,5 +6,5 @@ namespace BullMonitor.Data.Abstractions.Interfaces;
 /// <typeparam name="T">Type is used as a decorator.</typeparam>
 public interface IRatingQueryService<T>
 {
-    Task<bool> HasRatingOnOrAfter(int stockId, DateTime date, CancellationToken cancellationToken);
+    Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken);
 }

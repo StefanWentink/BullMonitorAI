@@ -145,7 +145,7 @@ internal sealed class YahooFinanceProvider
         return new StockPriceData
         {
             Symbol = symbol,
-            Date = DateTime.UtcNow.Date,
+            Date = DateOnly.FromDateTime(DateTime.Today),
             Open = chartResult.Meta.RegularMarketPrice ?? 0,
             High = chartResult.Meta.RegularMarketPrice ?? 0,
             Low = chartResult.Meta.RegularMarketPrice ?? 0,

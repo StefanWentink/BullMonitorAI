@@ -114,13 +114,13 @@ public sealed class StockPriceImportService(
 
     private async Task<StockImportResult> UpdateLatestPriceCore(
         StockEntity stock,
-        DateTime? latestStored,
+        DateOnly? latestStored,
         ProviderAvailabilityStatus tipRanksAvailability,
         CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
 
-        var lastTradingDay = dateTimeProvider.MostRecentTradingDay.ToDateTime(TimeOnly.MinValue);
+        var lastTradingDay = dateTimeProvider.MostRecentTradingDay;
 
         if (latestStored is not null && latestStored >= lastTradingDay)
         {
@@ -184,7 +184,7 @@ public sealed class StockPriceImportService(
     /// </summary>
     private async Task<(StockImportResult Result, bool IsProviderNotFound)> FetchAndInsertPrices<TResult>(
         StockEntity stock,
-        DateTime? latestStored,
+        DateOnly? latestStored,
         ProviderAvailabilityStatus availability,
         IExternalDataProvider<ProviderResult<TResult>> provider,
         Func<TResult, IEnumerable<StockPriceData>?> getPriceHistory,

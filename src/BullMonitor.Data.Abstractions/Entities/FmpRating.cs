@@ -9,7 +9,7 @@ public class FmpRating
 {
     public long Id { get; set; }
     public int StockId { get; set; }
-    public DateTime RatingDate { get; set; }
+    public DateOnly RatingDate { get; set; }
 
     // ── Consensus ──────────────────────────────────────────────────────────────
     public int BuyCount { get; set; }

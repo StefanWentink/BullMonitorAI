@@ -7,7 +7,7 @@ public class TipRanksRating
 {
     public long Id { get; set; }
     public int StockId { get; set; }
-    public DateTime RatingDate { get; set; }
+    public DateOnly RatingDate { get; set; }
 
     // ── Smart Score ──
     public int? SmartScore { get; set; }

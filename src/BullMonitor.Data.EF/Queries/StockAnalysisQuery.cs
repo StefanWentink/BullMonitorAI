@@ -93,7 +93,7 @@ internal sealed class StockAnalysisQuery(
             .Stocks
             .AsNoTracking();
 
-        var basicQuery = BuildSinceQuery(query, since.ToDateTime(TimeOnly.MinValue));
+        var basicQuery = BuildSinceQuery(query, since);
 
         var stocks = await basicQuery.ToListAsync(cancellationToken);
 
@@ -115,12 +115,11 @@ internal sealed class StockAnalysisQuery(
         await using var db = await DbContextFactory.Create(cancellationToken);
 
         // 252 trading days ≈ 365 calendar days — use ±10 day window to find nearest trading session.
-        var anchor252Lower = referenceDate.AddDays(-375).ToDateTime(TimeOnly.MinValue);
-        var anchor252Upper = referenceDate.AddDays(-355).ToDateTime(TimeOnly.MinValue);
+        var anchor252Lower = referenceDate.AddDays(-375);
+        var anchor252Upper = referenceDate.AddDays(-355);
 
         // Most recent price within the last 60 calendar days (covers weekends, holidays, staleness).
-        var latestLower = referenceDate.AddDays(-60).ToDateTime(TimeOnly.MinValue);
-        var latestUpper = referenceDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var latestLower = referenceDate.AddDays(-60);
 
         var prices252 = await db.StockPrices
             .AsNoTracking()
@@ -131,7 +130,7 @@ internal sealed class StockAnalysisQuery(
 
         var pricesLatest = await db.StockPrices
             .AsNoTracking()
-            .Where(p => p.Date >= latestLower && p.Date < latestUpper)
+            .Where(p => p.Date >= latestLower && p.Date <= referenceDate)
             .GroupBy(p => p.StockId)
             .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).First().Close })
             .ToDictionaryAsync(x => x.StockId, x => (decimal?)x.Close, cancellationToken);
@@ -154,26 +153,23 @@ internal sealed class StockAnalysisQuery(
     // ── Helpers ───────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Exclusive-upper / inclusive-lower DateTime boundaries for the staleness window.
-    /// The exclusive upper bound is midnight the following day so records inserted with any
-    /// time component on <paramref name="referenceDate"/> are included.
+    /// Inclusive-upper / inclusive-lower DateOnly boundaries for the staleness window.
     /// </summary>
-    private static (DateTime Upper, DateTime Lower) ResolveCutoffs(
+    private static (DateOnly Upper, DateOnly Lower) ResolveCutoffs(
         DateOnly referenceDate, DateOnly stalenessCutoff) =>
-        (referenceDate.AddDays(1).ToDateTime(TimeOnly.MinValue),
-         stalenessCutoff.ToDateTime(TimeOnly.MinValue));
+        (referenceDate, stalenessCutoff);
 
     private static IQueryable<stockEntity> BuildIntervalQuery(
         IQueryable<stockEntity> query,
-        DateTime lower,
-        DateTime upper)
+        DateOnly lower,
+        DateOnly upper)
     {
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
         // quarters regardless of age.
-        var hfCutoff = DateOnly.FromDateTime(upper).AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
-        var optionsCutoff = DateOnly.FromDateTime(upper).AddMonths(-1);  // 30 calendar days = ~20 trading sessions
-        var analystCutoff = upper.AddMonths(-3);                          // ~90 days, matches PtRevisionWindowDays default
+        var hfCutoff      = upper.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var optionsCutoff = upper.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
+        var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
 
         return query
             .Where(s => s.IsActive)
@@ -182,22 +178,22 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.StockMarket)
             .Include(s => s.Currency)
             .Include(s => s.ZacksRatings
-                .Where(z => z.SyncDate >= lower && z.SyncDate < upper)
+                .Where(z => z.SyncDate >= lower && z.SyncDate <= upper)
                 .OrderByDescending(z => z.SyncDate)
                 .Take(1))
             .Include(s => s.TipRanksRatings
-                .Where(t => t.RatingDate >= lower && t.RatingDate < upper)
+                .Where(t => t.RatingDate >= lower && t.RatingDate <= upper)
                 .OrderByDescending(t => t.RatingDate)
                 .Take(1))
             .Include(s => s.Prices
-                .Where(p => p.Date >= lower && p.Date < upper)
+                .Where(p => p.Date >= lower && p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(1))
             .Include(s => s.FmpRatings
-                .Where(f => f.RatingDate >= lower && f.RatingDate < upper)
+                .Where(f => f.RatingDate >= lower && f.RatingDate <= upper)
                 .OrderByDescending(f => f.RatingDate)
                 .Take(1))
             .Include(s => s.YahooRatings
-                .Where(y => y.RatingDate >= lower && y.RatingDate < upper)
+                .Where(y => y.RatingDate >= lower && y.RatingDate <= upper)
                 .OrderByDescending(y => y.RatingDate)
                 .Take(1))
             .Include(s => s.EarningsRecords
@@ -217,15 +213,14 @@ internal sealed class StockAnalysisQuery(
 
     private static IQueryable<stockEntity> BuildSinceQuery(
         IQueryable<stockEntity> query,
-        DateTime since)
+        DateOnly since)
     {
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
         // quarters regardless of age.
-        var hfCutoff = DateOnly.FromDateTime(since).AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
-        var optionsCutoff = DateOnly.FromDateTime(since).AddMonths(-1);  // 30 calendar days = ~20 trading sessions
-        var analystCutoff = since.AddMonths(-3);                         // ~90 days, matches PtRevisionWindowDays default
-        var from = DateOnly.FromDateTime(since);
+        var hfCutoff      = since.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var optionsCutoff = since.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
+        var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
 
         return query
@@ -259,10 +254,10 @@ internal sealed class StockAnalysisQuery(
                 .ThenByDescending(e => e.FiscalQuarter)
                 .Take(8))
             .Include(s => s.HedgeFundActivities
-                .Where(h => h.Date >= hfCutoff && h.Date <= from)
+                .Where(h => h.Date >= hfCutoff && h.Date <= since)
                 .OrderByDescending(h => h.Date))
             .Include(s => s.OptionsActivities
-                .Where(o => o.Date >= optionsCutoff && o.Date <= from)
+                .Where(o => o.Date >= optionsCutoff && o.Date <= since)
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff && ar.RatingDate <= since)

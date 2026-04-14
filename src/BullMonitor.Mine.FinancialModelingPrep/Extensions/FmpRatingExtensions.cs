@@ -14,7 +14,7 @@ internal static class FmpRatingExtensions
     public static List<RatingEvent> ToRatingEvents(
         this FmpUpgradeDowngrade[] upgrades,
         string symbol,
-        DateTime? startDate)
+        DateOnly? startDate)
     {
         var events = new List<RatingEvent>();
 
@@ -30,7 +30,7 @@ internal static class FmpRatingExtensions
                 continue;
             }
 
-            if (startDate.HasValue && upgrade.PublishedDate.Value < startDate.Value)
+            if (startDate.HasValue && DateOnly.FromDateTime(upgrade.PublishedDate.Value) < startDate.Value)
             {
                 continue;
             }
@@ -40,7 +40,7 @@ internal static class FmpRatingExtensions
             events.Add(new RatingEvent
             {
                 Symbol = symbol,
-                Date = upgrade.PublishedDate.Value,
+                Date = DateOnly.FromDateTime(upgrade.PublishedDate.Value),
                 AnalystFirm = upgrade.GradingCompany,
                 AnalystName = null,
                 PreviousRating = upgrade.PreviousGrade,
@@ -80,7 +80,7 @@ internal static class FmpRatingExtensions
         return new RatingConsensus
         {
             Symbol = symbol,
-            AsOfDate = DateTime.UtcNow,
+            AsOfDate = DateOnly.FromDateTime(DateTime.Today),
             BuyCount = buyCount,
             HoldCount = holdCount,
             SellCount = sellCount,
@@ -162,7 +162,7 @@ internal static class FmpRatingExtensions
         return new RatingConsensus
         {
             Symbol = symbol,
-            AsOfDate = ratingsPerFirm.Max(r => r.PublishedDate) ?? DateTime.UtcNow,
+            AsOfDate = DateOnly.FromDateTime(ratingsPerFirm.Max(r => r.PublishedDate) ?? DateTime.Today),
             BuyCount = ratingCounts.Buy,
             HoldCount = ratingCounts.Hold,
             SellCount = ratingCounts.Sell,

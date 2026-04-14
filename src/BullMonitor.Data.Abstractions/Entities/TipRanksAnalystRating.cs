@@ -14,7 +14,7 @@ public class TipRanksAnalystRating
     /// <summary>TipRanks _id field — unique per rating event; used for deduplication.</summary>
     public string? ExternalId { get; set; }
 
-    public DateTime RatingDate { get; set; }
+    public DateOnly RatingDate { get; set; }
 
     /// <summary>"buy" | "hold" | "sell".</summary>
     public required string NewRating { get; set; }

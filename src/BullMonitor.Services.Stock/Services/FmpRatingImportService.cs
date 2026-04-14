@@ -30,6 +30,6 @@ public sealed class FmpRatingImportService(
         SyncProgress)
     , IFmpSnapshotImportService
 {
-    protected override FmpRating ToEntity(FmpData data, int stockId, DateTime date)
+    protected override FmpRating ToEntity(FmpData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 }

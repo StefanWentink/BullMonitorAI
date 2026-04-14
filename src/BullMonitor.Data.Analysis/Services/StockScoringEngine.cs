@@ -39,9 +39,9 @@ internal static class StockScoringEngine
 
         // Earnings risk penalty — quadratic taper across the configured window.
         int? daysUntilEarnings = null;
-        if (z?.NextEarningsDate is DateTime earningsDate)
+        if (z?.NextEarningsDate is DateOnly earningsDate)
         {
-            var daysRaw = (int)(earningsDate.Date - DateTime.UtcNow.Date).TotalDays;
+            var daysRaw = earningsDate.Day - DateOnly.FromDateTime(DateTime.UtcNow.Date).Day;
             if (daysRaw >= 0) daysUntilEarnings = daysRaw;
         }
 
@@ -519,7 +519,7 @@ internal static class StockScoringEngine
         IReadOnlyList<TipRanksAnalystRating> ratings,
         StockAnalysisOptions options)
     {
-        var cutoff = DateTime.UtcNow.AddDays(-options.PtRevisionWindowDays);
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-options.PtRevisionWindowDays);
 
         double numerator = 0.0;
         double denominator = 0.0;
@@ -776,27 +776,35 @@ internal static class StockScoringEngine
 
         if (total == 0) return null;
 
-        // Asymmetric ratio: sellers penalised by InsiderSellPenaltyFactor (default 1.5)
-        var effectiveTotal = (double)buyers + sellers * options.InsiderSellPenaltyFactor;
-        var netBuyerRatio = effectiveTotal > 0 ? (double)buyers / effectiveTotal : 0.5;
-
-        // Coverage discount: sqrt(total / reference), clamped at 1.0
+        // Log-ratio formula: ln((buyers+1)/(sellers+1)) is 0 when buyers=sellers=0 → neutral 0.5.
+        // Coverage (sqrt(total/reference)) scales how far the score departs from neutral:
+        // sparse data stays close to 0.5; a larger sample drives the score toward 0 or 1.
+        // This avoids the old formula collapsing to 0 when all insiders are selling.
+        var logRatio = Math.Log((buyers + 1.0) / (sellers + 1.0));
+        const double insiderLogNorm = 4.0;
         var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.InsiderCoverageReference));
-        var netScore = netBuyerRatio * coverage;
+        var netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
 
-        // Cluster signal: 3+ distinct insiders buying independently = strong conviction
-        double clusterScore = buyers >= 3 ? 1.0 : buyers == 2 ? 0.7 : buyers == 1 ? 0.4 : 0.0;
+        // Cluster signal: distinct insiders buying independently = strong conviction.
+        // Null when no buyers so WeightedDimensionScore re-normalises rather than penalising.
+        double? clusterScore = buyers switch
+        {
+            >= 3 => 1.0,
+            2    => 0.7,
+            1    => 0.4,
+            _    => null,
+        };
 
         ScoreDimension[] leaves =
         [
-            Leaf("NetBuyerRatio", "Asymmetric ratio of insider buyers vs sellers, coverage-discounted", 0, netScore,     0.55),
-            Leaf("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; 0→0.0", 1, clusterScore, 0.45),
+            Leaf("NetBuyerRatio", "Log-ratio of insider buyers vs sellers, coverage-scaled; 0/0 = neutral 50", 0, netScore,     0.55),
+            Leaf("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; none→null",   1, clusterScore, 0.45),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("InsiderActivity", "Insider Activity",
-                "Corporate insider net-buyer ratio (55 %) and cluster signal (45 %) over 90 days. Sells penalised 1.5×; 3+ distinct buyers triggers full cluster bonus.",
+                "Corporate insider log-ratio of buyers vs sellers (55 %), coverage-scaled so sparse data stays near neutral 50. Cluster signal (45 %) rewards 3+ distinct buyers. 0/0 yields neutral 50; only sells with thin coverage stay close to 50.",
                 7, score, options.InsiderActivityWeight, leaves)
             : null;
     }

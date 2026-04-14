@@ -30,6 +30,6 @@ public sealed class ZacksRatingImportService(
         SyncProgress)
     , IZacksSnapshotImportService
 {
-    protected override ZacksRating ToEntity(ZacksData data, int stockId, DateTime date)
+    protected override ZacksRating ToEntity(ZacksData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 }

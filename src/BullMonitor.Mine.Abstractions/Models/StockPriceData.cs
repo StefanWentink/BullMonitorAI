@@ -8,7 +8,7 @@ namespace BullMonitor.Mine.Abstractions;
 public class StockPriceData
 {
     public required string Symbol { get; init; }
-    public DateTime Date { get; init; }
+    public DateOnly Date { get; init; }
     public decimal Open { get; init; }
     public decimal High { get; init; }
     public decimal Low { get; init; }

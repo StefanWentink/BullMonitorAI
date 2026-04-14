@@ -5,7 +5,7 @@ namespace BullMonitor.Services.Stock.Extensions;
 
 internal static class FmpDataExtensions
 {
-    internal static FmpRating ToEntity(this FmpData data, int stockId, DateTime date) =>
+    internal static FmpRating ToEntity(this FmpData data, int stockId, DateOnly date) =>
         new()
         {
             StockId          = stockId,

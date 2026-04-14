@@ -13,7 +13,7 @@ public class TipRanksInsiderTransaction
     /// <summary>TipRanks _id for deduplication.  Null for manually back-filled records.</summary>
     public string? ExternalId { get; set; }
 
-    public DateTime TransactionDate { get; set; }
+    public DateOnly TransactionDate { get; set; }
 
     /// <summary>"Buy" | "Sell".</summary>
     public required string TransactionType { get; set; }

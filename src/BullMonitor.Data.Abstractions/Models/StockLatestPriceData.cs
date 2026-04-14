@@ -10,5 +10,5 @@ namespace BullMonitor.Data.Abstractions.Models;
 public class StockLatestPriceData
 {
     public required Stock Stock { get; init; }
-    public DateTime? LatestPrice { get; init; }
+    public DateOnly? LatestPrice { get; init; }
 }

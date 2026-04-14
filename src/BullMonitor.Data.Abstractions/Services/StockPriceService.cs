@@ -12,7 +12,7 @@ internal sealed class StockPriceService(IEntityQuery<StockPrice> query) : IStock
             descending: true,
             cancellationToken);
 
-    public Task<StockPrice?> GetForStockOnDate(int stockId, DateTime date, CancellationToken cancellationToken)
+    public Task<StockPrice?> GetForStockOnDate(int stockId, DateOnly date, CancellationToken cancellationToken)
         => query.Single(
             p => p.StockId == stockId && p.Date == date,
             cancellationToken);

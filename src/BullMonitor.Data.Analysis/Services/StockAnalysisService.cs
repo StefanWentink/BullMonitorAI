@@ -187,9 +187,6 @@ public sealed class StockAnalysisService(
         return (date, date.AddDays(-Options.Value.StalenessDays));
     }
 
-    private static DateOnly? AsDate(DateTime? dt) =>
-        dt is DateTime d ? DateOnly.FromDateTime(d) : null;
-
     public async Task<AnalysisStatsResult> GetStats(
         DateOnly? referenceDate,
         CancellationToken cancellationToken)
@@ -207,6 +204,7 @@ public sealed class StockAnalysisService(
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold)
     {
+        var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, _, analystCount, _, profile, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore);
@@ -216,7 +214,7 @@ public sealed class StockAnalysisService(
             ? (double)((rawPriceTarget.Value - currentPrice.Value) / currentPrice.Value)
             : data.LatestTipRanks?.AnalystUpsidePercent;
 
-        var velocity = ComputeVelocity(stock.Id, scores.OverallScore, history);
+        var velocity = ComputeVelocity(stock.Id, scores.OverallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         return new StockSummaryResult
@@ -236,9 +234,9 @@ public sealed class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = AsDate(data.LatestZacks?.SyncDate),
-            TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
-            PriceDataDate = AsDate(data.LatestPrice?.Date),
+            ZacksDataDate = data.LatestZacks?.SyncDate,
+            TipRanksDataDate = data.LatestTipRanks?.RatingDate,
+            PriceDataDate = data.LatestPrice?.Date,
             Scores = scores,
             ScoreVelocity = velocity,
             IsAccelerating = accelerating,
@@ -250,6 +248,7 @@ public sealed class StockAnalysisService(
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold)
     {
+        var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
 
@@ -262,7 +261,7 @@ public sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
-        var velocity = ComputeVelocity(stock.Id, overallScore, history);
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         return new StockDetailResult
@@ -282,9 +281,9 @@ public sealed class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = AsDate(data.LatestZacks?.SyncDate),
-            TipRanksDataDate = AsDate(data.LatestTipRanks?.RatingDate),
-            PriceDataDate = AsDate(data.LatestPrice?.Date),
+            ZacksDataDate = data.LatestZacks?.SyncDate,
+            TipRanksDataDate = data.LatestTipRanks?.RatingDate,
+            PriceDataDate = data.LatestPrice?.Date,
             BuyAdvice = dimensions.ToBuyAdvice(),
             InvestmentProfile = profile,
             Meta = new StockAnalysisMeta
@@ -313,11 +312,14 @@ public sealed class StockAnalysisService(
     private static double? ComputeVelocity(
         int stockId,
         double? currentScore,
-        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history)
+        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
+        int maxAgeDays)
     {
         if (currentScore is null) return null;
         if (!history.TryGetValue(stockId, out var snapshot)) return null;
         if (snapshot.OverallScore is null) return null;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (today.DayNumber - snapshot.SnapshotDate.DayNumber > maxAgeDays) return null;
         return Math.Round(currentScore.Value - snapshot.OverallScore.Value, 1);
     }
 }

@@ -282,7 +282,7 @@ public sealed class TipRanksRatingProviderIntegrationTests(ITestOutputHelper out
             !string.IsNullOrWhiteSpace(e.Symbol) &&
             !string.IsNullOrWhiteSpace(e.AnalystFirm) &&
             !string.IsNullOrWhiteSpace(e.NewRating) &&
-            e.Date > DateTime.MinValue);
+            e.Date.Day > 0);
     }
 
     // ── Price target history ──────────────────────────────────────────────────

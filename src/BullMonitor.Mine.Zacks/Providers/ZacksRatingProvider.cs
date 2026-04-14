@@ -53,7 +53,7 @@ internal sealed class ZacksRatingProvider
                 return ProviderResultFactory.CreateFailure<ProviderResult<ZacksData>>(symbol, ProviderName, "No data returned from Zacks quote feed", isNotFound: true);
 
             var latestPrice = quoteResult.Result?.ToLatestPrice(symbol);
-            var priceHistory = chartResult.Result?.ToPriceHistory(symbol, DateTime.MinValue, DateTime.MaxValue) ?? [];
+            var priceHistory = chartResult.Result?.ToPriceHistory(symbol, DateOnly.MinValue, DateOnly.MaxValue) ?? [];
             var ratingConsensus = quoteResult.Result?.ToRatingConsensus(symbol);
             var ratingEvent = quoteResult.Result?.ToRatingEvent(symbol);
             var earningsEstimate = quoteResult.Result?.ToEarningsEstimateResult(chartResult.Result, symbol, ProviderName);
@@ -90,8 +90,10 @@ internal sealed class ZacksRatingProvider
         using var client = CreateQuoteFeedClient();
         var url = $"index.php?t={TickerSymbolUtilities.CleanUrlTicker(symbol)}";
         var raw = await FetchJsonAsync<Dictionary<string, ZacksQuoteEntryDto>>(client, url, symbol, cancellationToken);
-        if (!raw.IsSuccess)
+
+        if (!raw.IsSuccess || raw.Result.FirstOrDefault().Value.Ticker is null)
             return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(raw);
+
         return new ProviderResult<ZacksQuoteEntryDto>
         {
             Symbol = symbol,

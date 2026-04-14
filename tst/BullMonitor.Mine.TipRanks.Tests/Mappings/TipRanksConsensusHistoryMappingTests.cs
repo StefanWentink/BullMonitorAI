@@ -52,7 +52,7 @@ public sealed class TipRanksConsensusHistoryMappingTests
     public void ToConsensusHistory_AllSeries_HasIsTopAnalystsFalse()
     {
         var models = BuildModels(
-            all:  [MakeSnap("2025-01-01"), MakeSnap("2025-02-01")],
+            all: [MakeSnap("2025-01-01"), MakeSnap("2025-02-01")],
             best: null);
 
         var result = models.ToConsensusHistory(Symbol, null);
@@ -65,7 +65,7 @@ public sealed class TipRanksConsensusHistoryMappingTests
     public void ToConsensusHistory_BestSeries_HasIsTopAnalystsTrue()
     {
         var models = BuildModels(
-            all:  null,
+            all: null,
             best: [MakeSnap("2025-01-01"), MakeSnap("2025-02-01")]);
 
         var result = models.ToConsensusHistory(Symbol, null);
@@ -78,7 +78,7 @@ public sealed class TipRanksConsensusHistoryMappingTests
     public void ToConsensusHistory_BothSeries_EmitsCombinedCount()
     {
         var models = BuildModels(
-            all:  [MakeSnap("2025-01-01"), MakeSnap("2025-02-01"), MakeSnap("2025-03-01")],
+            all: [MakeSnap("2025-01-01"), MakeSnap("2025-02-01"), MakeSnap("2025-03-01")],
             best: [MakeSnap("2025-01-01"), MakeSnap("2025-02-01")]);
 
         var result = models.ToConsensusHistory(Symbol, null);
@@ -102,15 +102,15 @@ public sealed class TipRanksConsensusHistoryMappingTests
         entry.Hold.Should().Be(5);
         entry.Sell.Should().Be(3);
         entry.ConsensusRating.Should().Be("Moderate Buy");
-        entry.Date.Should().Be(new DateTime(2025, 3, 15));
+        entry.Date.Should().Be(new DateOnly(2025, 3, 15));
     }
 
     [Theory]
-    [InlineData("strongBuy",    "Strong Buy")]
-    [InlineData("moderateBuy",  "Moderate Buy")]
-    [InlineData("hold",         "Hold")]
+    [InlineData("strongBuy", "Strong Buy")]
+    [InlineData("moderateBuy", "Moderate Buy")]
+    [InlineData("hold", "Hold")]
     [InlineData("moderateSell", "Moderate Sell")]
-    [InlineData("strongSell",   "Strong Sell")]
+    [InlineData("strongSell", "Strong Sell")]
     public void ToConsensusHistory_ConsensusId_NormalisedToHumanLabel(string apiId, string expected)
     {
         var models = BuildModels(all: [MakeSnap("2025-01-01", id: apiId)]);
@@ -132,10 +132,10 @@ public sealed class TipRanksConsensusHistoryMappingTests
                 MakeSnap("2025-04-01"),
             ]);
 
-        var result = models.ToConsensusHistory(Symbol, new DateTime(2025, 1, 1));
+        var result = models.ToConsensusHistory(Symbol, new DateOnly(2025, 1, 1));
 
         result.Should().HaveCount(2);
-        result.Should().OnlyContain(s => s.Date >= new DateTime(2025, 1, 1));
+        result.Should().OnlyContain(s => s.Date >= new DateOnly(2025, 1, 1));
     }
 
     // ── Edge cases ────────────────────────────────────────────────────────────
@@ -152,7 +152,7 @@ public sealed class TipRanksConsensusHistoryMappingTests
         var result = models.ToConsensusHistory(Symbol, null);
 
         result.Should().ContainSingle();
-        result[0].Date.Should().Be(new DateTime(2025, 5, 1));
+        result[0].Date.Should().Be(new DateOnly(2025, 5, 1));
     }
 
     [Fact]

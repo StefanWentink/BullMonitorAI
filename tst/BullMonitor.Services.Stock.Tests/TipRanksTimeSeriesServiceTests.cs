@@ -4,7 +4,6 @@ using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Services.Stock.Services;
-using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
@@ -22,30 +21,30 @@ public sealed class TipRanksTimeSeriesServiceTests
 
     // ── Mocks ─────────────────────────────────────────────────────────────────
 
-    private readonly Mock<IEntityQuery<TipRanksAnalystRating>>             _analystRatingQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksAnalystRating>> _analystRatingRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksConsensusSnapshot>>             _consensusQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksConsensusSnapshot>> _consensusRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksEarningsRecord>>             _earningsQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksEarningsRecord>> _earningsRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksInsiderTransaction>>             _insiderQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksInsiderTransaction>> _insiderRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksHedgeFundActivity>>             _hedgeFundQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksHedgeFundActivity>> _hedgeFundRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksDividend>>             _dividendQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksDividend>> _dividendRepo  = new();
-    private readonly Mock<IEntityQuery<TipRanksOptionsActivity>>             _optionsQuery = new();
-    private readonly Mock<IEntityRepositoryService<TipRanksOptionsActivity>> _optionsRepo  = new();
+    private readonly Mock<IEntityQuery<TipRanksAnalystRating>> _analystRatingQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksAnalystRating>> _analystRatingRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksConsensusSnapshot>> _consensusQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksConsensusSnapshot>> _consensusRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksEarningsRecord>> _earningsQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksEarningsRecord>> _earningsRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksInsiderTransaction>> _insiderQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksInsiderTransaction>> _insiderRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksHedgeFundActivity>> _hedgeFundQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksHedgeFundActivity>> _hedgeFundRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksDividend>> _dividendQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksDividend>> _dividendRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksOptionsActivity>> _optionsQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksOptionsActivity>> _optionsRepo = new();
     private readonly Mock<ILogger<TipRanksTimeSeriesService>> _logger = new();
 
     private TipRanksTimeSeriesService BuildSut() => new(
         _analystRatingQuery.Object, _analystRatingRepo.Object,
-        _consensusQuery.Object,     _consensusRepo.Object,
-        _earningsQuery.Object,      _earningsRepo.Object,
-        _insiderQuery.Object,       _insiderRepo.Object,
-        _hedgeFundQuery.Object,     _hedgeFundRepo.Object,
-        _dividendQuery.Object,      _dividendRepo.Object,
-        _optionsQuery.Object,       _optionsRepo.Object,
+        _consensusQuery.Object, _consensusRepo.Object,
+        _earningsQuery.Object, _earningsRepo.Object,
+        _insiderQuery.Object, _insiderRepo.Object,
+        _hedgeFundQuery.Object, _hedgeFundRepo.Object,
+        _dividendQuery.Object, _dividendRepo.Object,
+        _optionsQuery.Object, _optionsRepo.Object,
         _logger.Object);
 
     // ── Analyst ratings ───────────────────────────────────────────────────────
@@ -115,7 +114,7 @@ public sealed class TipRanksTimeSeriesServiceTests
     [Fact]
     public async Task SyncAsync_ConsensusSnapshots_DeduplicatesByDateAndIsTopAnalysts()
     {
-        var existingDate = new DateTime(2025, 1, 1);
+        var existingDate = new DateOnly(2025, 1, 1);
 
         _consensusQuery
             .Setup(q => q.Get(
@@ -132,7 +131,7 @@ public sealed class TipRanksTimeSeriesServiceTests
         [
             MakeConsensusSnapshot(existingDate, isTopAnalysts: false),  // duplicate — skip
             MakeConsensusSnapshot(existingDate, isTopAnalysts: true),   // same date, diff flag → new
-            MakeConsensusSnapshot(new DateTime(2025, 2, 1), isTopAnalysts: false), // new date → new
+            MakeConsensusSnapshot(new DateOnly(2025, 2, 1), isTopAnalysts: false), // new date → new
         ]);
 
         await BuildSut().SyncAsync(data, StockId, CancellationToken.None);
@@ -330,13 +329,13 @@ public sealed class TipRanksTimeSeriesServiceTests
     {
         await BuildSut().SyncAsync(BuildData(), StockId, CancellationToken.None);
 
-        _analystRatingRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksAnalystRating>>(),   It.IsAny<CancellationToken>()), Times.Never);
-        _consensusRepo    .Verify(r => r.Insert(It.IsAny<List<TipRanksConsensusSnapshot>>(), It.IsAny<CancellationToken>()), Times.Never);
-        _earningsRepo     .Verify(r => r.Insert(It.IsAny<List<TipRanksEarningsRecord>>(),    It.IsAny<CancellationToken>()), Times.Never);
-        _insiderRepo      .Verify(r => r.Insert(It.IsAny<List<TipRanksInsiderTransaction>>(), It.IsAny<CancellationToken>()), Times.Never);
-        _hedgeFundRepo    .Verify(r => r.Insert(It.IsAny<List<TipRanksHedgeFundActivity>>(), It.IsAny<CancellationToken>()), Times.Never);
-        _dividendRepo     .Verify(r => r.Insert(It.IsAny<List<TipRanksDividend>>(),           It.IsAny<CancellationToken>()), Times.Never);
-        _optionsRepo      .Verify(r => r.Insert(It.IsAny<List<TipRanksOptionsActivity>>(),    It.IsAny<CancellationToken>()), Times.Never);
+        _analystRatingRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksAnalystRating>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _consensusRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksConsensusSnapshot>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _earningsRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksEarningsRecord>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _insiderRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksInsiderTransaction>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _hedgeFundRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksHedgeFundActivity>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _dividendRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksDividend>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _optionsRepo.Verify(r => r.Insert(It.IsAny<List<TipRanksOptionsActivity>>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -345,81 +344,83 @@ public sealed class TipRanksTimeSeriesServiceTests
         SetupAllQueriesReturningEmpty();
 
         var data = BuildData(
-            ratingEvents:       [MakeRatingEvent("r-1")],
-            consensusHistory:   [MakeConsensusSnapshot(new DateTime(2025, 1, 1), false)],
-            earningsCalendar:   [MakeEarnings(2025, 1)],
-            insiderTransactions:[MakeInsider("txn-1")],
-            hedgeFundActivity:  [MakeHedgeFund(new DateOnly(2025, 3, 31))],
-            dividends:          [MakeDividend(new DateOnly(2025, 3, 10))],
-            optionsActivity:    [MakeOptions(new DateOnly(2025, 4, 11))]);
+            ratingEvents: [MakeRatingEvent("r-1")],
+            consensusHistory: [MakeConsensusSnapshot(new DateOnly(2025, 1, 1), false)],
+            earningsCalendar: [MakeEarnings(2025, 1)],
+            insiderTransactions: [MakeInsider("txn-1")],
+            hedgeFundActivity: [MakeHedgeFund(new DateOnly(2025, 3, 31))],
+            dividends: [MakeDividend(new DateOnly(2025, 3, 10))],
+            optionsActivity: [MakeOptions(new DateOnly(2025, 4, 11))]);
 
         await BuildSut().SyncAsync(data, StockId, CancellationToken.None);
 
-        _analystRatingRepo.Verify(r => r.Insert(It.Is<List<TipRanksAnalystRating>>(l    => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _consensusRepo    .Verify(r => r.Insert(It.Is<List<TipRanksConsensusSnapshot>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _earningsRepo     .Verify(r => r.Insert(It.Is<List<TipRanksEarningsRecord>>(l    => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _insiderRepo      .Verify(r => r.Insert(It.Is<List<TipRanksInsiderTransaction>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _hedgeFundRepo    .Verify(r => r.Insert(It.Is<List<TipRanksHedgeFundActivity>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _dividendRepo     .Verify(r => r.Insert(It.Is<List<TipRanksDividend>>(l           => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
-        _optionsRepo      .Verify(r => r.Insert(It.Is<List<TipRanksOptionsActivity>>(l    => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _analystRatingRepo.Verify(r => r.Insert(It.Is<List<TipRanksAnalystRating>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _consensusRepo.Verify(r => r.Insert(It.Is<List<TipRanksConsensusSnapshot>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _earningsRepo.Verify(r => r.Insert(It.Is<List<TipRanksEarningsRecord>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _insiderRepo.Verify(r => r.Insert(It.Is<List<TipRanksInsiderTransaction>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _hedgeFundRepo.Verify(r => r.Insert(It.Is<List<TipRanksHedgeFundActivity>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _dividendRepo.Verify(r => r.Insert(It.Is<List<TipRanksDividend>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _optionsRepo.Verify(r => r.Insert(It.Is<List<TipRanksOptionsActivity>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static TipRanksData BuildData(
-        IReadOnlyList<RatingEvent>? ratingEvents       = null,
+        IReadOnlyList<RatingEvent>? ratingEvents = null,
         IReadOnlyList<ConsensusSnapshot>? consensusHistory = null,
         IReadOnlyList<EarningsRecordData>? earningsCalendar = null,
         IReadOnlyList<InsiderTransactionRecord>? insiderTransactions = null,
         IReadOnlyList<HedgeFundActivityData>? hedgeFundActivity = null,
-        IReadOnlyList<DividendData>? dividends         = null,
+        IReadOnlyList<DividendData>? dividends = null,
         IReadOnlyList<OptionsActivityData>? optionsActivity = null) => new()
-    {
-        RatingEvents        = ratingEvents        ?? [],
-        ConsensusHistory    = consensusHistory    ?? [],
-        EarningsCalendar    = earningsCalendar    ?? [],
-        InsiderTransactions = insiderTransactions ?? [],
-        HedgeFundActivity   = hedgeFundActivity   ?? [],
-        Dividends           = dividends           ?? [],
-        OptionsActivity     = optionsActivity     ?? [],
-    };
+        {
+            RatingEvents = ratingEvents ?? [],
+            ConsensusHistory = consensusHistory ?? [],
+            EarningsCalendar = earningsCalendar ?? [],
+            InsiderTransactions = insiderTransactions ?? [],
+            HedgeFundActivity = hedgeFundActivity ?? [],
+            Dividends = dividends ?? [],
+            OptionsActivity = optionsActivity ?? [],
+        };
 
     private static RatingEvent MakeRatingEvent(string? externalId) => new()
     {
-        Symbol      = "X",
-        ExternalId  = externalId,
-        Date        = DateTime.UtcNow,
-        NewRating   = "buy",
-        Action      = RatingAction.Reiterated,
+        Symbol = "X",
+        ExternalId = externalId,
+        Date = DateOnly.FromDateTime(DateTime.Today),
+        NewRating = "buy",
+        Action = RatingAction.Reiterated,
         AnalystFirm = "Test Firm",
     };
 
-    private static ConsensusSnapshot MakeConsensusSnapshot(DateTime date, bool isTopAnalysts) => new()
+    private static ConsensusSnapshot MakeConsensusSnapshot(DateOnly date, bool isTopAnalysts) => new()
     {
-        Date          = date,
+        Date = date,
         IsTopAnalysts = isTopAnalysts,
-        Buy = 10, Hold = 3, Sell = 1,
+        Buy = 10,
+        Hold = 3,
+        Sell = 1,
     };
 
     private static EarningsRecordData MakeEarnings(int year, int quarter) => new()
     {
-        Symbol        = "X",
-        FiscalYear    = year,
+        Symbol = "X",
+        FiscalYear = year,
         FiscalQuarter = quarter,
     };
 
     private static InsiderTransactionRecord MakeInsider(string externalId) => new()
     {
-        Symbol          = "X",
-        ExternalId      = externalId,
-        TransactionDate = DateTime.UtcNow,
+        Symbol = "X",
+        ExternalId = externalId,
+        TransactionDate = DateOnly.FromDateTime(DateTime.Today),
         TransactionType = "Buy",
     };
 
     private static HedgeFundActivityData MakeHedgeFund(DateOnly date) => new()
     {
         Symbol = "X",
-        Date   = date,
+        Date = date,
     };
 
     private static DividendData MakeDividend(DateOnly exDate) => new()
@@ -431,7 +432,7 @@ public sealed class TipRanksTimeSeriesServiceTests
     private static OptionsActivityData MakeOptions(DateOnly date) => new()
     {
         Symbol = "X",
-        Date   = date,
+        Date = date,
     };
 
     /// <summary>
@@ -441,11 +442,11 @@ public sealed class TipRanksTimeSeriesServiceTests
     private void SetupAllOtherQueriesEmpty(
         bool skipAnalystRating = false,
         bool skipConsensus = false,
-        bool skipEarnings  = false,
-        bool skipInsider   = false,
+        bool skipEarnings = false,
+        bool skipInsider = false,
         bool skipHedgeFund = false,
-        bool skipDividend  = false,
-        bool skipOptions   = false)
+        bool skipDividend = false,
+        bool skipOptions = false)
     {
         if (!skipAnalystRating)
             _analystRatingQuery.Setup(q => q.Get(
@@ -453,7 +454,7 @@ public sealed class TipRanksTimeSeriesServiceTests
                     It.IsAny<Expression<Func<TipRanksAnalystRating, string>>>(),
                     It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
-            if (!skipConsensus)
+        if (!skipConsensus)
             _consensusQuery.Setup(q => q.Get(
                 It.IsAny<Expression<Func<TipRanksConsensusSnapshot, bool>>>(),
                 It.IsAny<CancellationToken>())).ReturnsAsync([]);

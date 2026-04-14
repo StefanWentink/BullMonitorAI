@@ -43,7 +43,7 @@ public sealed class ZacksSnapshotData
     // ── Events ────────────────────────────────────────────────────────────────
 
     /// <summary>Confirmed next earnings reporting date.</summary>
-    public DateTime? NextEarningsDate { get; init; }
+    public DateOnly? NextEarningsDate { get; init; }
 
     // ── After hours ───────────────────────────────────────────────────────────
 

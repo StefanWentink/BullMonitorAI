@@ -6,7 +6,7 @@ namespace BullMonitor.Services.Stock.Extensions;
 
 internal static class ZacksDataExtensions
 {
-    internal static ZacksRating ToEntity(this ZacksData data, int stockId, DateTime syncDate) =>
+    internal static ZacksRating ToEntity(this ZacksData data, int stockId, DateOnly syncDate) =>
         new()
         {
             StockId                 = stockId,

@@ -46,7 +46,7 @@ internal static class YahooChartResultExtensions
             prices.Add(new StockPriceData
             {
                 Symbol = symbol,
-                Date = date.Date,
+                Date = DateOnly.FromDateTime(date.Date),
                 Open = (decimal)open.Value,
                 High = (decimal)(high ?? open.Value),
                 Low = (decimal)(low ?? open.Value),

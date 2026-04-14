@@ -32,7 +32,7 @@ internal static class FmpHistoricalPriceExtensions
             prices.Add(new StockPriceData
             {
                 Symbol = symbol,
-                Date = daily.Date.Value.Date,
+                Date = DateOnly.FromDateTime(daily.Date.Value),
                 Open = daily.Open ?? 0,
                 High = daily.High ?? 0,
                 Low = daily.Low ?? 0,
@@ -58,7 +58,7 @@ internal static class FmpHistoricalPriceExtensions
         return new StockPriceData
         {
             Symbol = quote.Symbol,
-            Date = DateTime.UtcNow.Date,
+            Date = DateOnly.FromDateTime(DateTime.UtcNow.Date),
             Open = quote.Open ?? quote.Price ?? 0,
             High = quote.DayHigh ?? quote.Price ?? 0,
             Low = quote.DayLow ?? quote.Price ?? 0,

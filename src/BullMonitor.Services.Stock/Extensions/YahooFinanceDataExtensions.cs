@@ -5,7 +5,7 @@ namespace BullMonitor.Services.Stock.Extensions;
 
 internal static class YahooFinanceDataExtensions
 {
-    internal static YahooRating ToEntity(this YahooFinanceData data, int stockId, DateTime date) =>
+    internal static YahooRating ToEntity(this YahooFinanceData data, int stockId, DateOnly date) =>
         new()
         {
             StockId = stockId,

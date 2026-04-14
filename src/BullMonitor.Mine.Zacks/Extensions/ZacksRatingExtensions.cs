@@ -20,7 +20,7 @@ internal static class ZacksRatingExtensions
         return new RatingConsensus
         {
             Symbol = symbol,
-            AsOfDate = DateTime.UtcNow,
+            AsOfDate = DateOnly.FromDateTime(DateTime.Today),
             BuyCount = buy,
             HoldCount = hold,
             SellCount = sell,
@@ -36,7 +36,7 @@ internal static class ZacksRatingExtensions
         => new()
         {
             Symbol = symbol,
-            Date = DateTime.UtcNow,
+            Date = DateOnly.FromDateTime(DateTime.UtcNow),
             AnalystFirm = ZacksAnalystFirm,
             NewRating = dto.ZacksRankText ?? MapRankText(dto.ZacksRank),
             Action = RatingAction.Reiterated,

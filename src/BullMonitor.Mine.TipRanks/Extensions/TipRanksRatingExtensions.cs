@@ -14,7 +14,7 @@ internal static class TipRanksRatingExtensions
     public static List<RatingEvent> ToRatingEvents(
         this TipRanksPayloadModelsDto models,
         string symbol,
-        DateTime? startDate)
+        DateOnly? startDate)
     {
         if (models.Ratings is null) return [];
 
@@ -28,7 +28,8 @@ internal static class TipRanksRatingExtensions
         foreach (var rating in models.Ratings)
         {
             if (string.IsNullOrWhiteSpace(rating.Position)) continue;
-            if (!DateTime.TryParse(rating.Date, CultureInfo.CurrentCulture, out var date)) continue;
+            if (!DateTime.TryParse(rating.Date, CultureInfo.CurrentCulture, out var parsed)) continue;
+            var date = DateOnly.FromDateTime(parsed);
             if (startDate.HasValue && date < startDate.Value) continue;
 
             var expert = rating.Expert?.Uid is not null
@@ -72,14 +73,14 @@ internal static class TipRanksRatingExtensions
         var ar = stock?.AnalystRatings;
         if (ar?.All is null) return null;
 
-        DateTime? lastRatingDate = null;
+        DateOnly? lastRatingDate = null;
         if (ar.LastRating?.Date is not null && DateTime.TryParse(ar.LastRating.Date, out var lrd))
-            lastRatingDate = lrd;
+            lastRatingDate = DateOnly.FromDateTime(lrd);
 
         return new RatingConsensus
         {
             Symbol = symbol,
-            AsOfDate = DateTime.UtcNow,
+            AsOfDate = DateOnly.FromDateTime(DateTime.UtcNow),
             BuyCount = ar.All.Buy,
             HoldCount = ar.All.Hold,
             SellCount = ar.All.Sell,
@@ -106,7 +107,7 @@ internal static class TipRanksRatingExtensions
     public static List<ConsensusSnapshot> ToConsensusHistory(
         this TipRanksPayloadModelsDto models,
         string symbol,
-        DateTime? startDate)
+        DateOnly? startDate)
     {
         var extra = models.StocksExtra?.FirstOrDefault(
             s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
@@ -127,14 +128,15 @@ internal static class TipRanksRatingExtensions
     private static void AddSeries(
         List<TipRanksConsensusSnapshotDto>? series,
         bool isTopAnalysts,
-        DateTime? startDate,
+        DateOnly? startDate,
         List<ConsensusSnapshot> result)
     {
         if (series is null) return;
 
         foreach (var snap in series)
         {
-            if (!DateTime.TryParse(snap.Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)) continue;
+            if (!DateTime.TryParse(snap.Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)) continue;
+            var date = DateOnly.FromDateTime(parsed);
             if (startDate.HasValue && date < startDate.Value) continue;
 
             result.Add(new ConsensusSnapshot

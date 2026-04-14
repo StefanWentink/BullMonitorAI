@@ -24,8 +24,8 @@ internal static class TipRanksSnapshotExtensions
         var earning = stock?.Earning;
         var sent = stock?.NewsSentiment;
 
-        DateTime? lastRatingDate = ar?.LastRating?.Date is not null
-            && DateTime.TryParse(ar.LastRating.Date, out var lrd) ? lrd : null;
+        DateOnly? lastRatingDate = ar?.LastRating?.Date is not null
+            && DateTime.TryParse(ar.LastRating.Date, out var lrd) ? DateOnly.FromDateTime(lrd) : null;
 
         return new TipRanksSnapshotData
         {

@@ -6,7 +6,7 @@ namespace BullMonitor.Data.Abstractions.Services;
 internal sealed class YahooRatingService(IEntityQuery<YahooRating> query)
     : IRatingQueryService<YahooRating>
 {
-    public async Task<bool> HasRatingOnOrAfter(int stockId, DateTime date, CancellationToken cancellationToken)
+    public async Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken)
         => await query.Count(
             s => s.StockId == stockId && s.RatingDate >= date,
             cancellationToken) > 0;

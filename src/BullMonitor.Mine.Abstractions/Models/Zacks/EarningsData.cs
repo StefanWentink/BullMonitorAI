@@ -1,4 +1,3 @@
-using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
 
 namespace BullMonitor.Mine.Abstractions.Zacks;
@@ -8,7 +7,7 @@ namespace BullMonitor.Mine.Abstractions.Zacks;
 /// </summary>
 public class EarningsEstimatePoint
 {
-    public DateTime Date { get; init; }
+    public DateOnly Date { get; init; }
     public decimal? Estimate { get; init; }
 }
 
@@ -30,7 +29,7 @@ public class EarningsConsensusYear
 public class EarningsSurprisePoint
 {
     /// <summary>Earnings reporting date.</summary>
-    public DateTime Date { get; init; }
+    public DateOnly Date { get; init; }
     /// <summary>EPS surprise value as reported by the data source.</summary>
     public decimal? SurpriseValue { get; init; }
 }
@@ -67,7 +66,7 @@ public class EarningsEstimateResult : ProviderJsonResult, IProviderResultFactory
     public long? MarketCap { get; init; }
 
     /// <summary>Confirmed next earnings reporting date.</summary>
-    public DateTime? NextEarningsDate { get; init; }
+    public DateOnly? NextEarningsDate { get; init; }
 
     /// <summary>After-hours / pre-market price.</summary>
     public decimal? AfterHoursPrice { get; init; }

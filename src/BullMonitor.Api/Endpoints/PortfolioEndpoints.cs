@@ -93,7 +93,7 @@ internal static class PortfolioEndpoints
                 pos.AvgBuyPrice,
                 pos.TotalCostUsd,
                 LatestPriceUsd = latest?.Close,
-                LatestPriceDate = latest is not null ? DateOnly.FromDateTime(latest.Date) : (DateOnly?)null,
+                LatestPriceDate = latest is not null ? latest.Date : (DateOnly?)null,
                 CurrentValueUsd = currentValue,
                 UnrealizedPnlUsd = unrealizedPnl,
                 UnrealizedPnlPct = currentValue.HasValue && pos.TotalCostUsd > 0
@@ -206,7 +206,7 @@ internal static class PortfolioEndpoints
                 AvgBuyPrice = avgBuyPrice,
                 TotalCostUsd = totalBuyCost,
                 LatestPriceUsd = latestPrice?.Close,
-                LatestPriceDate = latestPrice is not null ? DateOnly.FromDateTime(latestPrice.Date) : (DateOnly?)null,
+                LatestPriceDate = latestPrice is not null ? latestPrice.Date : (DateOnly?)null,
                 CurrentValueUsd = currentValue,
                 UnrealizedPnlUsd = unrealizedPnl,
                 UnrealizedPnlPct = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,

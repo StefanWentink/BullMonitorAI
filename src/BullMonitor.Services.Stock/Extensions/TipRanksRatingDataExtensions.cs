@@ -5,7 +5,7 @@ namespace BullMonitor.Services.Stock.Extensions;
 
 internal static class TipRanksRatingDataExtensions
 {
-    internal static TipRanksRating ToRatingEntity(this TipRanksData data, int stockId, DateTime date) =>
+    internal static TipRanksRating ToRatingEntity(this TipRanksData data, int stockId, DateOnly date) =>
         new()
         {
             StockId = stockId,

@@ -46,14 +46,14 @@ internal static class ZacksParsingHelper
     /// Parses a Zacks date string (MM/dd/yy, MM/dd/yyyy, or MM/dd/yyyy HH:mm:ss).
     /// Returns <c>null</c> for null, empty, whitespace, or unparseable inputs.
     /// </summary>
-    internal static DateTime? ParseDate(string? value)
+    internal static DateOnly? ParseDate(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
 
         return DateTime.TryParseExact(
                 value.Trim(), DateFormats,
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var result)
-            ? result
+            ? DateOnly.FromDateTime(result)
             : null;
     }
 }

@@ -9,7 +9,7 @@ public sealed class InsiderTransactionRecord
 {
     public required string Symbol { get; init; }
     public string? ExternalId { get; init; }
-    public DateTime TransactionDate { get; init; }
+    public DateOnly TransactionDate { get; init; }
 
     /// <summary>"Buy" | "Sell".</summary>
     public required string TransactionType { get; init; }

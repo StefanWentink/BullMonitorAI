@@ -1,5 +1,3 @@
-using BullMonitor.Mine.Abstractions;
-using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 using BullMonitor.Mine.TipRanks.Extensions;
 using FluentAssertions;
@@ -119,7 +117,7 @@ public sealed class TipRanksRatingEventMappingTests
             Stocks = [new TipRanksStockPayloadDto { Ticker = Symbol }],
         };
 
-        var events = models.ToRatingEvents(Symbol, new DateTime(2025, 1, 1));
+        var events = models.ToRatingEvents(Symbol, new DateOnly(2025, 1, 1));
 
         events.Should().ContainSingle();
         events[0].ExternalId.Should().Be("new");
@@ -131,7 +129,7 @@ public sealed class TipRanksRatingEventMappingTests
         var models = new TipRanksPayloadModelsDto
         {
             Ratings = [],
-            Stocks  = [new TipRanksStockPayloadDto { Ticker = Symbol }],
+            Stocks = [new TipRanksStockPayloadDto { Ticker = Symbol }],
         };
 
         models.ToRatingEvents(Symbol, null).Should().BeEmpty();

@@ -22,7 +22,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     where TData : class
     where TEntity : class
 {
-    protected abstract TEntity ToEntity(TData data, int stockId, DateTime date);
+    protected abstract TEntity ToEntity(TData data, int stockId, DateOnly date);
 
     public async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
     {
@@ -88,9 +88,8 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         }
 
         var lastTradingDay = DateTimeProvider.MostRecentTradingDay;
-        var lastTradingDayDateTime = lastTradingDay.ToDateTime(TimeOnly.MinValue);
 
-        if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDayDateTime, cancellationToken))
+        if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken))
         {
             Logger.LogDebug(
                 "{Provider} rating already exists for {Symbol} on or after {Date:yyyy-MM-dd} — skipping",
@@ -98,7 +97,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             return (0, 1, 0);
         }
 
-        var today = DateTimeProvider.Today.ToDateTime(TimeOnly.MinValue);
+        var today = DateTimeProvider.Today;
 
         var ratingResult = await ExternalDataProvider.GetSnapshot(stock.Symbol, cancellationToken);
 
@@ -117,7 +116,17 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
         var entity = ToEntity(ratingResult.Result!, stock.Id, today);
 
-        await RatingRepository.Insert(entity, cancellationToken);
+        try
+        {
+            await RatingRepository.Insert(entity, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex,
+                "Time-series sync failed for {Provider} {Symbol} — will retry on next run",
+                ExternalDataProvider.ProviderName, stock.Symbol);
+            throw;
+        }
 
         Logger.LogDebug(
             "Saved {ProviderName} rating for {Symbol}",
@@ -140,6 +149,6 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     protected virtual Task AlsoSyncOne(
         TData data,
         int stockId,
-        DateTime date,
+        DateOnly date,
         CancellationToken cancellationToken) => Task.CompletedTask;
 }

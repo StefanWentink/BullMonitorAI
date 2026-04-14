@@ -40,7 +40,7 @@ public sealed class TipRanksSnapshotData
     /// <summary>Upside as a fraction (0.063 = 6.3%).</summary>
     public double? BestUpsidePercent { get; init; }
 
-    public DateTime? LastRatingDate { get; init; }
+    public DateOnly? LastRatingDate { get; init; }
 
     // ── AI analysis report ────────────────────────────────────────────────────
 

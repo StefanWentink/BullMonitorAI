@@ -32,13 +32,13 @@ public sealed class YahooRatingImportService(
         SyncProgress)
     , IYahooFinanceSnapshotImportService
 {
-    protected override YahooRating ToEntity(YahooFinanceData data, int stockId, DateTime date)
+    protected override YahooRating ToEntity(YahooFinanceData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 
     protected override async Task AlsoSyncOne(
         YahooFinanceData data,
         int stockId,
-        DateTime date,
+        DateOnly date,
         CancellationToken cancellationToken)
     {
         if (data.LatestPrice is not null)
