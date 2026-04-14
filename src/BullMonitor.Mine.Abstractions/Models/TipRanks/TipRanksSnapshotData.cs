@@ -84,4 +84,12 @@ public sealed class TipRanksSnapshotData
     /// <summary>Price change as a fraction (0.012 = 1.2%).</summary>
     public double? PriceChangePercent { get; init; }
     public long? CurrentVolume { get; init; }
+
+    // ── Company classification ─────────────────────────────────────────────────
+
+    /// <summary>TipRanks sector name as returned by the API (e.g. "Healthcare", "Technology").</summary>
+    public string? Sector { get; init; }
+
+    /// <summary>TipRanks industry name as returned by the API (e.g. "Medical - Diagnostics &amp; Research").</summary>
+    public string? Industry { get; init; }
 }

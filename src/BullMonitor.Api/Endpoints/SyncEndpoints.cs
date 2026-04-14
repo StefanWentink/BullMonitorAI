@@ -46,6 +46,10 @@ internal static class SyncEndpoints
             .WithName("SyncExchangeRate")
             .WithSummary("Ensures today's USD/EUR rate is stored in the database.");
 
+        group.MapPost("/sector-industry", SyncSectorIndustryAsync)
+            .WithName("SyncSectorIndustry")
+            .WithSummary("Fire-and-forget: for each active stock with an UNKNOWN sector/industry, fetches TipRanks company data, resolves or creates the matching sector/industry entities, and updates the stock.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -129,6 +133,12 @@ internal static class SyncEndpoints
             ? Results.Problem("Exchange rate sync failed")
             : Results.Ok(new { synced = true, date = rate.Date.ToString("yyyy-MM-dd"), rate.UsdToEur });
     }
+
+    private static IResult SyncSectorIndustryAsync(
+        ISectorIndustrySyncService syncService,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptAsync(syncService.SyncAsync, "sector-industry", progressService, lifetime);
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());

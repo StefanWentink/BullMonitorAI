@@ -77,6 +77,9 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly profileFilter   = signal<ProfileFilter>('all');
   readonly selectedSectors = signal<Set<string>>(new Set());
   readonly sectors         = signal<string[]>([]);
+  readonly profileCounts   = signal<Record<ProfileFilter, number>>({ all: 0, compounder: 0, catalyst: 0, momentum: 0 });
+
+  private static readonly PROFILE_THRESHOLD = 60;
 
   // ── Column visibility ──
   readonly columns: ColumnDef[] = [
@@ -147,6 +150,7 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
           this.allItems = paged.items;
           const sectorSet = new Set(paged.items.map(d => d.sector));
           this.sectors.set([...sectorSet].sort());
+          this.updateProfileCounts();
           this.applyFilters();
           this.loading.set(false);
         },
@@ -174,10 +178,11 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   // ── Client-side filtering ─────────────────────────────────────────────────
 
   private applyFilters(): void {
-    const text    = this.searchText.toLowerCase();
-    const minScore = this.minOverall;
-    const sectors  = this.selectedSectors();
-    const profile  = this.profileFilter();
+    const text      = this.searchText.toLowerCase();
+    const minScore  = this.minOverall;
+    const sectors   = this.selectedSectors();
+    const profile   = this.profileFilter();
+    const threshold = StockListComponent.PROFILE_THRESHOLD;
 
     const filtered = this.allItems.filter(row => {
       if (text && !row.symbol.toLowerCase().includes(text) && !row.name.toLowerCase().includes(text))
@@ -186,15 +191,36 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       if (sectors.size > 0 && !sectors.has(row.sector))
         return false;
-      if (profile === 'compounder' && (row.scores.compounderScore      ?? 0) < 55) return false;
-      if (profile === 'catalyst'   && (row.scores.catalystScore        ?? 0) < 55) return false;
-      if (profile === 'momentum'   && (row.scores.momentumProfileScore ?? 0) < 55) return false;
+      if (profile === 'compounder' && (row.scores.compounderScore      ?? 0) < threshold) return false;
+      if (profile === 'catalyst'   && (row.scores.catalystScore        ?? 0) < threshold) return false;
+      if (profile === 'momentum'   && (row.scores.momentumProfileScore ?? 0) < threshold) return false;
       return true;
     });
 
-    this.dataSource.data = filtered;
-    this.totalItems.set(filtered.length);
+    // When a profile is active, sort by that profile's score so the best matches surface first.
+    const sorted = this.sortByProfile(filtered, profile);
+    this.dataSource.data = sorted;
+    this.totalItems.set(sorted.length);
     if (this.paginator) this.paginator.firstPage();
+  }
+
+  private sortByProfile(items: StockSummary[], profile: ProfileFilter): StockSummary[] {
+    if (profile === 'all') return items;
+    const key: keyof typeof items[0]['scores'] =
+      profile === 'compounder' ? 'compounderScore' :
+      profile === 'catalyst'   ? 'catalystScore' :
+                                 'momentumProfileScore';
+    return [...items].sort((a, b) => ((b.scores[key] as number | null) ?? -1) - ((a.scores[key] as number | null) ?? -1));
+  }
+
+  private updateProfileCounts(): void {
+    const t = StockListComponent.PROFILE_THRESHOLD;
+    this.profileCounts.set({
+      all:        this.allItems.length,
+      compounder: this.allItems.filter(r => (r.scores.compounderScore      ?? 0) >= t).length,
+      catalyst:   this.allItems.filter(r => (r.scores.catalystScore        ?? 0) >= t).length,
+      momentum:   this.allItems.filter(r => (r.scores.momentumProfileScore ?? 0) >= t).length,
+    });
   }
 
   // ── Paginator event ──────────────────────────────────────────────────────

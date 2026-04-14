@@ -60,13 +60,26 @@
     <!-- Profile filter chips -->
     <div class="sector-chips">
       <span class="chip-label">Profile:</span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'all'"       (click)="setProfileFilter('all')">All</span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'compounder'" (click)="setProfileFilter('compounder')"
-            matTooltip="Long-term quality compounders (IsLongTermBuy)" matTooltipPosition="above">Compounders</span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'catalyst'"   (click)="setProfileFilter('catalyst')"
-            matTooltip="Medium-term catalyst plays (IsMediumTermBuy)" matTooltipPosition="above">Catalysts</span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'momentum'"   (click)="setProfileFilter('momentum')"
-            matTooltip="Short-term momentum quick wins (IsQuickWin)" matTooltipPosition="above">Momentum</span>
+      <span class="chip" [class.chip-active]="profileFilter() === 'all'"
+            (click)="setProfileFilter('all')"
+            matTooltip="Show all scored stocks" matTooltipPosition="above">
+        All ({{ profileCounts().all }})
+      </span>
+      <span class="chip" [class.chip-active]="profileFilter() === 'compounder'"
+            (click)="setProfileFilter('compounder')"
+            matTooltip="Long-term quality compounders — sorted by Compounder score" matTooltipPosition="above">
+        Compounders ({{ profileCounts().compounder }})
+      </span>
+      <span class="chip" [class.chip-active]="profileFilter() === 'catalyst'"
+            (click)="setProfileFilter('catalyst')"
+            matTooltip="Medium-term catalyst plays — sorted by Catalyst score" matTooltipPosition="above">
+        Catalysts ({{ profileCounts().catalyst }})
+      </span>
+      <span class="chip" [class.chip-active]="profileFilter() === 'momentum'"
+            (click)="setProfileFilter('momentum')"
+            matTooltip="Short-term momentum quick wins — sorted by Momentum score" matTooltipPosition="above">
+        Momentum ({{ profileCounts().momentum }})
+      </span>
     </div>
   </mat-card>
   @if (loading()) {

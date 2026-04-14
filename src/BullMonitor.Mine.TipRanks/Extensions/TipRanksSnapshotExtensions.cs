@@ -83,6 +83,10 @@ internal static class TipRanksSnapshotExtensions
             PriceChange = stock?.Quotes?.Open?.Change?.Amount,
             PriceChangePercent = stock?.Quotes?.Open?.Change?.Percent,
             CurrentVolume = stock?.Quotes?.Open?.Volume,
+
+            // ── Company classification ─────────────────────────────────────────
+            Sector = stock?.Company?.Sector,
+            Industry = stock?.Company?.Industry,
         };
     }
 

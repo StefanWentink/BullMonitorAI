@@ -582,11 +582,44 @@ internal static class StockScoringEngine
         return totalWeight > double.Epsilon ? weightedScore / totalWeight : null;
     }
 
-    /// <summary>Average put/call ratio over the available daily flow entries, scored 0–1.</summary>
+    /// <summary>
+    /// Trend-aware options-sentiment score.
+    /// <para>
+    /// Rather than averaging the full 30-day P/C ratio window (which buries any pre-catalyst
+    /// positioning), the score is anchored on the most recent 5 trading sessions.
+    /// When at least 10 sessions are available a trend bonus/penalty of up to ±0.15 is applied:
+    /// a falling P/C ratio (more calls being bought recently than earlier) is a bullish signal
+    /// — smart money frequently positions via calls in the days before a catalyst.
+    /// </para>
+    /// </summary>
     private static double? ComputeOptionsSentimentScore(IReadOnlyList<TipRanksOptionsActivity> flow)
     {
-        var ratios = flow.Where(o => o.PutCallRatio.HasValue).Select(o => o.PutCallRatio!.Value).ToList();
-        return ratios.Count > 0 ? ScoringCurves.PutCallRatio(ratios.Average()) : null;
+        var ratios = flow
+            .Where(o => o.PutCallRatio.HasValue)
+            .OrderByDescending(o => o.Date)
+            .Select(o => o.PutCallRatio!.Value)
+            .ToList();
+
+        if (ratios.Count == 0) return null;
+
+        // Anchor on the most recent (up to 5) sessions.
+        var recentAvg = ratios.Take(5).Average();
+        var baseScore = ScoringCurves.PutCallRatio(recentAvg);
+
+        // Trend bonus: if P/C is declining (calls gaining dominance) add up to +0.15;
+        // if rising (put pressure building) subtract up to −0.15.
+        if (ratios.Count >= 10)
+        {
+            var earlierAvg = ratios.Skip(5).Take(10).Average();
+            if (earlierAvg > 0)
+            {
+                // Positive = declining P/C = bullish; negative = rising P/C = bearish.
+                var trendFraction = (earlierAvg - recentAvg) / earlierAvg;
+                baseScore += Math.Clamp(trendFraction * 0.20, -0.15, 0.15);
+            }
+        }
+
+        return Math.Clamp(baseScore, 0.0, 1.0);
     }
 
     /// <summary>True when the most recent quarterly hedge-fund snapshot shows net share accumulation.</summary>
