@@ -5,6 +5,7 @@ using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.EF.Factories;
 using BullMonitor.Data.EF.Queries;
 using BullMonitor.Data.EF.Repositories;
+using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.EF.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,7 @@ public static class ServiceCollectionExtension
 
         services.TryAddSingleton<IStockQuery, StockQuery>();
         services.TryAddSingleton<IStockAnalysisQuery, StockAnalysisQuery>();
+        services.TryAddSingleton<IStockScoreHistoryRepository, StockScoreHistoryRepository>();
 
         return services;
     }

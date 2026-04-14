@@ -75,3 +75,11 @@ th.mat-header-cell {
 /* Owned indicator column */
 .col-owned { width: 32px; padding: 0 4px !important; }
 .owned-icon { font-size: 18px; width: 18px; height: 18px; color: #80deea; }
+
+/* Rising-star (🔥) indicator */
+.rising-star {
+  margin-left: 4px;
+  font-size: 14px;
+  cursor: help;
+  vertical-align: middle;
+}

@@ -33,6 +33,14 @@ public interface IStockAnalysisQuery
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns a <see cref="StockAnalysisData"/> for every active stock.
+    /// If data for the <paramref name="since"/> not available it return the next possible set
+    /// </summary>
+    Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
+        DateOnly since,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns two lookback price anchors for every active stock:
     /// <list type="bullet">
     ///   <item><c>Price252d</c> — closing price closest to 252 trading days (~1 yr) ago (±10 day window).</item>

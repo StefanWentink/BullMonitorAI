@@ -1,7 +1,7 @@
+using BullMonitor.Api.Contracts;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
-using BullMonitor.Api.Contracts;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -38,6 +38,14 @@ internal static class AnalysisEndpoints
         group.MapGet("/by-id/{id:int}/prices", GetStockPriceHistoryByIdAsync)
             .WithName("GetStockPriceHistoryById")
             .WithSummary("Get historical OHLC price data for a stock by integer ID.");
+
+        group.MapPost("/snapshot", SnapshotScoresAsync)
+            .WithName("SnapshotScores")
+            .WithSummary("Persists today's computed scores for all active stocks to the score-history table. Idempotent — safe to re-run on the same day.");
+
+        group.MapPost("/snapshot/backfill", BackfillScoresAsync)
+            .WithName("BackfillScores")
+            .WithSummary("Recomputes scores for all active stocks across the given date range using historical provider data and upserts them. Run after every scoring algorithm change to keep velocity baselines accurate.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -134,5 +142,38 @@ internal static class AnalysisEndpoints
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for stock id {id}" })
             : Results.Ok(prices.OrderBy(p => p.Date));
+    }
+
+    private static async Task<IResult> SnapshotScoresAsync(
+        IStockScoreSnapshotService snapshotService,
+        CancellationToken cancellationToken)
+    {
+        await snapshotService.SnapshotAsync(cancellationToken);
+        return Results.Ok(new { snapshotDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+    }
+
+    private static async Task<IResult> BackfillScoresAsync(
+        DateOnly? from,
+        DateOnly? to,
+        IStockScoreSnapshotService snapshotService,
+        CancellationToken cancellationToken)
+    {
+        var minimumDate = new DateOnly(2025, 1, 1);
+        var startDate = from ?? minimumDate;
+
+        if (startDate < minimumDate)
+        {
+            startDate = minimumDate;
+        }
+
+        if (to.HasValue && to.Value < startDate)
+            return Results.BadRequest(new { error = "'to' must be on or after 'from'." });
+
+        var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        //if ((end.DayNumber - from.DayNumber) > 365)
+        //    return Results.BadRequest(new { error = "Backfill range cannot exceed 365 days." });
+
+        await snapshotService.BackfillAsync(startDate, end, cancellationToken);
+        return Results.Ok(new { startDate, to = end });
     }
 }

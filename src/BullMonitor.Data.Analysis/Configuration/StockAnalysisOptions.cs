@@ -187,4 +187,14 @@ public class StockAnalysisOptions
 
     /// <summary>Maximum short interest (fraction) allowed for a quick win. Default: 0.20.</summary>
     public double QuickWinMaxShortInterest { get; set; } = 0.20;
+
+    // ── Score velocity ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Minimum OverallScore improvement (points) since the last persisted snapshot
+    /// to mark a stock as <c>IsAccelerating</c> (🔥 rising-star signal).
+    /// Stocks below this delta are not flagged even if they have a recent snapshot.
+    /// Default: 3.0 points.
+    /// </summary>
+    public double AcceleratingVelocityThreshold { get; set; } = 3.0;
 }

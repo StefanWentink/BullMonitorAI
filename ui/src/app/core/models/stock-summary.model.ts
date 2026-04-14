@@ -40,6 +40,10 @@ export interface StockSummary {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   scores: StockScores;
+  /** OverallScore delta vs. last persisted snapshot.  Null when no baseline exists. */
+  scoreVelocity: number | null;
+  /** True when scoreVelocity exceeds the configured threshold. */
+  isAccelerating: boolean;
 }
 
 /** Shape returned by GET /api/analysis/risers */

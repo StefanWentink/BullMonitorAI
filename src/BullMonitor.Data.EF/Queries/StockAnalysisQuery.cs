@@ -18,8 +18,8 @@ namespace BullMonitor.Data.EF.Queries;
 /// table independently, and eliminates the ROW_NUMBER window-function overhead in the join tree.
 /// </summary>
 internal sealed class StockAnalysisQuery(
-IFactory<BullMonitorDbContext> DbContextFactory)
-: IStockAnalysisQuery
+    IFactory<BullMonitorDbContext> DbContextFactory)
+    : IStockAnalysisQuery
 {
     public async Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
         DateOnly referenceDate,
@@ -33,7 +33,7 @@ IFactory<BullMonitorDbContext> DbContextFactory)
             .Stocks
             .AsNoTracking();
 
-        var basicQuery = BuildQuery(query, lower, upper);
+        var basicQuery = BuildIntervalQuery(query, lower, upper);
 
         var stocks = await basicQuery.ToListAsync(cancellationToken);
 
@@ -56,7 +56,7 @@ IFactory<BullMonitorDbContext> DbContextFactory)
             .AsNoTracking()
             .Where(stock => stock.Symbol == symbol);
 
-        var stock = await BuildQuery(query, lower, upper)
+        var stock = await BuildIntervalQuery(query, lower, upper)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData() ??
@@ -77,10 +77,29 @@ IFactory<BullMonitorDbContext> DbContextFactory)
             .AsNoTracking()
             .Where(stock => stock.Id == stockId);
 
-        var stock = await BuildQuery(query, lower, upper)
+        var stock = await BuildIntervalQuery(query, lower, upper)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData();
+    }
+
+    public async Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
+        DateOnly since,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        IQueryable<stockEntity> query = db
+            .Stocks
+            .AsNoTracking();
+
+        var basicQuery = BuildSinceQuery(query, since.ToDateTime(TimeOnly.MinValue));
+
+        var stocks = await basicQuery.ToListAsync(cancellationToken);
+
+        return stocks
+            .Select(stock => stock.ToStockAnalysisData())
+            .ToList();
     }
 
     /// <summary>
@@ -144,7 +163,7 @@ IFactory<BullMonitorDbContext> DbContextFactory)
         (referenceDate.AddDays(1).ToDateTime(TimeOnly.MinValue),
          stalenessCutoff.ToDateTime(TimeOnly.MinValue));
 
-    private static IQueryable<stockEntity> BuildQuery(
+    private static IQueryable<stockEntity> BuildIntervalQuery(
         IQueryable<stockEntity> query,
         DateTime lower,
         DateTime upper)
@@ -193,6 +212,60 @@ IFactory<BullMonitorDbContext> DbContextFactory)
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff)
+                .OrderByDescending(ar => ar.RatingDate).Take(50));
+    }
+
+    private static IQueryable<stockEntity> BuildSinceQuery(
+        IQueryable<stockEntity> query,
+        DateTime since)
+    {
+        // Time-series date cutoffs derived from the reference-date upper boundary.
+        // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
+        // quarters regardless of age.
+        var hfCutoff = DateOnly.FromDateTime(since).AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var optionsCutoff = DateOnly.FromDateTime(since).AddMonths(-1);  // 30 calendar days = ~20 trading sessions
+        var analystCutoff = since.AddMonths(-3);                         // ~90 days, matches PtRevisionWindowDays default
+        var from = DateOnly.FromDateTime(since);
+        var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
+
+        return query
+            .Where(s => s.IsActive)
+            .AsSplitQuery()
+            .Include(s => s.Industry).ThenInclude(i => i.Sector)
+            .Include(s => s.StockMarket)
+            .Include(s => s.Currency)
+            .Include(s => s.ZacksRatings
+                .Where(z => z.SyncDate >= since)
+                .OrderBy(z => z.SyncDate)
+                .Take(1))
+            .Include(s => s.TipRanksRatings
+                .Where(t => t.RatingDate >= since)
+                .OrderBy(t => t.RatingDate)
+                .Take(1))
+            .Include(s => s.Prices
+                .Where(p => p.Date >= since)
+                .OrderBy(p => p.Date).Take(1))
+            .Include(s => s.FmpRatings
+                .Where(f => f.RatingDate >= since)
+                .OrderBy(f => f.RatingDate)
+                .Take(1))
+            .Include(s => s.YahooRatings
+                .Where(y => y.RatingDate >= since)
+                .OrderBy(y => y.RatingDate)
+                .Take(1))
+            .Include(s => s.EarningsRecords
+                .Where(h => h.FiscalYear <= since.Year && h.FiscalQuarter < quarter)
+                .OrderBy(e => e.FiscalYear)
+                .ThenByDescending(e => e.FiscalQuarter)
+                .Take(8))
+            .Include(s => s.HedgeFundActivities
+                .Where(h => h.Date >= hfCutoff && h.Date <= from)
+                .OrderByDescending(h => h.Date))
+            .Include(s => s.OptionsActivities
+                .Where(o => o.Date >= optionsCutoff && o.Date <= from)
+                .OrderByDescending(o => o.Date))
+            .Include(s => s.AnalystRatings
+                .Where(ar => ar.RatingDate >= analystCutoff && ar.RatingDate <= since)
                 .OrderByDescending(ar => ar.RatingDate).Take(50));
     }
 }

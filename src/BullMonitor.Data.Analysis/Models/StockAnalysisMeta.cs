@@ -54,4 +54,18 @@ public record StockAnalysisMeta
 
     /// <summary>Momentum-profile composite for quick wins.  0–100.</summary>
     public double? MomentumProfileScore { get; init; }
+
+    // ── Score velocity ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// OverallScore change since the most recent persisted snapshot (positive = improving).
+    /// Null when no snapshot exists to compare against.
+    /// </summary>
+    public double? ScoreVelocity { get; init; }
+
+    /// <summary>
+    /// True when <see cref="ScoreVelocity"/> exceeds the configured
+    /// <c>AcceleratingVelocityThreshold</c> — the 🔥 rising-star signal.
+    /// </summary>
+    public bool IsAccelerating { get; init; }
 }

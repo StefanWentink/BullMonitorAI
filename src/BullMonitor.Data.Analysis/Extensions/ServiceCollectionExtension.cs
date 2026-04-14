@@ -4,7 +4,6 @@ using BullMonitor.Data.Analysis.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-
 namespace BullMonitor.Data.Analysis.Extensions;
 
 public static class ServiceCollectionExtension
@@ -22,6 +21,7 @@ public static class ServiceCollectionExtension
 
         services.AddMemoryCache();
         services.TryAddSingleton<IStockAnalysisService, StockAnalysisService>();
+        services.TryAddSingleton<IStockScoreSnapshotService, StockScoreSnapshotService>();
 
         return services;
     }

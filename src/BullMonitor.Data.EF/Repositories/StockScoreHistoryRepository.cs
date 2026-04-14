@@ -1,0 +1,59 @@
+using BullMonitor.Common.Interfaces;
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace BullMonitor.Data.EF.Repositories;
+
+/// <summary>
+/// EF Core implementation of <see cref="IStockScoreHistoryRepository"/>.
+/// Uses the factory pattern (one DbContext per operation) so the class is safely Singleton.
+/// </summary>
+internal sealed class StockScoreHistoryRepository(
+    IFactory<BullMonitorDbContext> DbContextFactory)
+    : IStockScoreHistoryRepository
+{
+    public async Task UpsertAsync(
+        IReadOnlyList<StockScoreHistory> snapshots,
+        CancellationToken cancellationToken)
+    {
+        if (snapshots.Count == 0) return;
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        // Delete-then-insert is the simplest idempotent upsert on SQL Server
+        // without requiring MERGE.  The ExecuteDeleteAsync issues a single
+        // DELETE WHERE IN (...) — no row-by-row round-trips.
+        var snapshotDate = snapshots[0].SnapshotDate;
+        var stockIds     = snapshots.Select(s => s.StockId).ToList();
+
+        await db.Set<StockScoreHistory>()
+            .Where(h => h.SnapshotDate == snapshotDate && stockIds.Contains(h.StockId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        await db.Set<StockScoreHistory>().AddRangeAsync(snapshots, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<Dictionary<int, StockScoreHistory>> GetLatestPerStockAsync(
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        // Two-step: fetch (StockId, MaxDate) aggregation, then join to get full rows.
+        // EF Core cannot translate GroupBy().First() with ordering, but the join pattern is supported.
+        var maxDates = db.Set<StockScoreHistory>()
+            .GroupBy(h => h.StockId)
+            .Select(g => new { StockId = g.Key, MaxDate = g.Max(h => h.SnapshotDate) });
+
+        var rows = await db.Set<StockScoreHistory>()
+            .Join(maxDates,
+                h => new { h.StockId, Date = h.SnapshotDate },
+                m => new { m.StockId, Date = m.MaxDate },
+                (h, _) => h)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(h => h.StockId);
+    }
+}

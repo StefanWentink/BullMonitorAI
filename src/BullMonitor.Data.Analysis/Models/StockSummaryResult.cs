@@ -54,4 +54,12 @@ public class StockSummaryResult
     /// <see cref="StockScores.ShortInterestPercent"/>.
     /// </summary>
     public StockScores Scores { get; init; } = new();
+
+    // ── Score velocity ──────────────────────────────────────────────────────────────
+
+    /// <summary>OverallScore delta since the last persisted snapshot.  Null when no baseline exists.</summary>
+    public double? ScoreVelocity { get; init; }
+
+    /// <summary>True when ScoreVelocity exceeds the configured threshold — the 🔥 rising-star signal.</summary>
+    public bool IsAccelerating { get; init; }
 }
