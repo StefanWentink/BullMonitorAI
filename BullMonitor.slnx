@@ -17,6 +17,7 @@
   <Folder Name="/tst/">
     <Project Path="tst/BullMonitor.Data.Analysis.Tests/BullMonitor.Data.Analysis.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.FinancialModelingPrep.Tests/BullMonitor.Mine.FinancialModelingPrep.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Mine.Finra.Tests/BullMonitor.Mine.Finra.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.TipRanks.Tests/BullMonitor.Mine.TipRanks.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.Tradier.Tests/BullMonitor.Mine.Tradier.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.YahooFinance.Tests/BullMonitor.Mine.YahooFinance.Tests.csproj" />

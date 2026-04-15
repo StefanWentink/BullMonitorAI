@@ -1,5 +1,5 @@
 using BullMonitor.Common.Enums;
-using BullMonitor.Mine.Zacks.Providers;
+using BullMonitor.Mine.Abstractions.Providers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

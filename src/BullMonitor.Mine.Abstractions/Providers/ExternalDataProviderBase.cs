@@ -1,13 +1,12 @@
+using System.Net.Http.Json;
+using System.Text.Json;
 using BullMonitor.Common.Enums;
-using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.Net.Http.Json;
-using System.Text.Json;
 
-namespace BullMonitor.Mine.Zacks.Providers;
+namespace BullMonitor.Mine.Abstractions.Providers;
 
 public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
     where TOptions : class, IExternalDataProviderOptions

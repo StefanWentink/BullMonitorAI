@@ -1,6 +1,6 @@
 using BullMonitor.Common.Enums;
 using BullMonitor.Common.Interfaces;
-using BullMonitor.Mine.Zacks.Providers;
+using BullMonitor.Mine.Abstractions.Providers;
 using BullMonitor.Mine.YahooFinance.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
