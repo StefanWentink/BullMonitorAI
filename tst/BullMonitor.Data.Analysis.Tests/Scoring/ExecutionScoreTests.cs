@@ -11,22 +11,23 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// Unit tests for the Execution dimension, focusing on the PtRevisionVelocity leaf.
 ///
 /// Execution leaf weights (total 1.00):
-///   EpsBeatStreak        = 0.40
-///   PtRevisionVelocity   = 0.30
+///   EpsBeatStreak        = 0.35
+///   RevenueBeatStreak    = 0.15
+///   PtRevisionVelocity   = 0.25
 ///   HedgeFundAccumulation= 0.15
-///   OptionsSentiment     = 0.15
+///   OptionsSentiment     = 0.10
 ///
 /// Tests isolate the PT revision signal by providing only RecentAnalystRatings
 /// (no EarningsHistory, HedgeFundTrend, or OptionsFlow), so the execution score
-/// equals: PtRevisionVelocity_leaf × 100 × coverageMultiplier(0.30 of 1.00).
+/// equals: PtRevisionVelocity_leaf × 100 × coverageMultiplier(0.25 of 1.00).
 ///
 /// Coverage multiplier when only PtRevision present:
-///   missingFraction = 0.70 → multiplier = 1 − 0.70^1.5 ≈ 0.4143
+///   missingFraction = 0.75 → multiplier = 1 − 0.75^1.5 ≈ 0.3505
 ///
-/// Example derivation — 5 analysts, all raise from 100→120 (+20%), successRate=0.7:
+/// Example derivation — 3 analysts, all raise from 100→120 (+20%), successRate=0.7:
 ///   composite   = 0.20
 ///   normalized  = (0.20 + 0.30) / 0.60 = 0.833  →  curve → 1.0  →  leaf = 100
-///   exec score  = 100 × 0.4143 ≈ 41.4
+///   exec score  = 100 × 0.3505 ≈ 35.1
 /// </summary>
 public sealed class ExecutionScoreTests
 {
@@ -231,17 +232,17 @@ public sealed class ExecutionScoreTests
             ],
         };
 
-        // Coverage multiplier ≈ 0.4143; neutral leaf ≈ 55; exec ≈ 55 × 0.4143 ≈ 22.8
-        Dimension(data)!.Value.Should().BeApproximately(22.8, precision: 1.0);
+        // Coverage multiplier ≈ 0.3505; neutral leaf ≈ 55; exec ≈ 55 × 0.3505 ≈ 19.3
+        Dimension(data)!.Value.Should().BeApproximately(19.3, precision: 1.0);
     }
 
     // ── Approximate absolute scores (validates curve thresholds) ─────────────────
 
     [Theory]
-    //  avg raise +20% → composite=0.20 → normalized=0.833 → curve→1.0 → leaf=100 → exec≈41.4
-    [InlineData(120, 41.4)]
-    //  avg raise +5%  → composite=0.05 → normalized=0.583 → curve→0.70 → leaf=70  → exec≈29.0
-    [InlineData(105, 29.0)]
+    //  avg raise +20% → composite=0.20 → normalized=0.833 → curve→1.0 → leaf=100 → exec≈35.1
+    [InlineData(120, 35.1)]
+    //  avg raise +5%  → composite=0.05 → normalized=0.583 → curve→0.70 → leaf=70  → exec≈24.5
+    [InlineData(105, 24.5)]
     public void AllRaisesToTarget_ExecutionApproximatesExpected(int target, double expected)
     {
         var data = new StockAnalysisData

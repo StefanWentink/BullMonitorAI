@@ -225,7 +225,301 @@
     </div>
   </mat-card>
 
-  <!-- ── Price Chart ── -->
+  <!-- ── Signal qualifier card ── -->
+  @if (isDiamond() || isSqueezeSetup() || isAccelerating()) {
+    <mat-card class="qualifier-card">
+
+      <!-- ── 💎 Diamond ── -->
+      @if (isDiamond()) {
+        <div class="qualifier-block">
+          <div class="qualifier-title qualifier-title--diamond">💎 Diamond — Why this stock qualifies</div>
+          <div class="qualifier-subtitle">
+            Two independent conditions are both satisfied at the same time:
+            a <strong>Quick Win</strong> (high near-term momentum with strong analyst backing and low short
+            pressure) is confirmed by at least one long-horizon quality check — either
+            <strong>Long-Term</strong> (durable fundamentals + EPS beat streak) or
+            <strong>Medium-Term</strong> (broad conviction + analyst upside). Every gate below passed
+            independently.
+          </div>
+          <div class="qualifier-columns">
+
+            <!-- Quick Win gate -->
+            <div class="qualifier-section">
+              <div class="qs-header">Quick Win Gate</div>
+              <div class="qr">
+                <span class="qr-label">Momentum score</span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ momentumDimScore() != null ? (momentumDimScore() | number:'1.0-1') : '–' }} ≥ 72 ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">RS Rating (12m price rank)</span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ rsRating() != null ? (rsRating() | number:'1.0-0') : '–' }} ≥ 75 ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Analyst conviction</span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ convictionScore() != null ? (convictionScore() | number:'1.0-1') : '–' }} ≥ 65 ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Sentiment score</span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ sentimentScore() != null ? (sentimentScore() | number:'1.0-1') : '–' }} ≥ 60 ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Short interest (≤ 20% required)</span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ s.meta.shortInterestPercent != null ? ((s.meta.shortInterestPercent * 100) | number:'1.0-1') + '%' : '–' }} &lt; 20% ✓
+                </span>
+              </div>
+            </div>
+
+            <!-- Long-term backing -->
+            @if (isLongTermBuy()) {
+              <div class="qualifier-section">
+                <div class="qs-header">Long-Term Backing</div>
+                <div class="qr">
+                  <span class="qr-label">Fundamental score</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ fundamentalScore() != null ? (fundamentalScore() | number:'1.0-1') : '–' }} ≥ 70 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Growth score</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ growthScore() != null ? (growthScore() | number:'1.0-1') : '–' }} ≥ 62 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Analyst conviction</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ convictionScore() != null ? (convictionScore() | number:'1.0-1') : '–' }} ≥ 60 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">EPS beat streak (quarters)</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ s.meta.epsBeatStreak ?? '–' }} ≥ 3 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">SmartScore (TipRanks 1–10)</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ s.smartScore ?? '–' }} ≥ 7 ✓
+                  </span>
+                </div>
+              </div>
+            }
+
+            <!-- Medium-term backing -->
+            @if (isMediumTermBuy()) {
+              <div class="qualifier-section">
+                <div class="qs-header">Medium-Term Backing</div>
+                <div class="qr">
+                  <span class="qr-label">Overall score</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ overallScore() != null ? (overallScore() | number:'1.0-1') : '–' }} ≥ 62 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Analyst conviction</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ convictionScore() != null ? (convictionScore() | number:'1.0-1') : '–' }} ≥ 62 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Growth score</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ growthScore() != null ? (growthScore() | number:'1.0-1') : '–' }} ≥ 58 ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Analyst upside potential</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ s.analystUpsidePercent != null ? (s.analystUpsidePercent | percent:'1.0-0') : '–' }} ≥ 12% ✓
+                  </span>
+                </div>
+                <div class="qr">
+                  <span class="qr-label">Insider activity</span>
+                  <span class="qr-reading qr-reading--pos">
+                    {{ insiderScore() != null ? (insiderScore() | number:'1.0-1') : '–' }} ≥ 48 ✓
+                  </span>
+                </div>
+              </div>
+            }
+
+          </div>
+        </div>
+      }
+
+      <!-- ── 🔥 Flame ── -->
+      @if (isAccelerating()) {
+        <div class="qualifier-block">
+          <div class="qualifier-title qualifier-title--flame">🔥 Riser — Score is accelerating</div>
+          <div class="qualifier-subtitle">
+            The overall quality score has risen by more than the threshold since the last weekly snapshot,
+            meaning the stock is improving on multiple fronts right now — not just drifting.
+            The table below shows <em>where exactly</em> the movement is coming from:
+            the <strong>Allround</strong> composite (all dimensions weighted), the
+            <strong>Compounder</strong> (long-term quality: fundamentals + growth + conviction),
+            the <strong>Catalyst</strong> (near-term signals: conviction + growth + momentum + execution),
+            and the <strong>Quick-Win Profile</strong> (momentum + conviction + sentiment + execution).
+            A positive delta means the stock scored higher this week than last week on that composite.
+          </div>
+          <div class="qualifier-columns">
+            <div class="qualifier-section">
+              <div class="qs-header">Score movement since last snapshot</div>
+
+              <!-- Overall (trigger) -->
+              <div class="qr">
+                <span class="qr-label">Allround (Overall)</span>
+                <span class="qr-reading" [class.qr-reading--pos]="(scoreVelocity() ?? 0) > 0"
+                                          [class.qr-reading--neg]="(scoreVelocity() ?? 0) < 0">
+                  {{ (scoreVelocity() ?? 0) >= 0 ? '+' : '' }}{{ scoreVelocity() | number:'1.0-1' }} pts ≥ +3.0 ✓
+                </span>
+              </div>
+
+              <!-- Compounder -->
+              @if (compounderVelocity() != null) {
+                <div class="qr">
+                  <span class="qr-label">Compounder <span class="qr-sublabel">(fundamentals + growth)</span></span>
+                  <span class="qr-reading" [class.qr-reading--pos]="(compounderVelocity()! > 0)"
+                                            [class.qr-reading--neg]="(compounderVelocity()! < 0)"
+                                            [class.qr-reading--neutral]="compounderVelocity()! === 0">
+                    {{ compounderVelocity()! >= 0 ? '+' : '' }}{{ compounderVelocity() | number:'1.0-1' }} pts
+                  </span>
+                </div>
+              }
+
+              <!-- Catalyst -->
+              @if (catalystVelocity() != null) {
+                <div class="qr">
+                  <span class="qr-label">Catalyst <span class="qr-sublabel">(conviction + momentum)</span></span>
+                  <span class="qr-reading" [class.qr-reading--pos]="(catalystVelocity()! > 0)"
+                                            [class.qr-reading--neg]="(catalystVelocity()! < 0)"
+                                            [class.qr-reading--neutral]="catalystVelocity()! === 0">
+                    {{ catalystVelocity()! >= 0 ? '+' : '' }}{{ catalystVelocity() | number:'1.0-1' }} pts
+                  </span>
+                </div>
+              }
+
+              <!-- Quick-Win Profile -->
+              @if (momentumProfileVelocity() != null) {
+                <div class="qr">
+                  <span class="qr-label">Quick-Win Profile <span class="qr-sublabel">(momentum + sentiment)</span></span>
+                  <span class="qr-reading" [class.qr-reading--pos]="(momentumProfileVelocity()! > 0)"
+                                            [class.qr-reading--neg]="(momentumProfileVelocity()! < 0)"
+                                            [class.qr-reading--neutral]="momentumProfileVelocity()! === 0">
+                    {{ momentumProfileVelocity()! >= 0 ? '+' : '' }}{{ momentumProfileVelocity() | number:'1.0-1' }} pts
+                  </span>
+                </div>
+              }
+
+              <!-- Informational: current overall score -->
+              <div class="qr qr--info">
+                <span class="qr-label">Current overall score</span>
+                <span class="qr-reading qr-reading--neutral">
+                  {{ overallScore() != null ? (overallScore() | number:'1.0-1') : '–' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ── ⚡ Squeeze Setup ── -->
+      @if (isSqueezeSetup()) {
+        <div class="qualifier-block">
+          <div class="qualifier-title qualifier-title--squeeze">⚡ Squeeze Setup — Betting against the short sellers</div>
+          <div class="qualifier-subtitle">
+            <strong>Yes — a squeeze setup is a bullish signal, but only when the short sellers are already losing.</strong>
+            Short sellers borrow shares and sell them now, planning to buy them back cheaper later to pocket
+            the difference. If the stock rises instead, their losses grow — and at some point they
+            <em>must</em> buy back ("cover") to stop the bleeding. That forced buying accelerates
+            the price move further upward.
+            <br><br>
+            The gate below confirms there is enough short <em>fuel</em> and that the stock is already
+            fighting back — high momentum means the tape is moving against the shorts right now; a high
+            overall score means the fundamentals justify it.
+            The <strong>conviction amplifiers</strong> tell you how <em>trapped</em> they are:
+            a high short ratio (days to cover) means it takes many trading days for all shorts to exit
+            — any positive catalyst can trigger a sudden, explosive covering rush.
+            Insider buying means the people closest to the business are betting against the shorts too.
+            An EPS beat streak means the company has been proving them factually wrong on earnings,
+            quarter after quarter.
+          </div>
+          <div class="qualifier-columns">
+
+            <!-- Gate: hard conditions -->
+            <div class="qualifier-section">
+              <div class="qs-header">Squeeze gate (all required)</div>
+              <div class="qr">
+                <span class="qr-label">Short interest <span class="qr-sublabel">(% of float sold short)</span></span>
+                <span class="qr-reading qr-reading--warn">
+                  {{ s.meta.shortInterestPercent != null ? ((s.meta.shortInterestPercent * 100) | number:'1.0-1') + '%' : '–' }} ≥ 12% ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Overall quality score <span class="qr-sublabel">(shorts fighting real value)</span></span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ overallScore() != null ? (overallScore() | number:'1.0-1') : '–' }} ≥ 65 ✓
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Momentum score <span class="qr-sublabel">(tape already moving against them)</span></span>
+                <span class="qr-reading qr-reading--pos">
+                  {{ momentumDimScore() != null ? (momentumDimScore() | number:'1.0-1') : '–' }} ≥ 65 ✓
+                </span>
+              </div>
+            </div>
+
+            <!-- Conviction amplifiers -->
+            <div class="qualifier-section">
+              <div class="qs-header">Conviction amplifiers</div>
+              <div class="qr">
+                <span class="qr-label">Short ratio <span class="qr-sublabel">(trading days needed to fully cover)</span></span>
+                <span class="qr-reading"
+                      [class.qr-reading--pos]="(s.latestTipRanks?.shortRatioDays ?? 0) >= 3"
+                      [class.qr-reading--neutral]="(s.latestTipRanks?.shortRatioDays ?? 0) < 3">
+                  {{ s.latestTipRanks?.shortRatioDays != null ? (s.latestTipRanks!.shortRatioDays | number:'1.0-1') + ' days' : '–' }}
+                  @if ((s.latestTipRanks?.shortRatioDays ?? 0) >= 3) {<span class="qr-badge qr-badge--pos">↑ trapped</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">watch</span>}
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">Insider activity <span class="qr-sublabel">(insiders disagree with shorts)</span></span>
+                <span class="qr-reading"
+                      [class.qr-reading--pos]="(insiderScore() ?? 0) >= 60"
+                      [class.qr-reading--neutral]="(insiderScore() ?? 0) < 60">
+                  {{ insiderScore() != null ? (insiderScore() | number:'1.0-1') : '–' }}
+                  @if ((insiderScore() ?? 0) >= 60) {<span class="qr-badge qr-badge--pos">✓ net buyers</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">neutral</span>}
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">EPS beat streak <span class="qr-sublabel">(shorts wrong on earnings)</span></span>
+                <span class="qr-reading"
+                      [class.qr-reading--pos]="(s.meta.epsBeatStreak ?? 0) >= 2"
+                      [class.qr-reading--neutral]="(s.meta.epsBeatStreak ?? 0) < 2">
+                  {{ s.meta.epsBeatStreak != null ? s.meta.epsBeatStreak + ' qtrs' : '–' }}
+                  @if ((s.meta.epsBeatStreak ?? 0) >= 2) {<span class="qr-badge qr-badge--pos">✓ factually wrong</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">limited history</span>}
+                </span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      }
+
+    </mat-card>
+  }
+
+  <!-- ── Price Chart ──
   <mat-card class="chart-card">
     <div class="chart-header">
       <h2 class="section-title" style="margin:0">Price History</h2>

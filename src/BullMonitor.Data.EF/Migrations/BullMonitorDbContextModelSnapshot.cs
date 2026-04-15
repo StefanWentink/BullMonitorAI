@@ -478,10 +478,19 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<double?>("CatalystScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("CompounderScore")
+                        .HasColumnType("float");
+
                     b.Property<double?>("FundamentalScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("GrowthScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("MomentumProfileScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("MomentumScore")

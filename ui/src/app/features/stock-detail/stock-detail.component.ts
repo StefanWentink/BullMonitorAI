@@ -128,6 +128,23 @@ export class StockDetailComponent implements OnInit {
   readonly earningsHistory = computed(() => this.stock()?.earningsHistory ?? []);
   readonly isDiamond       = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
   readonly isSqueezeSetup  = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
+  readonly isAccelerating  = computed(() => this.stock()?.meta?.isAccelerating ?? false);
+  readonly scoreVelocity   = computed(() => this.stock()?.meta?.scoreVelocity ?? null);
+  readonly isLongTermBuy   = computed(() => this.stock()?.investmentProfile?.isLongTermBuy ?? false);
+  readonly isMediumTermBuy = computed(() => this.stock()?.investmentProfile?.isMediumTermBuy ?? false);
+
+  // ── Per-dimension score shortcuts (used by qualifier card) ─────────────────
+  readonly convictionScore  = computed(() => this.stock()?.scores.find(d => d.name === 'AnalystConviction')?.score ?? null);
+  readonly momentumDimScore = computed(() => this.stock()?.scores.find(d => d.name === 'Momentum')?.score ?? null);
+  readonly fundamentalScore = computed(() => this.stock()?.scores.find(d => d.name === 'Fundamental')?.score ?? null);
+  readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
+  readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
+  readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);
+
+  // ── Composite profile score velocity (used by flame section) ──────────────
+  readonly compounderVelocity     = computed(() => this.stock()?.meta?.compounderVelocity ?? null);
+  readonly catalystVelocity       = computed(() => this.stock()?.meta?.catalystVelocity ?? null);
+  readonly momentumProfileVelocity = computed(() => this.stock()?.meta?.momentumProfileVelocity ?? null);
 
   readonly scoreHistory        = signal<ScoreHistoryPoint[]>([]);
   readonly scoreHistoryLoading = signal(false);

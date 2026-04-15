@@ -19,6 +19,15 @@ public class StockScoreHistory
     public double? FundamentalScore { get; set; }
     public double? GrowthScore { get; set; }
 
+    /// <summary>Quality + growth composite score snapshot for velocity tracking.</summary>
+    public double? CompounderScore { get; set; }
+
+    /// <summary>Catalyst composite score snapshot for velocity tracking.</summary>
+    public double? CatalystScore { get; set; }
+
+    /// <summary>Momentum-profile composite score snapshot for velocity tracking.</summary>
+    public double? MomentumProfileScore { get; set; }
+
     // Navigation
     public Stock Stock { get; set; } = null!;
 }

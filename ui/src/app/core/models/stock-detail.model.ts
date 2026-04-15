@@ -38,6 +38,11 @@ export interface StockAnalysisMeta {
   compounderScore: number | null;
   catalystScore: number | null;
   momentumProfileScore: number | null;
+  scoreVelocity: number | null;
+  isAccelerating: boolean;
+  compounderVelocity: number | null;
+  catalystVelocity: number | null;
+  momentumProfileVelocity: number | null;
 }
 
 export interface ScoreDimension {

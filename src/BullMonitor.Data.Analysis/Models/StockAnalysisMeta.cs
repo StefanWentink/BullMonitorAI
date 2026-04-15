@@ -74,4 +74,13 @@ public record StockAnalysisMeta
     /// <c>AcceleratingVelocityThreshold</c> — the 🔥 rising-star signal.
     /// </summary>
     public bool IsAccelerating { get; init; }
+
+    /// <summary>CompounderScore change since the last snapshot. Null when no snapshot exists.</summary>
+    public double? CompounderVelocity { get; init; }
+
+    /// <summary>CatalystScore change since the last snapshot. Null when no snapshot exists.</summary>
+    public double? CatalystVelocity { get; init; }
+
+    /// <summary>MomentumProfileScore change since the last snapshot. Null when no snapshot exists.</summary>
+    public double? MomentumProfileVelocity { get; init; }
 }

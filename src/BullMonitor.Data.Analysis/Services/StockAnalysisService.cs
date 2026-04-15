@@ -261,7 +261,10 @@ public sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
-        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
+        var velocity            = ComputeVelocity(stock.Id, overallScore,     history, velocityWindowDays, s => s.OverallScore);
+        var compounderVelocity  = ComputeVelocity(stock.Id, compounderScore,  history, velocityWindowDays, s => s.CompounderScore);
+        var catalystVelocity    = ComputeVelocity(stock.Id, catalystScore,    history, velocityWindowDays, s => s.CatalystScore);
+        var momentumProfVelocity = ComputeVelocity(stock.Id, momentumProfileScore, history, velocityWindowDays, s => s.MomentumProfileScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         return new StockDetailResult
@@ -300,6 +303,9 @@ public sealed class StockAnalysisService(
                 MomentumProfileScore = momentumProfileScore,
                 ScoreVelocity = velocity,
                 IsAccelerating = accelerating,
+                CompounderVelocity = compounderVelocity,
+                CatalystVelocity = catalystVelocity,
+                MomentumProfileVelocity = momentumProfVelocity,
             },
             Scores = dimensions,
             EarningsHistory = [.. data.EarningsHistory.OrderBy(e => e.FiscalYear).ThenBy(e => e.FiscalQuarter)],
@@ -315,13 +321,22 @@ public sealed class StockAnalysisService(
         int stockId,
         double? currentScore,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
-        int maxAgeDays)
+        int maxAgeDays) =>
+        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.OverallScore);
+
+    private static double? ComputeVelocity(
+        int stockId,
+        double? currentScore,
+        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
+        int maxAgeDays,
+        Func<Data.Abstractions.Entities.StockScoreHistory, double?> snapshotScore)
     {
         if (currentScore is null) return null;
         if (!history.TryGetValue(stockId, out var snapshot)) return null;
-        if (snapshot.OverallScore is null) return null;
+        var snap = snapshotScore(snapshot);
+        if (snap is null) return null;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (today.DayNumber - snapshot.SnapshotDate.DayNumber > maxAgeDays) return null;
-        return Math.Round(currentScore.Value - snapshot.OverallScore.Value, 1);
+        return Math.Round(currentScore.Value - snap.Value, 1);
     }
 }

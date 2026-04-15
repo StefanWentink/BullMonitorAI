@@ -71,6 +71,9 @@ public sealed class StockScoreSnapshotService(
                 MomentumScore = r.Scores.MomentumScore,
                 FundamentalScore = r.Scores.FundamentalScore,
                 GrowthScore = r.Scores.GrowthScore,
+                CompounderScore = r.Scores.CompounderScore,
+                CatalystScore = r.Scores.CatalystScore,
+                MomentumProfileScore = r.Scores.MomentumProfileScore,
             })
             .ToList();
 
@@ -97,6 +100,9 @@ public sealed class StockScoreSnapshotService(
                 MomentumScore = r.Scores.MomentumScore,
                 FundamentalScore = r.Scores.FundamentalScore,
                 GrowthScore = r.Scores.GrowthScore,
+                CompounderScore = r.Scores.CompounderScore,
+                CatalystScore = r.Scores.CatalystScore,
+                MomentumProfileScore = r.Scores.MomentumProfileScore,
             })
             .ToList();
 
