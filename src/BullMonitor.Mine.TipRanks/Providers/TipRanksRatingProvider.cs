@@ -69,20 +69,28 @@ internal sealed class TipRanksRatingProvider
             // Sequential — every call goes through EnforceRateLimit in FetchPayloadModels.
             // Concurrent task starts caused burst-throttling on TipRanks after 3-4 stocks.
             var (insiderActivity, insiderRecords) = await FetchInsiderTransactions(symbol, cancellationToken);
-            var shortInterest = await FetchStatistics(symbol, cancellationToken);
+            var (shortInterest, statsFundamentals) = await FetchStatistics(symbol, cancellationToken);
             var extendedTechnical = await FetchTechnicalAnalysis(symbol, cancellationToken);
             var earningsCalendar = await FetchEarningsCalendar(symbol, cancellationToken);
             var hedgeFundActivity = await FetchHedgeFunds(symbol, cancellationToken);
             var dividends = await FetchDividends(symbol, cancellationToken);
             var optionsActivity = await FetchOptionsActivity(symbol, cancellationToken);
 
-            // Overlay RSI / MACD / Bollinger from the dedicated endpoint onto the base snapshot
+            // Supplement aianalyst fundamentals with fields only available from stock-statistics
+            // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
+            fundamentals = fundamentals.Merge(statsFundamentals);
+
+            // Overlay RSI / MACD from the dedicated endpoint onto the base snapshot
             technical = technical.MergeExtended(extendedTechnical);
 
             Logger.LogInformation(
-                "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets",
+                "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets | data: fundamentals={HasFundamentals} insider={InsiderBuys}b/{InsiderSells}s shortInterest={HasShortInterest} rsi14={Rsi14}",
                 symbol, snapshot.SmartScore, snapshot.AllConsensus, snapshot.AiScore, snapshot.SentimentLabel,
-                ratingEvents.Count, priceTargetHistory.Count);
+                ratingEvents.Count, priceTargetHistory.Count,
+                fundamentals is not null,
+                insiderActivity?.BuyCount ?? 0, insiderActivity?.SellCount ?? 0,
+                shortInterest is not null,
+                technical?.Rsi14);
 
             return new ProviderResult<TipRanksData>
             {
@@ -149,7 +157,9 @@ internal sealed class TipRanksRatingProvider
 
     /// <summary>
     /// Fetches insider transactions from the stock-insider-trading tab.
-    /// Data is in models.ratings[] with action="informativeBuy"/"informativeSell".
+    /// All entries in models.ratings[] on this tab are insider transactions;
+    /// we select those that have a holding object (which carries description="buy"/"sell"
+    /// and share count) to exclude any stray analyst-style entries with no holding data.
     /// Expert info (name/role) resolved from models.experts[] via expert.uid.
     /// </summary>
     private async Task<(InsiderActivityData? Activity, List<InsiderTransactionRecord> Records)> FetchInsiderTransactions(
@@ -160,7 +170,7 @@ internal sealed class TipRanksRatingProvider
         if (!result.IsSuccess) return (null, []);
 
         var ratings = result.Result?.Ratings?
-            .Where(r => IsInsiderAction(r.Action))
+            .Where(r => r.Holding is not null)
             .ToList();
 
         var experts = result.Result?.Experts?
@@ -175,37 +185,49 @@ internal sealed class TipRanksRatingProvider
     }
 
     private static bool IsInsiderAction(string? action)
-        => action is "informativeBuy" or "informativeSell";
+        => action is "informativeBuy" or "informativeSell" or "buy" or "sell";
 
     /// <summary>
-    /// Fetches financial ratios and margin data from the stock-statistics tab.
-    /// Data is at models.stocks[n].financial.ttm.ratios.
-    /// Note: Short interest is NOT available in this endpoint.
-    /// Returns null (non-fatal) when the tab is unavailable for this symbol.
+    /// Fetches financial ratios, margin data, short-selling statistics, and supplementary
+    /// fundamentals (Beta, EpsGrowth, EpsTtm, etc.) from the stock-statistics tab.
+    /// Data paths:
+    ///   • Ratios       → models.stocks[n].financial.ttm.ratios
+    ///   • Short SI     → models.stocks[n].shortSelling  (field names TBC — run probe test to verify)
+    ///   • Fundamentals → models.stocks[n].fundamentals  (Beta, EpsGrowth, EnterpriseValue, etc.)
+    /// Returns (null, null) when the tab is unavailable for this symbol.
     /// </summary>
-    private async Task<ShortInterestData?> FetchStatistics(
+    private async Task<(ShortInterestData?, FundamentalsData?)> FetchStatistics(
         string symbol,
         CancellationToken cancellationToken)
     {
         var result = await FetchPayloadModels(symbol, "stock-statistics", cancellationToken);
-        if (!result.IsSuccess) return null;
+        if (!result.IsSuccess) return (null, null);
 
         var stock = result.Result?.Stocks?
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
-        var ratios = stock?.Financial?.Ttm?.Ratios;
-        if (ratios is null) return null;
+        var ratios       = stock?.Financial?.Ttm?.Ratios;
+        var shortSelling = stock?.ShortSelling;
+        var fundamentals = stock?.Fundamentals?.ToFundamentalsData(symbol);
 
-        return new ShortInterestData
+        ShortInterestData? shortInterest = null;
+        if (ratios is not null || shortSelling is not null)
         {
-            Symbol = symbol,
-            GrossMargin = ratios.GrossMargin,
-            OperatingMargin = ratios.OperatingMargin,
-            NetMargin = ratios.NetMargin,
-            DebtToEquity = ratios.DebtToEquity,
-            CurrentRatio = ratios.CurrentRatio,
-            ReturnOnAssets = ratios.ReturnOnAssets,
-        };
+            shortInterest = new ShortInterestData
+            {
+                Symbol               = symbol,
+                ShortInterestPercent = shortSelling?.ShortPercent,
+                ShortRatioDays       = shortSelling?.ShortRatio,
+                GrossMargin          = ratios?.GrossMargin,
+                OperatingMargin      = ratios?.OperatingMargin,
+                NetMargin            = ratios?.NetMargin,
+                DebtToEquity         = ratios?.DebtToEquity,
+                CurrentRatio         = ratios?.CurrentRatio,
+                ReturnOnAssets       = ratios?.ReturnOnAssets,
+            };
+        }
+
+        return (shortInterest, fundamentals);
     }
 
     /// <summary>

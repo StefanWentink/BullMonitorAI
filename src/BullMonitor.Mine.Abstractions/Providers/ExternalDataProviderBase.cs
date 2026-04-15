@@ -12,6 +12,10 @@ namespace BullMonitor.Mine.Zacks.Providers;
 public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
     where TOptions : class, IExternalDataProviderOptions
 {
+    // Case-insensitive so DTO [JsonPropertyName] attributes tolerate TipRanks mixed-case keys
+    // such as "rsI_14" / "macD_12_26" without requiring the exact casing in every DTO.
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
     protected readonly IHttpClientFactory _httpClientFactory;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
     private readonly Queue<DateTime> _requestTimestamps = new();
@@ -100,6 +104,7 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
         try
         {
             var result = await response.Content.ReadFromJsonAsync<TDto>(
+                _jsonOptions,
                 cancellationToken: cancellationToken);
 
             return new ProviderResult<TDto>

@@ -119,6 +119,75 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
         Assert.True(response.IsSuccessStatusCode);
     }
 
+    // Probes the cookie-gated getData API — the original TipRanks endpoint that pre-dates the
+    // Next.js payload architecture.  All public payload.json tabs are confirmed to have NO
+    // shortSelling object (verified against BMY + MSFT dx files).  This endpoint is the only
+    // remaining TipRanks candidate for ShortInterestPercent / ShortRatioDays.
+    //
+    // Run with a valid cookie and inspect tipranks_getdata.json to find:
+    //   stockData.shortSelling.shortPercent  — short interest as fraction of float
+    //   stockData.shortSelling.shortRatio    — days to cover
+    [SkippableFact]
+    [Trait("Category", "Diagnostic")]
+    public async Task GetData_WriteFullBodyToTempFile()
+    {
+        var cookie = ReadCookie();
+        Skip.If(string.IsNullOrWhiteSpace(cookie),
+            "No cookie configured — set TipRanks:Cookie in appsettings.Local.json");
+
+        using var client = BuildClient(cookie);
+        var response = await client.GetAsync(GetDataUrl);
+        var body = await response.Content.ReadAsStringAsync();
+
+        var path = Path.Combine(Path.GetTempPath(), "tipranks_getdata.json");
+        await File.WriteAllTextAsync(path, body);
+
+        output.WriteLine($"Status  : {(int)response.StatusCode} {response.StatusCode}");
+        output.WriteLine($"Length  : {body.Length} chars");
+        output.WriteLine($"Written : {path}");
+
+        // Short-interest candidates
+        var hasShortSelling     = body.Contains("\"shortSelling\"",    StringComparison.Ordinal);
+        var hasShortPercent     = body.Contains("\"shortPercent\"",    StringComparison.Ordinal);
+        var hasFloatShort       = body.Contains("\"floatShortPercent\"",StringComparison.Ordinal);
+        var hasShortRatio       = body.Contains("\"shortRatio\"",      StringComparison.Ordinal);
+        var hasDaysToCover      = body.Contains("\"daysToCover\"",     StringComparison.Ordinal);
+
+        output.WriteLine("─── Short-interest field presence ───────────────────────");
+        output.WriteLine($"  shortSelling      : {hasShortSelling}");
+        output.WriteLine($"  shortPercent      : {hasShortPercent}");
+        output.WriteLine($"  floatShortPercent : {hasFloatShort}");
+        output.WriteLine($"  shortRatio        : {hasShortRatio}");
+        output.WriteLine($"  daysToCover       : {hasDaysToCover}");
+
+        if (response.IsSuccessStatusCode && body.Length > 10)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+
+                // getData wraps the stock under stockData.shortSelling (legacy path)
+                foreach (var candidate in new[] {
+                    new[] { "stockData", "shortSelling" },
+                    new[] { "shortSelling" } })
+                {
+                    var el = NavigatePath(doc.RootElement, candidate);
+                    if (el.HasValue)
+                    {
+                        output.WriteLine($"─── {string.Join(".", candidate)} ─────────────────────────────");
+                        foreach (var p in el.Value.EnumerateObject())
+                            output.WriteLine($"  \"{p.Name}\": {p.Value.GetRawText()}");
+                        break;
+                    }
+                }
+            }
+            catch (JsonException ex) { output.WriteLine($"JSON parse error: {ex.Message}"); }
+        }
+
+        Assert.True(response.IsSuccessStatusCode,
+            $"Expected 2xx but got {(int)response.StatusCode}");
+    }
+
     // No cookie required for payload.json endpoints — Cloudflare does not protect static Next.js data files.
     [Fact]
     [Trait("Category", "Diagnostic")]
@@ -318,6 +387,183 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
         output.WriteLine($"Preview : {(body.Length > 400 ? body[..400] : body)}");
 
         Assert.True(response.IsSuccessStatusCode);
+    }
+
+    [Fact]
+    [Trait("Category", "Diagnostic")]
+    public async Task DiagnoseNullFields_InspectAllMissingDataPaths()
+    {
+        // No cookie required — all payload.json endpoints are public Next.js static files.
+        // Run this test once and read the output to identify which JSON keys actually exist
+        // at each data path responsible for the 24 null DB columns.
+        using var client = BuildClient(cookie: string.Empty);
+        var tmp = Path.GetTempPath();
+
+        output.WriteLine($"Ticker : {Ticker}");
+        output.WriteLine(new string('═', 80));
+
+        // ── 1 · stock-aianalyst → models.stocks[n].fundamentals ──────────────────
+        {
+            var body = await client.GetStringAsync(
+                $"https://www.tipranks.com/stocks/{Ticker}/stock-aianalyst/payload.json");
+            await File.WriteAllTextAsync(Path.Combine(tmp, "tipranks_dx_aianalyst.json"), body);
+
+            output.WriteLine("\n[1] stock-aianalyst  →  models.stocks[0].fundamentals");
+            output.WriteLine("    Expected keys: beta, epsGrowth, epsTtm, payoutRatio,");
+            output.WriteLine("                   priceFreeCashFlowRatio, enterpriseValue, yieldForward");
+            PrintPathKeys(body, "models", "stocks", "0", "fundamentals");
+        }
+
+        // ── 2 · stock-statistics → financial, shortSelling, fundamentals ─────────
+        {
+            var body = await client.GetStringAsync(
+                $"https://www.tipranks.com/stocks/{Ticker}/stock-statistics/payload.json");
+            await File.WriteAllTextAsync(Path.Combine(tmp, "tipranks_dx_statistics.json"), body);
+
+            output.WriteLine("\n[2a] stock-statistics  →  models.stocks[0].financial");
+            output.WriteLine("     DTO path: financial.ttm.ratios");
+            output.WriteLine("     Expected keys: grossProfitMargin, operatingProfitMargin, netProfitMargin,");
+            output.WriteLine("                    debtToEquityRatio, currentRatio, returnOnAssets");
+            PrintPathKeys(body, "models", "stocks", "0", "financial");
+
+            output.WriteLine("\n[2b] stock-statistics  →  models.stocks[0].shortSelling");
+            output.WriteLine("     Expected keys: shortPercent (or floatShortPercent), shortRatio");
+            PrintPathKeys(body, "models", "stocks", "0", "shortSelling");
+
+            output.WriteLine("\n[2c] stock-statistics  →  models.stocks[0].fundamentals");
+            output.WriteLine("     (supplementary source for beta, epsGrowth, etc.)");
+            PrintPathKeys(body, "models", "stocks", "0", "fundamentals");
+        }
+
+        // ── 3 · stock-insider-trading → models.ratings sample ────────────────────
+        {
+            var body = await client.GetStringAsync(
+                $"https://www.tipranks.com/stocks/{Ticker}/stock-insider-trading/payload.json");
+            await File.WriteAllTextAsync(Path.Combine(tmp, "tipranks_dx_insider.json"), body);
+
+            output.WriteLine("\n[3] stock-insider-trading  →  models.ratings (first 5 entries)");
+            output.WriteLine("    Old filter: action=informativeBuy/informativeSell  (now: holding != null)");
+            PrintInsiderRatingsSample(body, sampleCount: 5);
+        }
+
+        // ── 4 · stock-technical-analysis → indicators ────────────────────────────
+        {
+            var body = await client.GetStringAsync(
+                $"https://www.tipranks.com/stocks/{Ticker}/stock-technical-analysis/payload.json");
+            await File.WriteAllTextAsync(Path.Combine(tmp, "tipranks_dx_technical.json"), body);
+
+            output.WriteLine("\n[4] stock-technical-analysis  →  models.stocks_extra[0].technical.day.indicators");
+            output.WriteLine("    DTO keys: rsI_14, macD_12_26  (case-insensitive matching is now active)");
+            PrintPathKeys(body, "models", "stocks_extra", "0", "technical", "day", "indicators");
+        }
+
+        output.WriteLine($"\n  All files written to {tmp}tipranks_dx_*.json");
+    }
+
+    private void PrintPathKeys(string json, params string[] path)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var el = NavigatePath(doc.RootElement, path);
+
+            var pathStr = string.Join(" → ", path);
+            if (el is null)
+            {
+                output.WriteLine($"    ✗ [{pathStr}] NOT FOUND");
+                return;
+            }
+
+            if (el.Value.ValueKind == JsonValueKind.Object)
+            {
+                var props = el.Value.EnumerateObject().ToList();
+                output.WriteLine($"    ✓ [{pathStr}] — {props.Count} keys:");
+                foreach (var p in props)
+                {
+                    var preview = p.Value.ValueKind switch
+                    {
+                        JsonValueKind.Object => $"{{...{p.Value.EnumerateObject().Count()} props}}",
+                        JsonValueKind.Array  => $"[{p.Value.GetArrayLength()} items]",
+                        JsonValueKind.Null   => "null",
+                        _                   => p.Value.GetRawText()
+                    };
+                    output.WriteLine($"      \"{p.Name}\": {preview}");
+                }
+            }
+            else
+            {
+                output.WriteLine($"    ✓ [{pathStr}] ({el.Value.ValueKind}): "
+                    + el.Value.GetRawText()[..Math.Min(200, el.Value.GetRawText().Length)]);
+            }
+        }
+        catch (JsonException ex)
+        {
+            output.WriteLine($"    ✗ JSON parse error: {ex.Message}");
+        }
+    }
+
+    private void PrintInsiderRatingsSample(string json, int sampleCount)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var ratingsEl = NavigatePath(doc.RootElement, "models", "ratings");
+
+            if (ratingsEl is null)
+            {
+                output.WriteLine("    ✗ models.ratings NOT FOUND");
+                return;
+            }
+
+            var arr = ratingsEl.Value;
+            output.WriteLine($"    Total entries in models.ratings: {arr.GetArrayLength()}");
+
+            var i = 0;
+            foreach (var r in arr.EnumerateArray())
+            {
+                if (i++ >= sampleCount) break;
+
+                string? action = null, holdingDesc = null;
+                var hasHolding = false;
+
+                if (r.TryGetProperty("action", out var ap)) action = ap.GetString();
+                if (r.TryGetProperty("holding", out var hp) && hp.ValueKind == JsonValueKind.Object)
+                {
+                    hasHolding = true;
+                    if (hp.TryGetProperty("description", out var dp)) holdingDesc = dp.GetString();
+                }
+
+                output.WriteLine($"    [{i - 1}]  action={action ?? "null",-20}  "
+                    + $"holding={hasHolding}  holding.description={holdingDesc ?? "null"}");
+            }
+        }
+        catch (JsonException ex)
+        {
+            output.WriteLine($"    ✗ JSON parse error: {ex.Message}");
+        }
+    }
+
+    private static JsonElement? NavigatePath(JsonElement root, params string[] path)
+    {
+        var current = root;
+        foreach (var segment in path)
+        {
+            if (current.ValueKind == JsonValueKind.Object)
+            {
+                if (!current.TryGetProperty(segment, out var next)) return null;
+                current = next;
+            }
+            else if (current.ValueKind == JsonValueKind.Array)
+            {
+                if (!int.TryParse(segment, out var idx) || idx >= current.GetArrayLength()) return null;
+                current = current[idx];
+            }
+            else
+            {
+                return null;
+            }
+        }
+        return current;
     }
 
     private async Task AssertJsonResponse(string url, string cookie)

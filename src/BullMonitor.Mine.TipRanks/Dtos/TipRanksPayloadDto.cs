@@ -259,6 +259,14 @@ internal sealed class TipRanksStockPayloadDto
     /// <summary>Financial ratios and margins from the stock-statistics/payload.json endpoint.</summary>
     [JsonPropertyName("financial")]
     public TipRanksStockFinancialDto? Financial { get; set; }
+
+    /// <summary>
+    /// Short-selling statistics from the stock-statistics/payload.json endpoint.
+    /// Field path TBC — run the probe test (TipRanksRawApiTests) to confirm JSON keys.
+    /// Candidate paths: models.stocks[n].shortSelling / company.shortSelling / shortData.
+    /// </summary>
+    [JsonPropertyName("shortSelling")]
+    public TipRanksShortSellingDto? ShortSelling { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -1144,8 +1152,26 @@ internal sealed class TipRanksOptionContractInterestDto
 // ──────────────────────────────────────────────────────────────────────────────
 // Financial ratios — stock-statistics/payload.json
 // Data is at models.stocks[n].financial.ttm.ratios where _id == ticker.
-// Short interest is NOT present in this endpoint.
+// Short interest lives in a separate shortSelling sub-object — see TipRanksShortSellingDto.
 // ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksShortSellingDto
+{
+    /// <summary>
+    /// Short interest as a fraction of the float (e.g. 0.085 = 8.5%).
+    /// Candidate JSON keys: "shortPercent", "floatShortPercent", "shortInterest".
+    /// Run the probe test to confirm the exact key used by TipRanks.
+    /// </summary>
+    [JsonPropertyName("shortPercent")]
+    public decimal? ShortPercent { get; set; }
+
+    /// <summary>
+    /// Days-to-cover: shares short ÷ average daily volume.
+    /// Candidate JSON key: "shortRatio", "daysTocover", "daysToCover".
+    /// </summary>
+    [JsonPropertyName("shortRatio")]
+    public double? ShortRatio { get; set; }
+}
 
 internal sealed class TipRanksStockFinancialDto
 {

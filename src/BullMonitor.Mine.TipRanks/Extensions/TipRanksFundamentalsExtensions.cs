@@ -35,4 +35,39 @@ internal static class TipRanksFundamentalsExtensions
             EnterpriseValue = (long?)dto.EnterpriseValue,
         };
     }
+
+    /// <summary>
+    /// Merges two <see cref="FundamentalsData"/> instances, preferring non-null values from
+    /// <paramref name="primary"/> and filling gaps from <paramref name="secondary"/>.
+    /// Used to combine stock-aianalyst (primary) with stock-statistics (secondary) so that
+    /// fields absent from one tab are filled from the other.
+    /// </summary>
+    internal static FundamentalsData? Merge(this FundamentalsData? primary, FundamentalsData? secondary)
+    {
+        if (primary is null) return secondary;
+        if (secondary is null) return primary;
+
+        return new FundamentalsData
+        {
+            Symbol                 = primary.Symbol,
+            AsOfDate               = primary.AsOfDate,
+            Pe                     = primary.Pe                     ?? secondary.Pe,
+            PegRatio               = primary.PegRatio               ?? secondary.PegRatio,
+            PriceToBook            = primary.PriceToBook            ?? secondary.PriceToBook,
+            PriceToSales           = primary.PriceToSales           ?? secondary.PriceToSales,
+            PriceFreeCashFlowRatio = primary.PriceFreeCashFlowRatio ?? secondary.PriceFreeCashFlowRatio,
+            Beta                   = primary.Beta                   ?? secondary.Beta,
+            Alpha                  = primary.Alpha                  ?? secondary.Alpha,
+            ReturnOnEquity         = primary.ReturnOnEquity         ?? secondary.ReturnOnEquity,
+            RevenueGrowth          = primary.RevenueGrowth          ?? secondary.RevenueGrowth,
+            EpsGrowth              = primary.EpsGrowth              ?? secondary.EpsGrowth,
+            EpsTtm                 = primary.EpsTtm                 ?? secondary.EpsTtm,
+            Yield                  = primary.Yield                  ?? secondary.Yield,
+            YieldForward           = primary.YieldForward           ?? secondary.YieldForward,
+            PayoutRatio            = primary.PayoutRatio            ?? secondary.PayoutRatio,
+            MarketCap              = primary.MarketCap              ?? secondary.MarketCap,
+            EnterpriseValue        = primary.EnterpriseValue        ?? secondary.EnterpriseValue,
+            Score                  = primary.Score                  ?? secondary.Score,
+        };
+    }
 }

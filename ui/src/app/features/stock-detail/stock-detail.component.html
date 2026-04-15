@@ -344,9 +344,14 @@
                   </span>
                 </div>
                 <div class="qr">
-                  <span class="qr-label">Insider activity</span>
-                  <span class="qr-reading qr-reading--pos">
-                    {{ insiderScore() != null ? (insiderScore() | number:'1.0-1') : '–' }} ≥ 48 ✓
+                  <span class="qr-label">Insider activity <span class="qr-sublabel">(OR hedge fund accumulation)</span></span>
+                  <span class="qr-reading"
+                        [class.qr-reading--pos]="(insiderScore() ?? 0) >= 48 || hedgeFundAccumulating()"
+                        [class.qr-reading--neutral]="(insiderScore() ?? 0) < 48 && !hedgeFundAccumulating()">
+                    {{ insiderScore() != null ? (insiderScore() | number:'1.0-1') : '–' }}
+                    @if ((insiderScore() ?? 0) >= 48) { ≥ 48 ✓ }
+                    @else if (hedgeFundAccumulating()) {<span class="qr-badge qr-badge--pos">✓ via hedge funds</span>}
+                    @else { ≥ 48 }
                   </span>
                 </div>
               </div>

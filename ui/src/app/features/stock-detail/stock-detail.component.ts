@@ -130,8 +130,9 @@ export class StockDetailComponent implements OnInit {
   readonly isSqueezeSetup  = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
   readonly isAccelerating  = computed(() => this.stock()?.meta?.isAccelerating ?? false);
   readonly scoreVelocity   = computed(() => this.stock()?.meta?.scoreVelocity ?? null);
-  readonly isLongTermBuy   = computed(() => this.stock()?.investmentProfile?.isLongTermBuy ?? false);
-  readonly isMediumTermBuy = computed(() => this.stock()?.investmentProfile?.isMediumTermBuy ?? false);
+  readonly isLongTermBuy      = computed(() => this.stock()?.investmentProfile?.isLongTermBuy ?? false);
+  readonly isMediumTermBuy    = computed(() => this.stock()?.investmentProfile?.isMediumTermBuy ?? false);
+  readonly hedgeFundAccumulating = computed(() => this.stock()?.investmentProfile?.hedgeFundAccumulating ?? false);
 
   // ── Per-dimension score shortcuts (used by qualifier card) ─────────────────
   readonly convictionScore  = computed(() => this.stock()?.scores.find(d => d.name === 'AnalystConviction')?.score ?? null);

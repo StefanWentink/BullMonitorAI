@@ -753,6 +753,7 @@ internal static class StockScoringEngine
             IsLongTermBuy = longTerm,
             IsMediumTermBuy = mediumTerm,
             IsQuickWin = quickWin,
+            HedgeFundAccumulating = hedgeFundAccumulating,
             IsSqueezeSetup = si >= options.SqueezeSetupMinShortInterest
                 && overall?.Score >= options.SqueezeSetupMinOverallScore
                 && momentum?.Score >= options.SqueezeSetupMinMomentumScore,

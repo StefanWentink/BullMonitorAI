@@ -28,6 +28,13 @@ public record InvestmentProfile
     public bool IsQuickWin { get; init; }
 
     /// <summary>
+    /// True when hedge-fund 13F filings show net accumulation over the most recent quarters.
+    /// Used as an OR-gate alternative to <see cref="InsiderActivityScore"/> in the
+    /// medium-term buy classification — "smart money" entering counts as insider conviction.
+    /// </summary>
+    public bool HedgeFundAccumulating { get; init; }
+
+    /// <summary>
     /// Diamond: the decisive "buy now" signal.
     /// A stock is a diamond when it qualifies as a <see cref="IsQuickWin"/> with
     /// simultaneous <see cref="IsLongTermBuy"/> or <see cref="IsMediumTermBuy"/> backing —

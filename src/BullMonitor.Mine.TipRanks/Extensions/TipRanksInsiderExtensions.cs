@@ -7,8 +7,15 @@ internal static class TipRanksInsiderExtensions
 {
     private const int LookbackDays = 90;
 
-    // Insider data arrives in models.ratings[] with action="informativeBuy"/"informativeSell"
-    // and holding.description="buy"/"sell" + holding.shares.
+    // Insider data arrives in models.ratings[] on the stock-insider-trading tab.
+    // All entries carry a holding object — no action-string filtering is needed.
+    //
+    // holding.description buy-side values:  "buy", "acquisition", "autoBuy"
+    // holding.description sell-side values: "sell", "autoSell", "disposal"
+    //
+    // action values for informational use: "informativeBuy" / "informativeSell" (high conviction)
+    //   vs "uninformativeBuy" / "uninformativeSell" (automatic / tax-driven, counted but less meaningful)
+    //
     // Expert name/role resolved from models.experts[] keyed by expert.uid.
 
     internal static InsiderActivityData? ToInsiderActivityData(
@@ -87,8 +94,8 @@ internal static class TipRanksInsiderExtensions
         => rating.Expert?.Uid is { } uid && experts.TryGetValue(uid, out var e) ? e : null;
 
     private static bool IsBuy(string? description)
-        => string.Equals(description, "buy", StringComparison.OrdinalIgnoreCase);
+        => description is "buy" or "acquisition" or "autoBuy";
 
     private static bool IsSell(string? description)
-        => string.Equals(description, "sell", StringComparison.OrdinalIgnoreCase);
+        => description is "sell" or "autoSell" or "disposal";
 }
