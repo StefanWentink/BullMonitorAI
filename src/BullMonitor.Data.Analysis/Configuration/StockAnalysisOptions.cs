@@ -119,6 +119,20 @@ public class StockAnalysisOptions
     /// </summary>
     public double ShortInterestVeryHighThreshold { get; set; } = 0.30;
 
+    /// <summary>
+    /// Absolute increase in short interest (fraction of float) between the two most recent
+    /// TipRanks snapshots that triggers the rising-trend additional penalty.
+    /// Default: 0.02 (short interest rose 2 percentage points or more).
+    /// </summary>
+    public double ShortInterestRisingThreshold { get; set; } = 0.02;
+
+    /// <summary>
+    /// Fractional reduction applied to the conviction score when short interest is rising.
+    /// Applied in addition to any absolute-level penalty already applied.
+    /// Default: 0.08 (8 % additional reduction).
+    /// </summary>
+    public double ShortInterestRisingPenaltyPct { get; set; } = 0.08;
+
     // ── Investment profile thresholds ─────────────────────────────────────────────
     // Each profile is independently evaluated; a stock may qualify for multiple.
 
@@ -205,4 +219,20 @@ public class StockAnalysisOptions
     /// Default: 14 days.
     /// </summary>
     public int ScoreVelocityWindowDays { get; set; } = 14;
+
+    // ── Squeeze setup detection ───────────────────────────────────────────────────────
+    // Flags a structurally bullish setup: strong fundamentals + momentum vs high short interest.
+    // Short sellers are wrong; any catalyst can trigger a squeeze that amplifies gains.
+
+    /// <summary>
+    /// Minimum short interest (fraction of float) for a squeeze setup classification.
+    /// Default: 0.12 (12 %).
+    /// </summary>
+    public double SqueezeSetupMinShortInterest { get; set; } = 0.12;
+
+    /// <summary>Minimum OverallScore for a squeeze setup. Default: 65.</summary>
+    public double SqueezeSetupMinOverallScore { get; set; } = 65.0;
+
+    /// <summary>Minimum MomentumScore for a squeeze setup. Default: 65.</summary>
+    public double SqueezeSetupMinMomentumScore { get; set; } = 65.0;
 }

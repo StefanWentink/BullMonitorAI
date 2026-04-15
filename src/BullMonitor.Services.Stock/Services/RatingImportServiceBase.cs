@@ -123,9 +123,13 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         catch (Exception ex)
         {
             Logger.LogError(ex,
-                "Time-series sync failed for {Provider} {Symbol} — will retry on next run",
+                "Score sync failed for {Provider} {Symbol} — will retry on next run",
                 ExternalDataProvider.ProviderName, stock.Symbol);
-            throw;
+
+            if (!(await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken)))
+            {
+                throw;
+            }
         }
 
         Logger.LogDebug(

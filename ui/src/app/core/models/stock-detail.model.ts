@@ -7,6 +7,26 @@ export interface StockPricePoint {
   volume: number;
 }
 
+export interface EarningsQuarter {
+  fiscalYear: number;
+  fiscalQuarter: number;
+  reportedDate: string | null;
+  epsEstimate: number | null;
+  epsActual: number | null;
+  epsSurprisePercent: number | null;
+  revenueEstimate: number | null;
+  revenueActual: number | null;
+  revenueSurprisePercent: number | null;
+}
+
+export interface ScoreHistoryPoint {
+  date: string;
+  overallScore: number | null;
+  momentumScore: number | null;
+  fundamentalScore: number | null;
+  growthScore: number | null;
+}
+
 export interface StockAnalysisMeta {
   expectedPrice: number | null;
   expectedUpsidePercentage: number | null;
@@ -14,6 +34,7 @@ export interface StockAnalysisMeta {
   daysUntilEarnings: number | null;
   shortInterestPercent: number | null;
   epsBeatStreak: number | null;
+  revenueBeatStreak: number | null;
   compounderScore: number | null;
   catalystScore: number | null;
   momentumProfileScore: number | null;
@@ -135,9 +156,10 @@ export interface StockDetail {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   buyAdvice: string;
-  investmentProfile: { isLongTermBuy: boolean; isMediumTermBuy: boolean; isQuickWin: boolean; isDiamond: boolean; };
+  investmentProfile: { isLongTermBuy: boolean; isMediumTermBuy: boolean; isQuickWin: boolean; isDiamond: boolean; isSqueezeSetup: boolean; };
   meta: StockAnalysisMeta;
   scores: ScoreDimension[];
+  earningsHistory: EarningsQuarter[];
   latestZacks: ZacksSnapshot | null;
   latestTipRanks: TipRanksSnapshot | null;
   latestFmp: FmpSnapshot | null;

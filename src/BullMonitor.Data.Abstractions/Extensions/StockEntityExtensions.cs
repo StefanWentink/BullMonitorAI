@@ -12,6 +12,7 @@ public static class StockEntityExtensions
             Stock = stock,
             LatestZacks = stock.ZacksRatings.FirstOrDefault(),
             LatestTipRanks = stock.TipRanksRatings.FirstOrDefault(),
+            PreviousTipRanks = stock.TipRanksRatings.Skip(1).FirstOrDefault(),
             LatestPrice = stock.Prices.FirstOrDefault(),
             LatestFmp = stock.FmpRatings.FirstOrDefault(),
             LatestYahoo = stock.YahooRatings.FirstOrDefault(),

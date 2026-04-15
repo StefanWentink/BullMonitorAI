@@ -20,7 +20,7 @@ public class StockPriceData
 /// <summary>
 /// Result wrapper for stock price queries
 /// </summary>
-public class StockPriceResult : ProviderJsonResult, IProviderResultFactory<StockPriceResult>
+public record StockPriceResult : ProviderJsonResult, IProviderResultFactory<StockPriceResult>
 {
     public List<StockPriceData> Prices { get; init; } = [];
 

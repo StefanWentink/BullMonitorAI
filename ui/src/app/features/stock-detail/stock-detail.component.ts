@@ -19,7 +19,7 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
@@ -34,6 +34,8 @@ import {
   TransactionDialogComponent,
   TransactionDialogData,
 } from '../../shared/components/transaction-dialog/transaction-dialog.component';
+import { EpsChartComponent } from '../../shared/components/eps-chart/eps-chart.component';
+import { ScoreHistoryChartComponent } from '../../shared/components/score-history-chart/score-history-chart.component';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -47,6 +49,8 @@ import {
     ScoreRadarComponent, DimensionBarsComponent, StockInsightsComponent,
     ScoreBadgeComponent,
     MatFormFieldModule, MatSelectModule,
+    EpsChartComponent,
+    ScoreHistoryChartComponent,
   ],
   templateUrl: './stock-detail.component.html',
   styleUrl: './stock-detail.component.scss',
@@ -121,6 +125,12 @@ export class StockDetailComponent implements OnInit {
       .sort((a, b) => a.order - b.order)
   );
   readonly rsRating     = computed(() => this.stock()?.meta?.rsRating ?? null);
+  readonly earningsHistory = computed(() => this.stock()?.earningsHistory ?? []);
+  readonly isDiamond       = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
+  readonly isSqueezeSetup  = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
+
+  readonly scoreHistory        = signal<ScoreHistoryPoint[]>([]);
+  readonly scoreHistoryLoading = signal(false);
 
   // ── Flags ─────────────────────────────────────────────────────────────────
 
@@ -197,6 +207,7 @@ export class StockDetailComponent implements OnInit {
           this.stock.set(data);
           this.loading.set(false);
           this.loadPortfolio();
+          this.loadScoreHistory(data.stockId);
           if (data.sector === 'Unknown' || data.industry === 'Unknown') {
             this.svc.getSectors()
               .pipe(takeUntilDestroyed(this.destroyRef))
@@ -304,6 +315,16 @@ export class StockDetailComponent implements OnInit {
             });
         },
         error: () => this.savingIndustry.set(false),
+      });
+  }
+
+  private loadScoreHistory(stockId: number): void {
+    this.scoreHistoryLoading.set(true);
+    this.svc.getScoreHistoryById(stockId, 90)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.scoreHistory.set(data); this.scoreHistoryLoading.set(false); },
+        error: ()   => { this.scoreHistoryLoading.set(false); },
       });
   }
 

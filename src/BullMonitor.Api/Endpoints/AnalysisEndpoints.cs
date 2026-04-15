@@ -50,6 +50,10 @@ internal static class AnalysisEndpoints
         group.MapPost("/snapshot/backfill", BackfillScoresAsync)
             .WithName("BackfillScores")
             .WithSummary("Recomputes scores for all active stocks across the given date range using historical provider data and upserts them. Run after every scoring algorithm change to keep velocity baselines accurate.");
+
+        group.MapGet("/diamond", GetDiamondStocksAsync)
+            .WithName("GetDiamondStocks")
+            .WithSummary("Returns all active stocks currently qualifying as Diamond (QuickWin + at least one long/medium-term horizon). Ordered by OverallScore descending.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -140,7 +144,7 @@ internal static class AnalysisEndpoints
     {
         var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
         var prices = await priceQuery.Get(
-            p => p.StockId == id && p.Date.Day >= cutoff.Day,
+            p => p.StockId == id && p.Date >= cutoff,
             p => new { Date = p.Date, p.Open, p.High, p.Low, p.Close, p.Volume },
             cancellationToken);
         return prices.Count == 0
@@ -172,6 +176,18 @@ internal static class AnalysisEndpoints
     {
         await snapshotService.SnapshotAsync(cancellationToken);
         return Results.Ok(new { snapshotDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+    }
+
+    private static async Task<IResult> GetDiamondStocksAsync(
+        DateOnly? referenceDate,
+        IStockAnalysisService analysisService,
+        CancellationToken cancellationToken)
+    {
+        var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        var diamonds = results
+            .Where(r => r.Scores.InvestmentProfile.IsDiamond)
+            .ToList();
+        return Results.Ok(diamonds);
     }
 
     private static async Task<IResult> BackfillScoresAsync(

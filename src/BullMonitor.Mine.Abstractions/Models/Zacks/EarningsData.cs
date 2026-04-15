@@ -38,7 +38,7 @@ public class EarningsSurprisePoint
 /// Result wrapper for earnings estimate queries. Includes forward EPS estimates per fiscal year,
 /// EPS surprise history, and a fundamental snapshot (PE, dividends, 52-week range, next earnings).
 /// </summary>
-public class EarningsEstimateResult : ProviderJsonResult, IProviderResultFactory<EarningsEstimateResult>
+public record EarningsEstimateResult : ProviderJsonResult, IProviderResultFactory<EarningsEstimateResult>
 {
     /// <summary>Forward EPS consensus estimates grouped by fiscal year, oldest year first.</summary>
     public List<EarningsConsensusYear> ForwardEstimates { get; init; } = [];

@@ -184,7 +184,7 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.TipRanksRatings
                 .Where(t => t.RatingDate >= lower && t.RatingDate <= upper)
                 .OrderByDescending(t => t.RatingDate)
-                .Take(1))
+                .Take(2))
             .Include(s => s.Prices
                 .Where(p => p.Date >= lower && p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(1))

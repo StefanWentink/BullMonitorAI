@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+.eps-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid-line {
+  stroke: var(--mat-sys-outline-variant, #ccc);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+.zero-line {
+  stroke: var(--mat-sys-outline, #888);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+.axis-label {
+  font-size: 10px;
+  fill: var(--mat-sys-on-surface-variant, #666);
+  font-family: inherit;
+}
+
+.y-label { text-anchor: end; }
+.x-label { text-anchor: middle; }
+
+.bar-estimate {
+  fill: var(--mat-sys-outline-variant, #b0bec5);
+  opacity: 0.7;
+  rx: 2;
+}
+
+.bar-beat {
+  fill: #4caf50;
+  rx: 2;
+}
+
+.bar-miss {
+  fill: #f44336;
+  rx: 2;
+}
+
+.eps-legend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  padding: 6px 0 0;
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant, #666);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.swatch-estimate { background: var(--mat-sys-outline-variant, #b0bec5); opacity: 0.7; }
+.swatch-beat     { background: #4caf50; }
+.swatch-miss     { background: #f44336; }

@@ -96,8 +96,8 @@ internal static class PortfolioEndpoints
                 LatestPriceDate = latest is not null ? latest.Date : (DateOnly?)null,
                 CurrentValueUsd = currentValue,
                 UnrealizedPnlUsd = unrealizedPnl,
-                UnrealizedPnlPct = currentValue.HasValue && pos.TotalCostUsd > 0
-                    ? unrealizedPnl!.Value / pos.TotalCostUsd * 100m : (decimal?)null,
+                UnrealizedPnlPct = currentValue.HasValue && pos.NetShares > 0 && pos.AvgBuyPrice > 0
+                    ? unrealizedPnl!.Value / (pos.NetShares * pos.AvgBuyPrice) * 100m : (decimal?)null,
                 pos.TransactionCount,
             });
         }
@@ -209,7 +209,7 @@ internal static class PortfolioEndpoints
                 LatestPriceDate = latestPrice is not null ? latestPrice.Date : (DateOnly?)null,
                 CurrentValueUsd = currentValue,
                 UnrealizedPnlUsd = unrealizedPnl,
-                UnrealizedPnlPct = currentValue.HasValue && totalBuyCost > 0 ? unrealizedPnl!.Value / totalBuyCost * 100m : (decimal?)null,
+                UnrealizedPnlPct = currentValue.HasValue && netShares > 0 && avgBuyPrice > 0 ? unrealizedPnl!.Value / (netShares * avgBuyPrice) * 100m : (decimal?)null,
             },
             Transactions = txns.OrderByDescending(t => t.TransactionDate),
         });

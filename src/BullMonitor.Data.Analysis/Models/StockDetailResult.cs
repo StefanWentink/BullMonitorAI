@@ -71,6 +71,14 @@ public class StockDetailResult
     /// </summary>
     public IReadOnlyList<ScoreDimension> Scores { get; init; } = [];
 
+    // ── Time-series data ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Up to 8 recent earnings quarters, ordered oldest-first, for the EPS chart.
+    /// Each record carries fiscal period, reported date, EPS estimate vs actual and revenue estimate vs actual.
+    /// </summary>
+    public IReadOnlyList<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
+
     // ── Provider snapshots ─────────────────────────────────────────────────────────
 
     public ZacksRating? LatestZacks { get; init; }

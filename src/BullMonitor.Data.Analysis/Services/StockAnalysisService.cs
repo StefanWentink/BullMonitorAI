@@ -205,7 +205,7 @@ public sealed class StockAnalysisService(
         double velocityThreshold)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
-        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
         var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore);
 
@@ -249,7 +249,7 @@ public sealed class StockAnalysisService(
         double velocityThreshold)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
-        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -294,6 +294,7 @@ public sealed class StockAnalysisService(
                 DaysUntilEarnings = daysUntilEarnings,
                 ShortInterestPercent = data.LatestTipRanks?.ShortInterestPercent,
                 EpsBeatStreak = epsBeatStreak,
+                RevenueBeatStreak = revenueBeatStreak,
                 CompounderScore = compounderScore,
                 CatalystScore = catalystScore,
                 MomentumProfileScore = momentumProfileScore,
@@ -301,6 +302,7 @@ public sealed class StockAnalysisService(
                 IsAccelerating = accelerating,
             },
             Scores = dimensions,
+            EarningsHistory = [.. data.EarningsHistory.OrderBy(e => e.FiscalYear).ThenBy(e => e.FiscalQuarter)],
             LatestZacks = data.LatestZacks,
             LatestTipRanks = data.LatestTipRanks,
             LatestPrice = data.LatestPrice,

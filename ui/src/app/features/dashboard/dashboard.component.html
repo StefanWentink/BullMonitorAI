@@ -378,10 +378,34 @@
               <mat-divider />
             }
           </div>
+          @if (recalcMessage()) {
+            <div class="sync-msg"
+                 [class.sync-msg--done]="!recalcMessage()!.isError"
+                 [class.sync-msg--error]="recalcMessage()!.isError">
+              {{ recalcMessage()!.text }}
+            </div>
+          }
+          <mat-divider class="recalc-divider" />
+          <div class="sync-row sync-row--recalc">
+            <mat-icon class="sync-provider-icon">calculate</mat-icon>
+            <div class="sync-info">
+              <div class="sync-name">Recalculate Scores</div>
+              <div class="sync-desc">Recompute scores from existing data for last Monday</div>
+            </div>
+            <button mat-stroked-button
+                    class="sync-btn"
+                    [disabled]="recalcLoading()"
+                    (click)="recalcLastMonday()">
+              @if (recalcLoading()) {
+                <mat-spinner diameter="18" class="btn-spinner" />
+              } @else {
+                <mat-icon>refresh</mat-icon>
+              }
+              {{ recalcLoading() ? 'Working…' : 'Recalc' }}
+            </button>
+          </div>
         </mat-card-content>
       </mat-card>
-
-      <!-- Macro detail panel -->
       <mat-card class="panel macro-panel">
         <mat-card-header>
           <mat-icon mat-card-avatar>insights</mat-icon>

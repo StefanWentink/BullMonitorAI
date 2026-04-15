@@ -4,7 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { StockSummary, StockRiser } from '../models/stock-summary.model';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint } from '../models/stock-detail.model';
+import { IndustryOption, SectorOption, ScoreHistoryPoint, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
 import { MacroRegime } from '../models/macro.model';
 
@@ -53,6 +53,16 @@ export class StockAnalysisService {
   getPriceHistoryById(id: number, days = 90): Observable<StockPricePoint[]> {
     const params = new HttpParams().set('days', days.toString());
     return this.http.get<StockPricePoint[]>(`${this.base}/analysis/by-id/${id}/prices`, { params });
+  }
+
+  recalculateScores(from: string, to: string): Observable<void> {
+    const params = new HttpParams().set('from', from).set('to', to);
+    return this.http.post<void>(`${this.base}/analysis/snapshot/backfill`, null, { params });
+  }
+
+  getScoreHistoryById(id: number, days = 90): Observable<ScoreHistoryPoint[]> {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http.get<ScoreHistoryPoint[]>(`${this.base}/analysis/by-id/${id}/score-history`, { params });
   }
 
   getSectors(): Observable<SectorOption[]> {

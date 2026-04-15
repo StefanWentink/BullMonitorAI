@@ -1,0 +1,44 @@
+<svg [attr.width]="svgWidth" [attr.height]="svgHeight" viewBox="0 0 700 232"
+     class="score-history-svg" aria-label="Score history chart">
+
+  @let data = chartData();
+
+  <!-- Y grid lines -->
+  @for (gl of data.gridLines; track gl.y) {
+    <line [attr.x1]="40" [attr.y1]="gl.y" [attr.x2]="684" [attr.y2]="gl.y"
+          class="grid-line" [class.grid-line--zero]="gl.label === '0'" />
+    <text [attr.x]="36" [attr.y]="gl.y + 4" class="axis-label axis-label--y">{{ gl.label }}</text>
+  }
+
+  <!-- X axis labels -->
+  @for (xl of data.xLabels; track xl.x) {
+    <text [attr.x]="xl.x" [attr.y]="svgHeight - 4" class="axis-label axis-label--x">{{ xl.label }}</text>
+  }
+
+  <!-- Series lines and dots -->
+  @for (s of data.series; track s.label) {
+    @if (s.pointsStr) {
+      <polyline [attr.points]="s.pointsStr" fill="none"
+                [attr.stroke]="s.color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      @for (dot of s.dots; track dot.x + '-' + dot.y) {
+        <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3"
+                [attr.fill]="s.color" class="dot"
+                [matTooltip]="dotTooltip(s.label, dot)"
+                matTooltipClass="score-history-tip" />
+      }
+    }
+  }
+
+</svg>
+
+<!-- Legend -->
+<div class="legend">
+  @for (s of series; track s.key) {
+    <span class="legend-item">
+      <svg width="20" height="4" class="legend-line">
+        <line x1="0" y1="2" x2="20" y2="2" [attr.stroke]="s.color" stroke-width="2.5" />
+      </svg>
+      {{ s.label }}
+    </span>
+  }
+</div>

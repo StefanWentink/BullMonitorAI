@@ -8,7 +8,7 @@ namespace BullMonitor.Mine.Abstractions;
 /// Common base for all provider result wrappers.
 /// Contains the metadata fields shared by every query result.
 /// </summary>
-public class ProviderJsonResult : ProviderResult
+public record ProviderJsonResult : ProviderResult
 {
     /// <summary>Raw JSON response from the provider, for diagnostics.</summary>
     public string? RawDataJson { get; init; }
@@ -18,7 +18,7 @@ public class ProviderJsonResult : ProviderResult
 /// Common base for all provider result wrappers.
 /// Contains the metadata fields shared by every query result.
 /// </summary>
-public class ProviderResult<T>
+public record ProviderResult<T>
     : ProviderResult
     , IProviderResultFactory<ProviderResult<T>>
     where T : class
@@ -39,7 +39,7 @@ public class ProviderResult<T>
 /// Common base for all provider result wrappers.
 /// Contains the metadata fields shared by every query result.
 /// </summary>
-public abstract class ProviderResult
+public abstract record ProviderResult
 {
     public required string Symbol { get; init; }
     public required ProviderName ProviderName { get; init; }
@@ -54,7 +54,7 @@ public abstract class ProviderResult
 /// Concrete <see cref="ProviderResult"/> used as a value-carrier inside
 /// <see cref="ProviderResultFactory"/> when constructing a failure from raw parameters.
 /// </summary>
-internal sealed class ProviderFailureContext : ProviderResult
+internal sealed record ProviderFailureContext : ProviderResult
 {
     internal static ProviderFailureContext Merge(
         ProviderResult source,

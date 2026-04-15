@@ -153,6 +153,20 @@
 
       <!-- Overall score hero -->
       <div class="score-hero">
+        @if (isDiamond()) {
+          <div class="diamond-banner"
+               matTooltip="Diamond: Quick Win confirmed by long/medium-term quality backing"
+               matTooltipPosition="left">
+            💎 Diamond
+          </div>
+        }
+        @if (isSqueezeSetup()) {
+          <div class="diamond-banner"
+               matTooltip="Squeeze Setup: High short interest against strong fundamentals and momentum — short sellers structurally wrong, any catalyst amplifies gains"
+               matTooltipPosition="left">
+            ⚡ Squeeze Setup
+          </div>
+        }
         <div class="score-circle score-circle-{{ adviceClass(s.buyAdvice) }}"
              matTooltip="Composite BullMonitor score 0–100 across Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider signals"
              matTooltipPosition="left">
@@ -237,9 +251,26 @@
     }
   </mat-card>
 
+  <!-- ── EPS Chart ── -->
+  @if (earningsHistory().length > 0) {
+    <mat-card class="chart-card">
+      <h2 class="section-title" style="margin: 0 0 8px">EPS History — Estimate vs Actual</h2>
+      <p class="chart-subtitle">Grey = consensus estimate &nbsp;|&nbsp; Green = beat &nbsp;|&nbsp; Red = miss</p>
+      <bm-eps-chart [quarters]="earningsHistory()" />
+    </mat-card>
+  }
+
+  <!-- ── Score History Chart ── -->
+  @if (scoreHistory().length > 1) {
+    <mat-card class="chart-card">
+      <h2 class="section-title" style="margin: 0 0 8px">Score History — Last 90 Days</h2>
+      <p class="chart-subtitle">Overall, Momentum, Fundamental and Growth score trends over time</p>
+      <bm-score-history-chart [points]="scoreHistory()" />
+    </mat-card>
+  }
+
   <!-- ── Strengths & Warnings ── -->
   <h2 class="section-title">Strengths &amp; Warnings</h2>
-  <bm-stock-insights [stock]="s" />
 
   <!-- ── Portfolio ── -->
   <mat-card class="portfolio-card">

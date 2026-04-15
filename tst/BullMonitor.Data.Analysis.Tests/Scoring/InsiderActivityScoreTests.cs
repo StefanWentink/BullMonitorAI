@@ -10,17 +10,17 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// <summary>
 /// Unit tests for the Insider Activity scoring dimension in <see cref="StockScoringEngine"/>.
 ///
-/// Leaf weights (total 1.00):
-///   NetBuyerRatio = 0.55  asymmetric: effectiveTotal = buyers + sellers × InsiderSellPenaltyFactor(1.5)
-///                          netBuyerRatio × coverage;  coverage = sqrt(total / InsiderCoverageReference(6))
-///   ClusterSignal = 0.45  buyers≥3→1.0, 2→0.7, 1→0.4, 0→0.0
+/// Formula (log-ratio centred at 0.5):
+///   NetBuyerRatio = 0.55  logRatio = ln((buyers+1)/(sellers+1)); netScore = 0.5 + (logRatio/4.0) × sqrt(total/InsiderCoverageReference(6))
+///                          clamped to [0,1].  0/0 = 0.5 (neutral); more sellers → below 0.5; more buyers → above 0.5.
+///   ClusterSignal = 0.45  buyers≥3→1.0, 2→0.7, 1→0.4, 0→null (missing, not zero; triggers coverage penalty)
 ///
 /// Null guard: returns null if BOTH InsiderBuyCount3M AND InsiderSellCount3M are null.
 /// Zero guard: returns null if total (buys+sells) = 0.
 /// Note: uses InsiderBuyersCount3M / InsiderSellersCount3M (distinct insiders) for ratio/cluster.
 ///
-/// 3 buyers, 0 sellers, 3 buys total: netScore=1.0×√(3/6)=0.707 → leaf=70.7; cluster=1.0
-///   weighted=(0.55×70.7+0.45×100)/1.0=83.9; mult=1.0 → score=83.9
+/// 3 buyers, 0 sellers, 3 buys total: netScore=0.5+ln(4)/4×√(3/6)=0.745 → leaf=74.5; cluster=1.0→leaf=100
+///   weighted=(0.55×74.5+0.45×100)/1.0=86.0; coverage penalty=0 → score=86.0
 /// </summary>
 public sealed class InsiderActivityScoreTests
 {
@@ -75,10 +75,10 @@ public sealed class InsiderActivityScoreTests
     // ── ClusterSignal thresholds ──────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1, 40.4)]   // 1 buyer:  netScore=0.408 → leaf=40.8; cluster=0.4 → leaf=40.0; score≈40.4
-    [InlineData(2, 63.2)]   // 2 buyers: netScore=0.577 → leaf=57.7; cluster=0.7 → leaf=70.0; score≈63.2
-    [InlineData(3, 83.9)]   // 3 buyers: netScore=0.707 → leaf=70.7; cluster=1.0 → leaf=100;  score≈83.9
-    [InlineData(5, 95.2)]   // 5 buyers: netScore=0.913 → leaf=91.3; cluster=1.0 → leaf=100;  score≈95.2
+    [InlineData(1, 49.4)]   // 1 buyer:  netScore=0.5+ln(2)/4×√(1/6)=0.571 → leaf=57.1; cluster=0.4 → leaf=40; score=0.55×57.1+0.45×40≈49.4
+    [InlineData(2, 67.7)]   // 2 buyers: netScore=0.5+ln(3)/4×√(2/6)=0.659 → leaf=65.9; cluster=0.7 → leaf=70; score=0.55×65.9+0.45×70≈67.7
+    [InlineData(3, 86.0)]   // 3 buyers: netScore=0.5+ln(4)/4×√(3/6)=0.745 → leaf=74.5; cluster=1.0 → leaf=100; score=0.55×74.5+0.45×100≈86.0
+    [InlineData(5, 95.0)]   // 5 buyers: netScore=0.5+ln(6)/4×√(5/6)=0.909 → leaf=90.9; cluster=1.0 → leaf=100; score=0.55×90.9+0.45×100≈95.0
     public void ClusterSignal_BuyerCount_MapToExpectedScore(int buyers, double expectedScore)
     {
         var data = new StockAnalysisData
@@ -108,7 +108,7 @@ public sealed class InsiderActivityScoreTests
     // ── Net buyer ratio ───────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(83.9)]  // 3 buyers / 3 buys / 0 sells: netScore=0.707 → leaf=70.7; cluster=100; score=83.9
+    [InlineData(86.0)]  // 3 buyers / 3 buys / 0 sells: netScore=0.5+ln(4)/4×√(3/6)=0.745 → leaf=74.5; cluster=100; score=86.0
     public void ThreeBuyers_ZeroSellers_ReturnsExpectedScore(double expected)
     {
         var data = DataWithBuyers(buyers: 3, buys: 3);
@@ -119,7 +119,9 @@ public sealed class InsiderActivityScoreTests
     [Fact]
     public void PureSellers_ZeroBuyers_ScoresLow()
     {
-        // 0 buyers, 5 sellers: effectiveTotal>0, netBuyerRatio=0, cluster=0 → score=0
+        // 0 buyers, 5 sellers: netScore=0.5+ln(1/6)/4×√(5/6)≈0.091 → leaf=9.1;
+        // cluster returns null (0 buyers) — triggers 45% coverage penalty.
+        // WeightedScore = 9.1×(1−0.45^1.5) ≈ 6.4  (low, not zero)
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -133,7 +135,7 @@ public sealed class InsiderActivityScoreTests
         };
 
         Dimension(data).Should().HaveValue();
-        Dimension(data)!.Value.Should().BeApproximately(0.0, precision: 0.01);
+        Dimension(data)!.Value.Should().BeLessThan(15.0);
     }
 
     [Fact]

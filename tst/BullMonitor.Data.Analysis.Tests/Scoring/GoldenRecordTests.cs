@@ -20,10 +20,10 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 ///   Growth              ≈  97.0    (ZacksRank=1, EpsGrowth=40%, RevGrowth=18%, Upside=25%, Surprise=0.5)
 ///   Sentiment           ≈  80.2    (SmartScore=9, News=0.75 buzzed, Bloggers=14, Investor=0.75)
 ///   AiInsight           ≈  74.4    (AI=80/75/70/72/68)
-///   InsiderActivity     ≈  79.9    (3 buyers, 1 seller, 5 buys, 1 sell — log-ratio formula)
+///   InsiderActivity     ≈  82.0    (3 buyers, 1 seller, 5 buys, 1 sell — log-ratio formula; coverage=1.0, logRatio=ln(2)≈0.693)
 ///   Overall             ≈  84.1    (weighted geometric mean, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
-///   Execution           ≈  95.8    (streak=4, all raises, HF accumulating 5%, PCR=0.70)
+///   Execution           ≈  87.8    (EPS streak=4, Rev streak=4, all raises, HF accumulating 5%, PCR=0.70; weights 35/15/25/15/10)
 /// </summary>
 public sealed class GoldenRecordTests
 {
@@ -90,7 +90,9 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_InsiderActivity_PinnedScore()
     {
-        Dimension("InsiderActivity").Should().BeApproximately(79.9, precision: 0.5);
+        // netScore = 0.5 + (ln(4/2)/4.0)*1.0 = 0.6733 → leaf=67.3; cluster=3→1.0 → leaf=100
+        // WeightedScore = 67.3×0.55 + 100×0.45 = 82.0
+        Dimension("InsiderActivity").Should().BeApproximately(82.0, precision: 0.5);
     }
 
     [Fact]
@@ -139,13 +141,14 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Execution_PinnedScore()
     {
-        // EpsBeatStreak=4 → 0.95 → leaf=95
-        // PtRevision: 3 ratings, no AnalystSuccessRate (quality=0.5), avg signed change ≈ +7.4 %
-        //   composite ≈ 0.074 → normalized ≈ 0.622 → curve → 0.70 → leaf=70
-        // HedgeFund: Q4=+5%→1.0 (w=1.0), Q3=+3.2%→0.85 (w=0.5) → 1.425/1.5 = 0.95 → leaf=95
-        // Options: PCR avg=0.70 → curve → 0.85 → leaf=85
-        // WeightedScore = (95×0.40 + 70×0.30 + 95×0.15 + 85×0.15) = 38+21+14.25+12.75 = 86.0
-        Dimension("Execution").Should().BeApproximately(86.0, precision: 0.5);
+        // EpsBeatStreak=4 → 0.95 → leaf=95 (weight 0.35)
+        // RevenueBeatStreak=4 → 0.95 → leaf=95 (weight 0.15)
+        // PtRevision: composite ≈ 0.074 → normalized ≈ 0.622 → curve → 0.70 → leaf=70 (weight 0.25)
+        // HedgeFund: Q4=+5%→1.0 (w=1.0), Q3=+3.2%→0.85 (w=0.5) → 1.425/1.5 = 0.95 → leaf=95 (weight 0.15)
+        // Options: PCR avg=0.70 → curve → 0.85 → leaf=85 (weight 0.10)
+        // WeightedScore = (95×0.35 + 95×0.15 + 70×0.25 + 95×0.15 + 85×0.10)
+        //              = 33.25+14.25+17.50+14.25+8.50 = 87.75
+        Dimension("Execution").Should().BeApproximately(87.8, precision: 0.5);
     }
 
     [Fact]
@@ -277,13 +280,13 @@ public sealed class GoldenRecordTests
                 TrailingEps = 4.8m,
                 Volatility = 20m,
             },
-            // Execution signals — streak=4, all analysts raised PT, HF accumulating, bullish options
+            // Execution signals — streak=4 EPS + streak=4 revenue, all analysts raised PT, HF accumulating, bullish options
             EarningsHistory =
             [
-                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 4, EpsSurprisePercent = 0.08 },
-                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 3, EpsSurprisePercent = 0.05 },
-                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 2, EpsSurprisePercent = 0.04 },
-                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 1, EpsSurprisePercent = 0.03 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 4, EpsSurprisePercent = 0.08, RevenueSurprisePercent = 0.05 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 3, EpsSurprisePercent = 0.05, RevenueSurprisePercent = 0.03 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 2, EpsSurprisePercent = 0.04, RevenueSurprisePercent = 0.04 },
+                new TipRanksEarningsRecord { FiscalYear = 2024, FiscalQuarter = 1, EpsSurprisePercent = 0.03, RevenueSurprisePercent = 0.02 },
             ],
             HedgeFundTrend =
             [

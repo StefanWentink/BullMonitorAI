@@ -44,6 +44,12 @@ public record StockAnalysisMeta
     /// </summary>
     public int? EpsBeatStreak { get; init; }
 
+    /// <summary>
+    /// Number of consecutive fiscal quarters in which the company beat the revenue consensus estimate.
+    /// Null when no revenue surprise data has been synced yet.
+    /// </summary>
+    public int? RevenueBeatStreak { get; init; }
+
     // ── Investment-profile composites ─────────────────────────────────────────────
 
     /// <summary>Quality + growth composite for long-term compounders.  0–100.</summary>

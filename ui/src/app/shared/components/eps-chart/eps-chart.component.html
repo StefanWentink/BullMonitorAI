@@ -1,0 +1,52 @@
+<svg [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight"
+     [attr.width]="svgWidth" [attr.height]="svgHeight"
+     class="eps-svg" preserveAspectRatio="xMidYMid meet">
+
+  <!-- Y-axis grid lines -->
+  @for (g of chartData().gridLines; track g.label) {
+    <line [attr.x1]="52" [attr.x2]="svgWidth - 16"
+          [attr.y1]="g.y" [attr.y2]="g.y"
+          class="grid-line" />
+    <text [attr.x]="48" [attr.y]="g.y + 4" class="axis-label y-label">{{ g.label }}</text>
+  }
+
+  <!-- Zero baseline -->
+  <line [attr.x1]="52" [attr.x2]="svgWidth - 16"
+        [attr.y1]="chartData().zeroY" [attr.y2]="chartData().zeroY"
+        class="zero-line" />
+
+  <!-- Bars per quarter -->
+  @for (bar of chartData().bars; let i = $index; track i) {
+    @if (bar.hasData) {
+      <!-- Estimate bar (grey, behind) -->
+      @if (bar.estimateH > 0) {
+        <rect [attr.x]="bar.x" [attr.y]="bar.estimateY"
+              [attr.width]="bar.w" [attr.height]="bar.estimateH"
+              class="bar-estimate"
+              [matTooltip]="tooltip(quarters()[i])"
+              matTooltipPosition="above" />
+      }
+      <!-- Actual bar (beat=green, miss=red, offset right) -->
+      @if (bar.actualH > 0) {
+        <rect [attr.x]="bar.x + bar.w + 2" [attr.y]="bar.actualY"
+              [attr.width]="bar.w" [attr.height]="bar.actualH"
+              [class]="bar.beat ? 'bar-beat' : 'bar-miss'"
+              [matTooltip]="tooltip(quarters()[i])"
+              matTooltipPosition="above" />
+      }
+    }
+  }
+
+  <!-- X-axis labels -->
+  @for (lbl of chartData().xLabels; let i = $index; track i) {
+    <text [attr.x]="lbl.x" [attr.y]="svgHeight - 4" class="axis-label x-label">{{ lbl.label }}</text>
+  }
+
+</svg>
+
+<!-- Legend -->
+<div class="eps-legend">
+  <span class="legend-item"><span class="legend-swatch swatch-estimate"></span>Estimate</span>
+  <span class="legend-item"><span class="legend-swatch swatch-beat"></span>Beat</span>
+  <span class="legend-item"><span class="legend-swatch swatch-miss"></span>Miss</span>
+</div>

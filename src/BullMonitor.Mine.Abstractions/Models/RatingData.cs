@@ -90,7 +90,7 @@ public class ConsensusSnapshot
 /// <summary>
 /// Result wrapper for rating queries
 /// </summary>
-public class RatingResult : ProviderJsonResult, IProviderResultFactory<RatingResult>
+public record RatingResult : ProviderJsonResult, IProviderResultFactory<RatingResult>
 {
     public List<RatingEvent> Events { get; init; } = [];
     public RatingConsensus? Consensus { get; init; }

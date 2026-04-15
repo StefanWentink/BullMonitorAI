@@ -10,6 +10,7 @@
 
 /* ── Chart card ── */
 .chart-card { padding: 16px 20px !important; background: #1e1e1e !important; }
+.chart-subtitle { font-size: 0.75rem; color: var(--mat-sys-on-surface-variant, #90a4ae); margin: 0 0 8px; }
 .chart-header {
   display: flex;
   align-items: center;
@@ -83,6 +84,18 @@
   align-items: center;
   gap: 8px;
   padding: 8px 0 0;
+}
+
+.diamond-banner {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #7c4dff;
+  background: rgba(124, 77, 255, 0.10);
+  border: 1.5px solid #7c4dff;
+  border-radius: 12px;
+  padding: 3px 14px;
+  letter-spacing: 0.03em;
+  cursor: help;
 }
 
 .score-circle {

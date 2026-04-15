@@ -91,8 +91,17 @@ internal sealed class ZacksRatingProvider
         var url = $"index.php?t={TickerSymbolUtilities.CleanUrlTicker(symbol)}";
         var raw = await FetchJsonAsync<Dictionary<string, ZacksQuoteEntryDto>>(client, url, symbol, cancellationToken);
 
-        if (!raw.IsSuccess || raw.Result.FirstOrDefault().Value.Ticker is null)
+        if (!raw.IsSuccess)
             return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(raw);
+
+        if (raw.Result.FirstOrDefault().Value.Ticker is null)
+        {
+            raw = raw with { IsNotFound = true };
+        }
+
+        if (raw.IsNotFound)
+            return ProviderResultFactory.CreateFailure<ProviderResult<ZacksQuoteEntryDto>>(raw);
+
 
         return new ProviderResult<ZacksQuoteEntryDto>
         {

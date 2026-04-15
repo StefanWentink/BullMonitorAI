@@ -13,7 +13,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// </summary>
 internal static class StockScoringEngine
 {
-    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings, InvestmentProfile InvestmentProfile, int? EpsBeatStreak, double? CompounderScore, double? CatalystScore, double? MomentumProfileScore) Compute(
+    internal static (IReadOnlyList<ScoreDimension> Dimensions, decimal? RawPriceTarget, decimal? ExpectedPrice, int AnalystCount, int? DaysUntilEarnings, InvestmentProfile InvestmentProfile, int? EpsBeatStreak, int? RevenueBeatStreak, double? CompounderScore, double? CatalystScore, double? MomentumProfileScore) Compute(
         this StockAnalysisData data,
         StockAnalysisOptions options)
     {
@@ -26,7 +26,9 @@ internal static class StockScoringEngine
         var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, options);
 
         // Short interest modifier — applied to conviction before the overall roll-up.
-        analystConviction = ApplyShortInterestModifier(analystConviction, tr?.ShortInterestPercent, options);
+        // Includes both absolute-level penalty and rising-trend additional penalty.
+        analystConviction = ApplyShortInterestModifier(
+            analystConviction, tr?.ShortInterestPercent, data.PreviousTipRanks?.ShortInterestPercent, options);
 
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
         var fundamental = ComputeFundamentalDimension(z, tr, options);
@@ -41,7 +43,7 @@ internal static class StockScoringEngine
         int? daysUntilEarnings = null;
         if (z?.NextEarningsDate is DateOnly earningsDate)
         {
-            var daysRaw = earningsDate.Day - DateOnly.FromDateTime(DateTime.UtcNow.Date).Day;
+            var daysRaw = earningsDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
             if (daysRaw >= 0) daysUntilEarnings = daysRaw;
         }
 
@@ -57,10 +59,11 @@ internal static class StockScoringEngine
 
         // ── Execution signals (from time-series tables) ───────────────────────────
         var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
+        var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
         var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
-        var execution = ComputeExecutionDimension(epsBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
+        var execution = ComputeExecutionDimension(epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
@@ -75,7 +78,7 @@ internal static class StockScoringEngine
                .OfType<ScoreDimension>()
         ];
 
-        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, compounderScore, catalystScore, momentumProfileScore);
+        return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore);
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
@@ -164,6 +167,7 @@ internal static class StockScoringEngine
     private static ScoreDimension? ApplyShortInterestModifier(
         ScoreDimension? conviction,
         decimal? shortInterestPercent,
+        decimal? previousShortInterestPercent,
         StockAnalysisOptions options)
     {
         if (conviction?.Score is null || shortInterestPercent is null)
@@ -171,14 +175,25 @@ internal static class StockScoringEngine
 
         var si = (double)shortInterestPercent.Value;
 
+        // Absolute-level penalty.
         if (si >= options.ShortInterestVeryHighThreshold)
             return conviction with { Score = Math.Round(Math.Min(conviction.Score.Value, 40.0), 1) };
 
         if (si >= options.ShortInterestHighThreshold)
-            return conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.15), 1) };
+            conviction = conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.15), 1) };
+        else if (si >= options.ShortInterestModerateThreshold)
+            conviction = conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.05), 1) };
 
-        if (si >= options.ShortInterestModerateThreshold)
-            return conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.05), 1) };
+        // Rising-trend penalty: short interest climbed by ≥ threshold since last snapshot.
+        if (previousShortInterestPercent is decimal prevSiRaw && conviction.Score is not null)
+        {
+            var delta = si - (double)prevSiRaw;
+            if (delta >= options.ShortInterestRisingThreshold)
+                conviction = conviction with
+                {
+                    Score = Math.Round(conviction.Score.Value * (1.0 - options.ShortInterestRisingPenaltyPct), 1)
+                };
+        }
 
         return conviction;
     }
@@ -502,9 +517,22 @@ internal static class StockScoringEngine
     }
 
     /// <summary>
-    /// Fraction of analyst ratings (with both current and previous price target) in which
-    /// the analyst RAISED their target.  Returns null when no comparable rating events exist.
+    /// Counts consecutive quarters where <c>RevenueSurprisePercent &gt; 0</c>, walking
+    /// most-recent-first.  Returns null when no revenue surprise data is available.
     /// </summary>
+    private static int? ComputeRevenueBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        if (records.Count == 0) return null;
+        if (!records.Any(r => r.RevenueSurprisePercent.HasValue)) return null;
+        var streak = 0;
+        foreach (var r in records.OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter))
+        {
+            if (!r.RevenueSurprisePercent.HasValue) break;
+            if (r.RevenueSurprisePercent > 0) streak++;
+            else break;
+        }
+        return streak;
+    }
     /// <summary>
     /// Computes a quality-weighted PT revision composite on [0, 1].
     /// Each revision within <paramref name="options"/>.<see cref="StockAnalysisOptions.PtRevisionWindowDays"/>
@@ -635,29 +663,33 @@ internal static class StockScoringEngine
 
     private static ScoreDimension? ComputeExecutionDimension(
         int? epsBeatStreak,
+        int? revenueBeatStreak,
         double? ptRevisionScore,
         double? hedgeFundScore,
         double? optionsSentimentScore)
     {
         double? beatLeaf = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
+        double? revLeaf = revenueBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(revenueBeatStreak.Value) : null;
         double? ptLeaf = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
 
         ScoreDimension[] leaves =
         [
             Leaf("EpsBeatStreak",        "Consecutive quarters beating EPS estimates (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100)",
-                 0, beatLeaf,          0.40),
+                 0, beatLeaf,               0.35),
+            Leaf("RevenueBeatStreak",    "Consecutive quarters beating revenue estimates (same scoring curve as EPS beat streak)",
+                 1, revLeaf,               0.15),
             Leaf("PtRevisionVelocity",   "Quality-weighted average PT revision magnitude and direction over the last 90 days (0 = consensus cuts, 0.5 = neutral, 1 = strong consensus raises)",
-                 1, ptLeaf,            0.30),
+                 2, ptLeaf,               0.25),
             Leaf("HedgeFundAccumulation","Recency-weighted trend across recent quarterly 13F snapshots (latest quarter carries full weight; each older quarter halves)",
-                 2, hedgeFundScore,    0.15),
+                 3, hedgeFundScore,        0.15),
             Leaf("OptionsSentiment",     "Average put/call ratio over recent trading days (lower = more bullish call positioning)",
-                 3, optionsSentimentScore, 0.15),
+                 4, optionsSentimentScore, 0.10),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Execution", "Execution",
-                "Smart-money and execution composite: EPS beat streak (40 %), PT revision velocity (30 %), hedge-fund share accumulation (15 %), options flow sentiment (15 %). Excluded from Overall — used for investment profile classification.",
+                "Smart-money and execution composite: EPS beat streak (35 %), revenue beat streak (15 %), PT revision velocity (25 %), hedge-fund share accumulation (15 %), options flow sentiment (10 %). Excluded from Overall — used for investment profile classification.",
                 9, score, 0, leaves)
             : null;
     }
@@ -721,6 +753,9 @@ internal static class StockScoringEngine
             IsLongTermBuy = longTerm,
             IsMediumTermBuy = mediumTerm,
             IsQuickWin = quickWin,
+            IsSqueezeSetup = si >= options.SqueezeSetupMinShortInterest
+                && overall?.Score >= options.SqueezeSetupMinOverallScore
+                && momentum?.Score >= options.SqueezeSetupMinMomentumScore,
         };
     }
 

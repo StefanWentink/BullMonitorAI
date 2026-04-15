@@ -103,6 +103,9 @@ export class DashboardComponent implements OnInit {
   readonly adviceClass = adviceClass;
   readonly top25Columns = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'overallScore', 'buyAdvice'];
 
+  readonly recalcLoading = signal(false);
+  readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
+
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
   ngOnInit(): void {
@@ -174,6 +177,31 @@ export class DashboardComponent implements OnInit {
 
   isSyncing(id: string): boolean {
     return this.syncStatus(id) === 'syncing';
+  }
+
+  recalcLastMonday(): void {
+    const today = new Date();
+    const dow = today.getDay(); // 0=Sun … 6=Sat
+    const daysBack = dow === 0 ? 6 : dow - 1;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - daysBack);
+    const dateStr = monday.toISOString().slice(0, 10);
+
+    this.recalcLoading.set(true);
+    this.recalcMessage.set(null);
+    this.svc.recalculateScores(dateStr, dateStr)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.recalcLoading.set(false);
+          this.recalcMessage.set({ text: `Scores recalculated for ${dateStr}.`, isError: false });
+          this.loadStocks();
+        },
+        error: () => {
+          this.recalcLoading.set(false);
+          this.recalcMessage.set({ text: 'Recalculation failed — check API logs.', isError: true });
+        },
+      });
   }
 
   loadMacro(): void {

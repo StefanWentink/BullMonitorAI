@@ -34,4 +34,12 @@ public record InvestmentProfile
     /// the short-term catalyst is confirmed by independent long-horizon quality signals.
     /// </summary>
     public bool IsDiamond => IsQuickWin && (IsLongTermBuy || IsMediumTermBuy);
+
+    /// <summary>
+    /// Squeeze Setup: high short interest against a fundamentally strong, high-momentum stock.
+    /// Short sellers are structurally wrong; any catalyst can trigger a short squeeze that
+    /// amplifies gains.  Requires SI ≥ configured threshold with Overall and Momentum scores
+    /// above their respective thresholds.
+    /// </summary>
+    public bool IsSqueezeSetup { get; init; }
 }

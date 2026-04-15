@@ -110,6 +110,16 @@
               matTooltip="Stock ticker" matTooltipPosition="above">Symbol</th>
           <td mat-cell *matCellDef="let row" class="symbol-cell">
             {{ row.symbol }}
+            @if (row.scores.investmentProfile.isDiamond) {
+              <span class="rising-star"
+                    matTooltip="Diamond: Quick Win confirmed by long/medium-term quality signals"
+                    matTooltipPosition="right">💎</span>
+            }
+            @if (row.scores.investmentProfile.isSqueezeSetup) {
+              <span class="rising-star"
+                    matTooltip="Squeeze Setup: High short interest against strong fundamentals — short sellers structurally wrong"
+                    matTooltipPosition="right">⚡</span>
+            }
             @if (row.isAccelerating) {
               <span class="rising-star"
                     [matTooltip]="'Rising: +' + row.scoreVelocity?.toFixed(1) + ' pts since last snapshot'"

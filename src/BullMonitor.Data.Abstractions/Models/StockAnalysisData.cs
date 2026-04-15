@@ -13,6 +13,11 @@ public record StockAnalysisData
     public required Stock Stock { get; init; }
     public ZacksRating? LatestZacks { get; init; }
     public TipRanksRating? LatestTipRanks { get; init; }
+    /// <summary>
+    /// Second-most-recent TipRanks snapshot within the staleness window, or null when only
+    /// one snapshot is available.  Used exclusively for short-interest trend detection.
+    /// </summary>
+    public TipRanksRating? PreviousTipRanks { get; init; }
     public StockPrice? LatestPrice { get; init; }
     public FmpRating? LatestFmp { get; init; }
     public YahooRating? LatestYahoo { get; init; }
