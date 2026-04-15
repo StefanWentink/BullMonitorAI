@@ -28,6 +28,8 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<TipRanksDividend> TipRanksDividends => Set<TipRanksDividend>();
     public DbSet<TipRanksOptionsActivity> TipRanksOptionsActivities => Set<TipRanksOptionsActivity>();
     public DbSet<StockScoreHistory> StockScoreHistories => Set<StockScoreHistory>();
+    public DbSet<FinraShortInterest> FinraShortInterests => Set<FinraShortInterest>();
+    public DbSet<FinraThresholdList> FinraThresholdLists => Set<FinraThresholdList>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

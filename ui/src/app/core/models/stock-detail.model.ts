@@ -1,3 +1,5 @@
+import { InvestmentProfile } from './stock-summary.model';
+
 export interface StockPricePoint {
   date: string;
   open: number;
@@ -161,7 +163,7 @@ export interface StockDetail {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   buyAdvice: string;
-  investmentProfile: { isLongTermBuy: boolean; isMediumTermBuy: boolean; isQuickWin: boolean; isDiamond: boolean; isSqueezeSetup: boolean; };
+  investmentProfile: InvestmentProfile;
   meta: StockAnalysisMeta;
   scores: ScoreDimension[];
   earningsHistory: EarningsQuarter[];

@@ -50,6 +50,10 @@ internal static class SyncEndpoints
             .WithName("SyncSectorIndustry")
             .WithSummary("Fire-and-forget: for each active stock with an UNKNOWN sector/industry, fetches TipRanks company data, resolves or creates the matching sector/industry entities, and updates the stock.");
 
+        group.MapPost("/finra", SyncFinraAsync)
+            .WithName("SyncFinra")
+            .WithSummary("Fire-and-forget: downloads all new FINRA consolidatedShortInterest settlement dates and stores records for every stock in the active universe.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -139,6 +143,12 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(syncService.SyncAsync, "sector-industry", progressService, lifetime);
+
+    private static IResult SyncFinraAsync(
+        IFinraShortInterestImportService importService,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptAsync(importService.SyncAll, "finra", progressService, lifetime);
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());

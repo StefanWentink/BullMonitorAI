@@ -6,7 +6,7 @@
     <Project Path="src/BullMonitor.Data.Analysis/BullMonitor.Data.Analysis.csproj" />
     <Project Path="src/BullMonitor.Data.EF/BullMonitor.Data.EF.csproj" Id="023abe27-ae6b-446a-9569-b7488fcb403f" />
     <Project Path="src/BullMonitor.Data.Seeding/BullMonitor.Data.Seeding.csproj" />
-    <Project Path="src/BullMonitor.Mine.Abstractions/BullMonitor.Mine.Abstractions.csproj" />
+    <Project Path="src/BullMonitor.Mine.Abstractions/BullMonitor.Mine.Abstractions.csproj" />`n    <Project Path="src/BullMonitor.Mine.Finra/BullMonitor.Mine.Finra.csproj" />
     <Project Path="src/BullMonitor.Mine.FinancialModelingPrep/BullMonitor.Mine.FinancialModelingPrep.csproj" />
     <Project Path="src/BullMonitor.Mine.Fred/BullMonitor.Mine.Fred.csproj" />
     <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />

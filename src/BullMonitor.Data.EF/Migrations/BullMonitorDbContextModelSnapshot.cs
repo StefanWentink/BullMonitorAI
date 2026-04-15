@@ -93,6 +93,95 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("ExchangeRateHistory", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortInterest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AverageDailyVolumeQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ChangePercent")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<long?>("CurrentShortPositionQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("DaysToCoverQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("MarketClassCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<long?>("PreviousShortPositionQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("SettlementDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("SyncDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "SettlementDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinraShortInterest_Unique_Per_Stock_Date");
+
+                    b.ToTable("FinraShortInterest", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraThresholdList", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("MarketClassCode")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("RegShoThresholdFlag")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("Rule4320Flag")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("SyncDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ThresholdListFlag")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<DateOnly>("TradeDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "TradeDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinraThresholdList_Unique_Per_Stock_Date");
+
+                    b.ToTable("FinraThresholdList", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FmpRating", b =>
                 {
                     b.Property<long>("Id")
@@ -1304,6 +1393,28 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasDatabaseName("IX_ZacksSnapshot_Unique_Per_Stock_Date");
 
                     b.ToTable("ZacksSnapshots", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortInterest", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraThresholdList", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FmpRating", b =>

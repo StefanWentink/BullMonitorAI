@@ -1,0 +1,34 @@
+using BullMonitor.Data.Abstractions.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace BullMonitor.Data.EF.Configurations;
+
+public class FinraShortInterestConfiguration : IEntityTypeConfiguration<FinraShortInterest>
+{
+    public void Configure(EntityTypeBuilder<FinraShortInterest> builder)
+    {
+        builder.ToTable("FinraShortInterest");
+
+        builder.HasKey(x => x.Id);
+
+        builder.Property(x => x.DaysToCoverQuantity).HasPrecision(18, 4);
+        builder.Property(x => x.ChangePercent).HasPrecision(18, 4);
+
+        builder
+            .Property(x => x.MarketClassCode)
+            .HasMaxLength(10);
+
+        // One record per stock per biweekly settlement date
+        builder
+            .HasIndex(x => new { x.StockId, x.SettlementDate })
+            .IsUnique()
+            .HasDatabaseName("IX_FinraShortInterest_Unique_Per_Stock_Date");
+
+        builder
+            .HasOne(x => x.Stock)
+            .WithMany()
+            .HasForeignKey(x => x.StockId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}

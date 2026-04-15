@@ -10,5 +10,6 @@ public enum ProviderName
     TipRanks = 1,
     YahooFinance = 2,
     ZacksRank = 3,
-    Fmp = 4
+    Fmp = 4,
+    Finra = 5
 }
