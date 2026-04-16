@@ -35,7 +35,7 @@ public sealed class YahooRatingImportService(
     protected override YahooRating ToEntity(YahooFinanceData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 
-    protected override async Task AlsoSyncOne(
+    protected override async Task AlsoSync(
         YahooFinanceData data,
         int stockId,
         DateOnly date,

@@ -162,7 +162,7 @@
         }
         @if (isSqueezeSetup()) {
           <div class="diamond-banner"
-               matTooltip="Squeeze Setup: High short interest against strong fundamentals and momentum — short sellers structurally wrong, any catalyst amplifies gains"
+               matTooltip="Squeeze Setup: FINRA Reg SHO mandatory close-out or high short interest (≥ 12 %) against strong fundamentals and momentum — short sellers structurally wrong, any catalyst amplifies gains"
                matTooltipPosition="left">
             ⚡ Squeeze Setup
           </div>
@@ -464,8 +464,21 @@
               <div class="qs-header">Squeeze gate (all required)</div>
               <div class="qr">
                 <span class="qr-label">Short interest <span class="qr-sublabel">(% of float sold short)</span></span>
-                <span class="qr-reading qr-reading--warn">
-                  {{ s.meta.shortInterestPercent != null ? ((s.meta.shortInterestPercent * 100) | number:'1.0-1') + '%' : '–' }} ≥ 12% ✓
+                <span class="qr-reading"
+                      [class.qr-reading--warn]="(s.meta.shortInterestPercent ?? 0) * 100 >= 12"
+                      [class.qr-reading--neutral]="(s.meta.shortInterestPercent ?? 0) * 100 < 12">
+                  {{ s.meta.shortInterestPercent != null ? ((s.meta.shortInterestPercent * 100) | number:'1.0-1') + '%' : '–' }}
+                  @if ((s.meta.shortInterestPercent ?? 0) * 100 >= 12) {<span class="qr-badge qr-badge--pos">≥ 12% ✓</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">below threshold</span>}
+                </span>
+              </div>
+              <div class="qr">
+                <span class="qr-label">FINRA Reg SHO threshold <span class="qr-sublabel">(mandatory broker close-out — either fuel qualifies)</span></span>
+                <span class="qr-reading"
+                      [class.qr-reading--warn]="isOnRegShoThreshold()"
+                      [class.qr-reading--neutral]="!isOnRegShoThreshold()">
+                  @if (isOnRegShoThreshold()) {<span class="qr-badge qr-badge--pos">⚠ active ✓</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">not listed</span>}
                 </span>
               </div>
               <div class="qr">

@@ -1,3 +1,5 @@
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Finra;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Finra.Providers;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +24,7 @@ public static class ServiceCollectionExtensions
     {
         services.Configure<FinraOptions>(configuration.GetSection("Finra"));
         services.AddFinraHttpClients();
-        services.AddSingleton<IFinraBulkProvider, FinraShortInterestProvider>();
+        services.AddSingleton<IExternalDataProvider<ProviderResult<FinraData>>, FinraShortInterestProvider>();
         return services;
     }
 

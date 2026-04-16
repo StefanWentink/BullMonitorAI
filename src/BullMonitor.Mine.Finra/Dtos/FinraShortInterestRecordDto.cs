@@ -15,9 +15,9 @@ internal sealed class FinraShortInterestRecordDto
     [JsonPropertyName("settlementDate")]
     public string? SettlementDate { get; set; }
 
-    /// <summary>YYYYMMDD integer stored as a string, e.g. "20250615". Used for range filtering.</summary>
+    /// <summary>YYYYMMDD integer, e.g. 20250615. Used for range filtering.</summary>
     [JsonPropertyName("accountingYearMonthNumber")]
-    public string? AccountingYearMonthNumber { get; set; }
+    public int? AccountingYearMonthNumber { get; set; }
 
     [JsonPropertyName("currentShortPositionQuantity")]
     public long? CurrentShortPositionQuantity { get; set; }

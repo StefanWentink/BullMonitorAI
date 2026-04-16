@@ -43,9 +43,17 @@ public record InvestmentProfile
     public bool IsDiamond => IsQuickWin && (IsLongTermBuy || IsMediumTermBuy);
 
     /// <summary>
-    /// Squeeze Setup: high short interest against a fundamentally strong, high-momentum stock.
-    /// Short sellers are structurally wrong; any catalyst can trigger a short squeeze that
-    /// amplifies gains.  Requires SI ≥ configured threshold with Overall and Momentum scores
+    /// True when the stock is on the FINRA Reg SHO threshold list (flag = "R"),
+    /// meaning brokers are under a mandatory T+13-day close-out obligation for this security.
+    /// This is the regulatory trigger for <see cref="IsSqueezeSetup"/> independent of SI %.
+    /// </summary>
+    public bool IsOnRegShoThreshold { get; init; }
+
+    /// <summary>
+    /// Squeeze Setup: either high short interest (≥ configured threshold) OR the stock is on
+    /// the FINRA Reg SHO threshold list (mandatory broker close-out), against a fundamentally
+    /// strong, high-momentum stock.  Short sellers are structurally wrong; any catalyst can
+    /// trigger a short squeeze that amplifies gains.  Requires Overall and Momentum scores
     /// above their respective thresholds.
     /// </summary>
     public bool IsSqueezeSetup { get; init; }

@@ -1409,7 +1409,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraThresholdList", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("ThresholdListEntries")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1663,6 +1663,8 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("Prices");
 
                     b.Navigation("ProviderAvailabilities");
+
+                    b.Navigation("ThresholdListEntries");
 
                     b.Navigation("TipRanksRatings");
 

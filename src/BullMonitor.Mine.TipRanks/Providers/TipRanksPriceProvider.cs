@@ -33,7 +33,7 @@ internal sealed class TipRanksPriceProvider
         {
             Logger.LogInformation("Fetching TipRanks price history for {Symbol}", symbol);
 
-            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            if (IsInvalidSymbol(symbol))
             {
                 Logger.LogWarning("TipRanks will return null for {Symbol} with invalid character.", symbol);
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(

@@ -5,6 +5,7 @@ export interface InvestmentProfile {
   isQuickWin: boolean;
   isDiamond: boolean;
   isSqueezeSetup: boolean;
+  isOnRegShoThreshold: boolean;
   hedgeFundAccumulating: boolean;
 }
 

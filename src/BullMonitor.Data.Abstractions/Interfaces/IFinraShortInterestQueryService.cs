@@ -1,9 +1,11 @@
+using BullMonitor.Data.Abstractions.Entities;
+
 namespace BullMonitor.Data.Abstractions.Interfaces;
 
 /// <summary>
 /// Read-only queries specific to the FINRA short-interest table.
 /// </summary>
-public interface IFinraShortInterestQueryService
+public interface IFinraShortInterestQueryService : IRatingQueryService<FinraShortInterest>
 {
     /// <summary>Returns the most recent settlement date stored, or <see langword="null"/> if the table is empty.</summary>
     Task<DateOnly?> GetLatestSettlementDate(CancellationToken cancellationToken);

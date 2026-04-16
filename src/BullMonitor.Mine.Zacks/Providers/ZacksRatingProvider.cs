@@ -30,7 +30,7 @@ internal sealed class ZacksRatingProvider
         {
             Logger.LogInformation("Fetching Zacks snapshot for {Symbol}", symbol);
 
-            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            if (IsInvalidSymbol(symbol))
             {
                 Logger.LogWarning("Zacks API will return null for {Symbol} with invalid character.", symbol);
                 return ProviderResultFactory.CreateFailure<ProviderResult<ZacksData>>(

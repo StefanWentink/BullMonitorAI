@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using BullMonitor.Common.Enums;
+using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -119,4 +120,13 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
             return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(symbol, ProviderName, ex.Message);
         }
     }
+
+    /// <summary>
+    /// Returns <see langword="true"/> when <paramref name="symbol"/> contains characters
+    /// (slash, space, caret) that would produce an invalid URL in a per-symbol API call.
+    /// Call this at the top of every <c>GetSnapshot</c> implementation before constructing
+    /// any request URL.
+    /// </summary>
+    protected bool IsInvalidSymbol(string symbol) =>
+        TickerSymbolUtilities.IsInvalidUrlTicker(symbol);
 }

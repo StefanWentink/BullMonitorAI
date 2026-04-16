@@ -6,6 +6,11 @@ namespace BullMonitor.Data.Abstractions.Services;
 internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest> Query)
     : IFinraShortInterestQueryService
 {
+    public async Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken)
+        => await Query.Count(
+            s => s.StockId == stockId && s.SyncDate >= date,
+            cancellationToken) > 0;
+
     public async Task<DateOnly?> GetLatestSettlementDate(CancellationToken cancellationToken)
     {
         var latest = await Query.First(

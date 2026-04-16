@@ -31,7 +31,7 @@ internal sealed class YahooFinanceProvider
         {
             Logger.LogInformation("Fetching Yahoo Finance snapshot for {Symbol}", symbol);
 
-            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            if (IsInvalidSymbol(symbol))
             {
                 Logger.LogWarning("Yahoo Finance API will return null for {Symbol} with invalid character.", symbol);
                 return ProviderResultFactory.CreateFailure<ProviderResult<YahooFinanceData>>(

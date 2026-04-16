@@ -65,9 +65,10 @@ internal static class StockScoringEngine
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
         var execution = ComputeExecutionDimension(epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
+        var isOnRegShoThreshold = data.LatestThresholdEntry?.RegShoThresholdFlag == "R";
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
-            epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating, options);
+            epsBeatStreak, hedgeFundAccumulating, isOnRegShoThreshold, daysUntilEarnings, tr, data.RsRating, options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
             ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
@@ -709,6 +710,7 @@ internal static class StockScoringEngine
         ScoreDimension? overall,
         int? epsBeatStreak,
         bool hedgeFundAccumulating,
+        bool isOnRegShoThreshold,
         int? daysUntilEarnings,
         TipRanksRating? tipRanks,
         double? rsRating,
@@ -754,7 +756,8 @@ internal static class StockScoringEngine
             IsMediumTermBuy = mediumTerm,
             IsQuickWin = quickWin,
             HedgeFundAccumulating = hedgeFundAccumulating,
-            IsSqueezeSetup = si >= options.SqueezeSetupMinShortInterest
+            IsOnRegShoThreshold = isOnRegShoThreshold,
+            IsSqueezeSetup = (si >= options.SqueezeSetupMinShortInterest || isOnRegShoThreshold)
                 && overall?.Score >= options.SqueezeSetupMinOverallScore
                 && momentum?.Score >= options.SqueezeSetupMinMomentumScore,
         };
@@ -826,9 +829,9 @@ internal static class StockScoringEngine
         double? clusterScore = buyers switch
         {
             >= 3 => 1.0,
-            2    => 0.7,
-            1    => 0.4,
-            _    => null,
+            2 => 0.7,
+            1 => 0.4,
+            _ => null,
         };
 
         ScoreDimension[] leaves =

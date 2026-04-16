@@ -32,7 +32,7 @@ internal sealed class TipRanksRatingProvider
         {
             Logger.LogInformation("Fetching TipRanks snapshot for {Symbol}", symbol);
 
-            if (TickerSymbolUtilities.IsInvalidUrlTicker(symbol))
+            if (IsInvalidSymbol(symbol))
             {
                 Logger.LogWarning("TipRanks API will return null for {Symbol} with invalid character.", symbol);
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(

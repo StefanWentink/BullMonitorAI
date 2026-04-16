@@ -25,7 +25,7 @@ public class FinraThresholdListConfiguration : IEntityTypeConfiguration<FinraThr
 
         builder
             .HasOne(x => x.Stock)
-            .WithMany()
+            .WithMany(s => s.ThresholdListEntries)
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);
     }

@@ -20,5 +20,6 @@ public static class StockEntityExtensions
             HedgeFundTrend = stock.HedgeFundActivities.ToList(),
             OptionsFlow = stock.OptionsActivities.ToList(),
             RecentAnalystRatings = stock.AnalystRatings.ToList(),
+            LatestThresholdEntry = stock.ThresholdListEntries.FirstOrDefault(),
         };
 }

@@ -208,7 +208,10 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff)
-                .OrderByDescending(ar => ar.RatingDate).Take(50));
+                .OrderByDescending(ar => ar.RatingDate).Take(50))
+            .Include(s => s.ThresholdListEntries
+                .Where(t => t.TradeDate >= lower)
+                .OrderByDescending(t => t.TradeDate).Take(1));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -261,6 +264,9 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff && ar.RatingDate <= since)
-                .OrderByDescending(ar => ar.RatingDate).Take(50));
+                .OrderByDescending(ar => ar.RatingDate).Take(50))
+            .Include(s => s.ThresholdListEntries
+                .Where(t => t.TradeDate <= since && t.TradeDate >= since.AddDays(-14))
+                .OrderByDescending(t => t.TradeDate).Take(1));
     }
 }

@@ -35,6 +35,13 @@ public record StockAnalysisData
     public IReadOnlyList<TipRanksAnalystRating> RecentAnalystRatings { get; init; } = [];
 
     /// <summary>
+    /// Most recent FINRA Reg SHO threshold list entry within the staleness window, or null.
+    /// A non-null value with <c>RegShoThresholdFlag = "R"</c> means the stock has had
+    /// persistent fails-to-deliver and mandatory broker close-out is imminent.
+    /// </summary>
+    public FinraThresholdList? LatestThresholdEntry { get; init; }
+
+    /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
     /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
     /// cross-stock ranking context is unavailable.

@@ -38,7 +38,7 @@ public sealed class TipRanksRatingImportService(
 
     // TipRanks supplies a single-session close + volume (Open/High/Low all equal Close).
     // It is used as the volume source when no Yahoo price has been recorded yet for today.
-    protected override async Task AlsoSyncOne(
+    protected override async Task AlsoSync(
         TipRanksData data,
         int stockId,
         DateOnly date,

@@ -126,8 +126,9 @@ export class StockDetailComponent implements OnInit {
   );
   readonly rsRating     = computed(() => this.stock()?.meta?.rsRating ?? null);
   readonly earningsHistory = computed(() => this.stock()?.earningsHistory ?? []);
-  readonly isDiamond       = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
-  readonly isSqueezeSetup  = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
+  readonly isDiamond           = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
+  readonly isSqueezeSetup      = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
+  readonly isOnRegShoThreshold = computed(() => this.stock()?.investmentProfile?.isOnRegShoThreshold ?? false);
   readonly isAccelerating  = computed(() => this.stock()?.meta?.isAccelerating ?? false);
   readonly scoreVelocity   = computed(() => this.stock()?.meta?.scoreVelocity ?? null);
   readonly isLongTermBuy      = computed(() => this.stock()?.investmentProfile?.isLongTermBuy ?? false);
