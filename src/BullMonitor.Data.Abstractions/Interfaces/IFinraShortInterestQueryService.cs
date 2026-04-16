@@ -12,4 +12,13 @@ public interface IFinraShortInterestQueryService : IRatingQueryService<FinraShor
 
     /// <summary>Returns <see langword="true"/> when a row already exists for the given stock / settlement date pair.</summary>
     Task<bool> HasSettlementDate(int stockId, DateOnly settlementDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns list of dates already in stored in the table
+    /// </summary>
+    /// <param name="stockId"></param>
+    /// <param name="settlementDates"></param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    Task<List<DateOnly>> HasSettlementDates(int stockId, ICollection<DateOnly> settlementDates, CancellationToken cancellationToken);
 }

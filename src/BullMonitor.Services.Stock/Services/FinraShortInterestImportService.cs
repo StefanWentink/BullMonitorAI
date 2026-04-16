@@ -44,29 +44,58 @@ public sealed class FinraShortInterestImportService(
         DateOnly date,
         CancellationToken cancellationToken)
     {
-        var siList = new List<FinraShortInterest>();
-        var tlList = new List<FinraThresholdList>();
-
-        foreach (var si in data.ShortInterests)
+        if (data.ShortInterests.Count > 0)
         {
-            if (!await SnapshotQuery.HasSettlementDate(stockId, si.SettlementDate, cancellationToken))
-                siList.Add(si.ToEntity(stockId, date));
+            var existingSettlementDates = await SnapshotQuery
+                .HasSettlementDates(
+                    stockId,
+                    data.ShortInterests.Select(x => x.SettlementDate).ToList(),
+                    cancellationToken);
+
+            var shortInterests = existingSettlementDates.Count == 0
+                ? data.ShortInterests
+                : data.ShortInterests
+                    .Where(s => !existingSettlementDates.Contains(s.SettlementDate))
+                    .ToList();
+
+            if (shortInterests.Count > 0)
+            {
+                var shortInterestEntities = shortInterests
+                    .Select(s => s.ToEntity(stockId, date))
+                    .ToList();
+
+                await SnapshotRepository
+                    .Insert(
+                        shortInterestEntities,
+                        cancellationToken);
+            }
         }
 
-        if (siList.Count > 0)
+        if (data.ShortInterests.Count > 0)
         {
-            await SnapshotRepository.Insert(siList, cancellationToken);
-        }
+            var existingTradeDates = await ThresholdListQuery
+                .HasTradeDates(
+                    stockId,
+                    [.. data.ThresholdLists.Select(x => x.TradeDate)],
+                    cancellationToken);
 
-        foreach (var tl in data.ThresholdLists)
-        {
-            if (!await ThresholdListQuery.HasTradeDate(stockId, tl.TradeDate, cancellationToken))
-                tlList.Add(tl.ToEntity(stockId, date));
-        }
+            var threshHolds = existingTradeDates.Count == 0
+                ? data.ThresholdLists
+                : data.ThresholdLists
+                    .Where(s => !existingTradeDates.Contains(s.TradeDate))
+                    .ToList();
 
-        if (tlList.Count > 0)
-        {
-            await ThresholdListRepository.Insert(tlList, cancellationToken);
+            if (threshHolds.Count > 0)
+            {
+                var threshHoldEntities = threshHolds
+                    .Select(s => s.ToEntity(stockId, date))
+                    .ToList();
+
+                await ThresholdListRepository
+                    .Insert(
+                        threshHoldEntities,
+                        cancellationToken);
+            }
         }
     }
 }

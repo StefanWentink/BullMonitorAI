@@ -26,4 +26,14 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
         => await Query.Count(
             r => r.StockId == stockId && r.SettlementDate == settlementDate,
             cancellationToken) > 0;
+
+    public async Task<List<DateOnly>> HasSettlementDates(
+        int stockId,
+        ICollection<DateOnly> settlementDates,
+        CancellationToken cancellationToken)
+        => await Query
+            .Get(
+                r => r.StockId == stockId && settlementDates.Contains(r.SettlementDate),
+                r => r.SettlementDate,
+                cancellationToken);
 }

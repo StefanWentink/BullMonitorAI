@@ -18,7 +18,18 @@ internal sealed class FinraThresholdListService(IEntityQuery<FinraThresholdList>
     }
 
     public async Task<bool> HasTradeDate(int stockId, DateOnly tradeDate, CancellationToken cancellationToken)
-        => await Query.Count(
-            r => r.StockId == stockId && r.TradeDate == tradeDate,
-            cancellationToken) > 0;
+        => await Query
+            .Count(
+                r => r.StockId == stockId && r.TradeDate == tradeDate,
+                cancellationToken) > 0;
+
+    public async Task<List<DateOnly>> HasTradeDates(
+        int stockId,
+        ICollection<DateOnly> tradeDates,
+        CancellationToken cancellationToken)
+        => await Query
+            .Get(
+                r => r.StockId == stockId && tradeDates.Contains(r.TradeDate),
+                r => r.TradeDate,
+                cancellationToken);
 }

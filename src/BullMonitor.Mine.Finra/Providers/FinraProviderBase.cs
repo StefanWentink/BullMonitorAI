@@ -80,7 +80,15 @@ internal abstract class FinraProviderBase(
 
         using var doc = JsonDocument.Parse(body);
         var accessToken = doc.RootElement.TryGetProperty("access_token", out var a) ? a.GetString() : null;
-        var expiresIn = doc.RootElement.TryGetProperty("expires_in", out var e) && e.TryGetInt32(out var exp) ? exp : 3600;
+        var expiresIn = 3600;
+        if (doc.RootElement.TryGetProperty("expires_in", out var expiresInProperty))
+        {
+            var expiresInString = expiresInProperty.GetString();
+            if (int.TryParse(expiresInString, out var expiresInInt))
+            {
+                expiresIn = expiresInInt;
+            }
+        }
 
         if (string.IsNullOrWhiteSpace(accessToken))
             throw new InvalidOperationException(
