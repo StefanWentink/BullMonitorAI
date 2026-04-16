@@ -1,3 +1,4 @@
+using BullMonitor.Common.Utilities;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
@@ -13,21 +14,21 @@ namespace BullMonitor.Services.Stock.Services;
 /// that are not yet persisted — existing historical rows are never touched.
 /// </summary>
 internal sealed class TipRanksTimeSeriesService(
-    IEntityQuery<TipRanksAnalystRating>              AnalystRatingQuery,
-    IEntityRepositoryService<TipRanksAnalystRating>  AnalystRatingRepo,
-    IEntityQuery<TipRanksConsensusSnapshot>              ConsensusQuery,
-    IEntityRepositoryService<TipRanksConsensusSnapshot>  ConsensusRepo,
-    IEntityQuery<TipRanksEarningsRecord>             EarningsQuery,
+    IEntityQuery<TipRanksAnalystRating> AnalystRatingQuery,
+    IEntityRepositoryService<TipRanksAnalystRating> AnalystRatingRepo,
+    IEntityQuery<TipRanksConsensusSnapshot> ConsensusQuery,
+    IEntityRepositoryService<TipRanksConsensusSnapshot> ConsensusRepo,
+    IEntityQuery<TipRanksEarningsRecord> EarningsQuery,
     IEntityRepositoryService<TipRanksEarningsRecord> EarningsRepo,
-    IEntityQuery<TipRanksInsiderTransaction>         InsiderQuery,
+    IEntityQuery<TipRanksInsiderTransaction> InsiderQuery,
     IEntityRepositoryService<TipRanksInsiderTransaction> InsiderRepo,
-    IEntityQuery<TipRanksHedgeFundActivity>          HedgeFundQuery,
+    IEntityQuery<TipRanksHedgeFundActivity> HedgeFundQuery,
     IEntityRepositoryService<TipRanksHedgeFundActivity> HedgeFundRepo,
-    IEntityQuery<TipRanksDividend>                   DividendQuery,
-    IEntityRepositoryService<TipRanksDividend>       DividendRepo,
-    IEntityQuery<TipRanksOptionsActivity>            OptionsQuery,
+    IEntityQuery<TipRanksDividend> DividendQuery,
+    IEntityRepositoryService<TipRanksDividend> DividendRepo,
+    IEntityQuery<TipRanksOptionsActivity> OptionsQuery,
     IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
-    ILogger<TipRanksTimeSeriesService>               Logger)
+    ILogger<TipRanksTimeSeriesService> Logger)
     : ITipRanksTimeSeriesService
 {
     public async Task SyncAsync(
@@ -36,12 +37,12 @@ internal sealed class TipRanksTimeSeriesService(
         CancellationToken cancellationToken)
     {
         await RunStep("analyst-ratings", stockId, () => SyncAnalystRatings(data.RatingEvents, stockId, cancellationToken));
-        await RunStep("consensus",       stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken));
-        await RunStep("earnings",        stockId, () => SyncEarnings(data.EarningsCalendar, stockId, cancellationToken));
-        await RunStep("insider-tx",      stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken));
-        await RunStep("hedge-fund",      stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
-        await RunStep("dividends",       stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
-        await RunStep("options",         stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
+        await RunStep("consensus", stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken));
+        await RunStep("earnings", stockId, () => SyncEarnings(data.EarningsCalendar, stockId, cancellationToken));
+        await RunStep("insider-tx", stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken));
+        await RunStep("hedge-fund", stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
+        await RunStep("dividends", stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
+        await RunStep("options", stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
     }
 
     private async Task RunStep(string name, int stockId, Func<Task> step)
@@ -82,26 +83,35 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(r => !existingIds.Contains(r.ExternalId!))
             .Select(r => new TipRanksAnalystRating
             {
-                StockId             = stockId,
-                ExternalId          = r.ExternalId,
-                RatingDate          = r.Date,
-                NewRating           = r.NewRating,
-                Action              = r.Action.ToString().ToLowerInvariant(),
-                PriceTarget         = r.PriceTarget,
+                StockId = stockId,
+                ExternalId = r.ExternalId,
+                RatingDate = r.Date,
+                NewRating = r.NewRating,
+                Action = r.Action.ToString().ToLowerInvariant(),
+                PriceTarget = r.PriceTarget,
                 PreviousPriceTarget = r.PreviousPriceTarget,
-                AnalystFirm         = r.AnalystFirm,
-                AnalystName         = r.AnalystName,
-                AnalystRank         = r.AnalystRank,
-                AnalystSuccessRate  = r.AnalystSuccessRate,
-                AnalystAvgReturn    = r.AnalystAvgReturn,
-                NewsTitle           = r.NewsTitle,
-                NewsUrl             = r.NewsUrl,
+                AnalystFirm = r.AnalystFirm,
+                AnalystName = r.AnalystName,
+                AnalystRank = r.AnalystRank,
+                AnalystSuccessRate = r.AnalystSuccessRate,
+                AnalystAvgReturn = r.AnalystAvgReturn,
+                NewsTitle = r.NewsTitle,
+                NewsUrl = r.NewsUrl,
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await AnalystRatingRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await AnalystRatingRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} analyst ratings for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -123,19 +133,27 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(s => !existing.Contains((s.Date, s.IsTopAnalysts)))
             .Select(s => new TipRanksConsensusSnapshot
             {
-                StockId        = stockId,
-                Date           = s.Date,
-                IsTopAnalysts  = s.IsTopAnalysts,
-                BuyCount       = s.Buy,
-                HoldCount      = s.Hold,
-                SellCount      = s.Sell,
+                StockId = stockId,
+                Date = s.Date,
+                IsTopAnalysts = s.IsTopAnalysts,
+                BuyCount = s.Buy,
+                HoldCount = s.Hold,
+                SellCount = s.Sell,
                 ConsensusRating = s.ConsensusRating,
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await ConsensusRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await ConsensusRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
         Logger.LogDebug("Inserted {Count} consensus snapshots for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -158,22 +176,31 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(r => !existing.Contains((r.FiscalYear!.Value, r.FiscalQuarter!.Value)))
             .Select(r => new TipRanksEarningsRecord
             {
-                StockId               = stockId,
-                FiscalYear            = r.FiscalYear!.Value,
-                FiscalQuarter         = r.FiscalQuarter!.Value,
-                ReportedDate          = r.ReportedDate,
-                EpsEstimate           = r.EpsEstimate,
-                EpsActual             = r.EpsActual,
-                EpsSurprisePercent    = Surprise(r.EpsActual, r.EpsEstimate),
-                RevenueEstimate       = r.RevenueEstimate,
-                RevenueActual         = r.RevenueActual,
+                StockId = stockId,
+                FiscalYear = r.FiscalYear!.Value,
+                FiscalQuarter = r.FiscalQuarter!.Value,
+                ReportedDate = r.ReportedDate,
+                EpsEstimate = r.EpsEstimate,
+                EpsActual = r.EpsActual,
+                EpsSurprisePercent = Surprise(r.EpsActual, r.EpsEstimate),
+                RevenueEstimate = r.RevenueEstimate,
+                RevenueActual = r.RevenueActual,
                 RevenueSurprisePercent = Surprise(r.RevenueActual, r.RevenueEstimate),
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await EarningsRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await EarningsRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} earnings records for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -184,10 +211,11 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existingIds = (await InsiderQuery.Get(
-            x => x.StockId == stockId && x.ExternalId != null,
-            x => x.ExternalId!,
-            cancellationToken))
+        var existingIds = (await InsiderQuery
+                .Get(
+                    x => x.StockId == stockId && x.ExternalId != null,
+                    x => x.ExternalId!,
+                    cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
         // Rows without an ExternalId are skipped — they lack a reliable natural key for idempotent inserts.
@@ -196,19 +224,28 @@ internal sealed class TipRanksTimeSeriesService(
             .DistinctBy(r => r.ExternalId!)
             .Select(r => new TipRanksInsiderTransaction
             {
-                StockId         = stockId,
-                ExternalId      = r.ExternalId,
+                StockId = stockId,
+                ExternalId = r.ExternalId,
                 TransactionDate = r.TransactionDate,
                 TransactionType = r.TransactionType,
-                SharesAmount    = r.SharesAmount,
-                InsiderName     = r.InsiderName,
-                InsiderRole     = r.InsiderRole,
+                SharesAmount = r.SharesAmount,
+                InsiderName = StringUtilities.Truncate(r.InsiderName, 200),
+                InsiderRole = StringUtilities.Truncate(r.InsiderRole, 100),
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await InsiderRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await InsiderRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} insider transactions for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -230,18 +267,27 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(r => !existing.Contains(r.Date))
             .Select(r => new TipRanksHedgeFundActivity
             {
-                StockId       = stockId,
-                Date          = r.Date,
-                TotalHolders  = r.TotalHolders,
+                StockId = stockId,
+                Date = r.Date,
+                TotalHolders = r.TotalHolders,
                 HoldersChange = r.HoldersChange,
-                TotalShares   = r.TotalShares,
-                SharesChange  = r.SharesChange,
+                TotalShares = r.TotalShares,
+                SharesChange = r.SharesChange,
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await HedgeFundRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await HedgeFundRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} hedge-fund activity rows for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -263,18 +309,27 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(r => !existing.Contains(r.ExDate))
             .Select(r => new TipRanksDividend
             {
-                StockId   = stockId,
-                ExDate    = r.ExDate,
-                PayDate   = r.PayDate,
-                Amount    = r.Amount,
-                Yield     = r.Yield,
+                StockId = stockId,
+                ExDate = r.ExDate,
+                PayDate = r.PayDate,
+                Amount = r.Amount,
+                Yield = r.Yield,
                 Frequency = r.Frequency,
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await DividendRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await DividendRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} dividend rows for stockId={StockId}", toInsert.Count, stockId);
     }
 
@@ -296,18 +351,27 @@ internal sealed class TipRanksTimeSeriesService(
             .Where(r => !existing.Contains(r.Date))
             .Select(r => new TipRanksOptionsActivity
             {
-                StockId           = stockId,
-                Date              = r.Date,
-                PutCallRatio      = r.PutCallRatio,
-                CallVolume        = r.CallVolume,
-                PutVolume         = r.PutVolume,
+                StockId = stockId,
+                Date = r.Date,
+                PutCallRatio = r.PutCallRatio,
+                CallVolume = r.CallVolume,
+                PutVolume = r.PutVolume,
                 ImpliedVolatility = r.ImpliedVolatility,
             })
             .ToList();
 
         if (toInsert.Count == 0) return;
 
-        await OptionsRepo.Insert(toInsert, cancellationToken);
+        try
+        {
+            await OptionsRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
         Logger.LogDebug("Inserted {Count} options-activity rows for stockId={StockId}", toInsert.Count, stockId);
     }
 

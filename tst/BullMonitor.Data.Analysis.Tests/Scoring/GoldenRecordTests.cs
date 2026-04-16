@@ -66,13 +66,13 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Fundamental_PinnedScore()
     {
-        Dimension("Fundamental").Should().BeApproximately(87.0, precision: 0.3);
+        Dimension("Fundamental").Should().BeApproximately(85.6, precision: 0.3);
     }
 
     [Fact]
     public void BullishProfile_Growth_PinnedScore()
     {
-        Dimension("Growth").Should().BeApproximately(97.0, precision: 0.3);
+        Dimension("Growth").Should().BeApproximately(90.0, precision: 0.3);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Overall_PinnedScore()
     {
-        Dimension("Overall").Should().BeApproximately(84.1, precision: 0.3);
+        Dimension("Overall").Should().BeApproximately(82.6, precision: 0.3);
     }
 
     // ── Income excluded from Overall ──────────────────────────────────────────────

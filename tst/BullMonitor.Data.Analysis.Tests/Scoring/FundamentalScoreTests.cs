@@ -105,8 +105,8 @@ public sealed class FundamentalScoreTests
     [Fact]
     public void FullBullish_AllPremiumValues_ReturnsHighScore()
     {
-        // PE=12(1.0), PEG=0.9(1.0), PB=1.5(0.70), PS=1.5(1.0), ROE=25(1.0), Fund=80(0.80)
-        // (0.25×100+0.20×100+0.10×70+0.10×100+0.20×100+0.20×80)/1.05 = 98/1.05 = 93.3
+        // PE=12(1.0), PEG=0.8(1.0), PB=1.5(0.70), PS=1.5(1.0), ROE=25(0.85), Fund=80(0.80)
+        // (0.25×100+0.25×100+0.05×70+0.10×100+0.20×85+0.20×80)/1.05 = 96.5/1.05 = 91.9
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -117,7 +117,7 @@ public sealed class FundamentalScoreTests
             },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(93.3, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(91.9, precision: 0.3);
     }
 
     // ── TipRanks FundamentalScore only ────────────────────────────────────────────

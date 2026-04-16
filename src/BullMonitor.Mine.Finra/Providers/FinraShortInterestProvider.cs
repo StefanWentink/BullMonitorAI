@@ -41,11 +41,12 @@ internal sealed class FinraShortInterestProvider(
             cancellationToken,
             compareType: "equal");
 
-        if (siRecords.Count == 0)
-            return ProviderResultFactory.CreateFailure<ProviderResult<FinraData>>(
-                symbol, ProviderName,
-                $"No consolidatedShortInterest records found for {symbol}",
-                isNotFound: true);
+        if (siRecords is null)
+            return ProviderResultFactory
+                .CreateFailure<ProviderResult<FinraData>>(
+                    symbol, ProviderName,
+                    $"No consolidatedShortInterest records found for {symbol}",
+                    isNotFound: true);
 
         var tlRecords = await FetchDatasetAsync<FinraThresholdListRecordDto, FinraThresholdListData>(
             ThresholdDataset,

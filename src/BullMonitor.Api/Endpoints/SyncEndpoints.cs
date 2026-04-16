@@ -1,6 +1,7 @@
-using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Application.Commands;
 using BullMonitor.Services.Stock.Services;
 using BullMonitor.Api.Extensions;
+using MediatR;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -60,95 +61,95 @@ internal static class SyncEndpoints
     }
 
     private static IResult SyncZacksAllAsync(
-        IZacksSnapshotImportService importService,
+        IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync(importService.SyncAll, "zacks", progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncZacksAllCommand(), ct), "zacks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncZacksBySymbolAsync(
         string symbol,
-        IZacksSnapshotImportService importService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var result = await importService.Sync(symbol, cancellationToken);
+        var result = await mediator.Send(new SyncZacksBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
     }
 
     private static IResult SyncTipRanksAllAsync(
-        ITipRanksRatingImportService importService,
+        IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync(importService.SyncAll, "tipranks", progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncTipRanksAllCommand(), ct), "tipranks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncTipRanksBySymbolAsync(
         string symbol,
-        ITipRanksRatingImportService importService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var result = await importService.Sync(symbol, cancellationToken);
+        var result = await mediator.Send(new SyncTipRanksBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
     }
 
     private static IResult SyncPricesAllAsync(
-        IPriceImportService priceImportService,
+        IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync(priceImportService.UpdateAllLatestPrices, "prices", progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncPricesAllCommand(), ct), "prices", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncPricesBySymbolAsync(
         string symbol,
-        IPriceImportService priceImportService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var result = await priceImportService.UpdateLatestPrice(symbol, cancellationToken);
+        var result = await mediator.Send(new SyncPricesBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsUpdated, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
     }
 
     private static async Task<IResult> SyncMacroAsync(
-        IMacroImportService macroService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        await macroService.SyncAsync(cancellationToken);
+        await mediator.Send(new SyncMacroCommand(), cancellationToken);
         return Results.Ok(new { synced = true });
     }
 
     private static async Task<IResult> SyncMacroHistoryAsync(
         int years,
-        IMacroImportService macroService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
         var clampedYears = Math.Clamp(years == 0 ? 2 : years, 1, 20);
-        await macroService.SyncHistoryAsync(clampedYears, cancellationToken);
+        await mediator.Send(new SyncMacroHistoryCommand(clampedYears), cancellationToken);
         return Results.Ok(new { synced = true, years = clampedYears });
     }
 
     private static async Task<IResult> SyncExchangeRateAsync(
-        IExchangeRateImportService rateService,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var rate = await rateService.SyncTodayAsync(cancellationToken);
+        var rate = await mediator.Send(new SyncExchangeRateCommand(), cancellationToken);
         return rate is null
             ? Results.Problem("Exchange rate sync failed")
             : Results.Ok(new { synced = true, date = rate.Date.ToString("yyyy-MM-dd"), rate.UsdToEur });
     }
 
     private static IResult SyncSectorIndustryAsync(
-        ISectorIndustrySyncService syncService,
+        IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync(syncService.SyncAsync, "sector-industry", progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncSectorIndustryCommand(), ct), "sector-industry", scopeFactory, progressService, lifetime);
 
     private static IResult SyncFinraAsync(
-        IFinraShortInterestImportService importService,
+        IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync(importService.SyncAll, "finra", progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncFinraCommand(), ct), "finra", scopeFactory, progressService, lifetime);
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());

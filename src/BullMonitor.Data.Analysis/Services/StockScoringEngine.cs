@@ -301,10 +301,10 @@ internal static class StockScoringEngine
         ScoreDimension[] leaves =
         [
             Leaf("PeRatio",             "Price-to-earnings ratio scoring curve",                                              0, peScore,      0.25),
-            Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.20),
-            Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.10),
+            Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.25),
+            Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.05),
             Leaf("PriceToSales",        "Price-to-sales ratio — useful when P/E is negative; sweet spot 1–2× for most industries", 3, psScore, 0.10),
-            Leaf("ReturnOnEquity",      "Return on equity % (20–30 % is peak)",                                               4, roeScore,     0.20),
+            Leaf("ReturnOnEquity",      "Return on equity % (20–50 % is peak for quality businesses)",                        4, roeScore,     0.20),
             Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.20),
         ];
 
@@ -378,9 +378,11 @@ internal static class StockScoringEngine
             if (cnt > 0) stabilityScore = sum / cnt;
         }
 
-        // Payout sustainability: positive trailing EPS means the dividend is likely funded
+        // Payout sustainability: positive trailing EPS means the dividend is likely funded.
+        // Prefer Zacks TrailingEps (TTM); fall back to TipRanks EpsTtm.
         double? sustainScore = null;
         if (z?.TrailingEps is decimal eps) sustainScore = eps > 0 ? 0.8 : 0.1;
+        else if (t?.EpsTtm is double epsT) sustainScore = epsT > 0 ? 0.8 : 0.1;
 
         ScoreDimension[] leaves =
         [
@@ -511,6 +513,8 @@ internal static class StockScoringEngine
         var streak = 0;
         foreach (var r in records.OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter))
         {
+            // Skip future quarters that have not yet been reported (null surprise).
+            if (!r.EpsSurprisePercent.HasValue) continue;
             if (r.EpsSurprisePercent > 0) streak++;
             else break;
         }
@@ -528,7 +532,8 @@ internal static class StockScoringEngine
         var streak = 0;
         foreach (var r in records.OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter))
         {
-            if (!r.RevenueSurprisePercent.HasValue) break;
+            // Skip future quarters that have not yet been reported (null surprise).
+            if (!r.RevenueSurprisePercent.HasValue) continue;
             if (r.RevenueSurprisePercent > 0) streak++;
             else break;
         }
@@ -555,13 +560,30 @@ internal static class StockScoringEngine
 
         foreach (var r in ratings.Where(r => r.RatingDate >= cutoff))
         {
-            if (r.PriceTarget is not decimal pt || r.PreviousPriceTarget is not decimal prev || prev == 0m) continue;
+            if (r.PriceTarget is not decimal pt) continue;
 
             // Analyst quality: use AnalystSuccessRate when available; default 0.5 (neutral weight).
             double quality = r.AnalystSuccessRate ?? 0.5;
 
-            // Signed percentage change; cap each revision at ±30 % to prevent outliers.
-            double signedPct = Math.Clamp((double)((pt - prev) / prev), -0.30, 0.30);
+            double signedPct;
+            if (r.PreviousPriceTarget is decimal prev && prev != 0m)
+            {
+                // Explicit PT change: signed percentage, capped at ±30 %.
+                signedPct = Math.Clamp((double)((pt - prev) / prev), -0.30, 0.30);
+            }
+            else
+            {
+                // PreviousPriceTarget absent (e.g. initiation, reiteration with no prior target).
+                // Infer direction from the analyst action with a conservative assumed magnitude.
+                signedPct = r.Action?.ToLowerInvariant() switch
+                {
+                    "upgraded"   => 0.07,
+                    "downgraded" => -0.07,
+                    "initiated"  => 0.03,
+                    _            => 0.0,   // reiterated / unknown — neutral, no contribution
+                };
+                if (signedPct == 0.0) continue;
+            }
 
             numerator += quality * signedPct;
             denominator += quality;

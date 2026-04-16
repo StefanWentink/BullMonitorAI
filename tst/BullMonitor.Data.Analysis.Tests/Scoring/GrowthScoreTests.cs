@@ -122,7 +122,7 @@ public sealed class GrowthScoreTests
             },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(100.0, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(96.0, precision: 0.3);
     }
 
     // ── EPS surprise ─────────────────────────────────────────────────────────────

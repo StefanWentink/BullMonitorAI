@@ -71,7 +71,7 @@ public sealed class FinraShortInterestImportService(
             }
         }
 
-        if (data.ShortInterests.Count > 0)
+        if (data.ThresholdLists.Count > 0)
         {
             var existingTradeDates = await ThresholdListQuery
                 .HasTradeDates(

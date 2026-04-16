@@ -96,7 +96,7 @@ public sealed class WeightedScoreCoverageTests
             },
         };
 
-        GrowthScore(data)!.Value.Should().BeApproximately(100.0, precision: 0.15);
+        GrowthScore(data)!.Value.Should().BeApproximately(96.0, precision: 0.15);
     }
 
     // ── Coverage monotonicity ─────────────────────────────────────────────────────

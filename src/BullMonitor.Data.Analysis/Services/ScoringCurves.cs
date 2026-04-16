@@ -48,6 +48,7 @@ internal static class ScoringCurves
         ["NetBuyerRatio"]          = "Net Buyer Ratio",
         ["ClusterSignal"]          = "Cluster Signal",
         ["EpsBeatStreak"]          = "EPS Beat Streak",
+        ["RevenueBeatStreak"]      = "Revenue Beat Streak",
         ["PtRevisionVelocity"]     = "PT Revision Velocity",
         ["HedgeFundAccumulation"]  = "Hedge Fund Accumulation",
         ["OptionsSentiment"]       = "Options Sentiment",
@@ -74,8 +75,9 @@ internal static class ScoringCurves
         < 15 => 1.0,   // Classic deep-value territory
         < 25 => 0.75,  // Fair valuation
         < 35 => 0.45,  // Paying a growth premium
-        < 50 => 0.20,
-        _    => 0.05,  // Very expensive
+        < 50 => 0.30,  // High but justifiable for quality growth stocks
+        < 75 => 0.15,  // Very elevated — requires exceptional growth
+        _    => 0.05,  // Speculative territory
     };
 
     internal static double PegRatio(double peg) => peg switch
@@ -104,55 +106,67 @@ internal static class ScoringCurves
         < 2.0  => 1.0,   // Sweet spot for most traditional industries
         < 5.0  => 0.70,  // Acceptable growth premium
         < 10.0 => 0.40,  // Elevated — typical for tech / SaaS
-        < 20.0 => 0.15,  // Very high — requires strong revenue growth
+        < 20.0 => 0.20,  // Very high — requires strong revenue growth
+        < 40.0 => 0.10,  // Exceptional growth story required (e.g. AI-cycle leaders)
         _      => 0.05,
     };
 
     internal static double ReturnOnEquity(double roe) => roe switch
     {
-        < 0  => 0.0,
-        < 10 => 0.30,
-        < 20 => 0.70,
-        < 30 => 1.0,
-        _    => 0.85,  // Very high ROE may reflect leverage or one-off items
+        < 0   => 0.0,
+        < 10  => 0.30,
+        < 20  => 0.65,
+        < 30  => 0.85,
+        < 50  => 1.0,   // Exceptional profitability (e.g. asset-light tech, strong moats)
+        < 100 => 0.90,  // Very high — still excellent but may reflect some leverage
+        _     => 0.70,  // Extreme ROE (>100 %) likely driven by negative/tiny equity base
     };
 
     internal static double EpsGrowth(double growth) => growth switch
     {
         < -0.20 => 0.0,
-        < 0.0   => 0.20,
-        < 0.10  => 0.50,
-        < 0.20  => 0.75,
-        < 0.30  => 0.90,
+        < -0.05 => 0.10,  // Meaningful decline
+        < 0.0   => 0.25,  // Slight decline
+        < 0.10  => 0.45,  // Flat to low growth
+        < 0.20  => 0.65,
+        < 0.30  => 0.80,
+        < 0.50  => 0.92,
         _       => 1.0,
     };
 
     internal static double RevenueGrowth(double growth) => growth switch
     {
         < -0.10 => 0.0,
-        < 0.0   => 0.10,
-        < 0.05  => 0.40,
-        < 0.10  => 0.65,
-        < 0.20  => 0.85,
+        < -0.05 => 0.05,
+        < 0.0   => 0.15,  // Slight contraction — concerning
+        < 0.05  => 0.35,  // Flat — not growing
+        < 0.10  => 0.55,
+        < 0.20  => 0.75,
+        < 0.30  => 0.90,
         _       => 1.0,
     };
 
     internal static double AnalystUpside(double upside) => upside switch
     {
         < -0.20 => 0.0,
-        < 0.0   => 0.10,
+        < -0.10 => 0.05,
+        < 0.0   => 0.15,  // Below current price — mild warning
+        < 0.05  => 0.30,  // Near-flat upside — unconvincing
         < 0.10  => 0.50,
-        < 0.20  => 0.75,
+        < 0.20  => 0.70,
+        < 0.30  => 0.85,
         _       => 1.0,
     };
 
     internal static double EpsSurprise(double surprise) => surprise switch
     {
         < -1.0  => 0.0,
-        < 0.0   => 0.30,
-        < 0.25  => 0.60,
+        < -0.25 => 0.10,  // Significant miss
+        < 0.0   => 0.25,  // Mild miss
+        < 0.05  => 0.40,  // In-line (barely beat)
+        < 0.15  => 0.60,  // Solid beat
         < 0.50  => 0.80,
-        _       => 1.0,
+        _       => 1.0,   // Blow-out beat
     };
 
     /// <summary>
@@ -233,15 +247,15 @@ internal static class ScoringCurves
         var m = Math.Abs(momentum) > 2.0 ? momentum / 100.0 : momentum;
         return m switch
         {
-            >= 0.60 => 1.00,
-            >= 0.40 => 0.92,
-            >= 0.25 => 0.80,
-            >= 0.15 => 0.68,
-            >= 0.05 => 0.54,
-            >= 0.00 => 0.40,
-            >= -0.10 => 0.26,
-            >= -0.25 => 0.14,
-            _ => 0.05,
+            >= 0.60 => 1.00,  // Exceptional 12M return
+            >= 0.40 => 0.90,
+            >= 0.25 => 0.78,
+            >= 0.15 => 0.64,
+            >= 0.05 => 0.48,  // Barely positive — market-lagging
+            >= 0.00 => 0.32,  // Flat
+            >= -0.10 => 0.18,
+            >= -0.25 => 0.08,
+            _ => 0.02,
         };
     }
 

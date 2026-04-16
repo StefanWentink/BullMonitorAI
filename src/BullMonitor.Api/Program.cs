@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using BullMonitor.Application.Extensions;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
@@ -26,6 +27,7 @@ builder.Services.AddTipRanksProviders(builder.Configuration);
 builder.Services.AddFredProvider(builder.Configuration);
 builder.Services.AddFinraProviders(builder.Configuration);
 builder.Services.AddStockServices(builder.Configuration);
+builder.Services.AddApplication();
 builder.Services.AddHostedService<StartupSyncService>();
 
 builder.Services

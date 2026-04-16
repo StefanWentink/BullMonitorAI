@@ -62,6 +62,8 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.201" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.21.0.135717" />
     <PackageVersion Include="JetBrains.Annotations" Version="2025.2.4" />
+    <!-- MediatR -->
+    <PackageVersion Include="MediatR" Version="14.1.0" />
     <!-- Fluent validation -->
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.AspNetCore" Version="11.3.1" />
