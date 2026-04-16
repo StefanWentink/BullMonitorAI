@@ -23,5 +23,6 @@ public static class StockEntityExtensions
             LatestThresholdEntry = stock.ThresholdListEntries.FirstOrDefault(),
             LatestFinraShortInterest = stock.ShortInterests.FirstOrDefault(),
             PreviousFinraShortInterest = stock.ShortInterests.Skip(1).FirstOrDefault(),
+            InsiderTransactions = stock.InsiderTransactions.ToList(),
         };
 }

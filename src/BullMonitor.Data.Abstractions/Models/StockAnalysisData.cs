@@ -51,7 +51,14 @@ public record StockAnalysisData
     public FinraShortInterest? LatestFinraShortInterest { get; init; }
 
     /// <summary>
-    /// Second-most-recent FINRA short-interest record.  Used for bi-weekly trend direction
+    /// Individual insider buy/sell transactions in the last 90 days (SEC-reported via TipRanks).
+    /// Used for share-weighted insider scoring and size-vs-market-cap signal.
+    /// Empty list falls back to count-based scoring from <see cref="LatestTipRanks"/>.
+    /// </summary>
+    public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
+
+    /// <summary>
+    /// Second-most-recent FINRA short-interest record.
     /// when <c>LatestFinraShortInterest.ChangePercent</c> is null.
     /// </summary>
     public FinraShortInterest? PreviousFinraShortInterest { get; init; }

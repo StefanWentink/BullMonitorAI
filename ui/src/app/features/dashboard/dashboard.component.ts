@@ -18,6 +18,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
+import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
@@ -50,6 +51,7 @@ interface SyncItem {
 export class DashboardComponent implements OnInit {
   private readonly svc          = inject(StockAnalysisService);
   private readonly syncStateSvc = inject(SyncStateService);
+  private readonly syncSvc      = inject(SyncService);
   private readonly rateSvc      = inject(ExchangeRateService);
   private readonly macroSvc     = inject(MacroService);
   private readonly portfolioSvc = inject(PortfolioService);
@@ -60,11 +62,12 @@ export class DashboardComponent implements OnInit {
 
   readonly loading    = signal(true);
   readonly error      = signal<string | null>(null);
-  readonly top25Stocks  = signal<StockSummary[]>([]);
+  readonly allStocks    = signal<StockSummary[]>([]);
   readonly rate       = signal<ExchangeRate | null>(null);
   readonly rateLoading = signal(false);
   readonly macro       = signal<MacroRegime | null>(null);
   readonly macroLoading = signal(false);
+  readonly macroHistorySyncing = signal(false);
 
   readonly yieldCurveDelta = computed(() => this.trendDelta(this.macro()?.yieldCurveTrend));
   readonly fedFundsDelta   = computed(() => this.trendDelta(this.macro()?.fedFundsTrend));
@@ -92,7 +95,58 @@ export class DashboardComponent implements OnInit {
   );
   readonly portfolioColumns  = ['symbol', 'shares', 'costUsd', 'valueEur', 'pnlEur', 'pnlPct'];
 
-  readonly top25 = computed(() => this.top25Stocks());
+  // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
+
+  readonly top25 = computed(() =>
+    this.allStocks().slice(0, 25)
+  );
+
+  readonly diamonds = computed(() =>
+    this.allStocks()
+      .filter(r => r.scores.investmentProfile.isDiamond)
+      .sort((a, b) => (b.scores.catalystScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.catalystScore ?? a.scores.overallScore ?? -1))
+      .slice(0, 25)
+  );
+
+  readonly catalystPlays = computed(() =>
+    this.allStocks()
+      .filter(r => r.scores.investmentProfile.isMediumTermBuy && !r.scores.investmentProfile.isDiamond)
+      .sort((a, b) => (b.scores.catalystScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.catalystScore ?? a.scores.overallScore ?? -1))
+      .slice(0, 25)
+  );
+
+  readonly compounders = computed(() =>
+    this.allStocks()
+      .filter(r => r.scores.investmentProfile.isLongTermBuy && !r.scores.investmentProfile.isDiamond)
+      .sort((a, b) => (b.scores.compounderScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.compounderScore ?? a.scores.overallScore ?? -1))
+      .slice(0, 25)
+  );
+
+  readonly quickWins = computed(() =>
+    this.allStocks()
+      .filter(r => r.scores.investmentProfile.isQuickWin && !r.scores.investmentProfile.isDiamond)
+      .sort((a, b) => (b.scores.momentumProfileScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.momentumProfileScore ?? a.scores.overallScore ?? -1))
+      .slice(0, 25)
+  );
+
+  readonly squeezeSetups = computed(() =>
+    this.allStocks()
+      .filter(r => r.scores.investmentProfile.isSqueezeSetup)
+      .sort((a, b) => (b.scores.momentumScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.momentumScore ?? a.scores.overallScore ?? -1))
+      .slice(0, 25)
+  );
+
+  readonly insiderBuys = computed(() =>
+    this.allStocks()
+      .filter(r => (r.scores.insiderActivityScore ?? 0) > 50)
+      .sort((a, b) => (b.scores.insiderActivityScore ?? -1) - (a.scores.insiderActivityScore ?? -1))
+      .slice(0, 25)
+  );
 
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
@@ -106,7 +160,14 @@ export class DashboardComponent implements OnInit {
   ];
 
   readonly adviceClass = adviceClass;
-  readonly top25Columns = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'overallScore', 'buyAdvice'];
+
+  readonly top25Columns        = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'overallScore', 'buyAdvice'];
+  readonly diamondColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
+  readonly catalystColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
+  readonly compounderColumns   = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'compounderScore', 'overallScore', 'buyAdvice'];
+  readonly quickWinColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumProfileScore', 'overallScore', 'buyAdvice'];
+  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumScore', 'overallScore', 'buyAdvice'];
+  readonly insiderColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'insiderActivityScore', 'overallScore', 'buyAdvice'];
 
   readonly recalcLoading = signal(false);
   readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
@@ -123,10 +184,10 @@ export class DashboardComponent implements OnInit {
 
   private loadStocks(): void {
     this.loading.set(true);
-    this.svc.getRankedStocks(1, 25)
+    this.svc.getRankedStocks(1, 1000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => { this.top25Stocks.set(data.items); this.loading.set(false); },
+        next: data => { this.allStocks.set(data.items); this.loading.set(false); },
         error: () => { this.error.set('Failed to load stock data.'); this.loading.set(false); },
       });
   }
@@ -165,6 +226,18 @@ export class DashboardComponent implements OnInit {
   /** Delegated to the root SyncStateService — survives navigation. */
   sync(id: string): void {
     this.syncStateSvc.trigger(id);
+  }
+
+  /** Back-fills 2 years of FRED history then reloads the macro regime. */
+  syncMacroHistory(): void {
+    if (this.macroHistorySyncing()) return;
+    this.macroHistorySyncing.set(true);
+    this.syncSvc.syncMacroHistory(2)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => { this.macroHistorySyncing.set(false); this.loadMacro(); },
+        error: () => { this.macroHistorySyncing.set(false); },
+      });
   }
 
   syncStatus(id: string): 'idle' | 'syncing' | 'done' | 'error' {
@@ -288,6 +361,7 @@ export class DashboardComponent implements OnInit {
 
   trendArrow(change: number | null | undefined): string {
 
+    if (change == null) return '';
     return change > 0 ? '▲' : change < 0 ? '▼' : '→';
   }
 
@@ -314,7 +388,7 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 1 && !this.risersLoaded()) {
+    if (index === 7 && !this.risersLoaded()) {
       this.risersLoaded.set(true);
       this.loadRisers();
     }

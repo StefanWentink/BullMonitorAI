@@ -171,4 +171,21 @@ export interface StockDetail {
   latestTipRanks: TipRanksSnapshot | null;
   latestFmp: FmpSnapshot | null;
   latestYahoo: YahooSnapshot | null;
+  consensusHistory: ConsensusHistoryPoint[];
+  insiderTransactions: InsiderTransactionPoint[];
+}
+
+export interface ConsensusHistoryPoint {
+  weekStart: string;
+  buyCount: number;
+  holdCount: number;
+  sellCount: number;
+}
+
+export interface InsiderTransactionPoint {
+  transactionDate: string;
+  transactionType: string;
+  sharesAmount: number | null;
+  insiderName: string | null;
+  insiderRole: string | null;
 }

@@ -52,4 +52,13 @@ public interface IStockAnalysisQuery
     Task<Dictionary<int, (decimal? Price252d, decimal? PriceLatest)>> GetPriceAnchors(
         DateOnly referenceDate,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns up to 90 days of TipRanks analyst buy/hold/sell snapshots for a single stock.
+    /// Used to build the weekly consensus trend chart on the detail page.
+    /// </summary>
+    Task<List<(DateOnly Date, int Buy, int Hold, int Sell)>> GetConsensusHistory(
+        int stockId,
+        DateOnly cutoff,
+        CancellationToken cancellationToken);
 }

@@ -72,7 +72,8 @@ public sealed class StockAnalysisService(
 
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
-        return MapToDetail(rawData, history, threshold);
+        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
+        return MapToDetail(rawData, history, threshold, consensusHistory);
     }
 
     public async Task<StockDetailResult?> GetStockAnalysis(
@@ -90,7 +91,8 @@ public sealed class StockAnalysisService(
 
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
-        return MapToDetail(rawData, history, threshold);
+        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
+        return MapToDetail(rawData, history, threshold, consensusHistory);
     }
 
     public async Task<List<StockRiserResult>> GetRisers(
@@ -251,7 +253,8 @@ public sealed class StockAnalysisService(
     private StockDetailResult MapToDetail(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
-        double velocityThreshold)
+        double velocityThreshold,
+        List<(DateOnly Date, int Buy, int Hold, int Sell)> rawConsensusHistory)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
@@ -334,7 +337,37 @@ public sealed class StockAnalysisService(
             LatestPrice = data.LatestPrice,
             LatestFmp = data.LatestFmp,
             LatestYahoo = data.LatestYahoo,
+            ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
+            InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
         };
+    }
+
+    /// <summary>
+    /// Groups raw TipRanks snapshots by ISO week and keeps the most-recent record per week.
+    /// Returns at most 13 weekly points (≈ 90 days).
+    /// </summary>
+    private static IReadOnlyList<ConsensusHistoryPoint> BuildConsensusHistory(
+        List<(DateOnly Date, int Buy, int Hold, int Sell)> raw)
+    {
+        if (raw.Count == 0) return [];
+
+        return raw
+            .GroupBy(r => IsoWeekStart(r.Date))
+            .Select(g =>
+            {
+                var latest = g.OrderByDescending(r => r.Date).First();
+                return new ConsensusHistoryPoint(g.Key, latest.Buy, latest.Hold, latest.Sell);
+            })
+            .OrderBy(p => p.WeekStart)
+            .ToList();
+    }
+
+    private static DateOnly IsoWeekStart(DateOnly d)
+    {
+        // Monday of the ISO week
+        var dow = (int)d.DayOfWeek;
+        var offset = dow == 0 ? 6 : dow - 1;
+        return d.AddDays(-offset);
     }
 
     private static double? ComputeVelocity(

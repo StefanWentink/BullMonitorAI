@@ -312,6 +312,38 @@
   @media (max-width: 600px) { grid-template-columns: 1fr; }
 }
 
+/* A full-width row that pairs a data card with a chart panel */
+.provider-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(300px, 1fr);
+  gap: 16px;
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+
+  .provider-group { height: 100%; }
+}
+
+/* Chart panel inside a provider-row */
+.provider-chart-panel {
+  background: #1a1a2e;
+  border: 1px solid #ffffff18;
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chart-panel-header {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #90a4ae;
+}
+
+/* Compact score history below Score Analysis — removed (now inside score-left-col) */
+
 .provider-group {
   background: #1a1a2e;
   border: 1px solid #ffffff18;
@@ -569,6 +601,35 @@
   @media (max-width: 900px) {
     grid-template-columns: 1fr;
   }
+}
+
+/* Left column: radar stacked above compact score history */
+.score-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.score-history-inline {
+  background: #1e1e1e;
+  border: 1px solid #ffffff14;
+  border-radius: 8px;
+  padding: 10px 14px 8px;
+
+  bm-score-history-chart {
+    display: block;
+    max-height: 160px;
+    ::ng-deep svg { max-height: 160px; }
+  }
+}
+
+.score-history-inline-header {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #80deea;
+  margin-bottom: 2px;
 }
 
 .dimension-bars-side {

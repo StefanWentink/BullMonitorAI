@@ -1,0 +1,15 @@
+:host { display: block; }
+
+.insider-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+.bar-buy  { fill: #43a047; opacity: .85; }
+.bar-sell { fill: #e53935; opacity: .85; }
+
+.axis-label { font-size: 9px; fill: #888; }
+.x-label    { font-size: 9px; fill: #666; }
+.legend-label { font-size: 9px; fill: #555; }

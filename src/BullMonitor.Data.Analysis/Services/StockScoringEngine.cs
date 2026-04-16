@@ -41,7 +41,7 @@ internal static class StockScoringEngine
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
         var aiInsight = ComputeAiInsightDimension(tr, options);
-        var insiderActivity = ComputeInsiderActivityDimension(tr, options);
+        var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
         var overall = ComputeOverallDimension(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
 
         // Earnings risk penalty — quadratic taper across the configured window.
@@ -882,55 +882,108 @@ internal static class StockScoringEngine
     }
 
     // ── Insider Activity ──────────────────────────────────────────────────────────
-    // Sources: asymmetric net-buyer ratio (0.55), cluster signal (0.45).
+    // Sources:
+    //   • Share-weighted net buyer ratio (0.40) — preferred; falls back to count-based.
+    //   • Cluster signal (0.35)               — distinct buyers = independent conviction.
+    //   • Size-vs-market-cap signal (0.25)     — net buy value / market cap; most volatile.
     //
     // Key design decisions:
-    //   • Sells are penalised less than analyst sells (default 1.5×): insiders routinely
-    //     sell for liquidity reasons whereas buys are almost always discretionary.
-    //   • Coverage is discounted via sqrt(total / InsiderCoverageReference).
-    //   • Cluster signal rewards 3+ distinct insiders buying independently.
+    //   • When transaction-level data is available, the ratio is computed from total
+    //     shares bought vs sold (share-weighted), not raw transaction counts.
+    //     One executive buying 500 000 shares outweighs ten buying 1 000 each.
+    //   • SizeSignal normalises net buy value by market cap so large-cap companies'
+    //     insider activity is judged on the same scale as small-caps.
+    //     It is the most volatile leaf: each new filing shifts it immediately.
+    //   • Sells are penalised less: insiders sell for liquidity/tax reasons;
+    //     buys are almost always discretionary positive signals.
+    //   • Coverage is discounted via sqrt(total / InsiderCoverageReference) so
+    //     thin data (1–2 transactions) stays close to the neutral 50 rather than
+    //     swinging the score on a single event.
 
-    private static ScoreDimension? ComputeInsiderActivityDimension(TipRanksRating? t, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeInsiderActivityDimension(
+        TipRanksRating? t,
+        IReadOnlyList<Data.Abstractions.Entities.TipRanksInsiderTransaction> transactions,
+        Data.Abstractions.Entities.StockPrice? latestPrice,
+        StockAnalysisOptions options)
     {
-        if (t?.InsiderBuyCount3M is null && t?.InsiderSellCount3M is null) return null;
+        // ── Net-buyer ratio ──────────────────────────────────────────────────────
+        // Prefer share-weighted ratio from individual transactions when available;
+        // fall back to count-based aggregates from TipRanksRating.
+        double netScore;
+        int totalTransactions;
+        int distinctBuyers;
 
-        var buys = t.InsiderBuyCount3M ?? 0;
-        var sells = t.InsiderSellCount3M ?? 0;
-        var buyers = t.InsiderBuyersCount3M ?? 0;
-        var sellers = t.InsiderSellersCount3M ?? 0;
-        var total = buys + sells;
+        if (transactions.Count > 0)
+        {
+            var buyShares  = transactions.Where(x => x.TransactionType == "Buy" ).Sum(x => x.SharesAmount ?? 0L);
+            var sellShares = transactions.Where(x => x.TransactionType == "Sell").Sum(x => x.SharesAmount ?? 0L);
+            totalTransactions = transactions.Count;
+            distinctBuyers    = transactions.Where(x => x.TransactionType == "Buy")
+                                            .Select(x => x.InsiderName).Distinct().Count(n => n is not null);
 
-        if (total == 0) return null;
+            if (buyShares == 0 && sellShares == 0) return null;
 
-        // Log-ratio formula: ln((buyers+1)/(sellers+1)) is 0 when buyers=sellers=0 → neutral 0.5.
-        // Coverage (sqrt(total/reference)) scales how far the score departs from neutral:
-        // sparse data stays close to 0.5; a larger sample drives the score toward 0 or 1.
-        // This avoids the old formula collapsing to 0 when all insiders are selling.
-        var logRatio = Math.Log((buyers + 1.0) / (sellers + 1.0));
-        const double insiderLogNorm = 4.0;
-        var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.InsiderCoverageReference));
-        var netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
+            // Log-ratio on share volumes, coverage-scaled exactly as the count-based formula.
+            var logRatio = Math.Log((buyShares + 1.0) / (sellShares + 1.0));
+            const double insiderLogNorm = 20.0; // wider norm because share counts are large numbers
+            var coverage  = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
+            netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
+        }
+        else
+        {
+            // Fallback: count-based (original formula — no regression when transactions absent).
+            if (t?.InsiderBuyCount3M is null && t?.InsiderSellCount3M is null) return null;
+            var buys  = t!.InsiderBuyCount3M  ?? 0;
+            var sells = t!.InsiderSellCount3M ?? 0;
+            totalTransactions = buys + sells;
+            distinctBuyers    = t!.InsiderBuyersCount3M ?? 0;
 
-        // Cluster signal: distinct insiders buying independently = strong conviction.
-        // Null when no buyers so WeightedDimensionScore re-normalises rather than penalising.
-        double? clusterScore = buyers switch
+            if (totalTransactions == 0) return null;
+
+            var logRatio = Math.Log((distinctBuyers + 1.0) / ((t!.InsiderSellersCount3M ?? 0) + 1.0));
+            const double insiderLogNorm = 4.0;
+            var coverage  = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
+            netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
+        }
+
+        // ── Cluster signal ───────────────────────────────────────────────────────
+        // Distinct insiders buying independently = strong conviction.
+        double? clusterScore = distinctBuyers switch
         {
             >= 3 => 1.0,
-            2 => 0.7,
-            1 => 0.4,
-            _ => null,
+            2    => 0.7,
+            1    => 0.4,
+            _    => null,
         };
+
+        // ── Size-vs-market-cap signal ────────────────────────────────────────────
+        // Net buy value as a fraction of market cap — most volatile and most informative.
+        // Null when transaction data or market cap is unavailable.
+        double? sizeScore = null;
+        if (transactions.Count > 0 && t?.MarketCap is > 0 && latestPrice?.Close is > 0)
+        {
+            var netShares = transactions
+                .Sum(x => x.TransactionType == "Buy" ? (x.SharesAmount ?? 0L) : -(x.SharesAmount ?? 0L));
+            var netValue = (double)netShares * (double)latestPrice!.Close;
+            var fraction = netValue / (double)t!.MarketCap!.Value;
+            sizeScore = ScoringCurves.InsiderSizeSignal(fraction);
+        }
 
         ScoreDimension[] leaves =
         [
-            Leaf("NetBuyerRatio", "Log-ratio of insider buyers vs sellers, coverage-scaled; 0/0 = neutral 50", 0, netScore,     0.55),
-            Leaf("ClusterSignal", "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; none→null",   1, clusterScore, 0.45),
+            Leaf("NetBuyerRatio",      "Share-weighted log-ratio of insider buyers vs sellers, coverage-scaled; neutral 50 when balanced",
+                 0, netScore,    0.40),
+            Leaf("ClusterSignal",      "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; none→null",
+                 1, clusterScore, 0.35),
+            Leaf("InsiderSizeSignal",  "Net buy value as fraction of market cap — updates on each new SEC filing",
+                 2, sizeScore,   0.25),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("InsiderActivity", "Insider Activity",
-                "Corporate insider log-ratio of buyers vs sellers (55 %), coverage-scaled so sparse data stays near neutral 50. Cluster signal (45 %) rewards 3+ distinct buyers. 0/0 yields neutral 50; only sells with thin coverage stay close to 50.",
+                "Share-weighted net buyer ratio (40 %), coverage-scaled. Cluster signal (35 %) rewards 3+ distinct buyers. " +
+                "Size signal (25 %) measures net buy value vs market cap — most volatile leaf, updates on each SEC filing.",
                 7, score, options.InsiderActivityWeight, leaves)
             : null;
     }
@@ -1048,9 +1101,17 @@ internal static class StockScoringEngine
         ScoreDimension? sentiment,
         ScoreDimension? aiInsight,
         ScoreDimension? execution) => (
-            ProfileScore((fundamental?.Score, 0.30), (growth?.Score, 0.25), (conviction?.Score, 0.20), (aiInsight?.Score, 0.15), (sentiment?.Score, 0.10)),
-            ProfileScore((conviction?.Score, 0.30), (growth?.Score, 0.25), (momentum?.Score, 0.20), (execution?.Score, 0.15), (sentiment?.Score, 0.10)),
-            ProfileScore((momentum?.Score, 0.40), (conviction?.Score, 0.25), (sentiment?.Score, 0.20), (execution?.Score, 0.15)));
+            // Compounder: quality + growth story for long-term holders.
+            // Execution (10 %) and options-flow inside Sentiment both update frequently,
+            // giving the score genuine daily/weekly movement rather than only quarterly jumps.
+            ProfileScore((fundamental?.Score, 0.25), (growth?.Score, 0.25), (conviction?.Score, 0.20),
+                         (aiInsight?.Score, 0.15), (execution?.Score, 0.10), (sentiment?.Score, 0.05)),
+            // Catalyst: analyst + growth + momentum + execution for medium-term plays.
+            ProfileScore((conviction?.Score, 0.30), (growth?.Score, 0.25), (momentum?.Score, 0.20),
+                         (execution?.Score, 0.15), (sentiment?.Score, 0.10)),
+            // Momentum profile: price trend + conviction + sentiment + execution for quick wins.
+            ProfileScore((momentum?.Score, 0.40), (conviction?.Score, 0.25),
+                         (sentiment?.Score, 0.20), (execution?.Score, 0.15)));
 
     /// <summary>
     /// Weighted average of score/weight pairs with the same convex coverage penalty as

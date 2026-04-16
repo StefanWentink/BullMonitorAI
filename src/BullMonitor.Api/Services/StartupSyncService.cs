@@ -38,6 +38,16 @@ internal sealed class StartupSyncService(
             var macroSvc = scope.ServiceProvider.GetRequiredService<IMacroImportService>();
             logger.LogInformation("Startup: syncing FRED macro indicators");
             await macroSvc.SyncAsync(cancellationToken);
+
+            // If there is insufficient history for trend computation (< 10 observations means
+            // this is either a fresh install or the history was never backfilled), run a 2-year
+            // backfill now.  SyncHistoryAsync is idempotent — it only inserts missing dates.
+            var regime = await macroSvc.GetRegimeAsync(cancellationToken);
+            if (regime is null || regime.YieldCurveTrend.Count < 10)
+            {
+                logger.LogInformation("Startup: macro trend history is sparse — back-filling 2 years from FRED");
+                await macroSvc.SyncHistoryAsync(2, cancellationToken);
+            }
         }
         catch (Exception ex)
         {

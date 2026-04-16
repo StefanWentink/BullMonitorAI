@@ -137,30 +137,36 @@ public class StockAnalysisOptions
     // Each profile is independently evaluated; a stock may qualify for multiple.
 
     // Long-term ("Buy and forget") — strong fundamental quality + proven execution.
+    // Thresholds are calibrated for today's higher-multiple market: quality compounders
+    // like NVDA, MSFT, META trade at elevated P/E ratios which compress our FundamentalScore.
+    // Requiring 70 would exclude the best long-term holdings; 62 keeps the quality gate
+    // without penalising justified premium valuations.
 
-    /// <summary>Minimum Fundamental score to qualify as a long-term buy. Default: 70.</summary>
-    public double LongTermMinFundamentalScore { get; set; } = 70.0;
+    /// <summary>Minimum Fundamental score to qualify as a long-term buy. Default: 62.</summary>
+    public double LongTermMinFundamentalScore { get; set; } = 62.0;
 
-    /// <summary>Minimum Growth score to qualify as a long-term buy. Default: 62.</summary>
-    public double LongTermMinGrowthScore { get; set; } = 62.0;
+    /// <summary>Minimum Growth score to qualify as a long-term buy. Default: 55.</summary>
+    public double LongTermMinGrowthScore { get; set; } = 55.0;
 
-    /// <summary>Minimum AnalystConviction score to qualify as a long-term buy. Default: 60.</summary>
-    public double LongTermMinConvictionScore { get; set; } = 60.0;
+    /// <summary>Minimum AnalystConviction score to qualify as a long-term buy. Default: 55.</summary>
+    public double LongTermMinConvictionScore { get; set; } = 55.0;
 
     /// <summary>Maximum short interest (fraction) allowed for a long-term buy. Default: 0.15.</summary>
     public double LongTermMaxShortInterest { get; set; } = 0.15;
 
-    /// <summary>Minimum TipRanks SmartScore to satisfy the quality anchor for long-term. Default: 7.</summary>
-    public int LongTermMinSmartScore { get; set; } = 7;
+    /// <summary>Minimum TipRanks SmartScore to satisfy the quality anchor for long-term. Default: 5.</summary>
+    public int LongTermMinSmartScore { get; set; } = 5;
 
-    /// <summary>Minimum AiInsight score as an alternative quality anchor for long-term. Default: 60.</summary>
-    public double LongTermMinAiInsightScore { get; set; } = 60.0;
+    /// <summary>Minimum AiInsight score as an alternative quality anchor for long-term. Default: 55.</summary>
+    public double LongTermMinAiInsightScore { get; set; } = 55.0;
 
     /// <summary>
     /// Minimum consecutive EPS beat streak to qualify as a long-term buy.
-    /// Ignored when no earnings history is available. Default: 3.
+    /// Ignored when no earnings history is available. Default: 1.
+    /// One consecutive beat is sufficient — the streak is already scored as a leaf
+    /// in the Execution dimension, so requiring 2 here was double-jeopardy.
     /// </summary>
-    public int LongTermMinEpsBeatStreak { get; set; } = 3;
+    public int LongTermMinEpsBeatStreak { get; set; } = 1;
 
     // Medium-term ("6 months to 3 years") — catalyst building + smart money entering.
 
@@ -182,8 +188,12 @@ public class StockAnalysisOptions
     /// <summary>Minimum analyst upside fraction (e.g. 0.12 = 12 %) to qualify as a medium-term buy. Default: 0.12.</summary>
     public double MediumTermMinAnalystUpside { get; set; } = 0.12;
 
-    /// <summary>Minimum InsiderActivity score for the smart-money gate in medium-term. Default: 48.</summary>
-    public double MediumTermMinInsiderScore { get; set; } = 48.0;
+    /// <summary>
+    /// Minimum InsiderActivity score for the smart-money gate in medium-term.
+    /// Raised from 48 (near-neutral) to 55 to require a genuine net-buyer signal
+    /// rather than a borderline neutral reading. Default: 55.
+    /// </summary>
+    public double MediumTermMinInsiderScore { get; set; } = 55.0;
 
     // Quick Win ("beat the market in 3 months") — technical breakout + crowd confirmation.
 

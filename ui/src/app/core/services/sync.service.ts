@@ -34,4 +34,9 @@ export class SyncService {
   syncMacro(): Observable<{ synced: boolean }> {
     return this.http.post<{ synced: boolean }>(`${this.base}/sync/macro`, null);
   }
+
+  syncMacroHistory(years = 2): Observable<{ synced: boolean; years: number }> {
+    return this.http.post<{ synced: boolean; years: number }>(
+      `${this.base}/sync/macro/history?years=${years}`, null);
+  }
 }

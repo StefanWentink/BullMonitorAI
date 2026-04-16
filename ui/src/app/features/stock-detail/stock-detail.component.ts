@@ -19,7 +19,7 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
@@ -36,6 +36,8 @@ import {
 } from '../../shared/components/transaction-dialog/transaction-dialog.component';
 import { EpsChartComponent } from '../../shared/components/eps-chart/eps-chart.component';
 import { ScoreHistoryChartComponent } from '../../shared/components/score-history-chart/score-history-chart.component';
+import { AnalystConsensusChartComponent } from '../../shared/components/analyst-consensus-chart/analyst-consensus-chart.component';
+import { InsiderTransactionChartComponent } from '../../shared/components/insider-transaction-chart/insider-transaction-chart.component';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -51,6 +53,8 @@ import { ScoreHistoryChartComponent } from '../../shared/components/score-histor
     MatFormFieldModule, MatSelectModule,
     EpsChartComponent,
     ScoreHistoryChartComponent,
+    AnalystConsensusChartComponent,
+    InsiderTransactionChartComponent,
   ],
   templateUrl: './stock-detail.component.html',
   styleUrl: './stock-detail.component.scss',
@@ -139,6 +143,10 @@ export class StockDetailComponent implements OnInit {
   readonly convictionScore  = computed(() => this.stock()?.scores.find(d => d.name === 'AnalystConviction')?.score ?? null);
   readonly momentumDimScore = computed(() => this.stock()?.scores.find(d => d.name === 'Momentum')?.score ?? null);
   readonly fundamentalScore = computed(() => this.stock()?.scores.find(d => d.name === 'Fundamental')?.score ?? null);
+
+  // ── Chart data ──────────────────────────────────────────────────────────────
+  readonly consensusHistory     = computed<ConsensusHistoryPoint[]>(() => this.stock()?.consensusHistory ?? []);
+  readonly insiderTransactions  = computed<InsiderTransactionPoint[]>(() => this.stock()?.insiderTransactions ?? []);
   readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
   readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
   readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);

@@ -1,0 +1,46 @@
+<svg [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight"
+     [attr.width]="svgWidth" [attr.height]="svgHeight"
+     class="consensus-svg" overflow="visible">
+
+  <!-- Y-grid lines -->
+  @for (g of yGridLines(); track g.y) {
+    <line [attr.x1]="40" [attr.x2]="svgWidth - 8" [attr.y1]="g.y" [attr.y2]="g.y"
+          stroke="#e0e0e0" stroke-width="1" stroke-dasharray="3,3" />
+    <text [attr.x]="36" [attr.y]="g.y + 4" text-anchor="end" class="axis-label">{{ g.label }}</text>
+  }
+
+  <!-- Stacked bars -->
+  @for (b of bars(); track b.x) {
+    <g [matTooltip]="'Week of ' + b.label + ' · Buy ' + (b.buyH > 0 ? '' : '0') + ' · Hold · Sell'">
+      <!-- Buy (green, top) -->
+      @if (b.buyH > 0) {
+        <rect [attr.x]="b.x" [attr.y]="b.buyY" [attr.width]="b.w" [attr.height]="b.buyH"
+              class="bar-buy" rx="2" />
+      }
+      <!-- Hold (amber, middle) -->
+      @if (b.holdH > 0) {
+        <rect [attr.x]="b.x" [attr.y]="b.holdY" [attr.width]="b.w" [attr.height]="b.holdH"
+              class="bar-hold" />
+      }
+      <!-- Sell (red, bottom) -->
+      @if (b.sellH > 0) {
+        <rect [attr.x]="b.x" [attr.y]="b.sellY" [attr.width]="b.w" [attr.height]="b.sellH"
+              class="bar-sell" rx="2" />
+      }
+    </g>
+    <!-- X label row 1 — every other label if crowded -->
+    @if (bars().length <= 8 || bars().indexOf(b) % 2 === 0) {
+      <text [attr.x]="b.x + b.w / 2" [attr.y]="12 + 160 + 16" text-anchor="middle" class="x-label">
+        {{ b.label }}
+      </text>
+    }
+  }
+
+  <!-- Legend row 2 (below x-labels) -->
+  <rect x="44" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-buy" />
+  <text x="55" [attr.y]="12 + 160 + 42" class="legend-label">Buy</text>
+  <rect x="88" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-hold" />
+  <text x="99" [attr.y]="12 + 160 + 42" class="legend-label">Hold</text>
+  <rect x="136" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-sell" />
+  <text x="147" [attr.y]="12 + 160 + 42" class="legend-label">Sell</text>
+</svg>

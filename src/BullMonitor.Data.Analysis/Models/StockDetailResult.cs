@@ -2,6 +2,9 @@ using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Analysis.Models;
 
+/// <summary>Weekly analyst consensus snapshot for the consensus trend chart.</summary>
+public record ConsensusHistoryPoint(DateOnly WeekStart, int BuyCount, int HoldCount, int SellCount);
+
 /// <summary>
 /// Full analysis result used for single-stock detail views.
 /// Scores are represented as a self-describing <see cref="ScoreDimension"/> tree so the
@@ -86,4 +89,18 @@ public class StockDetailResult
     public StockPrice? LatestPrice { get; init; }
     public FmpRating? LatestFmp { get; init; }
     public YahooRating? LatestYahoo { get; init; }
+
+    // ── Chart data ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Analyst consensus buy/hold/sell counts grouped by ISO week for the last 90 days.
+    /// Each point represents the most-recent TipRanks snapshot within that calendar week.
+    /// </summary>
+    public IReadOnlyList<ConsensusHistoryPoint> ConsensusHistory { get; init; } = [];
+
+    /// <summary>
+    /// Insider buy/sell transactions from the last 90 days, ordered oldest-first.
+    /// Used to render the insider transaction timeline chart.
+    /// </summary>
+    public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
 }

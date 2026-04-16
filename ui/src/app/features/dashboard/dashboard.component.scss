@@ -205,7 +205,7 @@
 
 .top25-panel mat-card-content { padding: 0; }
 
-.top25-table {
+.top25-table, .list-table {
   width: 100%;
   background: transparent;
 
@@ -260,6 +260,11 @@
   border-radius: 8px;
   margin-left: 6px;
   vertical-align: middle;
+
+  &.tab-badge--count {
+    background: rgba(255,255,255,.10);
+    color: #90a4ae;
+  }
 }
 
 // ── Risers table ──────────────────────────────────────────────────────────────
@@ -404,6 +409,12 @@
 }
 
 .macro-divider { margin: 10px 0; }
+
+.macro-history-btn {
+  margin-left: auto;
+  opacity: 0.55;
+  &:hover { opacity: 1; }
+}
 
 .macro-plain-text {
   display: flex;

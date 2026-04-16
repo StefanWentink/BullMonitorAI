@@ -47,6 +47,7 @@ internal static class ScoringCurves
         ["AiEarningsCall"]        = "AI Earnings Call",
         ["NetBuyerRatio"]          = "Net Buyer Ratio",
         ["ClusterSignal"]          = "Cluster Signal",
+        ["InsiderSizeSignal"]      = "Insider Size Signal",
         ["EpsBeatStreak"]          = "EPS Beat Streak",
         ["RevenueBeatStreak"]      = "Revenue Beat Streak",
         ["PtRevisionVelocity"]     = "PT Revision Velocity",
@@ -299,6 +300,24 @@ internal static class ScoringCurves
     }
 
     // ── Shared interpolation utility ──────────────────────────────────────────────
+
+    /// <summary>
+    /// Maps net insider purchase value as a fraction of market cap to a 0–1 score.
+    /// Positive fraction = net buyers; negative = net sellers.
+    /// A CEO buying 0.1 % of market cap is meaningful; 0.001 % is noise.
+    /// Deliberately asymmetric: sell signals are softer than buy signals because
+    /// insiders sell for many non-negative reasons (diversification, tax, estate planning).
+    /// </summary>
+    internal static double InsiderSizeSignal(double fraction) =>
+        PiecewiseLinear(fraction,
+            (-0.005, 0.10),   // very heavy net selling vs float → strong bearish signal
+            (-0.002, 0.25),
+            (-0.001, 0.35),
+            ( 0.000, 0.50),   // neutral: no net activity
+            ( 0.001, 0.70),
+            ( 0.002, 0.85),
+            ( 0.003, 0.92),
+            ( 0.005, 1.00));  // very heavy net buying vs float → strong bullish signal
 
     /// <summary>
     /// Linearly interpolates between sorted (x → y) breakpoints.

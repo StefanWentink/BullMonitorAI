@@ -563,24 +563,6 @@
     }
   </mat-card>
 
-  <!-- ── EPS Chart ── -->
-  @if (earningsHistory().length > 0) {
-    <mat-card class="chart-card">
-      <h2 class="section-title" style="margin: 0 0 8px">EPS History — Estimate vs Actual</h2>
-      <p class="chart-subtitle">Grey = consensus estimate &nbsp;|&nbsp; Green = beat &nbsp;|&nbsp; Red = miss</p>
-      <bm-eps-chart [quarters]="earningsHistory()" />
-    </mat-card>
-  }
-
-  <!-- ── Score History Chart ── -->
-  @if (scoreHistory().length > 1) {
-    <mat-card class="chart-card">
-      <h2 class="section-title" style="margin: 0 0 8px">Score History — Last 90 Days</h2>
-      <p class="chart-subtitle">Overall, Momentum, Fundamental and Growth score trends over time</p>
-      <bm-score-history-chart [points]="scoreHistory()" />
-    </mat-card>
-  }
-
   <!-- ── Strengths & Warnings ── -->
   <h2 class="section-title">Strengths &amp; Warnings</h2>
 
@@ -705,8 +687,21 @@
   <!-- ── Score analysis ── -->
   <h2 class="section-title">Score Analysis</h2>
   <div class="score-visual-layout">
-    <bm-score-radar [dimensions]="s.scores" />
 
+    <!-- Left column: radar + score history -->
+    <div class="score-left-col">
+      <bm-score-radar [dimensions]="s.scores" />
+
+      @if (scoreHistory().length > 1) {
+        <div class="score-history-inline">
+          <div class="score-history-inline-header">Score History — Last 90 Days</div>
+          <p class="chart-subtitle" style="margin: 2px 0 6px">Overall &middot; Momentum &middot; Fundamental &middot; Growth</p>
+          <bm-score-history-chart [points]="scoreHistory()" />
+        </div>
+      }
+    </div>
+
+    <!-- Right column: expected price + dimension bars -->
     <div class="dimension-bars-side">
       <!-- Expected price summary card -->
       <div class="expected-price-card"
@@ -739,92 +734,110 @@
   <h2 class="section-title">Provider Data</h2>
   <div class="provider-groups">
 
-    <!-- ── Analyst Consensus ── -->
-    <div class="provider-group">
-      <div class="group-header group-consensus">
-        <mat-icon>groups</mat-icon>
-        <span>Analyst Consensus</span>
-      </div>
-      <div class="group-body raw-grid">
-        @if (s.latestZacks; as z) {
-          <bm-detail-row label="Zacks Rank" [value]="z.zacksRank"
-            tooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell. Based on earnings estimate revision momentum." />
-        }
-        @if (s.latestTipRanks; as t) {
-          <bm-detail-row label="TipRanks Consensus" [value]="t.analystConsensusLabel"
-            tooltip="TipRanks calibrated consensus label from live analyst ratings." />
-          <bm-detail-row label="TipRanks B / H / S"
-            [value]="(t.analystBuyCount ?? 0) + ' / ' + (t.analystHoldCount ?? 0) + ' / ' + (t.analystSellCount ?? 0)"
-            tooltip="Live Buy / Hold / Sell analyst counts. Sells are asymmetrically penalised 2× in the Conviction score." />
-          <bm-detail-row label="TipRanks Target" [value]="t.analystPriceTarget" prefix="$"
-            tooltip="TipRanks consensus 12-month price target." />
-          <bm-detail-row label="TipRanks Upside" [value]="t.analystUpsidePercent" suffix="%"
-            tooltip="TipRanks calculated upside vs current price." />
-        }
-        @if (s.latestFmp; as f) {
-          <bm-detail-row label="FMP B / H / S"
-            [value]="f.buyCount + ' / ' + f.holdCount + ' / ' + f.sellCount"
-            tooltip="FMP Wall Street analyst counts — averaged with Yahoo for Wall Street reinforcement (25% of Conviction)." />
-          <bm-detail-row label="FMP Target (avg)" [value]="f.averagePriceTarget" prefix="$"
-            tooltip="FMP consensus average price target." />
-          <bm-detail-row label="FMP High / Low" [value]="'$' + (f.highPriceTarget?.toFixed(2) ?? '–') + ' / $' + (f.lowPriceTarget?.toFixed(2) ?? '–')"
-            tooltip="FMP high and low analyst targets — used in the bell-curve blend for Expected Price." />
-          <bm-detail-row label="FMP Rating Events" [value]="f.ratingEventCount"
-            tooltip="Number of FMP rating events — used as coverage weight in Expected Price." />
-        }
-        @if (s.latestYahoo; as y) {
-          <bm-detail-row label="Yahoo B / H / S"
-            [value]="y.buyCount + ' / ' + y.holdCount + ' / ' + y.sellCount"
-            tooltip="Yahoo Finance analyst counts." />
-          <bm-detail-row label="Yahoo Target (avg)" [value]="y.averagePriceTarget" prefix="$"
-            tooltip="Yahoo consensus average target — included in Expected Price bell-curve." />
-          <bm-detail-row label="Yahoo High / Low" [value]="'$' + (y.highPriceTarget?.toFixed(2) ?? '–') + ' / $' + (y.lowPriceTarget?.toFixed(2) ?? '–')"
-            tooltip="Yahoo high and low analyst targets." />
-          <bm-detail-row label="Yahoo Rating Events" [value]="y.ratingEventCount"
-            tooltip="Number of Yahoo rating events — used as coverage weight in Expected Price." />
-        }
-      </div>
-    </div>
-
-    <!-- ── Fundamentals & Valuation ── -->
-    @if (s.latestTipRanks || s.latestZacks) {
+    <!-- ── Row: Analyst Consensus + Consensus Trend Chart ── -->
+    <div class="provider-row">
       <div class="provider-group">
-        <div class="group-header group-fundamentals">
-          <mat-icon>account_balance</mat-icon>
-          <span>Fundamentals &amp; Valuation</span>
+        <div class="group-header group-consensus">
+          <mat-icon>groups</mat-icon>
+          <span>Analyst Consensus</span>
         </div>
         <div class="group-body raw-grid">
-          @if (s.latestTipRanks; as t) {
-            <bm-detail-row label="Trailing P/E" [value]="t.pe"
-              tooltip="Trailing 12-month P/E ratio. Primary valuation input in Fundamental score (25% weight)." />
-            <bm-detail-row label="PEG Ratio" [value]="t.pegRatio"
-              tooltip="Price / Earnings-to-Growth. PEG &lt; 1 = growth at a reasonable price (Peter Lynch). 20% of Fundamental." />
-            <bm-detail-row label="Price / Book" [value]="t.priceToBook"
-              tooltip="P/B &lt; 1 = trading below asset value. 15% of Fundamental score." />
-            <bm-detail-row label="Return on Equity" [value]="t.returnOnEquity" suffix="%"
-              tooltip="ROE 20–30% = peak score. Very high ROE may indicate leverage risk. 20% of Fundamental." />
-            <bm-detail-row label="TipRanks Fundamental" [value]="t.fundamentalScore"
-              tooltip="TipRanks proprietary fundamental health score 0–100. 20% of Fundamental dimension." />
-            <bm-detail-row label="Revenue Growth" [value]="t.revenueGrowth" suffix="%"
-              tooltip="Year-over-year revenue growth rate. 20% of Growth score." />
-          }
           @if (s.latestZacks; as z) {
-            <bm-detail-row label="Forward P/E" [value]="z.forwardPeRatio"
-              tooltip="Zacks forward P/E (next 12 months). Used when TipRanks trailing P/E is unavailable." />
-            <bm-detail-row label="Trailing EPS" [value]="z.trailingEps" prefix="$"
-              tooltip="Trailing EPS. Positive → dividend likely sustainable; negative → at risk." />
-            <bm-detail-row label="EPS Curr. Year Est." [value]="z.epsCurrentYearEstimate" prefix="$"
-              tooltip="Current-year EPS estimate — baseline for forward EPS growth calculation." />
-            <bm-detail-row label="EPS Next Year Est." [value]="z.epsNextYearEstimate" prefix="$"
-              tooltip="Next-year EPS estimate. Growth = (next − current) / |current|. 35% of Growth score." />
-            <bm-detail-row label="EPS Surprise" [value]="z.epsLatestSurprise" prefix="$"
-              tooltip="Latest EPS beat (positive) or miss (negative). 25% of Growth score." />
+            <bm-detail-row label="Zacks Rank" [value]="z.zacksRank"
+              tooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell. Based on earnings estimate revision momentum." />
+          }
+          @if (s.latestTipRanks; as t) {
+            <bm-detail-row label="TipRanks Consensus" [value]="t.analystConsensusLabel"
+              tooltip="TipRanks calibrated consensus label from live analyst ratings." />
+            <bm-detail-row label="TipRanks B / H / S"
+              [value]="(t.analystBuyCount ?? 0) + ' / ' + (t.analystHoldCount ?? 0) + ' / ' + (t.analystSellCount ?? 0)"
+              tooltip="Live Buy / Hold / Sell analyst counts. Sells are asymmetrically penalised 2× in the Conviction score." />
+            <bm-detail-row label="TipRanks Target" [value]="t.analystPriceTarget" prefix="$"
+              tooltip="TipRanks consensus 12-month price target." />
+            <bm-detail-row label="TipRanks Upside" [value]="t.analystUpsidePercent" suffix="%"
+              tooltip="TipRanks calculated upside vs current price." />
+          }
+          @if (s.latestFmp; as f) {
+            <bm-detail-row label="FMP B / H / S"
+              [value]="f.buyCount + ' / ' + f.holdCount + ' / ' + f.sellCount"
+              tooltip="FMP Wall Street analyst counts — averaged with Yahoo for Wall Street reinforcement (25% of Conviction)." />
+            <bm-detail-row label="FMP Target (avg)" [value]="f.averagePriceTarget" prefix="$"
+              tooltip="FMP consensus average price target." />
+            <bm-detail-row label="FMP High / Low" [value]="'$' + (f.highPriceTarget?.toFixed(2) ?? '–') + ' / $' + (f.lowPriceTarget?.toFixed(2) ?? '–')"
+              tooltip="FMP high and low analyst targets — used in the bell-curve blend for Expected Price." />
+            <bm-detail-row label="FMP Rating Events" [value]="f.ratingEventCount"
+              tooltip="Number of FMP rating events — used as coverage weight in Expected Price." />
+          }
+          @if (s.latestYahoo; as y) {
+            <bm-detail-row label="Yahoo B / H / S"
+              [value]="y.buyCount + ' / ' + y.holdCount + ' / ' + y.sellCount"
+              tooltip="Yahoo Finance analyst counts." />
+            <bm-detail-row label="Yahoo Target (avg)" [value]="y.averagePriceTarget" prefix="$"
+              tooltip="Yahoo consensus average target — included in Expected Price bell-curve." />
+            <bm-detail-row label="Yahoo High / Low" [value]="'$' + (y.highPriceTarget?.toFixed(2) ?? '–') + ' / $' + (y.lowPriceTarget?.toFixed(2) ?? '–')"
+              tooltip="Yahoo high and low analyst targets." />
+            <bm-detail-row label="Yahoo Rating Events" [value]="y.ratingEventCount"
+              tooltip="Number of Yahoo rating events — used as coverage weight in Expected Price." />
           }
         </div>
+      </div>
+      @if (consensusHistory().length > 0) {
+        <div class="provider-chart-panel">
+          <div class="chart-panel-header">Consensus Trend — Last 90 Days</div>
+          <p class="chart-subtitle">Weekly snapshot of analyst Buy / Hold / Sell counts</p>
+          <bm-analyst-consensus-chart [points]="consensusHistory()" />
+        </div>
+      }
+    </div>
+
+    <!-- ── Row: Fundamentals & Valuation + EPS History ── -->
+    @if (s.latestTipRanks || s.latestZacks) {
+      <div class="provider-row">
+        <div class="provider-group">
+          <div class="group-header group-fundamentals">
+            <mat-icon>account_balance</mat-icon>
+            <span>Fundamentals &amp; Valuation</span>
+          </div>
+          <div class="group-body raw-grid">
+            @if (s.latestTipRanks; as t) {
+              <bm-detail-row label="Trailing P/E" [value]="t.pe"
+                tooltip="Trailing 12-month P/E ratio. Primary valuation input in Fundamental score (25% weight)." />
+              <bm-detail-row label="PEG Ratio" [value]="t.pegRatio"
+                tooltip="Price / Earnings-to-Growth. PEG &lt; 1 = growth at a reasonable price (Peter Lynch). 20% of Fundamental." />
+              <bm-detail-row label="Price / Book" [value]="t.priceToBook"
+                tooltip="P/B &lt; 1 = trading below asset value. 15% of Fundamental score." />
+              <bm-detail-row label="Return on Equity" [value]="t.returnOnEquity" suffix="%"
+                tooltip="ROE 20–30% = peak score. Very high ROE may indicate leverage risk. 20% of Fundamental." />
+              <bm-detail-row label="TipRanks Fundamental" [value]="t.fundamentalScore"
+                tooltip="TipRanks proprietary fundamental health score 0–100. 20% of Fundamental dimension." />
+              <bm-detail-row label="Revenue Growth" [value]="t.revenueGrowth" suffix="%"
+                tooltip="Year-over-year revenue growth rate. 20% of Growth score." />
+            }
+            @if (s.latestZacks; as z) {
+              <bm-detail-row label="Forward P/E" [value]="z.forwardPeRatio"
+                tooltip="Zacks forward P/E (next 12 months). Used when TipRanks trailing P/E is unavailable." />
+              <bm-detail-row label="Trailing EPS" [value]="z.trailingEps" prefix="$"
+                tooltip="Trailing EPS. Positive → dividend likely sustainable; negative → at risk." />
+              <bm-detail-row label="EPS Curr. Year Est." [value]="z.epsCurrentYearEstimate" prefix="$"
+                tooltip="Current-year EPS estimate — baseline for forward EPS growth calculation." />
+              <bm-detail-row label="EPS Next Year Est." [value]="z.epsNextYearEstimate" prefix="$"
+                tooltip="Next-year EPS estimate. Growth = (next − current) / |current|. 35% of Growth score." />
+              <bm-detail-row label="EPS Surprise" [value]="z.epsLatestSurprise" prefix="$"
+                tooltip="Latest EPS beat (positive) or miss (negative). 25% of Growth score." />
+            }
+          </div>
+        </div>
+        @if (earningsHistory().length > 0) {
+          <div class="provider-chart-panel">
+            <div class="chart-panel-header">EPS History — Estimate vs Actual</div>
+            <p class="chart-subtitle">Grey = consensus estimate &nbsp;|&nbsp; Green = beat &nbsp;|&nbsp; Red = miss</p>
+            <bm-eps-chart [quarters]="earningsHistory()" />
+          </div>
+        }
       </div>
     }
 
-    <!-- ── Technical & Momentum ── -->
+    <!-- ── Technical & Momentum (full width) ── -->
     @if (s.latestTipRanks || s.latestZacks) {
       <div class="provider-group">
         <div class="group-header group-technical">
@@ -866,7 +879,7 @@
       </div>
     }
 
-    <!-- ── Sentiment & AI ── -->
+    <!-- ── Sentiment & AI (full width) ── -->
     @if (s.latestTipRanks; as t) {
       <div class="provider-group">
         <div class="group-header group-sentiment">
@@ -896,33 +909,42 @@
       </div>
     }
 
-    <!-- ── Insiders & Risk ── -->
+    <!-- ── Row: Insiders & Risk + Insider Transaction Chart ── -->
     @if (s.latestTipRanks || s.latestZacks) {
-      <div class="provider-group">
-        <div class="group-header group-insiders">
-          <mat-icon>security</mat-icon>
-          <span>Insiders &amp; Risk</span>
+      <div class="provider-row">
+        <div class="provider-group">
+          <div class="group-header group-insiders">
+            <mat-icon>security</mat-icon>
+            <span>Insiders &amp; Risk</span>
+          </div>
+          <div class="group-body raw-grid">
+            @if (s.latestTipRanks; as t) {
+              <bm-detail-row label="Insider Buys (90d)" [value]="t.insiderBuyCount3M"
+                tooltip="Total insider buy transactions in the last 90 days. Net buyer ratio = buys / (buys + sells×1.5)." />
+              <bm-detail-row label="Insider Sells (90d)" [value]="t.insiderSellCount3M"
+                tooltip="Total insider sell transactions. Sells penalised 1.5× in ratio — often liquidity-driven." />
+              <bm-detail-row label="Distinct Buyers" [value]="t.insiderBuyersCount3M"
+                tooltip="Number of distinct insiders who bought. 3+ independent buyers triggers the cluster signal bonus (45% of Insider score)." />
+              <bm-detail-row label="Distinct Sellers" [value]="t.insiderSellersCount3M"
+                tooltip="Number of distinct insiders who sold in the last 90 days." />
+              <bm-detail-row label="Short Interest" [value]="t.shortInterestPercent != null ? (t.shortInterestPercent * 100).toFixed(2) : null" suffix="%"
+                tooltip="Percentage of float sold short. ≥20% → Conviction penalty; ≥30% → score hard-capped at 40." />
+              <bm-detail-row label="Short Ratio (days)" [value]="t.shortRatioDays"
+                tooltip="Days to cover: shares short ÷ average daily volume. Higher = more painful to cover if squeezed." />
+            }
+            @if (s.latestZacks; as z) {
+              <bm-detail-row label="Dividend Yield" [value]="z.dividendYield" suffix="%"
+                tooltip="Annual dividend yield from Zacks. Primary source for Income score." />
+            }
+          </div>
         </div>
-        <div class="group-body raw-grid">
-          @if (s.latestTipRanks; as t) {
-            <bm-detail-row label="Insider Buys (90d)" [value]="t.insiderBuyCount3M"
-              tooltip="Total insider buy transactions in the last 90 days. Net buyer ratio = buys / (buys + sells×1.5)." />
-            <bm-detail-row label="Insider Sells (90d)" [value]="t.insiderSellCount3M"
-              tooltip="Total insider sell transactions. Sells penalised 1.5× in ratio — often liquidity-driven." />
-            <bm-detail-row label="Distinct Buyers" [value]="t.insiderBuyersCount3M"
-              tooltip="Number of distinct insiders who bought. 3+ independent buyers triggers the cluster signal bonus (45% of Insider score)." />
-            <bm-detail-row label="Distinct Sellers" [value]="t.insiderSellersCount3M"
-              tooltip="Number of distinct insiders who sold in the last 90 days." />
-            <bm-detail-row label="Short Interest" [value]="t.shortInterestPercent != null ? (t.shortInterestPercent * 100).toFixed(2) : null" suffix="%"
-              tooltip="Percentage of float sold short. ≥20% → Conviction penalty; ≥30% → score hard-capped at 40." />
-            <bm-detail-row label="Short Ratio (days)" [value]="t.shortRatioDays"
-              tooltip="Days to cover: shares short ÷ average daily volume. Higher = more painful to cover if squeezed." />
-          }
-          @if (s.latestZacks; as z) {
-            <bm-detail-row label="Dividend Yield" [value]="z.dividendYield" suffix="%"
-              tooltip="Annual dividend yield from Zacks. Primary source for Income score." />
-          }
-        </div>
+        @if (insiderTransactions().length > 0) {
+          <div class="provider-chart-panel">
+            <div class="chart-panel-header">Insider Transactions — Net Weekly Shares (90d)</div>
+            <p class="chart-subtitle">Green = net buying week &nbsp;|&nbsp; Red = net selling week &nbsp;|&nbsp; Hover for names</p>
+            <bm-insider-transaction-chart [transactions]="insiderTransactions()" />
+          </div>
+        }
       </div>
     }
 

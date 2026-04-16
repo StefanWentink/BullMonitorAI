@@ -1,0 +1,35 @@
+<svg [attr.viewBox]="'0 0 ' + svgWidth + ' ' + svgHeight"
+     [attr.width]="svgWidth" [attr.height]="svgHeight"
+     class="insider-svg" overflow="visible">
+
+  <!-- Y-grid + zero line -->
+  <line [attr.x1]="52" [attr.x2]="svgWidth - 8"
+        [attr.y1]="chartData().zeroY" [attr.y2]="chartData().zeroY"
+        stroke="#9e9e9e" stroke-width="1.5" />
+
+  @for (g of chartData().gridLines; track g.y) {
+    <line [attr.x1]="52" [attr.x2]="svgWidth - 8" [attr.y1]="g.y" [attr.y2]="g.y"
+          stroke="#e0e0e0" stroke-width="1" stroke-dasharray="3,3" />
+    <text [attr.x]="48" [attr.y]="g.y + 4" text-anchor="end" class="axis-label">{{ g.label }}</text>
+  }
+
+  <!-- Bars -->
+  @for (b of chartData().bars; track b.x) {
+    <rect [attr.x]="b.x" [attr.y]="b.barY" [attr.width]="b.w" [attr.height]="b.barH"
+          [class]="b.isBuy ? 'bar-buy' : 'bar-sell'"
+          rx="2"
+          [matTooltip]="b.tooltip" matTooltipClass="pre-tooltip" />
+    <!-- X label row 1 -->
+    @if (chartData().bars.length <= 10 || chartData().bars.indexOf(b) % 2 === 0) {
+      <text [attr.x]="b.x + b.w / 2" [attr.y]="12 + 160 + 16" text-anchor="middle" class="x-label">
+        {{ b.label }}
+      </text>
+    }
+  }
+
+  <!-- Legend row 2 (below x-labels) -->
+  <rect x="52" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-buy" />
+  <text x="63" [attr.y]="12 + 160 + 42" class="legend-label">Net Buy</text>
+  <rect x="116" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-sell" />
+  <text x="127" [attr.y]="12 + 160 + 42" class="legend-label">Net Sell</text>
+</svg>

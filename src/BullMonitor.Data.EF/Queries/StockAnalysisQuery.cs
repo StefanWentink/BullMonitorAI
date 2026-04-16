@@ -152,6 +152,31 @@ internal sealed class StockAnalysisQuery(
 
     // ── Helpers ───────────────────────────────────────────────────────────────────
 
+    public async Task<List<(DateOnly Date, int Buy, int Hold, int Sell)>> GetConsensusHistory(
+        int stockId,
+        DateOnly cutoff,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var rows = await db.TipRanksRatings
+            .AsNoTracking()
+            .Where(t => t.StockId == stockId && t.RatingDate >= cutoff)
+            .OrderBy(t => t.RatingDate)
+            .Select(t => new
+            {
+                t.RatingDate,
+                Buy  = t.AnalystBuyCount  ?? 0,
+                Hold = t.AnalystHoldCount ?? 0,
+                Sell = t.AnalystSellCount ?? 0,
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => (r.RatingDate, r.Buy, r.Hold, r.Sell))
+            .ToList();
+    }
+
     /// <summary>
     /// Inclusive-upper / inclusive-lower DateOnly boundaries for the staleness window.
     /// </summary>
@@ -170,6 +195,7 @@ internal sealed class StockAnalysisQuery(
         var hfCutoff = upper.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
         var optionsCutoff = upper.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
+        var insiderCutoff = upper.AddDays(-90);   // 90-day SEC window for size-weighted scoring
 
         return query
             .Where(s => s.IsActive)
@@ -215,7 +241,10 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ShortInterests
                 .Where(f => f.SettlementDate >= lower)
                 .OrderByDescending(f => f.SettlementDate)
-                .Take(2));
+                .Take(2))
+            .Include(s => s.InsiderTransactions
+                .Where(i => i.TransactionDate >= insiderCutoff)
+                .OrderByDescending(i => i.TransactionDate));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -228,6 +257,7 @@ internal sealed class StockAnalysisQuery(
         var hfCutoff = since.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
         var optionsCutoff = since.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
+        var insiderCutoff = since.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
 
         return query
@@ -275,6 +305,9 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ShortInterests
                 .Where(f => f.SettlementDate <= since)
                 .OrderByDescending(f => f.SettlementDate)
-                .Take(2));
+                .Take(2))
+            .Include(s => s.InsiderTransactions
+                .Where(i => i.TransactionDate >= insiderCutoff && i.TransactionDate <= since)
+                .OrderByDescending(i => i.TransactionDate));
     }
 }
