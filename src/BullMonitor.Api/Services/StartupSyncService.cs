@@ -7,8 +7,8 @@ namespace BullMonitor.Api.Services;
 
 /// <summary>
 /// Runs once on application startup (after the host is ready) to ensure
-/// today's macro observations and exchange rate are persisted, seeding the
-/// database for any day the app was not running.
+/// today's macro observations, exchange rate and FINRA threshold list are
+/// persisted, seeding the database for any day the app was not running.
 /// </summary>
 internal sealed class StartupSyncService(
     IServiceProvider serviceProvider,
@@ -26,6 +26,9 @@ internal sealed class StartupSyncService(
 
         await SyncMacroAsync(scope, stoppingToken);
         await SyncExchangeRateAsync(scope, stoppingToken);
+        // FINRA thresholdList is OTC/Pink Sheet only — NYSE/Nasdaq stocks never appear there.
+        // Removed from startup: the sync matches 0 records for our exchange-listed universe
+        // and wastes an API call.  Keep the endpoint for manual use / future OTC expansion.
     }
 
     private async Task SyncMacroAsync(AsyncServiceScope scope, CancellationToken cancellationToken)

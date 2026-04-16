@@ -388,6 +388,21 @@
   &.regime-mini-signal--bearish { color: #ff5252; }
 }
 
+.macro-signal-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.macro-trend {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.85;
+
+  &.positive { color: #69f0ae; }
+  &.negative { color: #ff5252; }
+}
+
 .macro-divider { margin: 10px 0; }
 
 .macro-plain-text {

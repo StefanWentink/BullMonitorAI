@@ -119,89 +119,87 @@ internal abstract class FinraProviderBase(
         return await client.SendAsync(request, cancellationToken);
     }
 
-    // ── Generic dataset fetcher ───────────────────────────────────────────────
+    // ── Unified fetch ─────────────────────────────────────────────────────────
 
     /// <summary>
-    /// POSTs a single-filter FINRA Query API request for <paramref name="dataset"/>, deserialises
-    /// the result array with <paramref name="mapper"/>, and returns all non-null mapped records.
-    /// All HTTP-error handling and parse/count logging is centralised here so every concrete
-    /// provider method reduces to a single expression-bodied delegation.
+    /// Single entry point for all FINRA Query API data fetches.
+    /// <list type="bullet">
+    ///   <item><paramref name="compareFilters"/> — one or more typed filter entries;
+    ///     build with <see cref="FinraCompareFilter.Equal"/> /
+    ///     <see cref="FinraCompareFilter.GreaterThan"/>.</item>
+    ///   <item><paramref name="paginate"/> <see langword="true"/> — keeps issuing requests
+    ///     with an increasing <c>offset</c> until a page shorter than
+    ///     <paramref name="pageSize"/> signals end-of-data (bulk downloads).</item>
+    ///   <item><paramref name="paginate"/> <see langword="false"/> — single request;
+    ///     returns <see langword="null"/> on 204 NoContent so the caller can distinguish
+    ///     "symbol absent from FINRA" from "no records in the date window".</item>
+    /// </list>
     /// </summary>
-    protected async Task<IReadOnlyList<TResult>?> FetchDatasetAsync<TDto, TResult>(
+    protected async Task<IReadOnlyList<TResult>?> FetchAsync<TDto, TResult>(
         string dataset,
-        string filterField,
-        string filterValue,
+        IReadOnlyList<FinraCompareFilter> compareFilters,
         Func<TDto, TResult?> mapper,
         string logLabel,
-        CancellationToken cancellationToken,
-        string compareType = "greater")
+        int pageSize,
+        bool paginate,
+        CancellationToken cancellationToken)
         where TDto : class
         where TResult : class
     {
-        Logger.LogInformation(
-            "Fetching FINRA {Label} where {Field} {CompareType} {Value}",
-            logLabel, filterField, compareType, filterValue);
+        var all = new List<TResult>();
+        var offset = 0;
 
-        var requestBody = new
+        while (true)
         {
-            limit = 10_000,
-            offset = 0,
-            compareFilters = new[]
+            var requestBody = new { limit = pageSize, offset, compareFilters };
+            var response = await PostFinraAsync(
+                $"{Config.BaseUrl}/data/group/{dataset}", requestBody, cancellationToken);
+
+            if (response.StatusCode == HttpStatusCode.NoContent)
             {
-                new { fieldName = filterField, compareType, fieldValue = filterValue }
+                Logger.LogDebug("FINRA {Label}: No Content at offset {Offset}", logLabel, offset);
+                // Non-paginated first call: null tells the caller the symbol is absent.
+                // Paginated or mid-stream: stop and return what we have so far.
+                return paginate || offset > 0 ? all : null;
             }
-        };
 
-        var response = await PostFinraAsync(
-            $"{Config.BaseUrl}/data/group/{dataset}", requestBody, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync(cancellationToken);
+                Logger.LogWarning(
+                    "FINRA API returned {StatusCode} for {Label} at offset {Offset}. Body: {Body}",
+                    (int)response.StatusCode, logLabel, offset, error[..Math.Min(300, error.Length)]);
+                return all;
+            }
 
-        if (!response.IsSuccessStatusCode)
-        {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-            Logger.LogWarning(
-                "FINRA API returned {StatusCode} for {Label}. Body: {Body}",
-                (int)response.StatusCode, logLabel, error[..Math.Min(300, error.Length)]);
-            return [];
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            IReadOnlyList<TDto>? dtos;
+            try
+            {
+                dtos = JsonSerializer.Deserialize<IReadOnlyList<TDto>>(body, _jsonOptions) ?? [];
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogError(ex, "FINRA {Label}: deserialize error at offset {Offset}", logLabel, offset);
+                return all;
+            }
+
+            if (dtos.Count == 0)
+                break;
+
+            all.AddRange(dtos.Select(mapper).Where(d => d is not null).Select(d => d!));
+
+            Logger.LogDebug(
+                "FINRA {Label}: offset {Offset} → {PageCount} records (running total: {Total})",
+                logLabel, offset, dtos.Count, all.Count);
+
+            if (!paginate || dtos.Count < pageSize)
+                break;
+
+            offset += pageSize;
         }
 
-        if (response.StatusCode == HttpStatusCode.NoContent)
-        {
-            Logger.LogWarning("FINRA API returned -No Content- for {Label}", logLabel);
-            return null;
-        }
-
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        IReadOnlyList<TDto>? dtos = null;
-
-        try
-        {
-            dtos = JsonSerializer.Deserialize<IReadOnlyList<TDto>>(body, _jsonOptions);
-        }
-        catch (JsonException jsonException)
-        {
-            Logger
-                .LogError(
-                    jsonException,
-                    "FINRA API - Deserialize threw JsonException: {ExceptionMessage}", jsonException.Message);
-        }
-
-        if (dtos is null || dtos.Count == 0)
-        {
-            Logger.LogInformation(
-                "FINRA returned 0 records for {Label} ({Field} {CompareType} {Value})", logLabel, filterField, compareType, filterValue);
-            return [];
-        }
-
-        var results = dtos
-            .Select(mapper)
-            .Where(d => d is not null)
-            .Select(d => d!)
-            .ToList();
-
-        Logger.LogInformation(
-            "FINRA {Label}: parsed {Parsed} / {Total} records",
-            logLabel, results.Count, dtos.Count);
-
-        return results;
+        Logger.LogInformation("FINRA {Label}: fetched {Total} records total", logLabel, all.Count);
+        return all;
     }
 }

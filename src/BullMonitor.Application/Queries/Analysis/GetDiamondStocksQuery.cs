@@ -16,6 +16,8 @@ internal sealed class GetDiamondStocksHandler(IStockAnalysisService AnalysisServ
         var results = await AnalysisService.GetRankedStocks(request.ReferenceDate, cancellationToken);
         return results
             .Where(r => r.Scores.InvestmentProfile.IsDiamond)
+            .OrderByDescending(r => r.Scores.CatalystScore ?? r.Scores.OverallScore ?? -1)
+            .ThenByDescending(r => r.Scores.OverallScore ?? -1)
             .ToList();
     }
 }

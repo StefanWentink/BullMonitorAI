@@ -68,106 +68,125 @@ internal static class ScoringCurves
             _                   => null,
         };
 
-    internal static double PeRatio(double pe) => pe switch
+    internal static double PeRatio(double pe)
     {
-        < 0  => 0.0,   // Negative earnings
-        < 5  => 0.30,  // Suspiciously cheap — possible value trap
-        < 15 => 1.0,   // Classic deep-value territory
-        < 25 => 0.75,  // Fair valuation
-        < 35 => 0.45,  // Paying a growth premium
-        < 50 => 0.30,  // High but justifiable for quality growth stocks
-        < 75 => 0.15,  // Very elevated — requires exceptional growth
-        _    => 0.05,  // Speculative territory
-    };
+        if (pe < 0) return 0.0;
+        // Peak at PE=15 (classic deep-value); rises from 0.10 at pe=0, declines after pe=15.
+        return PiecewiseLinear(pe,
+            (0,   0.10),
+            (5,   0.30),
+            (15,  1.00),
+            (25,  0.75),
+            (35,  0.45),
+            (50,  0.30),
+            (75,  0.15),
+            (100, 0.05));
+    }
 
-    internal static double PegRatio(double peg) => peg switch
+    internal static double PegRatio(double peg)
     {
-        < 0   => 0.0,   // Negative earnings or negative growth
-        < 0.5 => 0.90,  // Potentially undervalued for growth
-        < 1.0 => 1.0,   // Peter Lynch sweet spot: growth at a fair price
-        < 2.0 => 0.60,
-        < 3.0 => 0.30,
-        _     => 0.05,
-    };
+        if (peg < 0) return 0.0;
+        // Peter Lynch sweet spot at PEG=1.0; penalises expensive growth above 3×.
+        return PiecewiseLinear(peg,
+            (0.0, 0.10),
+            (0.5, 0.90),
+            (1.0, 1.00),
+            (2.0, 0.60),
+            (3.0, 0.30),
+            (5.0, 0.05));
+    }
 
-    internal static double PriceToBook(double pb) => pb switch
+    internal static double PriceToBook(double pb)
     {
-        < 0   => 0.0,
-        < 1.0 => 0.90,  // Trading below book value
-        < 3.0 => 0.70,  // Normal for most industries
-        < 5.0 => 0.40,
-        _     => 0.10,
-    };
+        if (pb < 0) return 0.0;
+        return PiecewiseLinear(pb,
+            (0,    0.10),
+            (1.0,  0.90),
+            (3.0,  0.70),
+            (5.0,  0.40),
+            (10.0, 0.10));
+    }
 
-    internal static double PriceToSales(double ps) => ps switch
+    internal static double PriceToSales(double ps)
     {
-        < 0    => 0.0,
-        < 1.0  => 0.90,  // Below 1× sales — uncommon, often deep value
-        < 2.0  => 1.0,   // Sweet spot for most traditional industries
-        < 5.0  => 0.70,  // Acceptable growth premium
-        < 10.0 => 0.40,  // Elevated — typical for tech / SaaS
-        < 20.0 => 0.20,  // Very high — requires strong revenue growth
-        < 40.0 => 0.10,  // Exceptional growth story required (e.g. AI-cycle leaders)
-        _      => 0.05,
-    };
+        if (ps < 0) return 0.0;
+        // Sweet spot 1–2×; SaaS/AI-cycle names tolerated up to 40×.
+        return PiecewiseLinear(ps,
+            (0,    0.20),
+            (1.0,  0.90),
+            (2.0,  1.00),
+            (5.0,  0.70),
+            (10.0, 0.40),
+            (20.0, 0.20),
+            (40.0, 0.10));
+    }
 
-    internal static double ReturnOnEquity(double roe) => roe switch
+    internal static double ReturnOnEquity(double roe)
     {
-        < 0   => 0.0,
-        < 10  => 0.30,
-        < 20  => 0.65,
-        < 30  => 0.85,
-        < 50  => 1.0,   // Exceptional profitability (e.g. asset-light tech, strong moats)
-        < 100 => 0.90,  // Very high — still excellent but may reflect some leverage
-        _     => 0.70,  // Extreme ROE (>100 %) likely driven by negative/tiny equity base
-    };
+        if (roe < 0) return 0.0;
+        // Peak 30–50 % for quality compounders; extreme ROE (>150 %) often leverage-driven.
+        return PiecewiseLinear(roe,
+            (0,   0.00),
+            (10,  0.30),
+            (20,  0.65),
+            (30,  0.85),
+            (50,  1.00),
+            (100, 0.90),
+            (150, 0.70));
+    }
 
-    internal static double EpsGrowth(double growth) => growth switch
+    internal static double EpsGrowth(double growth)
     {
-        < -0.20 => 0.0,
-        < -0.05 => 0.10,  // Meaningful decline
-        < 0.0   => 0.25,  // Slight decline
-        < 0.10  => 0.45,  // Flat to low growth
-        < 0.20  => 0.65,
-        < 0.30  => 0.80,
-        < 0.50  => 0.92,
-        _       => 1.0,
-    };
+        if (growth < -0.20) return 0.0;
+        return PiecewiseLinear(growth,
+            (-0.20, 0.00),
+            (-0.05, 0.10),
+            ( 0.00, 0.25),
+            ( 0.10, 0.45),
+            ( 0.20, 0.65),
+            ( 0.30, 0.80),
+            ( 0.50, 0.92),
+            ( 1.00, 1.00));
+    }
 
-    internal static double RevenueGrowth(double growth) => growth switch
+    internal static double RevenueGrowth(double growth)
     {
-        < -0.10 => 0.0,
-        < -0.05 => 0.05,
-        < 0.0   => 0.15,  // Slight contraction — concerning
-        < 0.05  => 0.35,  // Flat — not growing
-        < 0.10  => 0.55,
-        < 0.20  => 0.75,
-        < 0.30  => 0.90,
-        _       => 1.0,
-    };
+        if (growth < -0.10) return 0.0;
+        return PiecewiseLinear(growth,
+            (-0.10, 0.00),
+            (-0.05, 0.05),
+            ( 0.00, 0.15),
+            ( 0.05, 0.35),
+            ( 0.10, 0.55),
+            ( 0.20, 0.75),
+            ( 0.30, 0.90),
+            ( 0.50, 1.00));
+    }
 
-    internal static double AnalystUpside(double upside) => upside switch
+    internal static double AnalystUpside(double upside)
     {
-        < -0.20 => 0.0,
-        < -0.10 => 0.05,
-        < 0.0   => 0.15,  // Below current price — mild warning
-        < 0.05  => 0.30,  // Near-flat upside — unconvincing
-        < 0.10  => 0.50,
-        < 0.20  => 0.70,
-        < 0.30  => 0.85,
-        _       => 1.0,
-    };
+        if (upside < -0.20) return 0.0;
+        return PiecewiseLinear(upside,
+            (-0.20, 0.00),
+            (-0.10, 0.05),
+            ( 0.00, 0.15),
+            ( 0.05, 0.30),
+            ( 0.10, 0.50),
+            ( 0.20, 0.70),
+            ( 0.30, 1.00));
+    }
 
-    internal static double EpsSurprise(double surprise) => surprise switch
+    internal static double EpsSurprise(double surprise)
     {
-        < -1.0  => 0.0,
-        < -0.25 => 0.10,  // Significant miss
-        < 0.0   => 0.25,  // Mild miss
-        < 0.05  => 0.40,  // In-line (barely beat)
-        < 0.15  => 0.60,  // Solid beat
-        < 0.50  => 0.80,
-        _       => 1.0,   // Blow-out beat
-    };
+        if (surprise < -1.0) return 0.0;
+        return PiecewiseLinear(surprise,
+            (-1.00, 0.00),
+            (-0.25, 0.10),
+            ( 0.00, 0.25),
+            ( 0.05, 0.40),
+            ( 0.15, 0.60),
+            ( 0.50, 1.00));
+    }
 
     /// <summary>
     /// Consecutive EPS beat streak scoring curve.
@@ -187,49 +206,53 @@ internal static class ScoringCurves
     /// Price-target revision velocity curve.
     /// Input is the quality-weighted signed composite from <c>ComputePtRevisionScore</c>,
     /// normalised to [0, 1] where 0.5 = net neutral, &gt;0.5 = net raises, &lt;0.5 = net cuts.
+    /// Anchor points match the old step boundaries; PiecewiseLinear gives proportional credit
+    /// between them so a composite of 0.62 scores higher than 0.56 rather than both returning 0.70.
     /// Approximate mapping back to percentage change:
     ///   0.75 ≈ avg raise of +18 % | 0.65 ≈ +9 % | 0.50 = 0 % | 0.35 ≈ −9 % | 0.25 ≈ −18 %.
     /// </summary>
-    internal static double PtRevisionVelocity(double weightedComposite) => weightedComposite switch
-    {
-        >= 0.75 => 1.0,   // strong consensus raises (avg ≥ +18 %)
-        >= 0.65 => 0.85,  // solid raises (~+9–17 %)
-        >= 0.55 => 0.70,  // mild net positive
-        >= 0.45 => 0.55,  // approximately neutral
-        >= 0.35 => 0.35,  // mild net negative
-        >= 0.25 => 0.20,  // avg cuts (~−9–18 %)
-        _       => 0.05,  // strong consensus cuts (avg ≥ −18 %)
-    };
+    internal static double PtRevisionVelocity(double weightedComposite) =>
+        PiecewiseLinear(weightedComposite,
+            (0.00, 0.02),   // strong cuts floor
+            (0.25, 0.20),   // avg cuts
+            (0.35, 0.35),   // mild net negative
+            (0.45, 0.55),   // approximately neutral
+            (0.55, 0.70),   // mild net positive
+            (0.65, 0.85),   // solid raises
+            (0.75, 1.00),   // strong consensus raises
+            (1.00, 1.00));
 
     /// <summary>
-    /// Hedge-fund share accumulation score.  Input is the latest quarter's
+    /// Hedge-fund share accumulation score.  Input is the quarterly
     /// <c>SharesChange / TotalShares</c> (e.g. 0.05 = +5 %).
+    /// Anchor points match the old step boundaries; PiecewiseLinear gives proportional credit
+    /// so +3 % accumulation scores meaningfully higher than +2 % instead of the same 0.85.
     /// </summary>
-    internal static double HedgeFundAccumulation(double changeFraction) => changeFraction switch
-    {
-        >= 0.05    => 1.0,   // Added > 5% of total — strong conviction buying
-        >= 0.02    => 0.85,
-        >= 0.005   => 0.70,
-        >= 0.0005  => 0.55,  // Slight accumulation
-        >= -0.0005 => 0.50,  // Effectively flat
-        >= -0.005  => 0.35,
-        >= -0.02   => 0.20,
-        _          => 0.05,  // Strong distribution
-    };
+    internal static double HedgeFundAccumulation(double changeFraction) =>
+        PiecewiseLinear(changeFraction,
+            (-0.10, 0.02),  // strong distribution floor
+            (-0.02, 0.20),  // distribution
+            (-0.005, 0.35), // mild distribution
+            ( 0.00, 0.50),  // neutral
+            ( 0.005, 0.70), // slight accumulation
+            ( 0.02, 0.85),  // solid accumulation
+            ( 0.05, 1.00)); // strong conviction buying
 
     /// <summary>
     /// Put/call ratio scoring curve.  Lower ratio = more calls than puts = bullish.
     /// Input is the average PCR over recent trading days.
+    /// Anchor points match the old step boundaries; PiecewiseLinear gives proportional credit
+    /// so PCR 0.70 (moderately bullish) scores higher than PCR 0.79 instead of identical.
     /// </summary>
-    internal static double PutCallRatio(double pcr) => pcr switch
-    {
-        <= 0.6 => 1.0,   // Strongly bullish options positioning
-        <= 0.8 => 0.85,
-        <= 1.0 => 0.65,  // Slightly bullish to neutral
-        <= 1.2 => 0.45,
-        <= 1.5 => 0.25,
-        _      => 0.05,  // Heavily bearish options skew
-    };
+    internal static double PutCallRatio(double pcr) =>
+        PiecewiseLinear(pcr,
+            (0.0, 1.00),   // PCR at zero — all calls, maximally bullish
+            (0.6, 1.00),   // strongly bullish options positioning
+            (0.8, 0.85),
+            (1.0, 0.65),   // slightly bullish to neutral
+            (1.2, 0.45),
+            (1.5, 0.25),
+            (2.5, 0.05));  // heavily bearish options skew
 
     /// <summary>
     /// Dividend yield scoring curve. Sweet spot is 4–6 %; very high yields are penalised
@@ -245,28 +268,57 @@ internal static class ScoringCurves
     {
         // Normalise: absolute values > 2 are assumed to be percentage-form (e.g. 25.0 % → 0.25).
         var m = Math.Abs(momentum) > 2.0 ? momentum / 100.0 : momentum;
-        return m switch
-        {
-            >= 0.60 => 1.00,  // Exceptional 12M return
-            >= 0.40 => 0.90,
-            >= 0.25 => 0.78,
-            >= 0.15 => 0.64,
-            >= 0.05 => 0.48,  // Barely positive — market-lagging
-            >= 0.00 => 0.32,  // Flat
-            >= -0.10 => 0.18,
-            >= -0.25 => 0.08,
-            _ => 0.02,
-        };
+        // Anchor points match the old step boundaries; PiecewiseLinear gives proportional credit
+        // so a +30 % return scores meaningfully higher than +26 % instead of both returning 0.78.
+        return PiecewiseLinear(m,
+            (-1.00, 0.00),  // catastrophic drawdown floor
+            (-0.25, 0.08),
+            (-0.10, 0.18),
+            ( 0.00, 0.32),  // flat
+            ( 0.05, 0.48),  // barely positive — market-lagging
+            ( 0.15, 0.64),
+            ( 0.25, 0.78),
+            ( 0.40, 0.90),
+            ( 0.60, 1.00)); // exceptional 12M return
     }
 
-    internal static double DividendYield(double yield) => yield switch
+    internal static double DividendYield(double yield)
     {
-        <= 0   => 0.0,
-        < 0.01 => 0.10,
-        < 0.02 => 0.50,
-        < 0.04 => 0.90,  // Good income
-        < 0.06 => 1.0,   // Ideal income territory
-        < 0.08 => 0.70,  // Stretched — monitor payout ratio
-        _      => 0.35,  // Very likely a yield trap
-    };
+        if (yield <= 0) return 0.0;
+        // Anchor points match the old step boundaries; PiecewiseLinear gives proportional credit
+        // so a 2.5 % yield scores between "decent" (0.50) and "good" (0.90) rather than always 0.90.
+        return PiecewiseLinear(yield,
+            (0.00, 0.00),
+            (0.01, 0.10),
+            (0.02, 0.50),
+            (0.04, 0.90),  // good income
+            (0.06, 1.00),  // ideal income territory
+            (0.08, 0.70),  // stretched — monitor payout ratio
+            (0.12, 0.35),
+            (0.15, 0.10)); // very likely a yield trap
+    }
+
+    // ── Shared interpolation utility ──────────────────────────────────────────────
+
+    /// <summary>
+    /// Linearly interpolates between sorted (x → y) breakpoints.
+    /// At or below the first breakpoint returns the first y value.
+    /// At or above the last breakpoint returns the last y value.
+    /// Between two breakpoints the score moves smoothly so small data shifts
+    /// produce proportionally small score changes instead of binary steps.
+    /// </summary>
+    private static double PiecewiseLinear(double x, params (double x, double y)[] pts)
+    {
+        if (pts.Length == 0) return 0.0;
+        if (x <= pts[0].x) return pts[0].y;
+        for (var i = 0; i < pts.Length - 1; i++)
+        {
+            if (x < pts[i + 1].x)
+            {
+                var t = (x - pts[i].x) / (pts[i + 1].x - pts[i].x);
+                return pts[i].y + t * (pts[i + 1].y - pts[i].y);
+            }
+        }
+        return pts[^1].y;
+    }
 }

@@ -1,3 +1,8 @@
+export interface MacroObservationPoint {
+  date: string;
+  value: number;
+}
+
 export interface MacroRegime {
   regimeLabel: string;
   bearishSignalCount: number;
@@ -8,4 +13,7 @@ export interface MacroRegime {
   vixClose: number | null;
   vixDate: string | null;
   fetchedAt: string;
+  yieldCurveTrend: MacroObservationPoint[];
+  fedFundsTrend: MacroObservationPoint[];
+  vixTrend: MacroObservationPoint[];
 }

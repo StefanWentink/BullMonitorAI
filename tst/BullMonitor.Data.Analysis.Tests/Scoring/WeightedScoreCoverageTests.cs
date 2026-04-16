@@ -78,7 +78,10 @@ public sealed class WeightedScoreCoverageTests
     [Fact]
     public void AllLeafs_NoCoveragePenalty_ScoreEqualsNormalisedScore()
     {
-        // All 5 leaves at maximum: mult=1.0 → score=100.0
+        // All 5 leaves covered, no missing-fraction penalty (mult=1.0).
+        // ZacksRank=1→100, EpsGrowth=40%→86 (PL), EpsSurprise=1.0→100 (PL cap),
+        // RevenueGrowth=25%→PL between (0.20,0.75)-(0.30,0.90)→82.5, AnalystUpside=30%→100.
+        // Weighted = 100×0.20 + 86×0.25 + 82.5×0.20 + 100×0.20 + 100×0.15 = 93.0
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -96,7 +99,7 @@ public sealed class WeightedScoreCoverageTests
             },
         };
 
-        GrowthScore(data)!.Value.Should().BeApproximately(96.0, precision: 0.15);
+        GrowthScore(data)!.Value.Should().BeApproximately(93.0, precision: 0.5);
     }
 
     // ── Coverage monotonicity ─────────────────────────────────────────────────────

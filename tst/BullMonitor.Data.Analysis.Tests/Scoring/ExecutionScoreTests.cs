@@ -232,17 +232,19 @@ public sealed class ExecutionScoreTests
             ],
         };
 
-        // Coverage multiplier ≈ 0.3505; neutral leaf ≈ 55; exec ≈ 55 × 0.3505 ≈ 19.3
-        Dimension(data)!.Value.Should().BeApproximately(19.3, precision: 1.0);
+        // composite=0.0 → normalized=0.50; PtRevisionVelocity PL between (0.45,0.55)-(0.55,0.70): t=0.50 → 0.625 → leaf=62.5
+        // coveredWeight=0.25 (PtRevision only); missingFraction=0.75; mult=1−0.75^1.5≈0.350
+        // exec ≈ 62.5 × 0.350 ≈ 21.9
+        Dimension(data)!.Value.Should().BeApproximately(21.9, precision: 1.0);
     }
 
     // ── Approximate absolute scores (validates curve thresholds) ─────────────────
 
     [Theory]
-    //  avg raise +20% → composite=0.20 → normalized=0.833 → curve→1.0 → leaf=100 → exec≈35.1
+    //  avg raise +20% → composite=0.20 → normalized=0.833 → PL between (0.75,1.00)-(1.00,1.00) → leaf=100 → exec≈35.1
     [InlineData(120, 35.1)]
-    //  avg raise +5%  → composite=0.05 → normalized=0.583 → curve→0.70 → leaf=70  → exec≈24.5
-    [InlineData(105, 24.5)]
+    //  avg raise +5%  → composite=0.05 → normalized=0.583 → PL between (0.55,0.70)-(0.65,0.85): t=0.33 → 0.750 → leaf=75 → exec≈26.3
+    [InlineData(105, 26.3)]
     public void AllRaisesToTarget_ExecutionApproximatesExpected(int target, double expected)
     {
         var data = new StockAnalysisData

@@ -24,6 +24,22 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 {
     protected abstract TEntity ToEntity(TData data, int stockId, DateOnly date);
 
+    /// <summary>
+    /// The freshness threshold used to detect "already synced recently enough".
+    /// Default: most recent trading day (sync once per trading day).
+    /// Override for providers that only need infrequent syncs, e.g.
+    /// <c>DateTimeProvider.Today.AddDays(-14)</c> for FINRA short-interest data.
+    /// </summary>
+    protected virtual DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDay;
+
+    /// <summary>
+    /// Maximum number of stocks processed concurrently in <see cref="SyncAll"/>.
+    /// Default: 1 (fully serial — safe with any scoped DbContext).
+    /// Increase only when all injected services (repository, availability) are safe for
+    /// concurrent calls, i.e. each call resolves its own DbContext scope.
+    /// </summary>
+    protected virtual int MaxDegreeOfParallelism => 1;
+
     public async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -32,21 +48,38 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         var progressKey = SyncProgressService.KeyFor(provider);
 
         var availabilities = await AvailabilityService.GetAllAvailabilities(provider, cancellationToken);
-        Logger.LogInformation("Syncing {Provider} ratings for {Count} active stocks", provider, stocks.Count);
+        var lastTradingDay = DateTimeProvider.MostRecentTradingDay;
+        var alreadySynced = await RatingQueryService.GetStockIdsWithRatingOnOrAfter(MinFreshDate, cancellationToken);
+        Logger.LogInformation(
+            "Syncing {Provider} ratings for {Count} active stocks ({AlreadySynced} already synced)",
+            provider, stocks.Count, alreadySynced.Count);
 
         SyncProgress.Start(progressKey, stocks.Count);
 
         int imported = 0, skipped = 0, failed = 0;
-        foreach (var stock in stocks)
+        var parallelOptions = new ParallelOptions
         {
+            MaxDegreeOfParallelism = MaxDegreeOfParallelism,
+            CancellationToken = cancellationToken,
+        };
+
+        await Parallel.ForEachAsync(stocks, parallelOptions, async (stock, ct) =>
+        {
+            if (alreadySynced.Contains(stock.Id))
+            {
+                Interlocked.Increment(ref skipped);
+                SyncProgress.Tick(progressKey);
+                return;
+            }
+
             var availability = availabilities.GetValueOrDefault(stock.Id)
                 ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = provider };
-            var (i, s, f) = await SyncOne(stock, availability, cancellationToken);
-            imported += i;
-            skipped += s;
-            failed += f;
+            var (i, s, f) = await SyncOne(stock, availability, ct);
+            Interlocked.Add(ref imported, i);
+            Interlocked.Add(ref skipped, s);
+            Interlocked.Add(ref failed, f);
             SyncProgress.Tick(progressKey);
-        }
+        });
         stopwatch.Stop();
         Logger.LogInformation(
             "{Provider} sync completed: {Imported} imported, {Skipped} skipped, {Failed} failed in {Elapsed}",
@@ -87,7 +120,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
             return (0, 1, 0);
         }
 
-        var lastTradingDay = DateTimeProvider.MostRecentTradingDay;
+        var lastTradingDay = MinFreshDate;
 
         if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken))
         {

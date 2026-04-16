@@ -11,6 +11,9 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
             s => s.StockId == stockId && s.SyncDate >= date,
             cancellationToken) > 0;
 
+    public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
+        => [.. await Query.Get(s => s.SyncDate >= date, s => s.StockId, cancellationToken)];
+
     public async Task<DateOnly?> GetLatestSettlementDate(CancellationToken cancellationToken)
     {
         var latest = await Query.First(

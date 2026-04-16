@@ -55,6 +55,10 @@ internal static class SyncEndpoints
             .WithName("SyncFinra")
             .WithSummary("Fire-and-forget: downloads all new FINRA consolidatedShortInterest settlement dates and stores records for every stock in the active universe.");
 
+        group.MapPost("/finra/threshold", SyncFinraThresholdAsync)
+            .WithName("SyncFinraThreshold")
+            .WithSummary("Downloads all new FINRA thresholdList entries since the last stored trade date and matches them against the active stock universe.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -150,6 +154,16 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncFinraCommand(), ct), "finra", scopeFactory, progressService, lifetime);
+
+    private static async Task<IResult> SyncFinraThresholdAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new SyncFinraThresholdCommand(), cancellationToken);
+        return result.IsSuccess
+            ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
+            : Results.Problem(result.ErrorMessage);
+    }
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());

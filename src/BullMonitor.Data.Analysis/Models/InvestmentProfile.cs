@@ -57,4 +57,17 @@ public record InvestmentProfile
     /// above their respective thresholds.
     /// </summary>
     public bool IsSqueezeSetup { get; init; }
+
+    /// <summary>
+    /// Exit signal: momentum has broken down and/or analyst conviction has collapsed.
+    /// When true while you hold a position, consider trimming or exiting.
+    /// Not raised when the stock simultaneously qualifies as a QuickWin, MediumTermBuy,
+    /// or LongTermBuy — conflicting positive signals take precedence.
+    /// </summary>
+    public bool IsExitSignal { get; init; }
+
+    /// <summary>
+    /// Plain-language reason for the exit signal.  Null when <see cref="IsExitSignal"/> is false.
+    /// </summary>
+    public string? ExitReason { get; init; }
 }

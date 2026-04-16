@@ -167,7 +167,7 @@ internal sealed class StockAnalysisQuery(
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
         // quarters regardless of age.
-        var hfCutoff      = upper.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var hfCutoff = upper.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
         var optionsCutoff = upper.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
 
@@ -211,7 +211,11 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(ar => ar.RatingDate).Take(50))
             .Include(s => s.ThresholdListEntries
                 .Where(t => t.TradeDate >= lower)
-                .OrderByDescending(t => t.TradeDate).Take(1));
+                .OrderByDescending(t => t.TradeDate).Take(1))
+            .Include(s => s.ShortInterests
+                .Where(f => f.SettlementDate >= lower)
+                .OrderByDescending(f => f.SettlementDate)
+                .Take(2));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -221,7 +225,7 @@ internal sealed class StockAnalysisQuery(
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
         // quarters regardless of age.
-        var hfCutoff      = since.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
+        var hfCutoff = since.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
         var optionsCutoff = since.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
@@ -267,6 +271,10 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(ar => ar.RatingDate).Take(50))
             .Include(s => s.ThresholdListEntries
                 .Where(t => t.TradeDate <= since && t.TradeDate >= since.AddDays(-14))
-                .OrderByDescending(t => t.TradeDate).Take(1));
+                .OrderByDescending(t => t.TradeDate).Take(1))
+            .Include(s => s.ShortInterests
+                .Where(f => f.SettlementDate <= since)
+                .OrderByDescending(f => f.SettlementDate)
+                .Take(2));
     }
 }

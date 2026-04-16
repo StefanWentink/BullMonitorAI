@@ -103,8 +103,8 @@ public sealed class GrowthScoreTests
     [Fact]
     public void FullBullish_AllLeafsPremium_ScoresOneHundred()
     {
-        // All 5 leaves at 1.0: ZacksRank=1(1.0), EpsGrowth=40%(1.0), RevGrowth=25%(1.0),
-        // AnalystUpside=30%(1.0), EpsSurprise=1.0(1.0) → weighted norm=100, mult=1.0
+        // Smooth curves: ZacksRank=1→1.0, EpsGrowth=40%→0.86, RevGrowth=25%→0.825,
+        // AnalystUpside=30%→1.0 (unchanged), EpsSurprise=1.0→1.0 (unchanged) → weighted≈0.930
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -122,7 +122,7 @@ public sealed class GrowthScoreTests
             },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(96.0, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(93.0, precision: 0.3);
     }
 
     // ── EPS surprise ─────────────────────────────────────────────────────────────

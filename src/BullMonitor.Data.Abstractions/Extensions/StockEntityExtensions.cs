@@ -21,5 +21,7 @@ public static class StockEntityExtensions
             OptionsFlow = stock.OptionsActivities.ToList(),
             RecentAnalystRatings = stock.AnalystRatings.ToList(),
             LatestThresholdEntry = stock.ThresholdListEntries.FirstOrDefault(),
+            LatestFinraShortInterest = stock.ShortInterests.FirstOrDefault(),
+            PreviousFinraShortInterest = stock.ShortInterests.Skip(1).FirstOrDefault(),
         };
 }

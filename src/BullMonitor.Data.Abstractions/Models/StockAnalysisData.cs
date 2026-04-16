@@ -42,6 +42,21 @@ public record StockAnalysisData
     public FinraThresholdList? LatestThresholdEntry { get; init; }
 
     /// <summary>
+    /// Most recent FINRA short-interest record (bi-weekly settlement snapshot), or null.
+    /// Provides <c>DaysToCoverQuantity</c> (squeeze pressure proxy) and
+    /// <c>ChangePercent</c> (bi-weekly short-position trend).
+    /// Used as a fallback for the conviction rising-trend modifier and squeeze classification
+    /// when TipRanks short-interest data is unavailable.
+    /// </summary>
+    public FinraShortInterest? LatestFinraShortInterest { get; init; }
+
+    /// <summary>
+    /// Second-most-recent FINRA short-interest record.  Used for bi-weekly trend direction
+    /// when <c>LatestFinraShortInterest.ChangePercent</c> is null.
+    /// </summary>
+    public FinraShortInterest? PreviousFinraShortInterest { get; init; }
+
+    /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
     /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
     /// cross-stock ranking context is unavailable.

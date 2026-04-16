@@ -10,4 +10,7 @@ internal sealed class TipRanksRatingService(IEntityQuery<TipRanksRating> query)
         => await query.Count(
             s => s.StockId == stockId && s.RatingDate >= date,
             cancellationToken) > 0;
+
+    public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
+        => [.. await query.Get(s => s.RatingDate >= date, s => s.StockId, cancellationToken)];
 }

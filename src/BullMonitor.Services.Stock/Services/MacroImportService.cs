@@ -50,7 +50,9 @@ public sealed class MacroImportService(
 
     public async Task<MacroRegimeResult?> GetRegimeAsync(CancellationToken cancellationToken)
     {
-        var map = new Dictionary<string, MacroIndicator?>(SeriesIds.Length);
+        var trendCutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90));
+        var map    = new Dictionary<string, MacroIndicator?>(SeriesIds.Length);
+        var trends = new Dictionary<string, List<MacroObservationPoint>>(SeriesIds.Length);
 
         foreach (var seriesId in SeriesIds)
         {
@@ -59,12 +61,22 @@ public sealed class MacroImportService(
                 m => m.Date,
                 descending: true,
                 cancellationToken);
+
+            var raw = await indicatorQuery.Get(
+                m => m.SeriesId == seriesId && m.Date >= trendCutoff,
+                cancellationToken);
+
+            trends[seriesId] = raw
+                .Where(m => m.Value.HasValue)
+                .OrderBy(m => m.Date)
+                .Select(m => new MacroObservationPoint(m.Date, m.Value!.Value))
+                .ToList();
         }
 
         if (map.Values.All(v => v is null))
             return null;
 
-        return BuildRegime(map);
+        return BuildRegime(map, trends);
     }
 
     public async Task SyncHistoryAsync(int years, CancellationToken cancellationToken)
@@ -163,7 +175,9 @@ public sealed class MacroImportService(
             _          => true,
         };
 
-    private static MacroRegimeResult BuildRegime(Dictionary<string, MacroIndicator?> map)
+    private static MacroRegimeResult BuildRegime(
+        Dictionary<string, MacroIndicator?> map,
+        Dictionary<string, List<MacroObservationPoint>> trends)
     {
         var yc  = map.GetValueOrDefault("T10Y2Y");
         var ff  = map.GetValueOrDefault("FEDFUNDS");
@@ -180,10 +194,13 @@ public sealed class MacroImportService(
             BearishSignalCount = bearish,
             YieldCurveSpread   = yc?.Value,
             YieldCurveDate     = yc?.Date,
+            YieldCurveTrend    = trends.GetValueOrDefault("T10Y2Y") ?? [],
             FedFundsRate       = ff?.Value,
             FedFundsDate       = ff?.Date,
+            FedFundsTrend      = trends.GetValueOrDefault("FEDFUNDS") ?? [],
             VixClose           = vix?.Value,
             VixDate            = vix?.Date,
+            VixTrend           = trends.GetValueOrDefault("VIXCLS") ?? [],
         };
     }
 }

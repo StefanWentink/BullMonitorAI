@@ -16,8 +16,6 @@ public sealed class FinraShortInterestImportService(
     IExternalDataProvider<ProviderResult<FinraData>> SnapshotProvider,
     IFinraShortInterestQueryService SnapshotQuery,
     IEntityRepositoryService<FinraShortInterest> SnapshotRepository,
-    IFinraThresholdListQueryService ThresholdListQuery,
-    IEntityRepositoryService<FinraThresholdList> ThresholdListRepository,
     IDateTimeProvider DateTimeProvider,
     ILogger<FinraShortInterestImportService> Logger,
     SyncProgressService SyncProgress)
@@ -32,6 +30,12 @@ public sealed class FinraShortInterestImportService(
         SyncProgress)
     , IFinraShortInterestImportService
 {
+    /// <summary>
+    /// FINRA short-interest data is bi-weekly by nature; syncing more often wastes
+    /// API quota and produces no new data.  Skip any stock whose last sync is within 14 days.
+    /// </summary>
+    protected override DateOnly MinFreshDate => DateTimeProvider.Today.AddDays(-14);
+
     protected override FinraShortInterest ToEntity(FinraData data, int stockId, DateOnly date)
         => data.ShortInterests
             .OrderByDescending(r => r.SettlementDate)
@@ -44,58 +48,24 @@ public sealed class FinraShortInterestImportService(
         DateOnly date,
         CancellationToken cancellationToken)
     {
-        if (data.ShortInterests.Count > 0)
-        {
-            var existingSettlementDates = await SnapshotQuery
-                .HasSettlementDates(
-                    stockId,
-                    data.ShortInterests.Select(x => x.SettlementDate).ToList(),
-                    cancellationToken);
+        if (data.ShortInterests.Count == 0)
+            return;
 
-            var shortInterests = existingSettlementDates.Count == 0
-                ? data.ShortInterests
-                : data.ShortInterests
-                    .Where(s => !existingSettlementDates.Contains(s.SettlementDate))
-                    .ToList();
+        var existingSettlementDates = await SnapshotQuery
+            .HasSettlementDates(
+                stockId,
+                data.ShortInterests.Select(x => x.SettlementDate).ToList(),
+                cancellationToken);
 
-            if (shortInterests.Count > 0)
-            {
-                var shortInterestEntities = shortInterests
-                    .Select(s => s.ToEntity(stockId, date))
-                    .ToList();
+        var newRecords = existingSettlementDates.Count == 0
+            ? data.ShortInterests
+            : data.ShortInterests
+                .Where(s => !existingSettlementDates.Contains(s.SettlementDate))
+                .ToList();
 
-                await SnapshotRepository
-                    .Insert(
-                        shortInterestEntities,
-                        cancellationToken);
-            }
-        }
-
-        if (data.ThresholdLists.Count > 0)
-        {
-            var existingTradeDates = await ThresholdListQuery
-                .HasTradeDates(
-                    stockId,
-                    [.. data.ThresholdLists.Select(x => x.TradeDate)],
-                    cancellationToken);
-
-            var threshHolds = existingTradeDates.Count == 0
-                ? data.ThresholdLists
-                : data.ThresholdLists
-                    .Where(s => !existingTradeDates.Contains(s.TradeDate))
-                    .ToList();
-
-            if (threshHolds.Count > 0)
-            {
-                var threshHoldEntities = threshHolds
-                    .Select(s => s.ToEntity(stockId, date))
-                    .ToList();
-
-                await ThresholdListRepository
-                    .Insert(
-                        threshHoldEntities,
-                        cancellationToken);
-            }
-        }
+        if (newRecords.Count > 0)
+            await SnapshotRepository.Insert(
+                newRecords.Select(s => s.ToEntity(stockId, date)).ToList(),
+                cancellationToken);
     }
 }

@@ -32,4 +32,5 @@ public class Stock
     public ICollection<TipRanksOptionsActivity> OptionsActivities { get; set; } = [];
     public ICollection<TipRanksAnalystRating> AnalystRatings { get; set; } = [];
     public ICollection<FinraThresholdList> ThresholdListEntries { get; set; } = [];
+    public ICollection<FinraShortInterest> ShortInterests { get; set; } = [];
 }

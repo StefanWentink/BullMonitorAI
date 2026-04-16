@@ -88,4 +88,11 @@ public record StockScores
     /// derived Diamond flag. Each flag is independently evaluated by the scoring engine.
     /// </summary>
     public InvestmentProfile InvestmentProfile { get; init; } = new();
+
+    /// <summary>
+    /// Plain-language summary of the strongest signal (or exit warning) for this stock.
+    /// Suitable for display in a tooltip, card subtitle, or notification message.
+    /// Null when there is insufficient data to score the stock.
+    /// </summary>
+    public string? Narrative { get; init; }
 }

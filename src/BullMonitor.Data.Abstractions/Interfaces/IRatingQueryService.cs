@@ -7,4 +7,10 @@ namespace BullMonitor.Data.Abstractions.Interfaces;
 public interface IRatingQueryService<T>
 {
     Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the set of stock IDs that already have a rating on or after <paramref name="date"/>.
+    /// Used by <c>SyncAll</c> to pre-filter the universe in a single query instead of N individual checks.
+    /// </summary>
+    Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken);
 }

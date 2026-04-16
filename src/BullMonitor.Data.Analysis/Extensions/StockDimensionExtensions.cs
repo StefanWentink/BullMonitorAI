@@ -14,8 +14,30 @@ internal static class StockDimensionExtensions
         InvestmentProfile profile,
         double? compounderScore,
         double? catalystScore,
-        double? momentumProfileScore)
+        double? momentumProfileScore,
+        double? analystUpsidePercent = null,
+        int? daysUntilEarnings = null,
+        int? epsBeatStreak = null,
+        double? scoreVelocity = null,
+        BullMonitor.Data.Analysis.Configuration.StockAnalysisOptions? options = null)
     {
+        // Velocity-based early exit: fire before absolute thresholds are breached.
+        // Requires a negative velocity exceeding the configured drop threshold AND no
+        // concurrent positive profile classification (long/medium/quick).
+        if (scoreVelocity is double vel
+            && vel <= -(options?.ExitSignalVelocityThreshold ?? 8.0)
+            && !profile.IsLongTermBuy
+            && !profile.IsMediumTermBuy
+            && !profile.IsQuickWin)
+        {
+            var windowDays = options?.ScoreVelocityWindowDays ?? 14;
+            profile = profile with
+            {
+                IsExitSignal = true,
+                ExitReason = $"Score dropped {-vel:F1} points in the last {windowDays} days — deterioration is accelerating. Consider reducing exposure.",
+            };
+        }
+
         double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
 
         return new StockScores
@@ -34,6 +56,14 @@ internal static class StockDimensionExtensions
             CompounderScore        = compounderScore,
             CatalystScore          = catalystScore,
             MomentumProfileScore   = momentumProfileScore,
+            Narrative              = BuildNarrative(
+                                        profile,
+                                        Score("Overall"),
+                                        Score("Momentum"),
+                                        Score("AnalystConviction"),
+                                        analystUpsidePercent,
+                                        daysUntilEarnings,
+                                        epsBeatStreak),
         };
     }
 
@@ -52,5 +82,67 @@ internal static class StockDimensionExtensions
             < 75.0  => "Buy",
             _       => "Strong Buy",
         };
+    }
+
+    // ── Narrative ─────────────────────────────────────────────────────────────────
+    // Plain-language summary of the strongest investment signal for the stock.
+    // Written to be readable in a tooltip or notification without financial jargon.
+
+    private static string? BuildNarrative(
+        InvestmentProfile profile,
+        double? overallScore,
+        double? momentumScore,
+        double? convictionScore,
+        double? analystUpsidePercent,
+        int? daysUntilEarnings,
+        int? epsBeatStreak)
+    {
+        if (overallScore is null) return null;
+
+        // Exit signal always shown first — actionable warning for existing holders.
+        if (profile.IsExitSignal && profile.ExitReason is not null)
+            return $"⚠️ Exit signal \u2014 {profile.ExitReason}";
+
+        // Lead with the strongest positive signal.
+        var lead = profile switch
+        {
+            { IsDiamond: true }                                => "💎 Diamond",
+            { IsQuickWin: true, IsMediumTermBuy: true }        => "🎯 Confirmed catalyst play",
+            { IsQuickWin: true }                               => "⚡ Quick win setup",
+            { IsMediumTermBuy: true, IsLongTermBuy: true }     => "📈 High-conviction medium-term buy",
+            { IsMediumTermBuy: true }                          => "📈 Catalyst building",
+            { IsLongTermBuy: true }                            => "🏛️ Long-term quality stock",
+            { IsSqueezeSetup: true }                           => "🔥 Short squeeze setup",
+            _ => null,
+        };
+
+        if (lead is null)
+        {
+            return overallScore switch
+            {
+                >= 60 => $"Hold — no strong catalyst yet. Overall score: {overallScore:F0}/100.",
+                >= 45 => $"Cautious hold — score weakening ({overallScore:F0}/100). Watch for deterioration.",
+                _     => $"Weak setup ({overallScore:F0}/100). Consider reducing exposure.",
+            };
+        }
+
+        // Build a supporting detail sentence from available data points.
+        var detail = new List<string>();
+        if (momentumScore.HasValue)
+            detail.Add($"momentum {momentumScore.Value:F0}/100");
+        if (convictionScore.HasValue)
+            detail.Add($"analyst conviction {convictionScore.Value:F0}/100");
+        if (analystUpsidePercent is double up && up > 0)
+            detail.Add($"{up * 100:F0}% analyst upside");
+        if (epsBeatStreak is int streak && streak >= 3)
+            detail.Add($"{streak} consecutive EPS beats");
+        if (profile.HedgeFundAccumulating)
+            detail.Add("hedge funds accumulating");
+        if (daysUntilEarnings is int due && due <= 14)
+            detail.Add($"⚠️ earnings in {due} days");
+
+        return detail.Count > 0
+            ? $"{lead}: {string.Join(", ", detail)}."
+            : $"{lead}.";
     }
 }

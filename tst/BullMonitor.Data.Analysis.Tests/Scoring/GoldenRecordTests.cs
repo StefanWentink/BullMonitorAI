@@ -16,14 +16,14 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// Expected scores for the BULLISH profile (hand-computed from engine formulas):
 ///   AnalystConviction   ≈  82.5    (14/2/1 "Strong Buy", no FMP/Yahoo, SI=5%)
 ///   Momentum            ≈  79.7    (RS=85, golden cross 5/5, Technical=75, 52W=57.1%)
-///   Fundamental         ≈  87.0    (PE=18, PEG=0.9, PB=2.0, PS=1.8, ROE=24, Fund=78)
-///   Growth              ≈  97.0    (ZacksRank=1, EpsGrowth=40%, RevGrowth=18%, Upside=25%, Surprise=0.5)
+///   Fundamental         ≈  87.3    (PE=18→0.925, PEG=0.9→0.98, PB=2.0→0.80, PS=1.8→0.98, ROE=24→0.73, Fund=78→0.78; smooth curves)
+///   Growth              ≈  86.5    (ZacksRank=1, EpsGrowth=40%→0.86, RevGrowth=18%→0.71, LiveUpside=23.08%→0.792, Surprise=0.5→1.0; smooth curves)
 ///   Sentiment           ≈  80.2    (SmartScore=9, News=0.75 buzzed, Bloggers=14, Investor=0.75)
 ///   AiInsight           ≈  74.4    (AI=80/75/70/72/68)
 ///   InsiderActivity     ≈  82.0    (3 buyers, 1 seller, 5 buys, 1 sell — log-ratio formula; coverage=1.0, logRatio=ln(2)≈0.693)
 ///   Overall             ≈  84.1    (weighted geometric mean, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
-///   Execution           ≈  87.8    (EPS streak=4, Rev streak=4, all raises, HF accumulating 5%, PCR=0.70; weights 35/15/25/15/10)
+///   Execution           ≈  91.5    (EPS streak=4, Rev streak=4, all raises, HF accumulating 5%, PCR=0.70; weights 35/15/25/15/10)
 /// </summary>
 public sealed class GoldenRecordTests
 {
@@ -60,19 +60,26 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Momentum_PinnedScore()
     {
-        Dimension("Momentum").Should().BeApproximately(77.1, precision: 0.3);
+        // Momentum12M=0.30 → PiecewiseLinear between (0.25,0.78) and (0.40,0.90) → 0.82 → leaf=82 (was 78 under switch).
+        Dimension("Momentum").Should().BeApproximately(77.4, precision: 0.3);
     }
 
     [Fact]
     public void BullishProfile_Fundamental_PinnedScore()
     {
-        Dimension("Fundamental").Should().BeApproximately(85.6, precision: 0.3);
+        // Piecewise-linear curves: PE=18→0.925 (was 0.75), PEG=0.9→0.98 (was 1.0), PB=2.0→0.80 (was 0.70),
+        // PS=1.8→0.98 (was 1.0), ROE=24→0.73 (was 0.85) — smooth interpolation raises mid-band accuracy.
+        Dimension("Fundamental").Should().BeApproximately(87.3, precision: 0.3);
     }
 
     [Fact]
     public void BullishProfile_Growth_PinnedScore()
     {
-        Dimension("Growth").Should().BeApproximately(90.0, precision: 0.3);
+        // Piecewise-linear curves: EpsGrowth(40%)→0.86, RevGrowth(18%)→0.71, EpsSurprise(0.5)→1.0.
+        // Live analyst upside: AnalystPriceTarget=160, Close=130 → (160-130)/130 = 23.08 %
+        // AnalystUpside(0.2308): PL between (0.20,0.70)-(0.30,1.00): t=0.308 → 0.792 → leaf=79.2
+        // (stored AnalystUpsidePercent=0.25 → leaf=85 would have given 87.7; live price moves the score daily)
+        Dimension("Growth").Should().BeApproximately(86.5, precision: 0.3);
     }
 
     [Fact]
@@ -143,21 +150,23 @@ public sealed class GoldenRecordTests
     {
         // EpsBeatStreak=4 → 0.95 → leaf=95 (weight 0.35)
         // RevenueBeatStreak=4 → 0.95 → leaf=95 (weight 0.15)
-        // PtRevision: composite ≈ 0.074 → normalized ≈ 0.622 → curve → 0.70 → leaf=70 (weight 0.25)
-        // HedgeFund: Q4=+5%→1.0 (w=1.0), Q3=+3.2%→0.85 (w=0.5) → 1.425/1.5 = 0.95 → leaf=95 (weight 0.15)
-        // Options: PCR avg=0.70 → curve → 0.85 → leaf=85 (weight 0.10)
-        // WeightedScore = (95×0.35 + 95×0.15 + 70×0.25 + 95×0.15 + 85×0.10)
-        //              = 33.25+14.25+17.50+14.25+8.50 = 87.75
-        Dimension("Execution").Should().BeApproximately(87.8, precision: 0.5);
+        // PtRevision: composite≈0.623 → PiecewiseLinear between (0.55,0.70)-(0.65,0.85) → 0.809 → leaf=80.9 (weight 0.25)
+        // HedgeFund: Q4=+5%→1.00 (w=1.0), Q3=+3.2%→PL between (0.02,0.85)-(0.05,1.00)→0.908 (w=0.5) → 0.969 → leaf=96.9 (weight 0.15)
+        // Options: PCR avg=0.70 → PiecewiseLinear between (0.60,1.00)-(0.80,0.85) → 0.925 → leaf=92.5 (weight 0.10)
+        // WeightedScore = (95×0.35 + 95×0.15 + 80.9×0.25 + 96.9×0.15 + 92.5×0.10)
+        //              = 33.25+14.25+20.23+14.54+9.25 = 91.5
+        Dimension("Execution").Should().BeApproximately(91.5, precision: 0.5);
     }
 
     [Fact]
     public void BearishProfile_Execution_PinnedScore()
     {
-        // EpsBeatStreak=0 → 0.0 → leaf=0; PtRevision=0/2 raised → 0.05 → leaf=5;
-        // HedgeFundAccumulation=−5% → 0.05 → leaf=5; PutCallRatio=1.70 avg → 0.05 → leaf=5
-        // WeightedScore = (0×0.40 + 5×0.30 + 5×0.15 + 5×0.15) = 0+1.5+0.75+0.75 = 3.0
-        Dimension("Execution", BearishProfile()).Should().BeApproximately(3.0, precision: 0.3);
+        // EpsBeatStreak=0 → leaf=0 (weight 0.35); RevenueBeat=null (weight 0.15, missing).
+        // PtRevision: composite≈0.182 → PiecewiseLinear between (0.00,0.02)-(0.25,0.20) → 0.151 → leaf=15.1 (weight 0.25)
+        // HedgeFund: Q4=−12%→0.02 (floor, w=1.0), Q3=−7.1%→PL→0.084 (w=0.5) → 0.041 → leaf=4.1 (weight 0.15)
+        // Options: PCR avg=1.70 → PiecewiseLinear between (1.50,0.25)-(2.50,0.05) → 0.21 → leaf=21 (weight 0.10)
+        // coveredWeight=0.85; sum=0+3.775+0.615+2.10=6.49; norm=7.64; mult≈0.942 → ≈7.2
+        Dimension("Execution", BearishProfile()).Should().BeApproximately(7.2, precision: 0.5);
     }
 
     [Fact]

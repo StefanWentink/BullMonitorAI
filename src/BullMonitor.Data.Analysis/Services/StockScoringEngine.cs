@@ -26,13 +26,18 @@ internal static class StockScoringEngine
         var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, options);
 
         // Short interest modifier — applied to conviction before the overall roll-up.
-        // Includes both absolute-level penalty and rising-trend additional penalty.
+        // Uses TipRanks SI% as primary; falls back to FINRA ChangePercent for rising-trend
+        // when only one TipRanks snapshot is available.
         analystConviction = ApplyShortInterestModifier(
-            analystConviction, tr?.ShortInterestPercent, data.PreviousTipRanks?.ShortInterestPercent, options);
+            analystConviction,
+            tr?.ShortInterestPercent,
+            data.PreviousTipRanks?.ShortInterestPercent,
+            data.LatestFinraShortInterest?.ChangePercent,
+            options);
 
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
-        var fundamental = ComputeFundamentalDimension(z, tr, options);
-        var growth = ComputeGrowthDimension(z, tr, options);
+        var fundamental = ComputeFundamentalDimension(z, tr, p, options);
+        var growth = ComputeGrowthDimension(z, tr, p, options);
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
         var aiInsight = ComputeAiInsightDimension(tr, options);
@@ -65,10 +70,15 @@ internal static class StockScoringEngine
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
         var execution = ComputeExecutionDimension(epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
+        // FINRA thresholdList (otcMarket group) covers OTC/Pink Sheet stocks only.
+        // For NYSE/Nasdaq stocks this will always be null — those Reg SHO lists are
+        // published by the exchanges themselves, not through the FINRA Query API.
         var isOnRegShoThreshold = data.LatestThresholdEntry?.RegShoThresholdFlag == "R";
+        var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
-            epsBeatStreak, hedgeFundAccumulating, isOnRegShoThreshold, daysUntilEarnings, tr, data.RsRating, options);
+            epsBeatStreak, hedgeFundAccumulating, isOnRegShoThreshold, daysUntilEarnings, tr, data.RsRating,
+            finraDaysToCover, options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
             ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
@@ -169,6 +179,7 @@ internal static class StockScoringEngine
         ScoreDimension? conviction,
         decimal? shortInterestPercent,
         decimal? previousShortInterestPercent,
+        decimal? finraChangePercent,
         StockAnalysisOptions options)
     {
         if (conviction?.Score is null || shortInterestPercent is null)
@@ -185,16 +196,25 @@ internal static class StockScoringEngine
         else if (si >= options.ShortInterestModerateThreshold)
             conviction = conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.05), 1) };
 
-        // Rising-trend penalty: short interest climbed by ≥ threshold since last snapshot.
+        // Rising-trend penalty.
+        // Primary: TipRanks SI delta between two snapshots.
+        // Fallback: FINRA bi-weekly ChangePercent when only one TipRanks snapshot exists.
+        var risingTrend = false;
         if (previousShortInterestPercent is decimal prevSiRaw && conviction.Score is not null)
         {
             var delta = si - (double)prevSiRaw;
-            if (delta >= options.ShortInterestRisingThreshold)
-                conviction = conviction with
-                {
-                    Score = Math.Round(conviction.Score.Value * (1.0 - options.ShortInterestRisingPenaltyPct), 1)
-                };
+            risingTrend = delta >= options.ShortInterestRisingThreshold;
         }
+        else if (finraChangePercent is decimal finraChange && conviction.Score is not null)
+        {
+            risingTrend = (double)finraChange >= options.FinraRisingShortInterestThreshold * 100.0;
+        }
+
+        if (risingTrend && conviction.Score is not null)
+            conviction = conviction with
+            {
+                Score = Math.Round(conviction.Score.Value * (1.0 - options.ShortInterestRisingPenaltyPct), 1)
+            };
 
         return conviction;
     }
@@ -285,10 +305,15 @@ internal static class StockScoringEngine
     //          Return on Equity (0.20), TipRanks fundamental score (0.20).
     // P/S added: fills the scoring gap for loss-making companies where P/E is null/negative.
 
-    private static ScoreDimension? ComputeFundamentalDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeFundamentalDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, StockAnalysisOptions options)
     {
-        // Prefer TipRanks trailing P/E; fall back to Zacks forward P/E
-        var pe = t?.Pe ?? (z?.ForwardPeRatio is decimal fpe ? (double)fpe : (double?)null);
+        // Live P/E: recompute from today's close ÷ EPS TTM so the ratio moves daily with
+        // price rather than waiting for TipRanks to republish it next quarter.
+        // Falls back to TipRanks stored P/E, then Zacks forward P/E when EPS TTM is unavailable.
+        var livePe = p?.Close > 0 && t?.EpsTtm is double epsTtm && epsTtm > 0
+            ? (double)p.Close / epsTtm
+            : (double?)null;
+        var pe = livePe ?? t?.Pe ?? (z?.ForwardPeRatio is decimal fpe ? (double)fpe : (double?)null);
         double? peScore = pe.HasValue ? ScoringCurves.PeRatio(pe.Value) : null;
         double? pegScore = t?.PegRatio is double peg ? ScoringCurves.PegRatio(peg) : null;
         double? pbScore = t?.PriceToBook is double pb ? ScoringCurves.PriceToBook(pb) : null;
@@ -323,7 +348,7 @@ internal static class StockScoringEngine
     // ZacksRank is fundamentally an earnings estimate REVISION MOMENTUM signal —
     // Rank 1 means analysts are actively raising estimates; Rank 3 means neutral.
 
-    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, StockAnalysisOptions options)
     {
         // Zacks Rank 1 (Strong Buy revisions) → 1.0, Rank 5 (Strong Sell revisions) → 0.0
         double? zacksRankScore = z?.ZacksRank is byte rank ? (5.0 - rank) / 4.0 : null;
@@ -336,7 +361,15 @@ internal static class StockScoringEngine
         }
 
         double? revenueGrowthScore = t?.RevenueGrowth is double rg ? ScoringCurves.RevenueGrowth(rg) : null;
-        double? upsideScore = t?.AnalystUpsidePercent is double up ? ScoringCurves.AnalystUpside(up) : null;
+
+        // Live analyst upside: recompute from stored consensus PT vs today's close so
+        // the signal shifts daily with price rather than waiting for TipRanks republication.
+        // Falls back to TipRanks-stored upside when no live price is available.
+        var liveUpside = p?.Close > 0 && t?.AnalystPriceTarget is decimal pt
+            ? (double)((pt - p.Close) / p.Close)
+            : (double?)null;
+        double? upsideScore = (liveUpside ?? t?.AnalystUpsidePercent) is double up
+            ? ScoringCurves.AnalystUpside(up) : null;
         double? surpriseScore = z?.EpsLatestSurprise is decimal s ? ScoringCurves.EpsSurprise((double)s) : null;
 
         ScoreDimension[] leaves =
@@ -736,6 +769,7 @@ internal static class StockScoringEngine
         int? daysUntilEarnings,
         TipRanksRating? tipRanks,
         double? rsRating,
+        decimal? finraDaysToCover,
         StockAnalysisOptions options)
     {
         var si = tipRanks?.ShortInterestPercent is decimal siRaw ? (double)siRaw : 0.0;
@@ -779,10 +813,41 @@ internal static class StockScoringEngine
             IsQuickWin = quickWin,
             HedgeFundAccumulating = hedgeFundAccumulating,
             IsOnRegShoThreshold = isOnRegShoThreshold,
-            IsSqueezeSetup = (si >= options.SqueezeSetupMinShortInterest || isOnRegShoThreshold)
+            IsSqueezeSetup = (si >= options.SqueezeSetupMinShortInterest
+                    || isOnRegShoThreshold
+                    || finraDaysToCover >= (decimal)options.SqueezeSetupMinDaysToCover)
                 && overall?.Score >= options.SqueezeSetupMinOverallScore
                 && momentum?.Score >= options.SqueezeSetupMinMomentumScore,
+            IsExitSignal = !longTerm && !mediumTerm && !quickWin && ComputeExitSignal(overall, momentum, analystConviction, options),
+            ExitReason = !longTerm && !mediumTerm && !quickWin ? BuildExitReason(overall, momentum, analystConviction, options) : null,
         };
+    }
+
+    private static bool ComputeExitSignal(
+        ScoreDimension? overall,
+        ScoreDimension? momentum,
+        ScoreDimension? analystConviction,
+        StockAnalysisOptions options)
+    {
+        if (overall?.Score <= options.ExitSignalCollapseScore) return true;
+        return momentum?.Score <= options.ExitSignalMaxMomentumScore
+            && analystConviction?.Score <= options.ExitSignalMaxConvictionScore;
+    }
+
+    private static string? BuildExitReason(
+        ScoreDimension? overall,
+        ScoreDimension? momentum,
+        ScoreDimension? analystConviction,
+        StockAnalysisOptions options)
+    {
+        if (overall?.Score <= options.ExitSignalCollapseScore)
+            return $"Overall score has collapsed to {overall.Score:F0}/100 — the investment thesis is broken. Consider exiting.";
+
+        if (momentum?.Score <= options.ExitSignalMaxMomentumScore
+            && analystConviction?.Score <= options.ExitSignalMaxConvictionScore)
+            return $"Price momentum has broken down ({momentum?.Score:F0}/100) and analyst conviction is weak ({analystConviction?.Score:F0}/100). Consider trimming or exiting.";
+
+        return null;
     }
 
     // ── AI Insight ────────────────────────────────────────────────────────────────

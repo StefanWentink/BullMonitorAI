@@ -27,7 +27,7 @@ public class FinraShortInterestConfiguration : IEntityTypeConfiguration<FinraSho
 
         builder
             .HasOne(x => x.Stock)
-            .WithMany()
+            .WithMany(s => s.ShortInterests)
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);
     }

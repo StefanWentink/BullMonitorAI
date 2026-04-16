@@ -205,17 +205,22 @@ public sealed class StockAnalysisService(
         double velocityThreshold)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
-        var (dimensions, rawPriceTarget, _, analystCount, _, profile, _, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, _, analystCount, daysUntilEarnings, profile, epsBeatStreak, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
-        var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore);
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
         double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
             ? (double)((rawPriceTarget.Value - currentPrice.Value) / currentPrice.Value)
             : data.LatestTipRanks?.AnalystUpsidePercent;
 
-        var velocity = ComputeVelocity(stock.Id, scores.OverallScore, history, velocityWindowDays);
+        // Compute velocity before ToStockScores so the velocity-based exit override
+        // inside ToStockScores has access to the current delta.
+        var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
+
+        var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore,
+            upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value);
 
         return new StockSummaryResult
         {
@@ -266,6 +271,21 @@ public sealed class StockAnalysisService(
         var catalystVelocity    = ComputeVelocity(stock.Id, catalystScore,    history, velocityWindowDays, s => s.CatalystScore);
         var momentumProfVelocity = ComputeVelocity(stock.Id, momentumProfileScore, history, velocityWindowDays, s => s.MomentumProfileScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
+
+        // Apply velocity-based early exit — mirrors the override in ToStockScores.
+        var exitThreshold = Options.Value.ExitSignalVelocityThreshold;
+        if (velocity is double vel
+            && vel <= -exitThreshold
+            && !profile.IsLongTermBuy
+            && !profile.IsMediumTermBuy
+            && !profile.IsQuickWin)
+        {
+            profile = profile with
+            {
+                IsExitSignal = true,
+                ExitReason = $"Score dropped {-vel:F1} points in the last {velocityWindowDays} days — deterioration is accelerating. Consider reducing exposure.",
+            };
+        }
 
         return new StockDetailResult
         {

@@ -39,18 +39,42 @@ internal sealed class TipRanksRatingProvider
                     symbol, ProviderName, $"TipRanks API will return null for {symbol} with invalid character.");
             }
 
-            await EnforceRateLimit(cancellationToken);
+            // Each FetchPayloadModels call goes through EnforceRateLimit so every HTTP
+            // request is tracked in the sliding-window.  Tasks are started concurrently
+            // (7 tab fetches + 1 primary) — per-stock wall-time is dominated by the
+            // slowest tab rather than their sum.  A linked CancellationTokenSource
+            // ensures the 7 subtasks are signalled for cancellation if the primary
+            // fetch fails, so they stop at their next await rather than completing
+            // into a result that will be discarded.
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var ct = cts.Token;
 
-            var raw = await FetchData(symbol, cancellationToken);
+            var rawTask                    = FetchData(symbol, ct);
+            var fetchInsiderTransactionsTask = FetchInsiderTransactions(symbol, ct);
+            var fetchStatisticsTask          = FetchStatistics(symbol, ct);
+            var fetchTechnicalAnalysisTask   = FetchTechnicalAnalysis(symbol, ct);
+            var fetchEarningsCalendarTask    = FetchEarningsCalendar(symbol, ct);
+            var fetchHedgeFundsTask          = FetchHedgeFunds(symbol, ct);
+            var fetchDividendsTask           = FetchDividends(symbol, ct);
+            var fetchOptionsActivityTask     = FetchOptionsActivity(symbol, ct);
+
+            var raw = await rawTask;
+
             if (!raw.IsSuccess)
+            {
+                await cts.CancelAsync();
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(raw);
+            }
 
             var models = raw.Result!.Models;
 
             var snapshot = TipRanksSnapshotExtensions.ToSnapshotData(symbol, models);
 
             if (snapshot is null)
+            {
+                await cts.CancelAsync();
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(symbol, ProviderName, "Failed to map TipRanks snapshot data");
+            }
 
             var stock = models?.Stocks?.FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
@@ -66,15 +90,13 @@ internal sealed class TipRanksRatingProvider
             var bloggerSentiment = stock?.BloggerOpinions?.ToBloggerSentimentData(symbol);
             var investorActivity = stock?.InvestorActivity?.ToInvestorActivityData(symbol);
 
-            // Sequential — every call goes through EnforceRateLimit in FetchPayloadModels.
-            // Concurrent task starts caused burst-throttling on TipRanks after 3-4 stocks.
-            var (insiderActivity, insiderRecords) = await FetchInsiderTransactions(symbol, cancellationToken);
-            var (shortInterest, statsFundamentals) = await FetchStatistics(symbol, cancellationToken);
-            var extendedTechnical = await FetchTechnicalAnalysis(symbol, cancellationToken);
-            var earningsCalendar = await FetchEarningsCalendar(symbol, cancellationToken);
-            var hedgeFundActivity = await FetchHedgeFunds(symbol, cancellationToken);
-            var dividends = await FetchDividends(symbol, cancellationToken);
-            var optionsActivity = await FetchOptionsActivity(symbol, cancellationToken);
+            var (insiderActivity, insiderRecords) = await fetchInsiderTransactionsTask;
+            var (shortInterest, statsFundamentals) = await fetchStatisticsTask;
+            var extendedTechnical = await fetchTechnicalAnalysisTask;
+            var earningsCalendar  = await fetchEarningsCalendarTask;
+            var hedgeFundActivity = await fetchHedgeFundsTask;
+            var dividends         = await fetchDividendsTask;
+            var optionsActivity   = await fetchOptionsActivityTask;
 
             // Supplement aianalyst fundamentals with fields only available from stock-statistics
             // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
@@ -206,7 +228,7 @@ internal sealed class TipRanksRatingProvider
         var stock = result.Result?.Stocks?
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
-        var ratios       = stock?.Financial?.Ttm?.Ratios;
+        var ratios = stock?.Financial?.Ttm?.Ratios;
         var shortSelling = stock?.ShortSelling;
         var fundamentals = stock?.Fundamentals?.ToFundamentalsData(symbol);
 
@@ -215,15 +237,15 @@ internal sealed class TipRanksRatingProvider
         {
             shortInterest = new ShortInterestData
             {
-                Symbol               = symbol,
+                Symbol = symbol,
                 ShortInterestPercent = shortSelling?.ShortPercent,
-                ShortRatioDays       = shortSelling?.ShortRatio,
-                GrossMargin          = ratios?.GrossMargin,
-                OperatingMargin      = ratios?.OperatingMargin,
-                NetMargin            = ratios?.NetMargin,
-                DebtToEquity         = ratios?.DebtToEquity,
-                CurrentRatio         = ratios?.CurrentRatio,
-                ReturnOnAssets       = ratios?.ReturnOnAssets,
+                ShortRatioDays = shortSelling?.ShortRatio,
+                GrossMargin = ratios?.GrossMargin,
+                OperatingMargin = ratios?.OperatingMargin,
+                NetMargin = ratios?.NetMargin,
+                DebtToEquity = ratios?.DebtToEquity,
+                CurrentRatio = ratios?.CurrentRatio,
+                ReturnOnAssets = ratios?.ReturnOnAssets,
             };
         }
 
@@ -326,6 +348,7 @@ internal sealed class TipRanksRatingProvider
         string tab,
         CancellationToken cancellationToken)
     {
+        await EnforceRateLimit(cancellationToken);
         Logger.LogDebug("TipRanks [{Tab}] requesting {Symbol}", tab, symbol);
         using var client = CreateClient();
         var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/{tab}/payload.json";

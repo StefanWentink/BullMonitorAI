@@ -235,4 +235,50 @@ public class StockAnalysisOptions
 
     /// <summary>Minimum MomentumScore for a squeeze setup. Default: 65.</summary>
     public double SqueezeSetupMinMomentumScore { get; set; } = 65.0;
+
+    /// <summary>
+    /// Minimum FINRA days-to-cover (short position ÷ avg daily volume) to qualify as a
+    /// squeeze setup independent of SI %.  High days-to-cover means shorts need many days
+    /// of full volume to exit — any catalyst can trigger a sharp move.  Default: 7.
+    /// </summary>
+    public double SqueezeSetupMinDaysToCover { get; set; } = 7.0;
+
+    /// <summary>
+    /// Minimum bi-weekly short-position % change (from FINRA ChangePercent) to apply the
+    /// rising-trend conviction penalty when TipRanks SI delta is unavailable.
+    /// Default: 0.05 (5 % increase in short positions between FINRA settlement dates).
+    /// </summary>
+    public double FinraRisingShortInterestThreshold { get; set; } = 0.05;
+
+    // ── Exit signal thresholds ────────────────────────────────────────────────────
+    // Raised when multiple deteriorating signals align.  Not raised for stocks that
+    // simultaneously qualify as a QuickWin, MediumTermBuy, or LongTermBuy.
+
+    /// <summary>
+    /// Momentum score at or below which an exit signal can be triggered.
+    /// Combined with a weak conviction score to avoid false positives on temporarily
+    /// stalled momentum.  Default: 42.
+    /// </summary>
+    public double ExitSignalMaxMomentumScore { get; set; } = 42.0;
+
+    /// <summary>
+    /// AnalystConviction score at or below which an exit signal can be triggered.
+    /// Represents analysts broadly downgrading or abandoning coverage.  Default: 45.
+    /// </summary>
+    public double ExitSignalMaxConvictionScore { get; set; } = 45.0;
+
+    /// <summary>
+    /// Overall score at or below which an exit signal is triggered unconditionally
+    /// (regardless of the conviction score) — the thesis has collapsed.  Default: 38.
+    /// </summary>
+    public double ExitSignalCollapseScore { get; set; } = 38.0;
+
+    /// <summary>
+    /// Score drop (in points) within <see cref="ScoreVelocityWindowDays"/> that triggers
+    /// a velocity-based early exit signal — even before absolute thresholds are breached.
+    /// Example: a stock scoring 76 that has dropped 8+ points to 68 in two weeks fires
+    /// the exit signal regardless of current momentum or conviction levels.
+    /// Default: 8.0 points.
+    /// </summary>
+    public double ExitSignalVelocityThreshold { get; set; } = 8.0;
 }

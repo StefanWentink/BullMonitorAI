@@ -423,9 +423,15 @@
                   <mat-icon class="macro-signal-icon">show_chart</mat-icon>
                   Yield Curve
                 </div>
-                <div class="macro-signal-value"
-                     [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')">
-                  {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}
+                <div class="macro-signal-right">
+                  <span class="macro-signal-value"
+                       [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')">
+                    {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}
+                  </span>
+                  @if (yieldCurveDelta() != null) {
+                    <span class="macro-trend" [class]="macroTrendClass(yieldCurveDelta(), 'yc')"
+                          matTooltip="30-day change">{{ macroTrendLabel(yieldCurveDelta(), 2) }}</span>
+                  }
                 </div>
               </div>
 
@@ -434,9 +440,15 @@
                   <mat-icon class="macro-signal-icon">account_balance</mat-icon>
                   Fed Funds Rate
                 </div>
-                <div class="macro-signal-value"
-                     [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')">
-                  {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}
+                <div class="macro-signal-right">
+                  <span class="macro-signal-value"
+                       [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')">
+                    {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}
+                  </span>
+                  @if (fedFundsDelta() != null) {
+                    <span class="macro-trend" [class]="macroTrendClass(fedFundsDelta(), 'ff')"
+                          matTooltip="30-day change">{{ macroTrendLabel(fedFundsDelta(), 2) }}</span>
+                  }
                 </div>
               </div>
 
@@ -445,9 +457,15 @@
                   <mat-icon class="macro-signal-icon">electric_bolt</mat-icon>
                   VIX (Fear Index)
                 </div>
-                <div class="macro-signal-value"
-                     [class]="macroSignalClass(macro()!.vixClose, 'vix')">
-                  {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}
+                <div class="macro-signal-right">
+                  <span class="macro-signal-value"
+                       [class]="macroSignalClass(macro()!.vixClose, 'vix')">
+                    {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}
+                  </span>
+                  @if (vixDelta() != null) {
+                    <span class="macro-trend" [class]="macroTrendClass(vixDelta(), 'vix')"
+                          matTooltip="30-day change">{{ macroTrendLabel(vixDelta(), 1) }}</span>
+                  }
                 </div>
               </div>
 

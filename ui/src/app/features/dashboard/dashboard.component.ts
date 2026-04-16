@@ -23,7 +23,7 @@ import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary, StockRiser } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
-import { MacroRegime } from '../../core/models/macro.model';
+import { MacroRegime, MacroObservationPoint } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
 
@@ -65,6 +65,10 @@ export class DashboardComponent implements OnInit {
   readonly rateLoading = signal(false);
   readonly macro       = signal<MacroRegime | null>(null);
   readonly macroLoading = signal(false);
+
+  readonly yieldCurveDelta = computed(() => this.trendDelta(this.macro()?.yieldCurveTrend));
+  readonly fedFundsDelta   = computed(() => this.trendDelta(this.macro()?.fedFundsTrend));
+  readonly vixDelta        = computed(() => this.trendDelta(this.macro()?.vixTrend));
 
   readonly stats = signal<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null } | null>(null);
   readonly statsAvgScore           = computed(() => this.stats()?.avgScore ?? null);
@@ -263,8 +267,27 @@ export class DashboardComponent implements OnInit {
     return lines;
   }
 
+  private trendDelta(trend: MacroObservationPoint[] | undefined): number | null {
+    if (!trend || trend.length < 2) return null;
+    const last = trend[trend.length - 1].value;
+    const ago  = trend[Math.max(0, trend.length - 31)].value;
+    return last - ago;
+  }
+
+  macroTrendClass(delta: number | null, series: 'yc' | 'ff' | 'vix'): string {
+    if (delta == null || delta === 0) return '';
+    const goodIfUp = series === 'yc';
+    return (delta > 0) === goodIfUp ? 'positive' : 'negative';
+  }
+
+  macroTrendLabel(delta: number | null, decimals: number): string {
+    if (delta == null) return '';
+    const sign = delta > 0 ? '▲' : '▼';
+    return `${sign} ${Math.abs(delta).toFixed(decimals)}`;
+  }
+
   trendArrow(change: number | null | undefined): string {
-    if (change == null) return '';
+
     return change > 0 ? '▲' : change < 0 ? '▼' : '→';
   }
 
