@@ -3,6 +3,7 @@ using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.Abstractions.YahooFinance;
 using BullMonitor.Mine.YahooFinance.Extensions;
 using BullMonitor.Mine.YahooFinance.Services;
@@ -22,6 +23,11 @@ internal sealed class YahooFinanceProvider
         IDateTimeProvider dateTimeProvider,
         YahooCrumbService crumbService)
         : base(httpClientFactory, logger, options, dateTimeProvider, crumbService) { }
+
+    public Task<ProviderResult<YahooFinanceData>?> GetSnapshot(
+        ExternalApiRequest request,
+        CancellationToken cancellationToken)
+        => GetSnapshot(request.Symbol, cancellationToken);
 
     public async Task<ProviderResult<YahooFinanceData>?> GetSnapshot(
         string symbol,

@@ -43,8 +43,4 @@ export class SyncService {
   syncFinra(): Observable<void> {
     return this.http.post<void>(`${this.base}/sync/finra`, null);
   }
-
-  syncFinraShortVolume(): Observable<void> {
-    return this.http.post<void>(`${this.base}/sync/finra/short-volume`, null);
-  }
 }

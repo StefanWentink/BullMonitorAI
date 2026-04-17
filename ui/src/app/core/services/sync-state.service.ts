@@ -31,7 +31,6 @@ export class SyncStateService {
 
   private pathFor(id: string): string {
     if (id === 'historical') return 'prices/historical';
-    if (id === 'finra-svr')  return 'finra/short-volume';
     return id;
   }
 

@@ -2,6 +2,7 @@ using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.Abstractions.Zacks;
 using BullMonitor.Mine.Zacks.Dtos;
 using BullMonitor.Mine.Zacks.Extensions;
@@ -21,6 +22,11 @@ internal sealed class ZacksRatingProvider
         : base(httpClientFactory, options, logger) { }
 
     // ── IExternalDataProvider<ProviderResult<ZacksData>> ─────────────────────
+
+    public Task<ProviderResult<ZacksData>?> GetSnapshot(
+        ExternalApiRequest request,
+        CancellationToken cancellationToken)
+        => GetSnapshot(request.Symbol, cancellationToken);
 
     public async Task<ProviderResult<ZacksData>?> GetSnapshot(
         string symbol,

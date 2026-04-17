@@ -2,6 +2,7 @@ using BullMonitor.Common.Utilities;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
 using BullMonitor.Mine.TipRanks.Extensions;
@@ -23,6 +24,11 @@ internal sealed class TipRanksRatingProvider
     // ──────────────────────────────────────────────────────────────────────────
     // IExternalDataProvider<ProviderResult<TipRanksData>>
     // ──────────────────────────────────────────────────────────────────────────
+
+    public Task<ProviderResult<TipRanksData>?> GetSnapshot(
+        ExternalApiRequest request,
+        CancellationToken cancellationToken)
+        => GetSnapshot(request.Symbol, cancellationToken);
 
     public async Task<ProviderResult<TipRanksData>?> GetSnapshot(
         string symbol,

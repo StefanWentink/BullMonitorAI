@@ -2,6 +2,7 @@ using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Models;
 using Microsoft.Extensions.Logging;
@@ -22,7 +23,29 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     where TData : class
     where TEntity : class
 {
-    protected abstract TEntity ToEntity(TData data, int stockId, DateOnly date);
+    protected abstract TEntity? ToEntity(TData data, int stockId, DateOnly date);
+
+    /// <summary>
+    /// Builds the <see cref="ExternalApiRequest"/> for a specific stock.
+    /// Each derived import service must implement this to control which datasets are fetched,
+    /// pagination, and the start date. The implementation may query the database to decide
+    /// which datasets are still needed.
+    /// <para>
+    /// Return <see langword="null"/> when no API call is needed (e.g. data is already fresh).
+    /// </para>
+    /// </summary>
+    protected abstract Task<ExternalApiRequest?> BuildRequestAsync(
+        int stockId,
+        string symbol,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Helper that checks whether the injected <see cref="IRatingQueryService{TEntity}"/>
+    /// already has a rating on or after <see cref="MinFreshDate"/>.
+    /// Use in <see cref="BuildRequestAsync"/> implementations for simple freshness checks.
+    /// </summary>
+    protected Task<bool> IsFresh(int stockId, CancellationToken cancellationToken)
+        => RatingQueryService.HasRatingOnOrAfter(stockId, MinFreshDate, cancellationToken);
 
     /// <summary>
     /// The freshness threshold used to detect "already synced recently enough".
@@ -122,17 +145,18 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
         var lastTradingDay = MinFreshDate;
 
-        if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken))
+        var request = await BuildRequestAsync(stock.Id, stock.Symbol, cancellationToken);
+        if (request is null)
         {
             Logger.LogDebug(
-                "{Provider} rating already exists for {Symbol} on or after {Date:yyyy-MM-dd} — skipping",
-                ExternalDataProvider.ProviderName, stock.Symbol, lastTradingDay);
+                "{Provider} — nothing to fetch for {Symbol} (BuildRequestAsync returned null)",
+                ExternalDataProvider.ProviderName, stock.Symbol);
             return (0, 1, 0);
         }
 
         var today = DateTimeProvider.Today;
 
-        var ratingResult = await ExternalDataProvider.GetSnapshot(stock.Symbol, cancellationToken);
+        var ratingResult = await ExternalDataProvider.GetSnapshot(request, cancellationToken);
 
         if (ratingResult is null || !ratingResult.IsSuccess)
         {
@@ -149,25 +173,28 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
         var entity = ToEntity(ratingResult.Result!, stock.Id, today);
 
-        try
+        if (entity is not null)
         {
-            await RatingRepository.Insert(entity, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex,
-                "Score sync failed for {Provider} {Symbol} — will retry on next run",
-                ExternalDataProvider.ProviderName, stock.Symbol);
-
-            if (!(await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken)))
+            try
             {
-                throw;
+                await RatingRepository.Insert(entity, cancellationToken);
             }
-        }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex,
+                    "Score sync failed for {Provider} {Symbol} — will retry on next run",
+                    ExternalDataProvider.ProviderName, stock.Symbol);
 
-        Logger.LogDebug(
-            "Saved {ProviderName} rating for {Symbol}",
-            ExternalDataProvider.ProviderName.ToString(), stock.Symbol);
+                if (!(await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken)))
+                {
+                    throw;
+                }
+            }
+
+            Logger.LogDebug(
+                "Saved {ProviderName} rating for {Symbol}",
+                ExternalDataProvider.ProviderName.ToString(), stock.Symbol);
+        }
 
         try
         {

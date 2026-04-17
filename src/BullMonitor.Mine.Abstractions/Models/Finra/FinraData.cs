@@ -21,4 +21,11 @@ public sealed class FinraData
     /// Empty when the symbol has no current Reg SHO / Rule 4320 threshold entries.
     /// </summary>
     public IReadOnlyList<FinraThresholdListData> ThresholdLists { get; init; } = [];
+
+    /// <summary>
+    /// All <c>regShoDaily</c> short-volume records returned for this symbol,
+    /// aggregated to one entry per trade date (venues summed).
+    /// Empty when the dataset was not requested or the symbol has no records.
+    /// </summary>
+    public IReadOnlyList<FinraShortVolumeDailyData> ShortVolumeDaily { get; init; } = [];
 }

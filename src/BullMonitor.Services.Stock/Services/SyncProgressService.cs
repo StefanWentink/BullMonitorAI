@@ -36,7 +36,6 @@ public sealed class SyncProgressService
         ProviderName.ZacksRank    => "zacks",
         ProviderName.TipRanks     => "tipranks",
         ProviderName.YahooFinance => "prices",
-        ProviderName.FinraShortVolume => "finra-svr",
         _                         => provider.ToString().ToLowerInvariant(),
     };
 }

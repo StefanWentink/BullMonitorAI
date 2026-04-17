@@ -3,6 +3,7 @@ using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Fmp;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.FinancialModelingPrep.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -20,6 +21,11 @@ internal sealed class FmpProvider
         : base(httpClientFactory, logger, options) { }
 
     // ── IExternalDataProvider<ProviderResult<FmpData>> ────────────────────────
+
+    public Task<ProviderResult<FmpData>?> GetSnapshot(
+        ExternalApiRequest request,
+        CancellationToken cancellationToken)
+        => GetSnapshot(request.Symbol, cancellationToken);
 
     public async Task<ProviderResult<FmpData>?> GetSnapshot(
         string symbol,

@@ -21,6 +21,7 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IFinraShortInterestQueryService, FinraShortInterestService>();
         services.AddSingleton<IFinraThresholdListQueryService, FinraThresholdListService>();
         services.AddSingleton<IFinraShortVolumeDailyQueryService, FinraShortVolumeDailyService>();
+        services.AddSingleton<IFinraShortQuery, FinraShortQueryService>();
 
         return services;
     }

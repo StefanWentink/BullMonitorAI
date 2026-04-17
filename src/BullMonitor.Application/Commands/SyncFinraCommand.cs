@@ -6,7 +6,7 @@ namespace BullMonitor.Application.Commands;
 
 public record SyncFinraCommand : IRequest<StockImportResult>;
 
-internal sealed class SyncFinraHandler(IFinraShortInterestImportService ImportService)
+internal sealed class SyncFinraHandler(IFinraShortImportService ImportService)
     : IRequestHandler<SyncFinraCommand, StockImportResult>
 {
     public Task<StockImportResult> Handle(SyncFinraCommand request, CancellationToken cancellationToken) =>

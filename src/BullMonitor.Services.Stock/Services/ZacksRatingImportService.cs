@@ -3,6 +3,7 @@ using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.Abstractions.Zacks;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
@@ -30,6 +31,10 @@ public sealed class ZacksRatingImportService(
         SyncProgress)
     , IZacksSnapshotImportService
 {
+    protected override async Task<ExternalApiRequest?> BuildRequestAsync(
+        int stockId, string symbol, CancellationToken cancellationToken)
+        => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);
+
     protected override ZacksRating ToEntity(ZacksData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 }

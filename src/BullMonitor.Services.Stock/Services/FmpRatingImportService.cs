@@ -4,6 +4,7 @@ using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Fmp;
 using BullMonitor.Mine.Abstractions.Interfaces;
+using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,10 @@ public sealed class FmpRatingImportService(
         SyncProgress)
     , IFmpSnapshotImportService
 {
+    protected override async Task<ExternalApiRequest?> BuildRequestAsync(
+        int stockId, string symbol, CancellationToken cancellationToken)
+        => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);
+
     protected override FmpRating ToEntity(FmpData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
 }
