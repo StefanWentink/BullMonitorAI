@@ -169,7 +169,7 @@ internal abstract class FinraProviderBase(
                 Logger.LogWarning(
                     "FINRA API returned {StatusCode} for {Label} at offset {Offset}. Body: {Body}",
                     (int)response.StatusCode, logLabel, offset, error[..Math.Min(300, error.Length)]);
-                return all;
+                return [];
             }
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken);

@@ -26,7 +26,7 @@ internal sealed class FinraShortQueryService(
         await Task.WhenAll(siTask, svrTask);
 
         return new FinraShortFreshness(
-            SiIsFresh: siTask.Result > 0,
-            LatestSvrDate: svrTask.Result?.TradeDate);
+            ShortInterestIsFresh: siTask.Result > 0,
+            LatestShortVolumeDailyDate: svrTask.Result?.TradeDate);
     }
 }

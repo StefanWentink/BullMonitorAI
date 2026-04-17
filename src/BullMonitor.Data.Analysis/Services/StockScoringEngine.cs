@@ -1279,4 +1279,114 @@ internal static class StockScoringEngine
         var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
         return Math.Round(geometricMean * coverageMultiplier, 1);
     }
+
+    // ── Sell analysis ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Evaluates sell conditions for a portfolio-held stock.
+    /// Pure function — no I/O.  Returns a <see cref="SellAnalysis"/> with each condition
+    /// independently assessed so the UI can display all active warnings simultaneously.
+    /// </summary>
+    /// <param name="overallScore">Current overall score (0–100).</param>
+    /// <param name="momentumScore">Current momentum dimension score (0–100).</param>
+    /// <param name="convictionScore">Current analyst-conviction dimension score (0–100).</param>
+    /// <param name="velocity">Overall score velocity (Δpoints over last N days). Negative = deteriorating.</param>
+    /// <param name="recentPrices">
+    /// Recent closing prices ordered <b>descending</b> (index 0 = latest).
+    /// At least 7 entries are needed for the 7-day condition; 30 for the 30-day condition.
+    /// </param>
+    /// <param name="options">Scoring options carrying all thresholds.</param>
+    internal static SellAnalysis ComputeSellAnalysis(
+        double? overallScore,
+        double? momentumScore,
+        double? convictionScore,
+        double? velocity,
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices,
+        StockAnalysisOptions options)
+    {
+        var conditions = new List<SellCondition>(5);
+
+        // ── 1. Thesis collapsed — overall score below the hard floor ─────────────
+        {
+            var threshold = options.ExitSignalCollapseScore;
+            var isMet = overallScore.HasValue && overallScore.Value <= threshold;
+            conditions.Add(new SellCondition(
+                "ThesisCollapsed",
+                $"Overall score at or below {threshold:F0} — the investment thesis has broken down.",
+                isMet,
+                overallScore.HasValue
+                    ? $"{overallScore.Value:F1} vs ≤{threshold:F0} threshold"
+                    : "Overall score unavailable"));
+        }
+
+        // ── 2. Score drop velocity — rapid deterioration over the velocity window ─
+        {
+            var threshold = options.ExitSignalVelocityThreshold;
+            var isMet = velocity.HasValue && velocity.Value <= -threshold;
+            conditions.Add(new SellCondition(
+                "ScoreDropVelocity",
+                $"Overall score dropped ≥{threshold:F0} points in the last {options.ScoreVelocityWindowDays} days.",
+                isMet,
+                velocity.HasValue
+                    ? $"{velocity.Value:+0.0;-0.0} pts vs ≤−{threshold:F0} threshold"
+                    : "Score velocity unavailable"));
+        }
+
+        // ── 3. Momentum AND conviction both collapsing simultaneously ────────────
+        {
+            const double momentumFloor = 42.0;
+            const double convictionFloor = 45.0;
+            var isMet = momentumScore.HasValue && convictionScore.HasValue
+                        && momentumScore.Value <= momentumFloor
+                        && convictionScore.Value <= convictionFloor;
+            conditions.Add(new SellCondition(
+                "MomentumAndConvictionCollapsed",
+                $"Momentum (≤{momentumFloor:F0}) and analyst conviction (≤{convictionFloor:F0}) have both deteriorated — no near-term catalyst.",
+                isMet,
+                $"Momentum {(momentumScore.HasValue ? momentumScore.Value.ToString("F1") : "n/a")} | Conviction {(convictionScore.HasValue ? convictionScore.Value.ToString("F1") : "n/a")}"));
+        }
+
+        // ── 4. Sharp 7-day price drop ─────────────────────────────────────────────
+        {
+            var threshold = options.SellPriceDrop7dThresholdPct / 100.0;
+            bool isMet = false;
+            string detail;
+            if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
+            {
+                var drop = (double)((recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close);
+                isMet = drop <= -threshold;
+                detail = $"{drop * 100:+0.0;-0.0} % (7d) vs ≤−{options.SellPriceDrop7dThresholdPct:F0} % threshold";
+            }
+            else
+            {
+                detail = "Insufficient price history (need ≥7 days)";
+            }
+            conditions.Add(new SellCondition(
+                "PriceDropSharp7d",
+                $"Price dropped more than {options.SellPriceDrop7dThresholdPct:F0} % over the last 7 trading days.",
+                isMet,
+                detail));
+        }
+
+        // ── 5. Consecutive down-days ──────────────────────────────────────────────
+        {
+            var triggerCount = options.SellConsecutiveDownDaysTrigger;
+            var consecutiveDown = 0;
+            for (var i = 0; i < recentPrices.Count - 1 && consecutiveDown < triggerCount; i++)
+            {
+                if (recentPrices[i].Close < recentPrices[i + 1].Close)
+                    consecutiveDown++;
+                else
+                    break;
+            }
+            var isMet = consecutiveDown >= triggerCount;
+            conditions.Add(new SellCondition(
+                "ConsecutiveDownDays",
+                $"{triggerCount}+ consecutive trading days with a lower closing price.",
+                isMet,
+                $"{consecutiveDown} consecutive down day(s) vs ≥{triggerCount} trigger"));
+        }
+
+        return new SellAnalysis(conditions.Any(c => c.IsMet), conditions);
+    }
 }

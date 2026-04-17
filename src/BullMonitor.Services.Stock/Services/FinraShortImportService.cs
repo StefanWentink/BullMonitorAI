@@ -41,6 +41,14 @@ public sealed class FinraShortImportService(
         SyncProgress)
     , IFinraShortImportService
 {
+    /// <summary>
+    /// FINRA has two independent freshness windows (SI = 14 days, SVR = daily).
+    /// Per-stock freshness is fully handled inside <see cref="BuildRequestAsync"/>,
+    /// so the bulk pre-filter in <c>SyncAll</c> must not skip any stocks.
+    /// </summary>
+    protected override Task<HashSet<int>> GetAlreadySyncedAsync(CancellationToken cancellationToken)
+        => Task.FromResult<HashSet<int>>([]);
+
     protected override async Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId,
         string symbol,
@@ -51,15 +59,16 @@ public sealed class FinraShortImportService(
 
         var datasets = new List<DataSetCall>();
 
-        if (!freshness.SiIsFresh)
+        if (!freshness.ShortInterestIsFresh)
             datasets.Add(new DataSetCall(FinraDataSet.ConsolidatedShortInterest, Paginate: false));
 
         // SVR is daily — fetch incrementally from the last stored trade date.
-        var mostRecentTradingDay = DateTimeProvider.MostRecentTradingDay;
-        if (freshness.LatestSvrDate is not { } latestSvr || latestSvr < mostRecentTradingDay)
-            datasets.Add(new DataSetCall(FinraDataSet.RegShoDaily, Paginate: true, Since: freshness.LatestSvrDate));
+        if (freshness.LatestShortVolumeDailyDate is not { } latestSvr || latestSvr < DateTimeProvider.MostRecentTradingDay)
+            datasets.Add(new DataSetCall(FinraDataSet.RegShoDaily, Paginate: true, Since: freshness.LatestShortVolumeDailyDate));
 
-        return datasets.Count > 0 ? ExternalApiRequest.For(symbol, datasets) : null;
+        return datasets.Count > 0
+            ? ExternalApiRequest.For(symbol, datasets)
+            : null;
     }
 
     protected override FinraShortInterest? ToEntity(FinraData data, int stockId, DateOnly date)

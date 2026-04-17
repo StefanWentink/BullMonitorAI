@@ -19,15 +19,15 @@ internal sealed class FinraShortVolumeDailyRecordDto
 
     /// <summary>Number of shares reported as short sales for this venue/date.</summary>
     [JsonPropertyName("shortParQuantity")]
-    public long? ShortParQuantity { get; init; }
+    public decimal? ShortParQuantity { get; init; }
 
     /// <summary>Short exempt (e.g. market-maker) shares — informational only.</summary>
     [JsonPropertyName("shortExemptParQuantity")]
-    public long? ShortExemptParQuantity { get; init; }
+    public decimal? ShortExemptParQuantity { get; init; }
 
     /// <summary>Total shares traded (long + short) for this venue/date.</summary>
     [JsonPropertyName("totalParQuantity")]
-    public long? TotalParQuantity { get; init; }
+    public decimal? TotalParQuantity { get; init; }
 
     /// <summary>Market centre code: "B" = NYSE, "Q" = Nasdaq, "N" = ORF.</summary>
     [JsonPropertyName("marketCode")]

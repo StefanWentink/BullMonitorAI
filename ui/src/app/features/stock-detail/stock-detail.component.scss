@@ -583,6 +583,59 @@
 .sell-btn { background: #b71c1c !important; color: #ffebee !important; }
 .sell-btn[disabled] { opacity: 0.4 !important; }
 
+// ── Sell analysis card ─────────────────────────────────────────────────────
+.sell-analysis-card {
+  margin-top: 16px;
+  border-left: 4px solid #546e7a;
+
+  &.sell-alert { border-left-color: #e53935; }
+
+  .warn-icon { color: #e53935; }
+  .ok-icon   { color: #43a047; }
+}
+
+.sell-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.sell-condition {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border-left: 3px solid #546e7a;
+  opacity: 0.6;
+
+  &.met {
+    border-left-color: #e53935;
+    background: rgba(229, 57, 53, 0.08);
+    opacity: 1;
+  }
+
+  .sell-condition-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .cond-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &.met .cond-icon { color: #e53935; }
+  &:not(.met) .cond-icon { color: #43a047; }
+
+  .cond-description { font-size: 0.9rem; font-weight: 500; }
+  .cond-detail { font-size: 0.78rem; color: #90a4ae; padding-left: 26px; }
+}
+
 .tx-title { font-size: 0.85rem; font-weight: 700; color: #90a4ae; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 8px; }
 .tx-table-wrapper { overflow-x: auto; }
 .tx-table { width: 100%; }

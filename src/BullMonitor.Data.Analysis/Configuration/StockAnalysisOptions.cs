@@ -318,4 +318,26 @@ public class StockAnalysisOptions
     /// Default: 8.0 points.
     /// </summary>
     public double ExitSignalVelocityThreshold { get; set; } = 8.0;
+
+    // ── Sell analysis — price-based conditions ────────────────────────────────
+    // These thresholds drive SellAnalysis conditions evaluated on the detail page
+    // for stocks in the user's portfolio.  All are independently evaluated.
+
+    /// <summary>
+    /// Price drop percentage (0–100) over the last 7 trading days that triggers
+    /// the "PriceDropSharp" sell condition.  Default: 7.0 (7 %).
+    /// </summary>
+    public double SellPriceDrop7dThresholdPct { get; set; } = 7.0;
+
+    /// <summary>
+    /// Number of consecutive trading days with a closing price below the previous day
+    /// that triggers the "ConsecutiveDownDays" sell condition.  Default: 3.
+    /// </summary>
+    public int SellConsecutiveDownDaysTrigger { get; set; } = 3;
+
+    /// <summary>
+    /// Score drop (points) between the two most-recent TipRanks snapshots that
+    /// triggers the "ConvictionDeclining" sell condition.  Default: 5.0.
+    /// </summary>
+    public double SellConvictionDropThreshold { get; set; } = 5.0;
 }

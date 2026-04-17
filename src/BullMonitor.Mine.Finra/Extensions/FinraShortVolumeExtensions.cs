@@ -14,20 +14,22 @@ internal static class FinraShortVolumeExtensions
     internal static FinraShortVolumeDailyData? ToDomainModel(this FinraShortVolumeDailyRecordDto dto)
     {
         if (dto.TradeReportDate is null) return null;
-        if (!DateOnly.TryParseExact(dto.TradeReportDate, "yyyyMMdd",
+        if (!DateOnly.TryParseExact(dto.TradeReportDate, "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.None,
                 out var date)) return null;
 
-        var shortQty = dto.ShortParQuantity ?? 0L;
-        var totalQty = dto.TotalParQuantity ?? 0L;
+        var shortQty = dto.ShortParQuantity ?? 0m;
+        var totalQty = dto.TotalParQuantity ?? 0m;
 
         return new FinraShortVolumeDailyData
         {
-            TradeDate         = date,
-            ShortParQuantity  = shortQty,
-            TotalParQuantity  = totalQty,
-            ShortVolumeRatio  = totalQty > 0 ? Math.Round((decimal)shortQty / totalQty, 6) : 0m,
+            TradeDate = date,
+            ShortParQuantity = shortQty,
+            TotalParQuantity = totalQty,
+            ShortVolumeRatio = totalQty > 0
+            ? Math.Round(shortQty / totalQty, 6)
+            : 0m,
         };
     }
 }

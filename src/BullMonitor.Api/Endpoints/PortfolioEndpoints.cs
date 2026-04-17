@@ -30,6 +30,7 @@ internal static class PortfolioEndpoints
     private static async Task<IResult> GetPortfolioSummaryAsync(
         IEntityQueryService<StockTransaction> transactionQuery,
         IStockPriceService priceService,
+        decimal eurRate,
         CancellationToken cancellationToken)
     {
         var allTxns = await transactionQuery.Get(
@@ -47,7 +48,10 @@ internal static class PortfolioEndpoints
             cancellationToken);
 
         if (allTxns.Count == 0)
-            return Results.Ok(new { totalCostUsd = 0m, totalCurrentValueUsd = (decimal?)null, positions = Array.Empty<object>() });
+        {
+            return Results.Ok(new PortfolioSummaryResponse(
+                0m, 0m, null, null, null, null, null, null, []));
+        }
 
         var grouped = allTxns
             .GroupBy(t => new { t.StockId, t.Symbol, t.StockName })
@@ -56,58 +60,79 @@ internal static class PortfolioEndpoints
                 var buys = g.Where(t => t.Quantity > 0).ToList();
                 var netShares = g.Sum(t => t.Quantity);
                 var totalBuyQty = buys.Sum(t => t.Quantity);
-                var totalCost = buys.Sum(t => t.Quantity * t.PricePerShare);
-                var avgBuyPrice = totalBuyQty > 0 ? totalCost / totalBuyQty : 0m;
+                var totalCostUsd = buys.Sum(t => t.Quantity * t.PricePerShare);
+                var avgBuyPrice = totalBuyQty > 0 ? totalCostUsd / totalBuyQty : 0m;
+                // CostEur: use per-transaction rate when available, fall back to current eurRate
+                var costEur = buys.Any(b => b.UsdEurRate.HasValue)
+                    ? buys.Sum(b => b.Quantity * b.PricePerShare * (b.UsdEurRate ?? eurRate))
+                    : (decimal?)null;
                 return new
                 {
                     g.Key.StockId,
                     g.Key.Symbol,
                     g.Key.StockName,
                     NetShares = netShares,
-                    TotalBuyShares = totalBuyQty,
-                    TotalSellShares = Math.Abs(g.Where(t => t.Quantity < 0).Sum(t => t.Quantity)),
                     AvgBuyPrice = avgBuyPrice,
-                    TotalCostUsd = totalCost,
+                    TotalCostUsd = totalCostUsd,
+                    CostEur = costEur,
                     TransactionCount = g.Count(),
                 };
             })
             .OrderByDescending(p => p.TotalCostUsd)
             .ToList();
 
-        var positions = new List<object>();
+        var positions = new List<PortfolioPositionResponse>(grouped.Count);
         foreach (var pos in grouped)
         {
-            var latest = pos.NetShares != 0
+            var latest = pos.NetShares > 0
                 ? await priceService.GetLatestForStock(pos.StockId, cancellationToken)
                 : null;
-            var currentValue = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
-            var unrealizedPnl = currentValue.HasValue ? currentValue.Value - pos.NetShares * pos.AvgBuyPrice : (decimal?)null;
+            var recentPrices = pos.NetShares > 0
+                ? await priceService.GetRecentForStock(pos.StockId, 31, cancellationToken)
+                : [];
 
-            positions.Add(new
-            {
-                pos.Symbol,
-                pos.StockName,
-                pos.NetShares,
-                pos.TotalBuyShares,
-                pos.TotalSellShares,
-                pos.AvgBuyPrice,
-                pos.TotalCostUsd,
-                LatestPriceUsd = latest?.Close,
-                LatestPriceDate = latest is not null ? latest.Date : (DateOnly?)null,
-                CurrentValueUsd = currentValue,
-                UnrealizedPnlUsd = unrealizedPnl,
-                UnrealizedPnlPct = currentValue.HasValue && pos.NetShares > 0 && pos.AvgBuyPrice > 0
-                    ? unrealizedPnl!.Value / (pos.NetShares * pos.AvgBuyPrice) * 100m : (decimal?)null,
-                pos.TransactionCount,
-            });
+            var currentValueUsd = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
+            var currentValueEur = currentValueUsd.HasValue ? currentValueUsd.Value * eurRate : (decimal?)null;
+            var gainUsd = currentValueUsd.HasValue ? currentValueUsd.Value - pos.NetShares * pos.AvgBuyPrice : (decimal?)null;
+            var costBase = pos.NetShares * pos.AvgBuyPrice;
+            var gainUsdPct = gainUsd.HasValue && costBase > 0 ? gainUsd.Value / costBase * 100m : (decimal?)null;
+            var gainEur = (currentValueEur.HasValue && pos.CostEur.HasValue) ? currentValueEur.Value - pos.CostEur.Value : (decimal?)null;
+            var gainEurPct = gainEur.HasValue && pos.CostEur is > 0 ? gainEur.Value / pos.CostEur.Value * 100m : (decimal?)null;
+            var fxContribution = (gainEur.HasValue && gainUsd.HasValue) ? gainEur.Value - gainUsd.Value * eurRate : (decimal?)null;
+
+            decimal? trend7dPct = null;
+            decimal? trend30dPct = null;
+            if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
+                trend7dPct = (recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close * 100m;
+            if (recentPrices.Count >= 30 && recentPrices[29].Close > 0)
+                trend30dPct = (recentPrices[0].Close - recentPrices[29].Close) / recentPrices[29].Close * 100m;
+
+            positions.Add(new PortfolioPositionResponse(
+                pos.Symbol, pos.StockName, pos.StockId,
+                pos.NetShares, pos.AvgBuyPrice,
+                pos.TotalCostUsd, pos.CostEur,
+                latest?.Close, latest?.Date,
+                currentValueUsd, currentValueEur,
+                gainUsd, gainUsdPct,
+                gainEur, gainEurPct,
+                fxContribution,
+                trend7dPct, trend30dPct,
+                pos.TransactionCount));
         }
 
-        return Results.Ok(new
-        {
-            TotalCostUsd = grouped.Sum(p => p.TotalCostUsd),
-            TotalCurrentValueUsd = (decimal?)null,
-            Positions = positions,
-        });
+        var totCostUsd = positions.Sum(p => p.CostUsd);
+        var totCostEur = positions.All(p => p.CostEur.HasValue) ? positions.Sum(p => p.CostEur!.Value) : (decimal?)null;
+        var totValueUsd = positions.All(p => p.CurrentValueUsd.HasValue) ? positions.Sum(p => p.CurrentValueUsd!.Value) : (decimal?)null;
+        var totValueEur = totValueUsd.HasValue ? totValueUsd.Value * eurRate : (decimal?)null;
+        var totGainUsd = (totValueUsd.HasValue) ? totValueUsd.Value - totCostUsd : (decimal?)null;
+        var totGainUsdPct = totGainUsd.HasValue && totCostUsd > 0 ? totGainUsd.Value / totCostUsd * 100m : (decimal?)null;
+        var totGainEur = (totValueEur.HasValue && totCostEur.HasValue) ? totValueEur.Value - totCostEur.Value : (decimal?)null;
+        var totGainEurPct = totGainEur.HasValue && totCostEur is > 0 ? totGainEur.Value / totCostEur.Value * 100m : (decimal?)null;
+
+        return Results.Ok(new PortfolioSummaryResponse(
+            totCostUsd, totCostEur, totValueUsd, totValueEur,
+            totGainUsd, totGainUsdPct, totGainEur, totGainEurPct,
+            positions));
     }
 
     private static async Task<IResult> RegisterTransactionByIdAsync(
@@ -160,6 +185,7 @@ internal static class PortfolioEndpoints
 
     private static async Task<IResult> GetPortfolioByIdAsync(
         int stockId,
+        decimal eurRate,
         IEntityQueryService<Stock> stockQuery,
         IEntityQueryService<StockTransaction> transactionQuery,
         IStockPriceService priceService,
@@ -189,28 +215,48 @@ internal static class PortfolioEndpoints
         var netShares = txns.Sum(t => t.Quantity);
         var buys = txns.Where(t => t.Quantity > 0).ToList();
         var totalBuyQty = buys.Sum(t => t.Quantity);
-        var totalBuyCost = buys.Sum(t => t.TotalValueUsd);
-        var avgBuyPrice = totalBuyQty > 0 ? totalBuyCost / totalBuyQty : 0m;
+        var totalCostUsd = buys.Sum(t => t.TotalValueUsd);
+        var avgBuyPrice = totalBuyQty > 0 ? totalCostUsd / totalBuyQty : 0m;
+        var costEur = buys.Any(b => b.UsdEurRate.HasValue)
+            ? buys.Sum(b => b.TotalValueUsd * (b.UsdEurRate ?? eurRate))
+            : (decimal?)null;
 
         var latestPrice = await priceService.GetLatestForStock(stock.Id, cancellationToken);
-        var currentValue = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
-        var unrealizedPnl = currentValue.HasValue ? currentValue.Value - netShares * avgBuyPrice : (decimal?)null;
+        var recentPrices = netShares > 0 ? await priceService.GetRecentForStock(stock.Id, 31, cancellationToken) : [];
+
+        var currentValueUsd = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
+        var currentValueEur = currentValueUsd.HasValue ? currentValueUsd.Value * eurRate : (decimal?)null;
+        var gainUsd = currentValueUsd.HasValue ? currentValueUsd.Value - netShares * avgBuyPrice : (decimal?)null;
+        var costBase = netShares * avgBuyPrice;
+        var gainUsdPct = gainUsd.HasValue && costBase > 0 ? gainUsd.Value / costBase * 100m : (decimal?)null;
+        var gainEur = (currentValueEur.HasValue && costEur.HasValue) ? currentValueEur.Value - costEur.Value : (decimal?)null;
+        var gainEurPct = gainEur.HasValue && costEur is > 0 ? gainEur.Value / costEur.Value * 100m : (decimal?)null;
+        var fxContribution = (gainEur.HasValue && gainUsd.HasValue) ? gainEur.Value - gainUsd.Value * eurRate : (decimal?)null;
+
+        decimal? trend7dPct = null;
+        decimal? trend30dPct = null;
+        if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
+            trend7dPct = (recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close * 100m;
+        if (recentPrices.Count >= 30 && recentPrices[29].Close > 0)
+            trend30dPct = (recentPrices[0].Close - recentPrices[29].Close) / recentPrices[29].Close * 100m;
+
+        var position = new PortfolioPositionResponse(
+            stock.Symbol, stock.Name, stock.Id,
+            netShares, avgBuyPrice,
+            totalCostUsd, costEur,
+            latestPrice?.Close, latestPrice?.Date,
+            currentValueUsd, currentValueEur,
+            gainUsd, gainUsdPct,
+            gainEur, gainEurPct,
+            fxContribution,
+            trend7dPct, trend30dPct,
+            txns.Count);
 
         return Results.Ok(new
         {
             Symbol = stock.Symbol,
             stock.Name,
-            Position = new
-            {
-                NetShares = netShares,
-                AvgBuyPrice = avgBuyPrice,
-                TotalCostUsd = totalBuyCost,
-                LatestPriceUsd = latestPrice?.Close,
-                LatestPriceDate = latestPrice is not null ? latestPrice.Date : (DateOnly?)null,
-                CurrentValueUsd = currentValue,
-                UnrealizedPnlUsd = unrealizedPnl,
-                UnrealizedPnlPct = currentValue.HasValue && netShares > 0 && avgBuyPrice > 0 ? unrealizedPnl!.Value / (netShares * avgBuyPrice) * 100m : (decimal?)null,
-            },
+            Position = position,
             Transactions = txns.OrderByDescending(t => t.TransactionDate),
         });
     }

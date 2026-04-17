@@ -143,6 +143,20 @@ export interface IndustryOption {
   sectorId: number;
 }
 
+/** A single evaluated sell condition. */
+export interface SellCondition {
+  name: string;
+  description: string;
+  isMet: boolean;
+  detail: string;
+}
+
+/** Aggregated sell analysis — populated when the stock is in the portfolio. */
+export interface SellAnalysis {
+  shouldConsiderSelling: boolean;
+  conditions: SellCondition[];
+}
+
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
 export interface StockDetail {
   stockId: number;
@@ -173,6 +187,7 @@ export interface StockDetail {
   latestYahoo: YahooSnapshot | null;
   consensusHistory: ConsensusHistoryPoint[];
   insiderTransactions: InsiderTransactionPoint[];
+  sellAnalysis: SellAnalysis | null;
 }
 
 export interface ConsensusHistoryPoint {

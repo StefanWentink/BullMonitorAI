@@ -19,7 +19,7 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
@@ -84,21 +84,36 @@ export class StockDetailComponent implements OnInit {
   readonly isOwned    = computed(() => this.netShares() > 0);
   readonly txColumns  = ['date', 'side', 'qty', 'price', 'total', 'rate', 'note', 'delete'];
 
-  /** Current value of holding in EUR (null if no position or no rate). */
+  /** Current value of holding in EUR — taken from backend when available, falls back to client calculation. */
   readonly holdingEur = computed(() => {
     const p = this.portfolio()?.position;
+    if (!p) return null;
+    if (p.currentValueEur != null) return p.currentValueEur;
     const rate = this.usdEurRate();
-    if (!p?.currentValueUsd || !rate) return null;
+    if (!p.currentValueUsd || !rate) return null;
     return p.currentValueUsd * rate;
   });
 
   /** Unrealized P&L in EUR. */
   readonly pnlEur = computed(() => {
     const p = this.portfolio()?.position;
-    const rate = this.usdEurRate();
-    if (!p?.unrealizedPnlUsd || !rate) return null;
-    return p.unrealizedPnlUsd * rate;
+    if (!p) return null;
+    return p.gainEur ?? null;
   });
+
+  /** FX contribution in EUR (how much of the gain comes from EUR/USD movement). */
+  readonly fxContributionEur = computed(() => this.portfolio()?.position.fxContributionEur ?? null);
+
+  /** 7-day price trend for the owned position (in USD %). */
+  readonly trend7dPct = computed(() => this.portfolio()?.position.trend7dPct ?? null);
+
+  /** 30-day price trend for the owned position (in USD %). */
+  readonly trend30dPct = computed(() => this.portfolio()?.position.trend30dPct ?? null);
+
+  // ── Sell analysis ──────────────────────────────────────────────────────────
+  readonly sellAnalysis = computed<SellAnalysis | null>(() => this.stock()?.sellAnalysis ?? null);
+  readonly shouldSell   = computed(() => this.sellAnalysis()?.shouldConsiderSelling ?? false);
+  readonly metSellConditions = computed(() => this.sellAnalysis()?.conditions.filter(c => c.isMet) ?? []);
 
   readonly scoreBarItems = computed<ScoreBarItem[]>(() => {
     const s = this.stock();
@@ -267,7 +282,7 @@ export class StockDetailComponent implements OnInit {
     const stockId = this.stock()?.stockId;
     if (stockId == null) return;
     this.portfolioLoading.set(true);
-    this.portfolioSvc.getPositionById(stockId)
+    this.portfolioSvc.getPositionById(stockId, this.usdEurRate() ?? undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next:  p  => { this.portfolio.set(p); this.portfolioLoading.set(false); },

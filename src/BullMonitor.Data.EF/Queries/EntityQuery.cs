@@ -114,6 +114,29 @@ internal sealed class EntityQuery<T> : IEntityQuery<T>
         return await ordered.FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<List<T>> Get<TKey>(
+        Expression<Func<T, bool>>? condition,
+        Expression<Func<T, TKey>> orderBy,
+        bool descending,
+        int maxCount,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(orderBy);
+
+        await using var dbContext = await _dbContextFactory.Create(cancellationToken);
+
+        var query = dbContext.Set<T>().AsQueryable();
+
+        if (condition is not null)
+            query = query.Where(condition);
+
+        var ordered = descending
+            ? query.OrderByDescending(orderBy)
+            : query.OrderBy(orderBy);
+
+        return await ordered.Take(maxCount).ToListAsync(cancellationToken);
+    }
+
     public async Task<long> Count(
         Expression<Func<T, bool>>? condition,
         CancellationToken cancellationToken)

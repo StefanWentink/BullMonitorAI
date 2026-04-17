@@ -11,14 +11,25 @@ export interface PortfolioTransaction {
 }
 
 export interface PortfolioPosition {
+  symbol: string;
+  stockName: string;
+  stockId: number;
   netShares: number;
-  avgBuyPrice: number;
-  totalCostUsd: number;
+  avgBuyPriceUsd: number;
+  costUsd: number;
+  costEur: number | null;
   latestPriceUsd: number | null;
   latestPriceDate: string | null;
   currentValueUsd: number | null;
-  unrealizedPnlUsd: number | null;
-  unrealizedPnlPct: number | null;
+  currentValueEur: number | null;
+  gainUsd: number | null;
+  gainUsdPct: number | null;
+  gainEur: number | null;
+  gainEurPct: number | null;
+  fxContributionEur: number | null;
+  trend7dPct: number | null;
+  trend30dPct: number | null;
+  transactionCount: number;
 }
 
 export interface StockPortfolio {
@@ -28,23 +39,16 @@ export interface StockPortfolio {
   transactions: PortfolioTransaction[];
 }
 
-export interface PortfolioSummaryPosition {
-  symbol: string;
-  stockName: string;
-  netShares: number;
-  avgBuyPrice: number;
-  totalCostUsd: number;
-  latestPriceUsd: number | null;
-  latestPriceDate: string | null;
-  currentValueUsd: number | null;
-  unrealizedPnlUsd: number | null;
-  unrealizedPnlPct: number | null;
-  transactionCount: number;
-}
-
 export interface PortfolioSummary {
   totalCostUsd: number;
-  positions: PortfolioSummaryPosition[];
+  totalCostEur: number | null;
+  totalCurrentValueUsd: number | null;
+  totalCurrentValueEur: number | null;
+  totalGainUsd: number | null;
+  totalGainUsdPct: number | null;
+  totalGainEur: number | null;
+  totalGainEurPct: number | null;
+  positions: PortfolioPosition[];
 }
 
 export interface RegisterTransactionRequest {

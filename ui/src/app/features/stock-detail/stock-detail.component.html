@@ -591,26 +591,65 @@
             <span class="pos-value">{{ pos.netShares | number:'1.0-4' }}</span>
           </div>
           <div class="pos-metric">
-            <span class="pos-label">Avg Buy</span>
-            <span class="pos-value">${{ pos.avgBuyPrice | number:'1.2-2' }}</span>
+            <span class="pos-label">Avg Buy (USD)</span>
+            <span class="pos-value">${{ pos.avgBuyPriceUsd | number:'1.2-2' }}</span>
           </div>
           <div class="pos-metric">
             <span class="pos-label">Cost (USD)</span>
-            <span class="pos-value">${{ pos.totalCostUsd | number:'1.2-2' }}</span>
+            <span class="pos-value">${{ pos.costUsd | number:'1.2-2' }}</span>
           </div>
+          @if (pos.costEur != null) {
+            <div class="pos-metric">
+              <span class="pos-label">Cost (EUR)</span>
+              <span class="pos-value">€{{ pos.costEur | number:'1.2-2' }}</span>
+            </div>
+          }
           <div class="pos-metric">
             <span class="pos-label">Value (EUR)</span>
             <span class="pos-value">{{ holdingEur() != null ? '€' + (holdingEur()! | number:'1.2-2') : '–' }}</span>
           </div>
           <div class="pos-metric">
-            <span class="pos-label">P&amp;L (EUR)</span>
-            <span class="pos-value" [class.positive]="(pnlEur() ?? 0) > 0" [class.negative]="(pnlEur() ?? 0) < 0">
-              {{ pnlEur() != null ? '€' + (pnlEur()! | number:'1.2-2') : '–' }}
-              @if (pos.unrealizedPnlPct != null) {
-                <small>({{ pos.unrealizedPnlPct | percent:'1.1-1' }})</small>
+            <span class="pos-label">P&amp;L (USD)</span>
+            <span class="pos-value" [class.positive]="(pos.gainUsd ?? 0) > 0" [class.negative]="(pos.gainUsd ?? 0) < 0">
+              {{ pos.gainUsd != null ? '$' + (pos.gainUsd | number:'1.2-2') : '–' }}
+              @if (pos.gainUsdPct != null) {
+                <small>({{ pos.gainUsdPct | number:'1.1-1' }}%)</small>
               }
             </span>
           </div>
+          <div class="pos-metric">
+            <span class="pos-label">P&amp;L (EUR)</span>
+            <span class="pos-value" [class.positive]="(pnlEur() ?? 0) > 0" [class.negative]="(pnlEur() ?? 0) < 0">
+              {{ pnlEur() != null ? '€' + (pnlEur()! | number:'1.2-2') : '–' }}
+              @if (pos.gainEurPct != null) {
+                <small>({{ pos.gainEurPct | number:'1.1-1' }}%)</small>
+              }
+            </span>
+          </div>
+          @if (fxContributionEur() != null) {
+            <div class="pos-metric" [matTooltip]="'Portion of P&L in EUR attributable purely to USD/EUR exchange rate movement'">
+              <span class="pos-label">FX Effect (EUR)</span>
+              <span class="pos-value" [class.positive]="(fxContributionEur()! ) > 0" [class.negative]="(fxContributionEur()! ) < 0">
+                {{ fxContributionEur()! > 0 ? '+' : '' }}€{{ fxContributionEur()! | number:'1.2-2' }}
+              </span>
+            </div>
+          }
+          @if (trend7dPct() != null) {
+            <div class="pos-metric">
+              <span class="pos-label">7d Trend (USD)</span>
+              <span class="pos-value" [class.positive]="trend7dPct()! > 0" [class.negative]="trend7dPct()! < 0">
+                {{ trend7dPct()! > 0 ? '+' : '' }}{{ trend7dPct()! | number:'1.1-1' }}%
+              </span>
+            </div>
+          }
+          @if (trend30dPct() != null) {
+            <div class="pos-metric">
+              <span class="pos-label">30d Trend (USD)</span>
+              <span class="pos-value" [class.positive]="trend30dPct()! > 0" [class.negative]="trend30dPct()! < 0">
+                {{ trend30dPct()! > 0 ? '+' : '' }}{{ trend30dPct()! | number:'1.1-1' }}%
+              </span>
+            </div>
+          }
         </div>
       }
     </mat-card-content>
@@ -683,6 +722,34 @@
       </mat-card-content>
     }
   </mat-card>
+
+  <!-- ── Sell Analysis ── -->
+  @if (isOwned() && sellAnalysis()) {
+    <mat-card class="sell-analysis-card" [class.sell-alert]="shouldSell()">
+      <mat-card-header>
+        <mat-icon mat-card-avatar [class.warn-icon]="shouldSell()" [class.ok-icon]="!shouldSell()">
+          {{ shouldSell() ? 'warning' : 'check_circle' }}
+        </mat-icon>
+        <mat-card-title>Sell Analysis</mat-card-title>
+        <mat-card-subtitle>
+          {{ shouldSell() ? metSellConditions().length + ' condition(s) triggered — consider reviewing your position' : 'No sell conditions triggered' }}
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="sell-conditions">
+          @for (cond of sellAnalysis()!.conditions; track cond.name) {
+            <div class="sell-condition" [class.met]="cond.isMet">
+              <div class="sell-condition-header">
+                <mat-icon class="cond-icon">{{ cond.isMet ? 'error_outline' : 'check_circle_outline' }}</mat-icon>
+                <span class="cond-description">{{ cond.description }}</span>
+              </div>
+              <span class="cond-detail">{{ cond.detail }}</span>
+            </div>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
 
   <!-- ── Score analysis ── -->
   <h2 class="section-title">Score Analysis</h2>

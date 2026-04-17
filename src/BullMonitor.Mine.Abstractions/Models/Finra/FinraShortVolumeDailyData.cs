@@ -8,7 +8,7 @@ namespace BullMonitor.Mine.Abstractions.Finra;
 public sealed class FinraShortVolumeDailyData
 {
     public DateOnly TradeDate { get; init; }
-    public long ShortParQuantity { get; init; }
-    public long TotalParQuantity { get; init; }
+    public decimal ShortParQuantity { get; init; }
+    public decimal TotalParQuantity { get; init; }
     public decimal ShortVolumeRatio { get; init; }
 }

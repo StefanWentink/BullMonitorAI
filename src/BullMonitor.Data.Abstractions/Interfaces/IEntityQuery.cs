@@ -38,5 +38,15 @@ namespace BullMonitor.Data.Abstractions.Interfaces
         Task<long> Count(
             Expression<Func<T, bool>>? condition,
             CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Returns up to <paramref name="maxCount"/> records ordered by <paramref name="orderBy"/>.
+        /// </summary>
+        Task<List<T>> Get<TKey>(
+            Expression<Func<T, bool>>? condition,
+            Expression<Func<T, TKey>> orderBy,
+            bool descending,
+            int maxCount,
+            CancellationToken cancellationToken);
     }
 }

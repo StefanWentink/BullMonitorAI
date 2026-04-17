@@ -140,6 +140,42 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("FinraShortInterest", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortVolumeDaily", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("ShortParQuantity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ShortVolumeRatio")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("SyncDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("TotalParQuantity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("TradeDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "TradeDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinraShortVolumeDaily_Unique_Per_Stock_Date");
+
+                    b.ToTable("FinraShortVolumeDaily", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraThresholdList", b =>
                 {
                     b.Property<long>("Id")
@@ -951,7 +987,8 @@ namespace BullMonitor.Data.EF.Migrations
                     b.HasIndex("ExternalId")
                         .HasDatabaseName("IX_TipRanksInsiderTransaction_ExternalId");
 
-                    b.HasIndex("StockId", "TransactionDate");
+                    b.HasIndex("StockId", "TransactionDate")
+                        .HasDatabaseName("IX_TipRanksInsiderTransactions_StockId_TransactionDate");
 
                     b.ToTable("TipRanksInsiderTransactions", (string)null);
                 });
@@ -1398,7 +1435,18 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortInterest", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("ShortInterests")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortVolumeDaily", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany("ShortVolumeDaily")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1579,7 +1627,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderTransaction", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("InsiderTransactions")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1658,11 +1706,17 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Navigation("HedgeFundActivities");
 
+                    b.Navigation("InsiderTransactions");
+
                     b.Navigation("OptionsActivities");
 
                     b.Navigation("Prices");
 
                     b.Navigation("ProviderAvailabilities");
+
+                    b.Navigation("ShortInterests");
+
+                    b.Navigation("ShortVolumeDaily");
 
                     b.Navigation("ThresholdListEntries");
 

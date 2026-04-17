@@ -20,10 +20,10 @@ public class FinraShortVolumeDaily
     // ── Volume ────────────────────────────────────────────────────────────────
 
     /// <summary>Total shares reported as short sales across all venues.</summary>
-    public long ShortParQuantity { get; set; }
+    public decimal ShortParQuantity { get; set; }
 
     /// <summary>Total shares traded (long + short) across all venues.</summary>
-    public long TotalParQuantity { get; set; }
+    public decimal TotalParQuantity { get; set; }
 
     // ── Derived ───────────────────────────────────────────────────────────────
 

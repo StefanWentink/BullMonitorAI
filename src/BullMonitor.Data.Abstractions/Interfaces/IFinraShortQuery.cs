@@ -3,9 +3,9 @@ namespace BullMonitor.Data.Abstractions.Interfaces;
 /// <summary>
 /// Combined freshness result for FINRA short-interest and short-volume-daily data.
 /// </summary>
-/// <param name="SiIsFresh"><see langword="true"/> when short-interest data exists within the threshold window.</param>
-/// <param name="LatestSvrDate">The most recent <c>TradeDate</c> stored for short-volume-daily, or <see langword="null"/> if none.</param>
-public readonly record struct FinraShortFreshness(bool SiIsFresh, DateOnly? LatestSvrDate);
+/// <param name="ShortInterestIsFresh"><see langword="true"/> when short-interest data exists within the threshold window.</param>
+/// <param name="LatestShortVolumeDailyDate">The most recent <c>TradeDate</c> stored for short-volume-daily, or <see langword="null"/> if none.</param>
+public readonly record struct FinraShortFreshness(bool ShortInterestIsFresh, DateOnly? LatestShortVolumeDailyDate);
 
 /// <summary>
 /// Single query service that checks freshness of both FINRA short-interest

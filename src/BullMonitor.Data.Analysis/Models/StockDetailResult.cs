@@ -103,4 +103,13 @@ public class StockDetailResult
     /// Used to render the insider transaction timeline chart.
     /// </summary>
     public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
+
+    // ── Sell analysis ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Populated only when this stock is in the user's portfolio.
+    /// Evaluates score decay, momentum collapse, sharp price drops and consecutive down-days.
+    /// Null when not owned or when insufficient price history is available.
+    /// </summary>
+    public SellAnalysis? SellAnalysis { get; init; }
 }

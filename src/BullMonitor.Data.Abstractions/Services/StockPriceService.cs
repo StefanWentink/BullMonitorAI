@@ -16,4 +16,12 @@ internal sealed class StockPriceService(IEntityQuery<StockPrice> query) : IStock
         => query.Single(
             p => p.StockId == stockId && p.Date == date,
             cancellationToken);
+
+    public Task<List<StockPrice>> GetRecentForStock(int stockId, int maxCount, CancellationToken cancellationToken)
+        => query.Get(
+            p => p.StockId == stockId,
+            p => p.Date,
+            descending: true,
+            maxCount,
+            cancellationToken);
 }

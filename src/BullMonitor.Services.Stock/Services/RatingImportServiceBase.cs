@@ -56,6 +56,18 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     protected virtual DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDay;
 
     /// <summary>
+    /// Returns the set of stock IDs that <see cref="SyncAll"/> should skip without calling
+    /// <see cref="BuildRequestAsync"/>.  The default uses a single bulk query against
+    /// <see cref="IRatingQueryService{TEntity}"/> to pre-filter already-synced stocks.
+    /// <para>
+    /// Override to return an empty set when freshness is checked per-dataset inside
+    /// <see cref="BuildRequestAsync"/> (e.g. FINRA, where SI and SVR have different windows).
+    /// </para>
+    /// </summary>
+    protected virtual Task<HashSet<int>> GetAlreadySyncedAsync(CancellationToken cancellationToken)
+        => RatingQueryService.GetStockIdsWithRatingOnOrAfter(MinFreshDate, cancellationToken);
+
+    /// <summary>
     /// Maximum number of stocks processed concurrently in <see cref="SyncAll"/>.
     /// Default: 1 (fully serial — safe with any scoped DbContext).
     /// Increase only when all injected services (repository, availability) are safe for
@@ -71,8 +83,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         var progressKey = SyncProgressService.KeyFor(provider);
 
         var availabilities = await AvailabilityService.GetAllAvailabilities(provider, cancellationToken);
-        var lastTradingDay = DateTimeProvider.MostRecentTradingDay;
-        var alreadySynced = await RatingQueryService.GetStockIdsWithRatingOnOrAfter(MinFreshDate, cancellationToken);
+        var alreadySynced = await GetAlreadySyncedAsync(cancellationToken);
         Logger.LogInformation(
             "Syncing {Provider} ratings for {Count} active stocks ({AlreadySynced} already synced)",
             provider, stocks.Count, alreadySynced.Count);
@@ -97,10 +108,13 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
             var availability = availabilities.GetValueOrDefault(stock.Id)
                 ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = provider };
+
             var (i, s, f) = await SyncOne(stock, availability, ct);
+
             Interlocked.Add(ref imported, i);
             Interlocked.Add(ref skipped, s);
             Interlocked.Add(ref failed, f);
+
             SyncProgress.Tick(progressKey);
         });
         stopwatch.Stop();

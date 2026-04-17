@@ -12,6 +12,7 @@ namespace BullMonitor.Data.Analysis.Services;
 public sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
     IStockScoreHistoryRepository ScoreHistory,
+    IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
     IMemoryCache Cache) : IStockAnalysisService
 {
@@ -73,7 +74,8 @@ public sealed class StockAnalysisService(
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
-        return MapToDetail(rawData, history, threshold, consensusHistory);
+        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
+        return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
     }
 
     public async Task<StockDetailResult?> GetStockAnalysis(
@@ -92,7 +94,8 @@ public sealed class StockAnalysisService(
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
-        return MapToDetail(rawData, history, threshold, consensusHistory);
+        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
+        return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
     }
 
     public async Task<List<StockRiserResult>> GetRisers(
@@ -254,7 +257,8 @@ public sealed class StockAnalysisService(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold,
-        List<(DateOnly Date, int Buy, int Hold, int Sell)> rawConsensusHistory)
+        List<(DateOnly Date, int Buy, int Hold, int Sell)> rawConsensusHistory,
+        List<Data.Abstractions.Entities.StockPrice> recentPrices)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
@@ -289,6 +293,11 @@ public sealed class StockAnalysisService(
                 ExitReason = $"Score dropped {-vel:F1} points in the last {velocityWindowDays} days — deterioration is accelerating. Consider reducing exposure.",
             };
         }
+
+        var momentumScore = dimensions.FirstOrDefault(d => d.Name == "Momentum")?.Score;
+        var convictionScore = dimensions.FirstOrDefault(d => d.Name == "Analyst Conviction")?.Score;
+        var sellAnalysis = StockScoringEngine.ComputeSellAnalysis(
+            overallScore, momentumScore, convictionScore, velocity, recentPrices, Options.Value);
 
         return new StockDetailResult
         {
@@ -339,6 +348,7 @@ public sealed class StockAnalysisService(
             LatestYahoo = data.LatestYahoo,
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
+            SellAnalysis = sellAnalysis,
         };
     }
 
