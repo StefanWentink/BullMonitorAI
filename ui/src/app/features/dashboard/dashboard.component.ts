@@ -157,6 +157,7 @@ export class DashboardComponent implements OnInit {
     { id: 'tipranks', label: 'TipRanks', description: 'Smart Score & analyst ratings',                                          icon: 'stars'      },
     { id: 'prices',   label: 'Prices',   description: 'TipRanks first, Yahoo fallback · fetches missing prices up to today per ticker', icon: 'show_chart' },
     { id: 'finra',    label: 'FINRA',    description: 'Biweekly short interest · NYSE & NASDAQ exchange stocks',               icon: 'balance'    },
+    { id: 'finra-svr', label: 'FINRA SVR', description: 'Daily short volume ratio (regShoDaily) · leading squeeze indicator',    icon: 'compressed' },
   ];
 
   readonly adviceClass = adviceClass;

@@ -11,5 +11,6 @@ public enum ProviderName
     YahooFinance = 2,
     ZacksRank = 3,
     Fmp = 4,
-    Finra = 5
+    Finra = 5,
+    FinraShortVolume = 6
 }

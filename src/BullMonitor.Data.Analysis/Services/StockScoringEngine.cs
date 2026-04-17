@@ -41,7 +41,13 @@ internal static class StockScoringEngine
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
         var aiInsight = ComputeAiInsightDimension(tr, options);
-        var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
+
+        // ── Short Volume Ratio signals ────────────────────────────────────────────
+        var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
+        double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
+        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
+
+        var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, svrTrend, options);
         var overall = ComputeOverallDimension(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
 
         // Earnings risk penalty — quadratic taper across the configured window.
@@ -78,7 +84,7 @@ internal static class StockScoringEngine
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
             epsBeatStreak, hedgeFundAccumulating, isOnRegShoThreshold, daysUntilEarnings, tr, data.RsRating,
-            finraDaysToCover, options);
+            finraDaysToCover, svrTrend, svrAcceleration, options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
             ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
@@ -710,6 +716,24 @@ internal static class StockScoringEngine
     private static bool IsHedgeFundAccumulating(IReadOnlyList<TipRanksHedgeFundActivity> trend)
         => trend.OrderByDescending(h => h.Date).FirstOrDefault()?.SharesChange > 0;
 
+    /// <summary>
+    /// Computes SVR5 (5-day average ShortVolumeRatio) and SVR20 (20-day average) from the
+    /// most-recent-first list loaded from <c>FinraShortVolumeDaily</c>.
+    /// Returns (null, null) when fewer than 5 records are available.
+    /// </summary>
+    private static (double? Svr5, double? Svr20) ComputeSvrAverages(
+        IReadOnlyList<Data.Abstractions.Entities.FinraShortVolumeDaily> records)
+    {
+        if (records.Count < 5) return (null, null);
+
+        var svr5 = records.Take(5).Average(r => (double)r.ShortVolumeRatio);
+        var svr20 = records.Count >= 20
+            ? records.Take(20).Average(r => (double)r.ShortVolumeRatio)
+            : records.Average(r => (double)r.ShortVolumeRatio);
+
+        return (svr5, svr20);
+    }
+
     // ── Execution dimension ───────────────────────────────────────────────────────
     // Excluded from OverallScore (weight=0) — informational signal used for
     // investment profile classification.
@@ -770,6 +794,8 @@ internal static class StockScoringEngine
         TipRanksRating? tipRanks,
         double? rsRating,
         decimal? finraDaysToCover,
+        double? svrTrend,
+        double? svrAcceleration,
         StockAnalysisOptions options)
     {
         var si = tipRanks?.ShortInterestPercent is decimal siRaw ? (double)siRaw : 0.0;
@@ -815,7 +841,9 @@ internal static class StockScoringEngine
             IsOnRegShoThreshold = isOnRegShoThreshold,
             IsSqueezeSetup = (si >= options.SqueezeSetupMinShortInterest
                     || isOnRegShoThreshold
-                    || finraDaysToCover >= (decimal)options.SqueezeSetupMinDaysToCover)
+                    || finraDaysToCover >= (decimal)options.SqueezeSetupMinDaysToCover
+                    || svrTrend <= options.SvrReversingTrendThreshold
+                    || svrAcceleration <= options.SvrAccelerationSqueezeThreshold)
                 && overall?.Score >= options.SqueezeSetupMinOverallScore
                 && momentum?.Score >= options.SqueezeSetupMinMomentumScore,
             IsExitSignal = !longTerm && !mediumTerm && !quickWin && ComputeExitSignal(overall, momentum, analystConviction, options),
@@ -904,6 +932,7 @@ internal static class StockScoringEngine
         TipRanksRating? t,
         IReadOnlyList<Data.Abstractions.Entities.TipRanksInsiderTransaction> transactions,
         Data.Abstractions.Entities.StockPrice? latestPrice,
+        double? svrTrend,
         StockAnalysisOptions options)
     {
         // ── Net-buyer ratio ──────────────────────────────────────────────────────
@@ -969,21 +998,27 @@ internal static class StockScoringEngine
             sizeScore = ScoringCurves.InsiderSizeSignal(fraction);
         }
 
+        // ── Short Volume Trend leaf ──────────────────────────────────────────────
+        // SVR5 - SVR20: negative = shorts reversing (bullish); positive = piling in (bearish).
+        double? svrTrendScore = svrTrend.HasValue ? ScoringCurves.ShortVolumeTrend(svrTrend.Value) : null;
+
         ScoreDimension[] leaves =
         [
             Leaf("NetBuyerRatio",      "Share-weighted log-ratio of insider buyers vs sellers, coverage-scaled; neutral 50 when balanced",
-                 0, netScore,    0.40),
+                 0, netScore,        0.35),
             Leaf("ClusterSignal",      "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; none→null",
-                 1, clusterScore, 0.35),
+                 1, clusterScore,    0.30),
             Leaf("InsiderSizeSignal",  "Net buy value as fraction of market cap — updates on each new SEC filing",
-                 2, sizeScore,   0.25),
+                 2, sizeScore,       0.15),
+            Leaf("ShortVolumeTrend",   "FINRA regShoDaily SVR5-SVR20: negative = shorts covering (bullish), positive = shorts piling in (bearish)",
+                 3, svrTrendScore,   options.SvrTrendLeafWeight),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("InsiderActivity", "Insider Activity",
-                "Share-weighted net buyer ratio (40 %), coverage-scaled. Cluster signal (35 %) rewards 3+ distinct buyers. " +
-                "Size signal (25 %) measures net buy value vs market cap — most volatile leaf, updates on each SEC filing.",
+                "Share-weighted net buyer ratio (35 %), cluster signal (30 %), size vs market-cap (15 %), " +
+                "FINRA short volume trend SVR5-SVR20 (20 % when available). Negative SVR trend = shorts covering = bullish.",
                 7, score, options.InsiderActivityWeight, leaves)
             : null;
     }

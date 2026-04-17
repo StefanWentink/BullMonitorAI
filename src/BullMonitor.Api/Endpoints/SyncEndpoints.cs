@@ -59,6 +59,10 @@ internal static class SyncEndpoints
             .WithName("SyncFinraThreshold")
             .WithSummary("Downloads all new FINRA thresholdList entries since the last stored trade date and matches them against the active stock universe.");
 
+        group.MapPost("/finra/short-volume", SyncFinraShortVolumeAsync)
+            .WithName("SyncFinraShortVolume")
+            .WithSummary("Fire-and-forget: downloads the rolling 6-month FINRA regShoDaily short-volume ratio for every active stock and stores aggregated per-day records.");
+
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress")
             .WithSummary("Poll the current progress of all running (or recently completed) sync operations.");
@@ -154,6 +158,12 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncFinraCommand(), ct), "finra", scopeFactory, progressService, lifetime);
+
+    private static IResult SyncFinraShortVolumeAsync(
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncFinraShortVolumeCommand(), ct), "finra-svr", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncFinraThresholdAsync(
         IMediator mediator,

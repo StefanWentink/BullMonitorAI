@@ -196,6 +196,7 @@ internal sealed class StockAnalysisQuery(
         var optionsCutoff = upper.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var insiderCutoff = upper.AddDays(-90);   // 90-day SEC window for size-weighted scoring
+        var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
 
         return query
             .Where(s => s.IsActive)
@@ -244,7 +245,11 @@ internal sealed class StockAnalysisQuery(
                 .Take(2))
             .Include(s => s.InsiderTransactions
                 .Where(i => i.TransactionDate >= insiderCutoff)
-                .OrderByDescending(i => i.TransactionDate));
+                .OrderByDescending(i => i.TransactionDate))
+            .Include(s => s.ShortVolumeDaily
+                .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= upper)
+                .OrderByDescending(v => v.TradeDate)
+                .Take(30));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -258,6 +263,7 @@ internal sealed class StockAnalysisQuery(
         var optionsCutoff = since.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
         var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var insiderCutoff = since.AddDays(-90);   // 90-day SEC window for size-weighted scoring
+        var svrCutoff = since.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
 
         return query
@@ -308,6 +314,10 @@ internal sealed class StockAnalysisQuery(
                 .Take(2))
             .Include(s => s.InsiderTransactions
                 .Where(i => i.TransactionDate >= insiderCutoff && i.TransactionDate <= since)
-                .OrderByDescending(i => i.TransactionDate));
+                .OrderByDescending(i => i.TransactionDate))
+            .Include(s => s.ShortVolumeDaily
+                .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= since)
+                .OrderByDescending(v => v.TradeDate)
+                .Take(30));
     }
 }

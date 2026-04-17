@@ -35,6 +35,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IYahooFinanceSnapshotImportService, YahooRatingImportService>();
         services.AddSingleton<IFinraShortInterestImportService, FinraShortInterestImportService>();
         services.AddSingleton<IFinraThresholdListImportService, FinraThresholdListImportService>();
+        services.AddSingleton<IFinraShortVolumeDailyImportService, FinraShortVolumeDailyImportService>();
         services.AddSingleton<IMacroImportService, MacroImportService>();
         services.AddSingleton<IExchangeRateImportService, ExchangeRateImportService>();
         services.AddSingleton<ISectorIndustrySyncService, SectorIndustrySyncService>();

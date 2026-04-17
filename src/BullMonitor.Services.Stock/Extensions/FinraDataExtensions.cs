@@ -30,4 +30,15 @@ internal static class FinraDataExtensions
             ThresholdListFlag   = data.ThresholdListFlag,
             MarketClassCode     = data.MarketClassCode,
         };
+
+    internal static FinraShortVolumeDaily ToEntity(this FinraShortVolumeDailyData data, int stockId, DateOnly syncDate) =>
+        new()
+        {
+            StockId          = stockId,
+            TradeDate        = data.TradeDate,
+            SyncDate         = syncDate,
+            ShortParQuantity = data.ShortParQuantity,
+            TotalParQuantity = data.TotalParQuantity,
+            ShortVolumeRatio = data.ShortVolumeRatio,
+        };
 }

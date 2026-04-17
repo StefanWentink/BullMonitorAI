@@ -20,6 +20,7 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IRatingQueryService<ZacksRating>, ZacksRatingService>();
         services.AddSingleton<IFinraShortInterestQueryService, FinraShortInterestService>();
         services.AddSingleton<IFinraThresholdListQueryService, FinraThresholdListService>();
+        services.AddSingleton<IFinraShortVolumeDailyQueryService, FinraShortVolumeDailyService>();
 
         return services;
     }

@@ -64,6 +64,14 @@ public record StockAnalysisData
     public FinraShortInterest? PreviousFinraShortInterest { get; init; }
 
     /// <summary>
+    /// Most recent 30 trading days of FINRA <c>regShoDaily</c> short-volume data, most-recent-first.
+    /// Used to compute SVR5 (5-day avg), SVR20 (20-day avg) and derived signals
+    /// <c>ShortVolumeTrend</c> and <c>ShortVolumeAcceleration</c> in the scoring engine.
+    /// Empty list falls back gracefully (signals scored as null / unavailable).
+    /// </summary>
+    public IReadOnlyList<FinraShortVolumeDaily> ShortVolumeDaily { get; init; } = [];
+
+    /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
     /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
     /// cross-stock ranking context is unavailable.

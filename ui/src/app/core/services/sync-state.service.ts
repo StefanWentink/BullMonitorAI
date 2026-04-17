@@ -30,7 +30,9 @@ export class SyncStateService {
   }
 
   private pathFor(id: string): string {
-    return id === 'historical' ? 'prices/historical' : id;
+    if (id === 'historical') return 'prices/historical';
+    if (id === 'finra-svr')  return 'finra/short-volume';
+    return id;
   }
 
   private startPolling(): void {

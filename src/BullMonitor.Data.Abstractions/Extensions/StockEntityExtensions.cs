@@ -24,5 +24,6 @@ public static class StockEntityExtensions
             LatestFinraShortInterest = stock.ShortInterests.FirstOrDefault(),
             PreviousFinraShortInterest = stock.ShortInterests.Skip(1).FirstOrDefault(),
             InsiderTransactions = stock.InsiderTransactions.ToList(),
+            ShortVolumeDaily = stock.ShortVolumeDaily.ToList(),
         };
 }

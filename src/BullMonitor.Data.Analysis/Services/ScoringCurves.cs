@@ -53,6 +53,7 @@ internal static class ScoringCurves
         ["PtRevisionVelocity"]     = "PT Revision Velocity",
         ["HedgeFundAccumulation"]  = "Hedge Fund Accumulation",
         ["OptionsSentiment"]       = "Options Sentiment",
+        ["ShortVolumeTrend"]       = "Short Volume Trend",
     };
 
     /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
@@ -340,4 +341,22 @@ internal static class ScoringCurves
         }
         return pts[^1].y;
     }
+
+    /// <summary>
+    /// Short Volume Trend score.  Input is <c>SVR5 - SVR20</c> (Short Volume Ratio 5-day
+    /// avg minus 20-day avg).  Negative values mean shorts are covering faster than their
+    /// recent trend — a bullish leading signal for a squeeze setup.
+    /// Positive values mean shorts are piling in — bearish pressure.
+    /// </summary>
+    internal static double ShortVolumeTrend(double trend) =>
+        PiecewiseLinear(trend,
+            (-0.15, 1.00),  // sharp short covering — extreme squeeze setup
+            (-0.08, 0.85),  // rapid reversal
+            (-0.04, 0.70),  // meaningful covering
+            (-0.01, 0.60),  // slightly bullish
+            ( 0.00, 0.50),  // neutral
+            ( 0.01, 0.42),  // mild short pressure
+            ( 0.04, 0.30),  // building short pressure
+            ( 0.08, 0.18),  // strong short pressure
+            ( 0.15, 0.05)); // extreme short piling-in
 }

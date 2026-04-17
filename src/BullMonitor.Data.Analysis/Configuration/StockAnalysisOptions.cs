@@ -260,6 +260,33 @@ public class StockAnalysisOptions
     /// </summary>
     public double FinraRisingShortInterestThreshold { get; set; } = 0.05;
 
+    // ── Short Volume Ratio (SVR) scoring ─────────────────────────────────────────
+    // SVR = shortParQuantity / totalParQuantity per day (FINRA regShoDaily).
+    // SVR5 = 5-day average; SVR20 = 20-day average.
+    // ShortVolumeTrend = SVR5 - SVR20; negative = shorts reversing (bullish).
+    // ShortVolumeAcceleration = SVR5 / SVR20; < 0.90 = rapid short covering (squeeze signal).
+
+    /// <summary>
+    /// SVR5 - SVR20 threshold below which shorts are considered to be reversing.
+    /// A falling SVR5 vs the 20-day mean indicates shorts covering — potentially bullish.
+    /// Default: -0.04 (4 percentage-point drop in short fraction over 5 days vs 20 days).
+    /// </summary>
+    public double SvrReversingTrendThreshold { get; set; } = -0.04;
+
+    /// <summary>
+    /// SVR5 / SVR20 ratio below which short covering is considered accelerating.
+    /// A ratio below 0.90 means the 5-day average short volume is materially
+    /// below the 20-day average — a leading squeeze compression signal.
+    /// Default: 0.90.
+    /// </summary>
+    public double SvrAccelerationSqueezeThreshold { get; set; } = 0.90;
+
+    /// <summary>
+    /// Weight of the ShortVolumeTrend leaf within InsiderActivity dimension.
+    /// Default: 0.20.
+    /// </summary>
+    public double SvrTrendLeafWeight { get; set; } = 0.20;
+
     // ── Exit signal thresholds ────────────────────────────────────────────────────
     // Raised when multiple deteriorating signals align.  Not raised for stocks that
     // simultaneously qualify as a QuickWin, MediumTermBuy, or LongTermBuy.

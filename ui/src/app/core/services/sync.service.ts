@@ -39,4 +39,12 @@ export class SyncService {
     return this.http.post<{ synced: boolean; years: number }>(
       `${this.base}/sync/macro/history?years=${years}`, null);
   }
+
+  syncFinra(): Observable<void> {
+    return this.http.post<void>(`${this.base}/sync/finra`, null);
+  }
+
+  syncFinraShortVolume(): Observable<void> {
+    return this.http.post<void>(`${this.base}/sync/finra/short-volume`, null);
+  }
 }
