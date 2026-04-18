@@ -75,7 +75,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     /// </summary>
     protected virtual int MaxDegreeOfParallelism => 1;
 
-    public async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
+    public virtual async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
     {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var stocks = await StockQuery.GetAllActive(cancellationToken);

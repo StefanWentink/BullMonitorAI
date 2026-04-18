@@ -22,6 +22,7 @@ internal static class StockDimensionExtensions
         BullMonitor.Data.Analysis.Configuration.StockAnalysisOptions? options = null,
         decimal? shortInterestPercent = null,
         double? shortRatioDays = null,
+        decimal? shortChangePercent = null,
         int? insiderBuyCount3M = null,
         int? insiderSellCount3M = null)
     {
@@ -70,6 +71,7 @@ internal static class StockDimensionExtensions
                                         epsBeatStreak),
             ShortInterestPercent   = shortInterestPercent,
             ShortRatioDays         = shortRatioDays,
+            ShortChangePercent     = shortChangePercent,
             InsiderBuyCount3M      = insiderBuyCount3M,
             InsiderSellCount3M     = insiderSellCount3M,
         };

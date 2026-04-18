@@ -166,7 +166,7 @@ export class DashboardComponent implements OnInit {
   readonly catalystColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
   readonly compounderColumns   = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'compounderScore', 'overallScore', 'buyAdvice'];
   readonly quickWinColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumProfileScore', 'overallScore', 'buyAdvice'];
-  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'shortRatio', 'insiderActivity', 'momentumScore', 'overallScore'];
+  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'shortRatio', 'shortChange', 'insiderActivity', 'momentumScore', 'overallScore'];
   readonly insiderColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'insiderBuys3M', 'insiderSells3M', 'insiderActivityScore', 'overallScore', 'buyAdvice'];
 
   readonly recalcLoading = signal(false);

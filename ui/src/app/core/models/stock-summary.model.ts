@@ -29,6 +29,8 @@ export interface StockScores {
   shortInterestPercent: number | null;
   /** Short-interest ratio — days to cover. Null when unavailable. */
   shortRatioDays: number | null;
+  /** Bi-weekly change in short position (%). Negative = shorts covering. Null when unavailable. */
+  shortChangePercent: number | null;
   /** Insider buy transactions in the last 3 months. */
   insiderBuyCount3M: number | null;
   /** Insider sell transactions in the last 3 months. */

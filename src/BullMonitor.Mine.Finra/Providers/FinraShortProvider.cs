@@ -28,13 +28,29 @@ internal sealed class FinraShortProvider(
     ILogger<FinraShortProvider> Logger)
     : FinraProviderBase(HttpClientFactory, Options, Logger)
     , IExternalDataProvider<ProviderResult<FinraData>>
+    , IFinraShortInterestBulkProvider
 {
     private const string ShortInterestDataset = "otcMarket/name/consolidatedShortInterest";
-    private const string RegShoDailyDataset = "otcMarket/name/regShoDaily";
+    private const string RegShoDailyDataset   = "otcMarket/name/regShoDaily";
+    private const int    SiBulkPageSize        = 5_000;
 
     private static readonly DateOnly DefaultSiSince = new(2025, 1, 1);
 
     public override ProviderName ProviderName => ProviderName.Finra;
+
+    // ── IFinraShortInterestBulkProvider ───────────────────────────────────────
+
+    public Task<IReadOnlyList<FinraShortInterestData>> FetchSinceAsync(
+        DateOnly fromDate,
+        CancellationToken cancellationToken) =>
+        FetchAsync<FinraShortInterestRecordDto, FinraShortInterestData>(
+            ShortInterestDataset,
+            [FinraCompareFilter.GreaterThan("accountingYearMonthNumber", fromDate.ToString("yyyyMMdd"))],
+            dto => dto.ToDomainModel(),
+            "consolidatedShortInterest/bulk",
+            SiBulkPageSize,
+            paginate: true,
+            cancellationToken)!;
 
     public async Task<ProviderResult<FinraData>?> GetSnapshot(
         ExternalApiRequest request,

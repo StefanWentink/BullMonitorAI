@@ -104,6 +104,9 @@ public record StockScores
     /// <summary>Short-interest ratio — days to cover (shares short ÷ avg daily volume). Null when unavailable.</summary>
     public double? ShortRatioDays { get; init; }
 
+    /// <summary>Bi-weekly change in short position (%). Negative = shorts covering. Sourced from FINRA.</summary>
+    public decimal? ShortChangePercent { get; init; }
+
     // ── Insider activity ───────────────────────────────────────────────────────────
 
     /// <summary>Number of insider buy transactions in the last 3 months.</summary>

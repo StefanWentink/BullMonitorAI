@@ -117,7 +117,9 @@ public sealed class StockAnalysisService(
             .ToDictionary(r => r.StockId);
 
         return currentTask.Result
-            .Where(r => r.TipRanksDataDate != null && r.Scores.OverallScore != null)
+            .Where(r => r.TipRanksDataDate != null
+                     && r.Scores.OverallScore != null
+                     && r.Scores.OverallScore.Value >= 50)
             .Select(c =>
             {
                 if (!pastLookup.TryGetValue(c.StockId, out var p)) return null;
@@ -229,6 +231,7 @@ public sealed class StockAnalysisService(
             shortInterestPercent: data.LatestTipRanks?.ShortInterestPercent,
             shortRatioDays:       data.LatestTipRanks?.ShortRatioDays
                                   ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
+            shortChangePercent:   data.LatestFinraShortInterest?.ChangePercent,
             insiderBuyCount3M:    data.LatestTipRanks?.InsiderBuyCount3M,
             insiderSellCount3M:   data.LatestTipRanks?.InsiderSellCount3M);
 

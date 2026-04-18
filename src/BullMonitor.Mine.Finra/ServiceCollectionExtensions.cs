@@ -25,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.Configure<FinraOptions>(configuration.GetSection("Finra"));
         services.AddFinraHttpClients();
         services.AddSingleton<IExternalDataProvider<ProviderResult<FinraData>>, FinraShortProvider>();
+        services.AddSingleton<IFinraShortInterestBulkProvider>(sp => (IFinraShortInterestBulkProvider)sp.GetRequiredService<IExternalDataProvider<ProviderResult<FinraData>>>());
         services.AddSingleton<IFinraThresholdListProvider, FinraThresholdListProvider>();
         return services;
     }

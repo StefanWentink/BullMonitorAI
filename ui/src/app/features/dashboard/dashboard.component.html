@@ -583,6 +583,14 @@
                   {{ row.scores.shortRatioDays != null ? (row.scores.shortRatioDays | number:'1.1-1') + 'd' : '–' }}
                 </td>
               </ng-container>
+              <ng-container matColumnDef="shortChange">
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Bi-weekly change in short position (%). Negative = shorts covering.">SI Chg%</th>
+                <td mat-cell *matCellDef="let row" class="num-col"
+                    [class.positive]="row.scores.shortChangePercent != null && row.scores.shortChangePercent > 0"
+                    [class.negative]="row.scores.shortChangePercent != null && row.scores.shortChangePercent < 0">
+                  {{ row.scores.shortChangePercent != null ? (row.scores.shortChangePercent | number:'1.1-1') + '%' : '–' }}
+                </td>
+              </ng-container>
               <ng-container matColumnDef="insiderActivity">
                 <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider Activity score — insiders net buying is a squeeze amplifier">Insiders</th>
                 <td mat-cell *matCellDef="let row" class="num-col">

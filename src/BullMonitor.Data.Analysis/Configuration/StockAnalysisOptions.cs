@@ -296,19 +296,19 @@ public class StockAnalysisOptions
     /// Combined with a weak conviction score to avoid false positives on temporarily
     /// stalled momentum.  Default: 42.
     /// </summary>
-    public double ExitSignalMaxMomentumScore { get; set; } = 42.0;
+    public double ExitSignalMaxMomentumScore { get; set; } = 60.0;
 
     /// <summary>
     /// AnalystConviction score at or below which an exit signal can be triggered.
     /// Represents analysts broadly downgrading or abandoning coverage.  Default: 45.
     /// </summary>
-    public double ExitSignalMaxConvictionScore { get; set; } = 45.0;
+    public double ExitSignalMaxConvictionScore { get; set; } = 60.0;
 
     /// <summary>
     /// Overall score at or below which an exit signal is triggered unconditionally
     /// (regardless of the conviction score) — the thesis has collapsed.  Default: 38.
     /// </summary>
-    public double ExitSignalCollapseScore { get; set; } = 38.0;
+    public double ExitSignalCollapseScore { get; set; } = 60.0;
 
     /// <summary>
     /// Score drop (in points) within <see cref="ScoreVelocityWindowDays"/> that triggers
@@ -317,7 +317,7 @@ public class StockAnalysisOptions
     /// the exit signal regardless of current momentum or conviction levels.
     /// Default: 8.0 points.
     /// </summary>
-    public double ExitSignalVelocityThreshold { get; set; } = 8.0;
+    public double ExitSignalVelocityThreshold { get; set; } = 5.0;
 
     // ── Sell analysis — price-based conditions ────────────────────────────────
     // These thresholds drive SellAnalysis conditions evaluated on the detail page

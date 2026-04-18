@@ -197,6 +197,7 @@ internal sealed class StockAnalysisQuery(
         var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var insiderCutoff = upper.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
+        var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
 
         return query
             .Where(s => s.IsActive)
@@ -240,7 +241,7 @@ internal sealed class StockAnalysisQuery(
                 .Where(t => t.TradeDate >= lower)
                 .OrderByDescending(t => t.TradeDate).Take(1))
             .Include(s => s.ShortInterests
-                .Where(f => f.SettlementDate >= lower)
+                .Where(f => f.SettlementDate >= siCutoff)
                 .OrderByDescending(f => f.SettlementDate)
                 .Take(2))
             .Include(s => s.InsiderTransactions
