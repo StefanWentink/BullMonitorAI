@@ -35,13 +35,6 @@ public record StockAnalysisData
     public IReadOnlyList<TipRanksAnalystRating> RecentAnalystRatings { get; init; } = [];
 
     /// <summary>
-    /// Most recent FINRA Reg SHO threshold list entry within the staleness window, or null.
-    /// A non-null value with <c>RegShoThresholdFlag = "R"</c> means the stock has had
-    /// persistent fails-to-deliver and mandatory broker close-out is imminent.
-    /// </summary>
-    public FinraThresholdList? LatestThresholdEntry { get; init; }
-
-    /// <summary>
     /// Most recent FINRA short-interest record (bi-weekly settlement snapshot), or null.
     /// Provides <c>DaysToCoverQuantity</c> (squeeze pressure proxy) and
     /// <c>ChangePercent</c> (bi-weekly short-position trend).

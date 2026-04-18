@@ -237,9 +237,6 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff)
                 .OrderByDescending(ar => ar.RatingDate).Take(50))
-            .Include(s => s.ThresholdListEntries
-                .Where(t => t.TradeDate >= lower)
-                .OrderByDescending(t => t.TradeDate).Take(1))
             .Include(s => s.ShortInterests
                 .Where(f => f.SettlementDate >= siCutoff)
                 .OrderByDescending(f => f.SettlementDate)
@@ -306,9 +303,6 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff && ar.RatingDate <= since)
                 .OrderByDescending(ar => ar.RatingDate).Take(50))
-            .Include(s => s.ThresholdListEntries
-                .Where(t => t.TradeDate <= since && t.TradeDate >= since.AddDays(-14))
-                .OrderByDescending(t => t.TradeDate).Take(1))
             .Include(s => s.ShortInterests
                 .Where(f => f.SettlementDate <= since)
                 .OrderByDescending(f => f.SettlementDate)

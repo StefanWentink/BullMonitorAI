@@ -335,9 +335,9 @@ public sealed class StockAnalysisService(
                 ExpectedUpsidePercentage = expectedUpsidePercentage,
                 RsRating = data.RsRating,
                 DaysUntilEarnings = daysUntilEarnings,
-                ShortInterestPercent = data.LatestTipRanks?.ShortInterestPercent,
                 ShortRatioDays = data.LatestTipRanks?.ShortRatioDays
                     ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
+                ShortChangePercent = data.LatestFinraShortInterest?.ChangePercent,
                 EpsBeatStreak = epsBeatStreak,
                 RevenueBeatStreak = revenueBeatStreak,
                 CompounderScore = compounderScore,

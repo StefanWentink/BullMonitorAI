@@ -32,12 +32,6 @@ public record StockAnalysisMeta
     /// </summary>
     public int? DaysUntilEarnings { get; init; }
 
-    /// <summary>
-    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
-    /// ⚠️ Always null — TipRanks does not expose short-interest % in any API endpoint.
-    /// Reserved for a future data source integration.
-    /// </summary>
-    public decimal? ShortInterestPercent { get; init; }
 
     /// <summary>
     /// Days to cover (shares short ÷ average daily volume).
@@ -45,6 +39,13 @@ public record StockAnalysisMeta
     /// Null when neither source has data.
     /// </summary>
     public double? ShortRatioDays { get; init; }
+
+    /// <summary>
+    /// Bi-weekly change in short position (%) from FINRA consolidated short interest.
+    /// Negative = shorts covering = bullish; positive = shorts building = bearish.
+    /// Null when FINRA data has not been synced.
+    /// </summary>
+    public decimal? ShortChangePercent { get; init; }
 
     /// <summary>
     /// Number of consecutive fiscal quarters in which the company beat the EPS consensus estimate.

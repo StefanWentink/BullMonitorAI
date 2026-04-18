@@ -153,8 +153,6 @@ public class StockAnalysisOptions
     /// <summary>Minimum AnalystConviction score to qualify as a long-term buy. Default: 55.</summary>
     public double LongTermMinConvictionScore { get; set; } = 55.0;
 
-    /// <summary>Maximum short interest (fraction) allowed for a long-term buy. Default: 0.15.</summary>
-    public double LongTermMaxShortInterest { get; set; } = 0.15;
 
     /// <summary>Minimum TipRanks SmartScore to satisfy the quality anchor for long-term. Default: 5.</summary>
     public int LongTermMinSmartScore { get; set; } = 5;
@@ -211,9 +209,6 @@ public class StockAnalysisOptions
     /// <summary>Minimum Sentiment score to qualify as a quick win. Default: 60.</summary>
     public double QuickWinMinSentimentScore { get; set; } = 60.0;
 
-    /// <summary>Maximum short interest (fraction) allowed for a quick win. Default: 0.20.</summary>
-    public double QuickWinMaxShortInterest { get; set; } = 0.20;
-
     // ── Score velocity ────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -233,20 +228,21 @@ public class StockAnalysisOptions
     public int ScoreVelocityWindowDays { get; set; } = 14;
 
     // ── Squeeze setup detection ───────────────────────────────────────────────────────
-    // Flags a structurally bullish setup: strong fundamentals + momentum vs high short interest.
-    // Short sellers are wrong; any catalyst can trigger a squeeze that amplifies gains.
-
-    /// <summary>
-    /// Minimum short interest (fraction of float) for a squeeze setup classification.
-    /// Default: 0.12 (12 %).
-    /// </summary>
-    public double SqueezeSetupMinShortInterest { get; set; } = 0.12;
+    // Flags a structurally bullish setup: strong fundamentals + momentum vs high short pressure.
+    // Short sellers are structurally wrong; any catalyst can trigger forced covering.
 
     /// <summary>Minimum OverallScore for a squeeze setup. Default: 65.</summary>
     public double SqueezeSetupMinOverallScore { get; set; } = 65.0;
 
     /// <summary>Minimum MomentumScore for a squeeze setup. Default: 65.</summary>
     public double SqueezeSetupMinMomentumScore { get; set; } = 65.0;
+
+    /// <summary>
+    /// Maximum ShortPressureScore (0-100, inverted: lower = more short pressure) to qualify
+    /// as a squeeze setup.  A score at or below this threshold signals that significant short
+    /// interest pressure exists — fertile ground for a forced-covering rally.  Default: 40.
+    /// </summary>
+    public double SqueezeSetupMaxShortPressureScore { get; set; } = 40.0;
 
     /// <summary>
     /// Minimum FINRA days-to-cover (short position ÷ avg daily volume) to qualify as a
@@ -283,11 +279,6 @@ public class StockAnalysisOptions
     /// </summary>
     public double SvrAccelerationSqueezeThreshold { get; set; } = 0.90;
 
-    /// <summary>
-    /// Weight of the ShortVolumeTrend leaf within InsiderActivity dimension.
-    /// Default: 0.20.
-    /// </summary>
-    public double SvrTrendLeafWeight { get; set; } = 0.20;
 
     // ── Exit signal thresholds ────────────────────────────────────────────────────
     // Raised when multiple deteriorating signals align.  Not raised for stocks that

@@ -78,14 +78,10 @@ internal static class StockScoringEngine
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
-        // FINRA thresholdList (otcMarket group) covers OTC/Pink Sheet stocks only.
-        // For NYSE/Nasdaq stocks this will always be null — those Reg SHO lists are
-        // published by the exchanges themselves, not through the FINRA Query API.
-        var isOnRegShoThreshold = data.LatestThresholdEntry?.RegShoThresholdFlag == "R";
         var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
-            epsBeatStreak, hedgeFundAccumulating, isOnRegShoThreshold, daysUntilEarnings, tr, data.RsRating,
+            shortPressure, epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating,
             finraDaysToCover, svrTrend, svrAcceleration, options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
@@ -790,9 +786,9 @@ internal static class StockScoringEngine
         ScoreDimension? aiInsight,
         ScoreDimension? insiderActivity,
         ScoreDimension? overall,
+        ScoreDimension? shortPressure,
         int? epsBeatStreak,
         bool hedgeFundAccumulating,
-        bool isOnRegShoThreshold,
         int? daysUntilEarnings,
         TipRanksRating? tipRanks,
         double? rsRating,
@@ -801,8 +797,6 @@ internal static class StockScoringEngine
         double? svrAcceleration,
         StockAnalysisOptions options)
     {
-        var si = tipRanks?.ShortInterestPercent is decimal siRaw ? (double)siRaw : 0.0;
-
         // ── Long-term ("Buy and forget") ──────────────────────────────────────────
         // Strong fundamentals + consistent execution + analyst conviction + low contention.
         // EPS beat streak check is skipped when no earnings data is available yet.
@@ -810,7 +804,6 @@ internal static class StockScoringEngine
             fundamental?.Score >= options.LongTermMinFundamentalScore &&
             growth?.Score >= options.LongTermMinGrowthScore &&
             analystConviction?.Score >= options.LongTermMinConvictionScore &&
-            si < options.LongTermMaxShortInterest &&
             (tipRanks?.SmartScore >= options.LongTermMinSmartScore || aiInsight?.Score >= options.LongTermMinAiInsightScore) &&
             (!epsBeatStreak.HasValue || epsBeatStreak.Value >= options.LongTermMinEpsBeatStreak);
 
@@ -832,8 +825,7 @@ internal static class StockScoringEngine
             momentum?.Score >= options.QuickWinMinMomentumScore &&
             rsRating >= options.QuickWinMinRsRating &&
             analystConviction?.Score >= options.QuickWinMinConvictionScore &&
-            sentiment?.Score >= options.QuickWinMinSentimentScore &&
-            si < options.QuickWinMaxShortInterest;
+            sentiment?.Score >= options.QuickWinMinSentimentScore;
 
         return new InvestmentProfile
         {
@@ -841,12 +833,7 @@ internal static class StockScoringEngine
             IsMediumTermBuy = mediumTerm,
             IsQuickWin = quickWin,
             HedgeFundAccumulating = hedgeFundAccumulating,
-            IsOnRegShoThreshold = isOnRegShoThreshold,
-            IsSqueezeSetup = (si >= options.SqueezeSetupMinShortInterest
-                    || isOnRegShoThreshold
-                    || finraDaysToCover >= (decimal)options.SqueezeSetupMinDaysToCover
-                    || svrTrend <= options.SvrReversingTrendThreshold
-                    || svrAcceleration <= options.SvrAccelerationSqueezeThreshold)
+            IsSqueezeSetup = shortPressure?.Score <= options.SqueezeSetupMaxShortPressureScore
                 && overall?.Score >= options.SqueezeSetupMinOverallScore
                 && momentum?.Score >= options.SqueezeSetupMinMomentumScore,
             IsExitSignal = !longTerm && !mediumTerm && !quickWin && ComputeExitSignal(overall, momentum, analystConviction, options),
