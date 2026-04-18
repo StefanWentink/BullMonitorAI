@@ -1,4 +1,4 @@
-using BullMonitor.Data.Abstractions.Entities;
+﻿using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
@@ -43,6 +43,7 @@ internal static class StockScoringEngine
             data.LatestFinraShortInterest?.ChangePercent,
             data.LatestFinraShortInterest?.DaysToCoverQuantity,
             svrTrend,
+            svr5,
             options);
 
         // ── Time-series execution signals ────────────────────────────────────────────
@@ -270,7 +271,9 @@ internal static class StockScoringEngine
         double? pegScore = t?.PegRatio is double peg ? ScoringCurves.PegRatio(peg) : null;
         double? pbScore = t?.PriceToBook is double pb ? ScoringCurves.PriceToBook(pb) : null;
         double? psScore = t?.PriceToSales is double ps ? ScoringCurves.PriceToSales(ps) : null;
-        double? roeScore = t?.ReturnOnEquity is double roe ? ScoringCurves.ReturnOnEquity(roe) : null;
+        // TipRanks stores ReturnOnEquity as a decimal fraction (e.g. 1.234 = 123.4 %);
+        // the scoring curve expects a percentage value -- multiply by 100 to convert.
+        double? roeScore = t?.ReturnOnEquity is double roe ? ScoringCurves.ReturnOnEquity(roe * 100.0) : null;
 
         // TipRanks FundamentalScore (0–100) → (0–1)
         double? tipFundScore = t?.FundamentalScore is double fs ? fs / 100.0 : null;
@@ -695,11 +698,15 @@ internal static class StockScoringEngine
         decimal? finraChangePercent,
         decimal? finraDaysToCover,
         double? svrTrend,
+        double? svr5,
         StockAnalysisOptions options)
     {
+        // SI % of float is the preferred source; TipRanks does not publish this value so it is
+        // always null today.  Fall back to the 5-day short volume ratio (SVR5) as a directional
+        // proxy: high short-volume fraction = heavy short-side activity = similar bearish signal.
         double? siLevel = shortInterestPercent.HasValue
             ? ScoringCurves.ShortInterestLevel((double)shortInterestPercent.Value)
-            : null;
+            : svr5.HasValue ? ScoringCurves.ShortVolumeLevelFromSvr(svr5.Value) : null;
 
         double? svrScore = svrTrend.HasValue ? ScoringCurves.ShortVolumeTrend(svrTrend.Value) : null;
 
@@ -715,7 +722,7 @@ internal static class StockScoringEngine
 
         ScoreDimension[] leaves =
         [
-            Leaf("ShortInterestLevel", "Absolute short interest as % of float — inverted; low SI = high score",
+            Leaf("ShortInterestLevel", "Short interest as % of float (primary) or 5-day short volume ratio SVR5 (proxy when SI % is unavailable) - inverted; low short activity = high score",
                  0, siLevel,  0.40),
             Leaf("ShortVolumeTrend",   "FINRA SVR5-SVR20: negative = shorts covering (bullish), positive = piling in (bearish)",
                  1, svrScore, 0.30),
@@ -978,7 +985,8 @@ internal static class StockScoringEngine
         // Net buy value as a fraction of market cap — most volatile and most informative.
         // Null when transaction data or market cap is unavailable.
         double? sizeScore = null;
-        if (transactions.Count > 0 && t?.MarketCap is > 0 && latestPrice?.Close is > 0)
+        if (transactions.Count > 0 && t?.MarketCap is > 0 && latestPrice?.Close is > 0
+            && transactions.Any(x => x.SharesAmount > 0))
         {
             var netShares = transactions
                 .Sum(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase) ? (x.SharesAmount ?? 0L) : -(x.SharesAmount ?? 0L));

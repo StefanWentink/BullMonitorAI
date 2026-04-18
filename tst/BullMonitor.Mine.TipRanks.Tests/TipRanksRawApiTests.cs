@@ -7,7 +7,7 @@ namespace BullMonitor.Mine.TipRanks.Tests;
 
 public sealed class TipRanksRawApiTests(ITestOutputHelper output)
 {
-    private const string Ticker = "GME";
+    private const string Ticker = "BMY";
 
     private static string GetQuotesUrl =>
         $"https://marketsv3.tipranks.com/api/quotes/GetQuotes?app_name=tr&v=2&tickers={Ticker}";
@@ -345,6 +345,13 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
             ("stock-risk-factors",       "3", "AI-generated risk factor narrative"),
             ("stock-options-activity",   "3", "Unusual options flow — put/call ratio"),
             ("stock-ownership",          "3", "Institutional ownership % changes"),
+            // ── Others found unclassified yet ────────────────────────────────────────────────────────
+            ("stock-options",          "9", "Unclassified yet"),
+            ("stock-exposure",          "9", "Unclassified yet"),
+            ("stock-drug-pipeline",          "9", "Unclassified yet"),
+            ("stock-stock-chart-advanced",          "9", "Unclassified yet"),
+            ("stock-news",          "9", "Unclassified yet"),
+            ("stock-forecast",          "9", "Unclassified yet"),
         };
 
         using var client = BuildClient(cookie: string.Empty);

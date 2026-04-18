@@ -396,6 +396,21 @@ internal static class ScoringCurves
             ( 0.10, 0.05)); // heavy piling-in — accelerating short pressure
 
     /// <summary>
+    /// Short Volume Ratio 5-day average (SVR5) used as an absolute short-activity level proxy
+    /// when SI % of float is unavailable.  SVR5 is the fraction of daily trading volume that
+    /// is short (e.g. 0.45 = 45 % short volume).  High SVR5 = more active short-side positioning.
+    /// Inverted: low short volume fraction → high score (less bearish pressure).
+    /// </summary>
+    internal static double ShortVolumeLevelFromSvr(double svr5) =>
+        PiecewiseLinear(svr5,
+            (0.20, 0.90),   // very low short volume fraction — light short-side activity
+            (0.30, 0.75),
+            (0.40, 0.55),
+            (0.50, 0.35),   // half of daily volume is short — elevated pressure
+            (0.60, 0.18),
+            (0.70, 0.05));  // extreme short volume fraction — heavy positioning
+
+    /// <summary>
     /// Days-to-cover (short position ÷ average daily volume) → 0–1 score.
     /// Higher DTC = shorts are more trapped and take longer to exit.
     /// For the <c>ShortPressure</c> dimension: high DTC = more committed short pressure.
