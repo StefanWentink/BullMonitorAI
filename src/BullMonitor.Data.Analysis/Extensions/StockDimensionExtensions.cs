@@ -56,6 +56,8 @@ internal static class StockDimensionExtensions
             SentimentScore         = Score("Sentiment"),
             AiInsightScore         = Score("AiInsight"),
             InsiderActivityScore   = Score("InsiderActivity"),
+            ShortPressureScore     = Score("ShortPressure"),
+            ExecutionScore         = Score("Execution"),
             BuyAdvice              = dimensions.ToBuyAdvice(),
             InvestmentProfile      = profile,
             CompounderScore        = compounderScore,

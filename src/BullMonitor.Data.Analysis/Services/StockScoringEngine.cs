@@ -23,32 +23,41 @@ internal static class StockScoringEngine
         var f = data.LatestFmp;
         var y = data.LatestYahoo;
 
+        // ── Short Volume Ratio signals — computed first; shared by ShortPressure and profile classification ──
+        var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
+        double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
+        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
+
+        // ── Snapshot dimensions ─────────────────────────────────────────────────
         var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, options);
-
-        // Short interest modifier — applied to conviction before the overall roll-up.
-        // Uses TipRanks SI% as primary; falls back to FINRA ChangePercent for rising-trend
-        // when only one TipRanks snapshot is available.
-        analystConviction = ApplyShortInterestModifier(
-            analystConviction,
-            tr?.ShortInterestPercent,
-            data.PreviousTipRanks?.ShortInterestPercent,
-            data.LatestFinraShortInterest?.ChangePercent,
-            options);
-
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
         var fundamental = ComputeFundamentalDimension(z, tr, p, options);
         var growth = ComputeGrowthDimension(z, tr, p, options);
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
         var aiInsight = ComputeAiInsightDimension(tr, options);
+        var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
+        var shortPressure = ComputeShortPressureDimension(
+            tr?.ShortInterestPercent,
+            data.PreviousTipRanks?.ShortInterestPercent,
+            data.LatestFinraShortInterest?.ChangePercent,
+            data.LatestFinraShortInterest?.DaysToCoverQuantity,
+            svrTrend,
+            options);
 
-        // ── Short Volume Ratio signals ────────────────────────────────────────────
-        var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
-        double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
-        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
+        // ── Time-series execution signals ────────────────────────────────────────────
+        var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
+        var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
+        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
+        var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
+        var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
+        var execution = ComputeExecutionDimension(
+            epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore, options);
 
-        var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, svrTrend, options);
-        var overall = ComputeOverallDimension(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, options);
+        // ── Overall — all 9 scored dimensions, linear pipeline, no post-hoc mutation ────────
+        var overall = ComputeOverallDimension(
+            analystConviction, momentum, fundamental, growth,
+            sentiment, aiInsight, insiderActivity, execution, shortPressure, options);
 
         // Earnings risk penalty — quadratic taper across the configured window.
         int? daysUntilEarnings = null;
@@ -68,13 +77,6 @@ internal static class StockScoringEngine
 
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
-        // ── Execution signals (from time-series tables) ───────────────────────────
-        var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
-        var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
-        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
-        var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
-        var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
-        var execution = ComputeExecutionDimension(epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore);
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
         // FINRA thresholdList (otcMarket group) covers OTC/Pink Sheet stocks only.
         // For NYSE/Nasdaq stocks this will always be null — those Reg SHO lists are
@@ -91,7 +93,7 @@ internal static class StockScoringEngine
 
         List<ScoreDimension> dimensions =
         [
-            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, income, execution }
+            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, shortPressure, income, execution }
                .OfType<ScoreDimension>()
         ];
 
@@ -171,58 +173,6 @@ internal static class StockScoringEngine
         var normalized = effectiveBuys / effectiveTotal;
         var coverage = Math.Min(1.0, Math.Sqrt((double)total / options.AnalystCoverageReference));
         return normalized * coverage;
-    }
-
-    // ── Short Interest modifier ───────────────────────────────────────────────────
-    // Applied to conviction after it is computed but before the overall roll-up.
-    //
-    //   < 10 % float short  → no adjustment
-    //   10–20 %             → −5 % of score  (mild bearish signal)
-    //   20–30 %             → −15 % of score (notable short pressure)
-    //   > 30 %              → hard cap at 40 (heavy short interest overrides analyst optimism)
-
-    private static ScoreDimension? ApplyShortInterestModifier(
-        ScoreDimension? conviction,
-        decimal? shortInterestPercent,
-        decimal? previousShortInterestPercent,
-        decimal? finraChangePercent,
-        StockAnalysisOptions options)
-    {
-        if (conviction?.Score is null || shortInterestPercent is null)
-            return conviction;
-
-        var si = (double)shortInterestPercent.Value;
-
-        // Absolute-level penalty.
-        if (si >= options.ShortInterestVeryHighThreshold)
-            return conviction with { Score = Math.Round(Math.Min(conviction.Score.Value, 40.0), 1) };
-
-        if (si >= options.ShortInterestHighThreshold)
-            conviction = conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.15), 1) };
-        else if (si >= options.ShortInterestModerateThreshold)
-            conviction = conviction with { Score = Math.Round(conviction.Score.Value * (1.0 - 0.05), 1) };
-
-        // Rising-trend penalty.
-        // Primary: TipRanks SI delta between two snapshots.
-        // Fallback: FINRA bi-weekly ChangePercent when only one TipRanks snapshot exists.
-        var risingTrend = false;
-        if (previousShortInterestPercent is decimal prevSiRaw && conviction.Score is not null)
-        {
-            var delta = si - (double)prevSiRaw;
-            risingTrend = delta >= options.ShortInterestRisingThreshold;
-        }
-        else if (finraChangePercent is decimal finraChange && conviction.Score is not null)
-        {
-            risingTrend = (double)finraChange >= options.FinraRisingShortInterestThreshold * 100.0;
-        }
-
-        if (risingTrend && conviction.Score is not null)
-            conviction = conviction with
-            {
-                Score = Math.Round(conviction.Score.Value * (1.0 - options.ShortInterestRisingPenaltyPct), 1)
-            };
-
-        return conviction;
     }
 
     // ── Momentum ──────────────────────────────────────────────────────────────────
@@ -616,10 +566,10 @@ internal static class StockScoringEngine
                 // Infer direction from the analyst action with a conservative assumed magnitude.
                 signedPct = r.Action?.ToLowerInvariant() switch
                 {
-                    "upgraded"   => 0.07,
+                    "upgraded" => 0.07,
                     "downgraded" => -0.07,
-                    "initiated"  => 0.03,
-                    _            => 0.0,   // reiterated / unknown — neutral, no contribution
+                    "initiated" => 0.03,
+                    _ => 0.0,   // reiterated / unknown — neutral, no contribution
                 };
                 if (signedPct == 0.0) continue;
             }
@@ -734,6 +684,58 @@ internal static class StockScoringEngine
         return (svr5, svr20);
     }
 
+    // ── Short Pressure dimension ─────────────────────────────────────────────────
+    // Aggregates all short-side signals into one inverted scored dimension.
+    // High score = low short pressure (bullish); low score = heavy short overhang (bearish).
+    //
+    // Sources: ShortInterestLevel (0.40) — absolute SI % of float.
+    //          ShortVolumeTrend  (0.30) — FINRA SVR5-SVR20; negative = covering = bullish.
+    //          ShortInterestTrend(0.20) — SI delta between TipRanks snapshots.
+    //          DaysToCover       (0.10) — FINRA days-to-cover; low = easy exit.
+
+    private static ScoreDimension? ComputeShortPressureDimension(
+        decimal? shortInterestPercent,
+        decimal? previousShortInterestPercent,
+        decimal? finraChangePercent,
+        decimal? finraDaysToCover,
+        double? svrTrend,
+        StockAnalysisOptions options)
+    {
+        double? siLevel = shortInterestPercent.HasValue
+            ? ScoringCurves.ShortInterestLevel((double)shortInterestPercent.Value)
+            : null;
+
+        double? svrScore = svrTrend.HasValue ? ScoringCurves.ShortVolumeTrend(svrTrend.Value) : null;
+
+        double? siTrend = null;
+        if (shortInterestPercent.HasValue && previousShortInterestPercent.HasValue)
+            siTrend = ScoringCurves.ShortInterestTrend((double)(shortInterestPercent.Value - previousShortInterestPercent.Value));
+        else if (finraChangePercent.HasValue)
+            siTrend = ScoringCurves.ShortInterestTrend((double)finraChangePercent.Value / 100.0);
+
+        double? dtcScore = finraDaysToCover.HasValue
+            ? ScoringCurves.DaysToCover((double)finraDaysToCover.Value)
+            : null;
+
+        ScoreDimension[] leaves =
+        [
+            Leaf("ShortInterestLevel", "Absolute short interest as % of float — inverted; low SI = high score",
+                 0, siLevel,  0.40),
+            Leaf("ShortVolumeTrend",   "FINRA SVR5-SVR20: negative = shorts covering (bullish), positive = piling in (bearish)",
+                 1, svrScore, 0.30),
+            Leaf("ShortInterestTrend", "Change in SI % between two TipRanks snapshots — falling SI = improving score",
+                 2, siTrend,  0.20),
+            Leaf("DaysToCover",        "FINRA days-to-cover: low DTC = easy exit = less overhang",
+                 3, dtcScore, 0.10),
+        ];
+
+        var score = WeightedDimensionScore(leaves);
+        return score.HasValue
+            ? new ScoreDimension("ShortPressure", "Short Pressure",
+                "Inverted short-side composite: SI level (40 %), FINRA short-volume trend SVR5-SVR20 (30 %), SI change trend (20 %), days-to-cover (10 %). Higher score = less short pressure = bullish.",
+                8, score, options.ShortPressureWeight, leaves)
+            : null;
+    }
     // ── Execution dimension ───────────────────────────────────────────────────────
     // Excluded from OverallScore (weight=0) — informational signal used for
     // investment profile classification.
@@ -746,7 +748,8 @@ internal static class StockScoringEngine
         int? revenueBeatStreak,
         double? ptRevisionScore,
         double? hedgeFundScore,
-        double? optionsSentimentScore)
+        double? optionsSentimentScore,
+        StockAnalysisOptions options)
     {
         double? beatLeaf = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
         double? revLeaf = revenueBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(revenueBeatStreak.Value) : null;
@@ -770,7 +773,7 @@ internal static class StockScoringEngine
         return score.HasValue
             ? new ScoreDimension("Execution", "Execution",
                 "Smart-money and execution composite: EPS beat streak (35 %), revenue beat streak (15 %), PT revision velocity (25 %), hedge-fund share accumulation (15 %), options flow sentiment (10 %). Excluded from Overall — used for investment profile classification.",
-                9, score, 0, leaves)
+                9, score, options.ExecutionWeight, leaves)
             : null;
     }
 
@@ -932,7 +935,6 @@ internal static class StockScoringEngine
         TipRanksRating? t,
         IReadOnlyList<Data.Abstractions.Entities.TipRanksInsiderTransaction> transactions,
         Data.Abstractions.Entities.StockPrice? latestPrice,
-        double? svrTrend,
         StockAnalysisOptions options)
     {
         // ── Net-buyer ratio ──────────────────────────────────────────────────────
@@ -944,10 +946,10 @@ internal static class StockScoringEngine
 
         if (transactions.Count > 0)
         {
-            var buyShares  = transactions.Where(x => string.Equals(x.TransactionType, "Buy",  StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
+            var buyShares = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
             var sellShares = transactions.Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
             totalTransactions = transactions.Count;
-            distinctBuyers    = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+            distinctBuyers = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
                                             .Select(x => x.InsiderName).Distinct().Count(n => n is not null);
 
             if (buyShares == 0 && sellShares == 0) return null;
@@ -955,23 +957,23 @@ internal static class StockScoringEngine
             // Log-ratio on share volumes, coverage-scaled exactly as the count-based formula.
             var logRatio = Math.Log((buyShares + 1.0) / (sellShares + 1.0));
             const double insiderLogNorm = 20.0; // wider norm because share counts are large numbers
-            var coverage  = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
+            var coverage = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
             netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
         }
         else
         {
             // Fallback: count-based (original formula — no regression when transactions absent).
             if (t?.InsiderBuyCount3M is null && t?.InsiderSellCount3M is null) return null;
-            var buys  = t!.InsiderBuyCount3M  ?? 0;
+            var buys = t!.InsiderBuyCount3M ?? 0;
             var sells = t!.InsiderSellCount3M ?? 0;
             totalTransactions = buys + sells;
-            distinctBuyers    = t!.InsiderBuyersCount3M ?? 0;
+            distinctBuyers = t!.InsiderBuyersCount3M ?? 0;
 
             if (totalTransactions == 0) return null;
 
             var logRatio = Math.Log((distinctBuyers + 1.0) / ((t!.InsiderSellersCount3M ?? 0) + 1.0));
             const double insiderLogNorm = 4.0;
-            var coverage  = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
+            var coverage = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
             netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
         }
 
@@ -980,9 +982,9 @@ internal static class StockScoringEngine
         double? clusterScore = distinctBuyers switch
         {
             >= 3 => 1.0,
-            2    => 0.7,
-            1    => 0.4,
-            _    => null,
+            2 => 0.7,
+            1 => 0.4,
+            _ => null,
         };
 
         // ── Size-vs-market-cap signal ────────────────────────────────────────────
@@ -998,27 +1000,20 @@ internal static class StockScoringEngine
             sizeScore = ScoringCurves.InsiderSizeSignal(fraction);
         }
 
-        // ── Short Volume Trend leaf ──────────────────────────────────────────────
-        // SVR5 - SVR20: negative = shorts reversing (bullish); positive = piling in (bearish).
-        double? svrTrendScore = svrTrend.HasValue ? ScoringCurves.ShortVolumeTrend(svrTrend.Value) : null;
-
         ScoreDimension[] leaves =
         [
-            Leaf("NetBuyerRatio",      "Share-weighted log-ratio of insider buyers vs sellers, coverage-scaled; neutral 50 when balanced",
-                 0, netScore,        0.35),
-            Leaf("ClusterSignal",      "3+ distinct insiders buying in 90 days = 1.0; 2→0.7; 1→0.4; none→null",
-                 1, clusterScore,    0.30),
-            Leaf("InsiderSizeSignal",  "Net buy value as fraction of market cap — updates on each new SEC filing",
-                 2, sizeScore,       0.15),
-            Leaf("ShortVolumeTrend",   "FINRA regShoDaily SVR5-SVR20: negative = shorts covering (bullish), positive = shorts piling in (bearish)",
-                 3, svrTrendScore,   options.SvrTrendLeafWeight),
+            Leaf("NetBuyerRatio",     "Share-weighted log-ratio of insider buyers vs sellers, coverage-scaled; neutral 50 when balanced",
+                 0, netScore,       0.45),
+            Leaf("ClusterSignal",     "3+ distinct insiders buying independently in 90 days = 1.0; 2→0.7; 1→0.4; none→null",
+                 1, clusterScore,   0.35),
+            Leaf("InsiderSizeSignal", "Net buy value as fraction of market cap — updates on each new SEC filing",
+                 2, sizeScore,      0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("InsiderActivity", "Insider Activity",
-                "Share-weighted net buyer ratio (35 %), cluster signal (30 %), size vs market-cap (15 %), " +
-                "FINRA short volume trend SVR5-SVR20 (20 % when available). Negative SVR trend = shorts covering = bullish.",
+                "Share-weighted net buyer ratio (45 %), cluster conviction signal (35 %), size vs market-cap (20 %). Pure insider-intent signal; short pressure captured separately.",
                 7, score, options.InsiderActivityWeight, leaves)
             : null;
     }
@@ -1182,19 +1177,24 @@ internal static class StockScoringEngine
         ScoreDimension? sentiment,
         ScoreDimension? aiInsight,
         ScoreDimension? insiderActivity,
+        ScoreDimension? execution,
+        ScoreDimension? shortPressure,
         StockAnalysisOptions options)
     {
         // Proxy leaf nodes carry each dimension's 0–100 score and configured weight.
-        // WeightedDimensionScore handles null scores (missing data) via coverage penalty.
+        // GeometricMeanDimensionScore penalises imbalance: a broken dimension cannot be
+        // hidden by strength elsewhere. Coverage penalty applied when dimensions are null.
         ScoreDimension[] contributors =
         [
-            new("AnalystConviction", "Conviction",        "", 0, analystConviction?.Score, options.AnalystConvictionWeight, []),
-            new("Momentum",          "Momentum",          "", 1, momentum?.Score,          options.MomentumWeight,          []),
-            new("Fundamental",       "Fundamental",       "", 2, fundamental?.Score,        options.FundamentalWeight,       []),
-            new("Growth",            "Growth",            "", 3, growth?.Score,             options.GrowthWeight,            []),
-            new("Sentiment",         "Sentiment",         "", 4, sentiment?.Score,          options.SentimentWeight,         []),
-            new("AiInsight",         "AI Insight",        "", 5, aiInsight?.Score,          options.AiInsightWeight,         []),
-            new("InsiderActivity",   "Insider Activity",  "", 6, insiderActivity?.Score,    options.InsiderActivityWeight,   []),
+            new("Momentum",          "Momentum",        "", 0, momentum?.Score,          options.MomentumWeight,          []),
+            new("Growth",            "Growth",           "", 1, growth?.Score,             options.GrowthWeight,            []),
+            new("AnalystConviction", "Conviction",       "", 2, analystConviction?.Score, options.AnalystConvictionWeight, []),
+            new("Fundamental",       "Fundamental",      "", 3, fundamental?.Score,        options.FundamentalWeight,       []),
+            new("Execution",         "Execution",        "", 4, execution?.Score,          options.ExecutionWeight,         []),
+            new("Sentiment",         "Sentiment",        "", 5, sentiment?.Score,          options.SentimentWeight,         []),
+            new("ShortPressure",     "Short Pressure",   "", 6, shortPressure?.Score,      options.ShortPressureWeight,     []),
+            new("InsiderActivity",   "Insider Activity", "", 7, insiderActivity?.Score,    options.InsiderActivityWeight,   []),
+            new("AiInsight",         "AI Insight",       "", 8, aiInsight?.Score,          options.AiInsightWeight,         []),
         ];
 
         var score = GeometricMeanDimensionScore(contributors);
@@ -1202,7 +1202,8 @@ internal static class StockScoringEngine
             ? new ScoreDimension(
                 "Overall",
                 "Overall",
-                "Weighted geometric mean of Conviction, Momentum, Fundamental, Growth, Sentiment, AI Insight and Insider Activity. " +
+                "Weighted geometric mean of 9 dimensions: Momentum (22 %), Growth (20 %), Conviction (16 %), " +
+                "Fundamental (14 %), Execution (10 %), Sentiment (6 %), Short Pressure (5 %), Insider Activity (4 %), AI Insight (3 %). " +
                 "Any broken dimension drags the composite down more aggressively than a plain weighted average.",
                 0, score, 0, [])
             : null;

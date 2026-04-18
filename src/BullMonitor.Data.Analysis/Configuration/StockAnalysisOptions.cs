@@ -20,18 +20,20 @@ public class StockAnalysisOptions
     public int RsCacheDurationMinutes { get; set; } = 480;
 
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
-    // IncomeScore is intentionally excluded so growth stocks are not penalised.
-    // Momentum and Growth raised: both are well-validated return predictors.
-    // Conviction reduced: Zacks Rank moved to Growth; pure TipRanks analyst signal now.
-    // Sentiment reduced: soft signal — supporting role only.
+    // Momentum and Growth lead: both are the strongest empirically validated return predictors.
+    // Execution now included: EPS beat streaks and PT revision velocity are high-quality signals.
+    // ShortPressure now a scored dimension: replaces the former ApplyShortInterestModifier post-hoc mutation.
+    // Sentiment and AiInsight reduced: soft / supporting signals; valid but lower standalone predictive power.
 
-    public double AnalystConvictionWeight { get; set; } = 0.20;
-    public double FundamentalWeight { get; set; } = 0.18;
-    public double MomentumWeight { get; set; } = 0.20;
-    public double GrowthWeight { get; set; } = 0.20;
-    public double SentimentWeight { get; set; } = 0.12;
-    public double AiInsightWeight { get; set; } = 0.05;
-    public double InsiderActivityWeight { get; set; } = 0.05;
+    public double MomentumWeight          { get; set; } = 0.22;
+    public double GrowthWeight            { get; set; } = 0.20;
+    public double AnalystConvictionWeight { get; set; } = 0.16;
+    public double FundamentalWeight       { get; set; } = 0.14;
+    public double ExecutionWeight         { get; set; } = 0.10;
+    public double ShortPressureWeight     { get; set; } = 0.05;
+    public double SentimentWeight         { get; set; } = 0.06;
+    public double InsiderActivityWeight   { get; set; } = 0.04;
+    public double AiInsightWeight         { get; set; } = 0.03;
 
     // ── Analyst conviction tuning ─────────────────────────────────────────────────
 

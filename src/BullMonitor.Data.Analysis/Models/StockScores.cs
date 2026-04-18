@@ -55,6 +55,20 @@ public record StockScores
     public double? InsiderActivityScore { get; init; }
 
     /// <summary>
+    /// Short-seller pressure composite: short interest level (40 %), FINRA short volume trend
+    /// SVR5-SVR20 (30 %), short interest trend delta (20 %), and days-to-cover (10 %).
+    /// High score = low pressure = favourable for long positions. Included in OverallScore.  0–100.
+    /// </summary>
+    public double? ShortPressureScore { get; init; }
+
+    /// <summary>
+    /// Execution quality composite: EPS beat streak (35 %), revenue beat streak (15 %),
+    /// price-target revision velocity (25 %), hedge-fund accumulation (15 %), options
+    /// flow sentiment (10 %). Included in OverallScore.  0–100.
+    /// </summary>
+    public double? ExecutionScore { get; init; }
+
+    /// <summary>
     /// Weighted composite of all scores except IncomeScore.  0–100.
     /// Weights are configurable via <see cref="Configuration.StockAnalysisOptions"/>.
     /// </summary>

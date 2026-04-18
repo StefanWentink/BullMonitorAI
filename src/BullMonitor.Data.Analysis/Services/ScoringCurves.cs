@@ -54,6 +54,9 @@ internal static class ScoringCurves
         ["HedgeFundAccumulation"]  = "Hedge Fund Accumulation",
         ["OptionsSentiment"]       = "Options Sentiment",
         ["ShortVolumeTrend"]       = "Short Volume Trend",
+        ["ShortInterestLevel"]     = "Short Interest Level",
+        ["ShortInterestTrend"]     = "Short Interest Trend",
+        ["DaysToCover"]            = "Days to Cover",
     };
 
     /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
@@ -359,4 +362,53 @@ internal static class ScoringCurves
             ( 0.04, 0.30),  // building short pressure
             ( 0.08, 0.18),  // strong short pressure
             ( 0.15, 0.05)); // extreme short piling-in
+
+    /// <summary>
+    /// Short interest as a fraction of float (e.g. 0.10 = 10 %) → 0–1 score.
+    /// Low SI = minimal bearish conviction from professional short-sellers = good for longs.
+    /// Replaces the former hard-cap modifier; short pressure now contributes as a proper
+    /// weighted dimension rather than mutating the AnalystConviction score post-hoc.
+    /// </summary>
+    internal static double ShortInterestLevel(double si) =>
+        PiecewiseLinear(si,
+            (0.00, 0.95),   // no short interest — minimal bearish conviction
+            (0.05, 0.80),
+            (0.10, 0.60),
+            (0.15, 0.40),
+            (0.20, 0.22),
+            (0.25, 0.12),
+            (0.35, 0.03));  // extreme short interest — strong bearish consensus
+
+    /// <summary>
+    /// Change in short interest between two snapshots, in float-fraction units
+    /// (e.g. 0.02 = SI % rose 2 pp; −0.03 = SI % fell 3 pp).
+    /// Falling short interest = shorts losing conviction = bullish for longs.
+    /// TipRanks snapshot delta is primary; FINRA bi-weekly ChangePercent / 100 is fallback.
+    /// </summary>
+    internal static double ShortInterestTrend(double delta) =>
+        PiecewiseLinear(delta,
+            (-0.10, 0.95),  // heavy covering — shorts capitulating
+            (-0.05, 0.80),
+            (-0.02, 0.65),
+            ( 0.00, 0.50),  // neutral
+            ( 0.02, 0.35),
+            ( 0.05, 0.20),
+            ( 0.10, 0.05)); // heavy piling-in — accelerating short pressure
+
+    /// <summary>
+    /// Days-to-cover (short position ÷ average daily volume) → 0–1 score.
+    /// Higher DTC = shorts are more trapped and take longer to exit.
+    /// For the <c>ShortPressure</c> dimension: high DTC = more committed short pressure.
+    /// Very high DTC can amplify any positive catalyst into a squeeze — reflected in
+    /// <see cref="InvestmentProfile.IsSqueezeSetup"/> classification separately.
+    /// </summary>
+    internal static double DaysToCover(double dtc) =>
+        PiecewiseLinear(dtc,
+            ( 0.0, 0.90),   // very low short pressure
+            ( 2.0, 0.80),
+            ( 5.0, 0.60),
+            ( 7.0, 0.45),
+            (10.0, 0.30),
+            (14.0, 0.15),
+            (20.0, 0.05));  // extreme commitment — shorts require many days to unwind
 }
