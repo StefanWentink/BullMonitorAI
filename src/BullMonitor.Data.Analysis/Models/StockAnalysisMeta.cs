@@ -34,9 +34,17 @@ public record StockAnalysisMeta
 
     /// <summary>
     /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
-    /// Null when not available.  When above threshold a modifier was applied to the Conviction score.
+    /// ⚠️ Always null — TipRanks does not expose short-interest % in any API endpoint.
+    /// Reserved for a future data source integration.
     /// </summary>
     public decimal? ShortInterestPercent { get; init; }
+
+    /// <summary>
+    /// Days to cover (shares short ÷ average daily volume).
+    /// Sourced from TipRanks statistics when available; falls back to FINRA consolidated short-interest.
+    /// Null when neither source has data.
+    /// </summary>
+    public double? ShortRatioDays { get; init; }
 
     /// <summary>
     /// Number of consecutive fiscal quarters in which the company beat the EPS consensus estimate.

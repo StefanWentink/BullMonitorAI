@@ -25,6 +25,14 @@ export interface StockScores {
   /** Strong Sell / Sell / Hold / Buy / Strong Buy */
   buyAdvice: string;
   investmentProfile: InvestmentProfile;
+  /** Short interest as a fraction of float (e.g. 0.085 = 8.5 %). Null when unavailable. */
+  shortInterestPercent: number | null;
+  /** Short-interest ratio — days to cover. Null when unavailable. */
+  shortRatioDays: number | null;
+  /** Insider buy transactions in the last 3 months. */
+  insiderBuyCount3M: number | null;
+  /** Insider sell transactions in the last 3 months. */
+  insiderSellCount3M: number | null;
 }
 
 export interface StockSummary {

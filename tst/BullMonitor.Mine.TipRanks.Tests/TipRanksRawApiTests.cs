@@ -7,7 +7,7 @@ namespace BullMonitor.Mine.TipRanks.Tests;
 
 public sealed class TipRanksRawApiTests(ITestOutputHelper output)
 {
-    private const string Ticker = "BMY";
+    private const string Ticker = "GME";
 
     private static string GetQuotesUrl =>
         $"https://marketsv3.tipranks.com/api/quotes/GetQuotes?app_name=tr&v=2&tickers={Ticker}";
@@ -147,11 +147,11 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
         output.WriteLine($"Written : {path}");
 
         // Short-interest candidates
-        var hasShortSelling     = body.Contains("\"shortSelling\"",    StringComparison.Ordinal);
-        var hasShortPercent     = body.Contains("\"shortPercent\"",    StringComparison.Ordinal);
-        var hasFloatShort       = body.Contains("\"floatShortPercent\"",StringComparison.Ordinal);
-        var hasShortRatio       = body.Contains("\"shortRatio\"",      StringComparison.Ordinal);
-        var hasDaysToCover      = body.Contains("\"daysToCover\"",     StringComparison.Ordinal);
+        var hasShortSelling = body.Contains("\"shortSelling\"", StringComparison.Ordinal);
+        var hasShortPercent = body.Contains("\"shortPercent\"", StringComparison.Ordinal);
+        var hasFloatShort = body.Contains("\"floatShortPercent\"", StringComparison.Ordinal);
+        var hasShortRatio = body.Contains("\"shortRatio\"", StringComparison.Ordinal);
+        var hasDaysToCover = body.Contains("\"daysToCover\"", StringComparison.Ordinal);
 
         output.WriteLine("─── Short-interest field presence ───────────────────────");
         output.WriteLine($"  shortSelling      : {hasShortSelling}");
@@ -251,10 +251,10 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
 
         // Report which of the critical keys are present so we can decide
         // whether this single endpoint can replace both existing ones.
-        var hasRatings       = body.Contains("\"ratings\"",       StringComparison.Ordinal);
-        var hasReport        = body.Contains("\"report\"",        StringComparison.Ordinal);
+        var hasRatings = body.Contains("\"ratings\"", StringComparison.Ordinal);
+        var hasReport = body.Contains("\"report\"", StringComparison.Ordinal);
         var hasNewsSentiment = body.Contains("\"newsSentiment\"", StringComparison.Ordinal);
-        var hasStocksExtra   = body.Contains("\"stocks_extra\"",  StringComparison.Ordinal);
+        var hasStocksExtra = body.Contains("\"stocks_extra\"", StringComparison.Ordinal);
 
         output.WriteLine($"Status           : {(int)response.StatusCode} {response.StatusCode}");
         output.WriteLine($"Length           : {body.Length} chars");
@@ -355,11 +355,11 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
 
         foreach (var (tab, tier, purpose) in endpoints)
         {
-            var url      = $"https://www.tipranks.com/stocks/{Ticker}/{tab}/payload.json";
+            var url = $"https://www.tipranks.com/stocks/{Ticker}/{tab}/payload.json";
             var response = await client.GetAsync(url);
-            var body     = await response.Content.ReadAsStringAsync();
-            var kb       = body.Length / 1024;
-            var status   = (int)response.StatusCode;
+            var body = await response.Content.ReadAsStringAsync();
+            var kb = body.Length / 1024;
+            var status = (int)response.StatusCode;
 
             if (response.IsSuccessStatusCode && body.Length > 2)
             {
@@ -483,9 +483,9 @@ public sealed class TipRanksRawApiTests(ITestOutputHelper output)
                     var preview = p.Value.ValueKind switch
                     {
                         JsonValueKind.Object => $"{{...{p.Value.EnumerateObject().Count()} props}}",
-                        JsonValueKind.Array  => $"[{p.Value.GetArrayLength()} items]",
-                        JsonValueKind.Null   => "null",
-                        _                   => p.Value.GetRawText()
+                        JsonValueKind.Array => $"[{p.Value.GetArrayLength()} items]",
+                        JsonValueKind.Null => "null",
+                        _ => p.Value.GetRawText()
                     };
                     output.WriteLine($"      \"{p.Name}\": {preview}");
                 }

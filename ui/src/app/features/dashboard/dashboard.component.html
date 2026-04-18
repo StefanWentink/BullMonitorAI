@@ -128,6 +128,7 @@
         } @else if (ownedPositions().length === 0) {
           <div class="no-data">No positions held yet. Buy some stocks from the detail page.</div>
         } @else {
+          <div class="portfolio-table-wrapper">
           <table mat-table [dataSource]="ownedPositions()" class="portfolio-table">
 
             <ng-container matColumnDef="symbol">
@@ -140,33 +141,70 @@
               <td mat-cell *matCellDef="let row" class="num-col">{{ row.netShares | number:'1.0-4' }}</td>
             </ng-container>
 
-            <ng-container matColumnDef="costUsd">
-              <th mat-header-cell *matHeaderCellDef class="num-col">Cost (USD)</th>
-              <td mat-cell *matCellDef="let row" class="num-col">${{ row.totalCostUsd | number:'1.2-2' }}</td>
+            <ng-container matColumnDef="avgBuy">
+              <th mat-header-cell *matHeaderCellDef class="num-col">Avg Buy</th>
+              <td mat-cell *matCellDef="let row" class="num-col">${{ row.avgBuyPriceUsd | number:'1.2-2' }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="costEur">
+              <th mat-header-cell *matHeaderCellDef class="num-col">Cost (EUR)</th>
+              <td mat-cell *matCellDef="let row" class="num-col">
+                {{ row.costEur != null ? '€' + (row.costEur | number:'1.2-2') : (toEur(row.costUsd) != null ? '€' + (toEur(row.costUsd)! | number:'1.2-2') : '–') }}
+              </td>
             </ng-container>
 
             <ng-container matColumnDef="valueEur">
               <th mat-header-cell *matHeaderCellDef class="num-col">Value (EUR)</th>
               <td mat-cell *matCellDef="let row" class="num-col">
-                {{ toEur(row.currentValueUsd) != null ? '€' + (toEur(row.currentValueUsd)! | number:'1.2-2') : '–' }}
+                {{ row.currentValueEur != null ? '€' + (row.currentValueEur | number:'1.2-2') : (toEur(row.currentValueUsd) != null ? '€' + (toEur(row.currentValueUsd)! | number:'1.2-2') : '–') }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="pnlUsd">
+              <th mat-header-cell *matHeaderCellDef class="num-col">P&L (USD)</th>
+              <td mat-cell *matCellDef="let row" class="num-col"
+                  [class.positive]="(row.gainUsd ?? 0) > 0"
+                  [class.negative]="(row.gainUsd ?? 0) < 0">
+                {{ row.gainUsd != null ? (row.gainUsd > 0 ? '+$' : '-$') + (row.gainUsd | number:'1.2-2') : '–' }}
+                <small *ngIf="row.gainUsdPct != null">({{ row.gainUsdPct | number:'1.1-1' }}%)</small>
               </td>
             </ng-container>
 
             <ng-container matColumnDef="pnlEur">
               <th mat-header-cell *matHeaderCellDef class="num-col">P&L (EUR)</th>
               <td mat-cell *matCellDef="let row" class="num-col"
-                  [class.positive]="(toEur(row.unrealizedPnlUsd) ?? 0) > 0"
-                  [class.negative]="(toEur(row.unrealizedPnlUsd) ?? 0) < 0">
-                {{ toEur(row.unrealizedPnlUsd) != null ? '€' + (toEur(row.unrealizedPnlUsd)! | number:'1.2-2') : '–' }}
+                  [class.positive]="(row.gainEur ?? toEur(row.gainUsd) ?? 0) > 0"
+                  [class.negative]="(row.gainEur ?? toEur(row.gainUsd) ?? 0) < 0">
+                {{ row.gainEur != null ? '€' + (row.gainEur | number:'1.2-2') : (toEur(row.gainUsd) != null ? '€' + (toEur(row.gainUsd)! | number:'1.2-2') : '–') }}
+                <small *ngIf="row.gainEurPct != null">({{ row.gainEurPct | number:'1.1-1' }}%)</small>
               </td>
             </ng-container>
 
-            <ng-container matColumnDef="pnlPct">
-              <th mat-header-cell *matHeaderCellDef class="num-col">P&L %</th>
+            <ng-container matColumnDef="fx">
+              <th mat-header-cell *matHeaderCellDef class="num-col"
+                  matTooltip="EUR gain/loss attributable purely to USD/EUR exchange rate movement">FX Effect</th>
               <td mat-cell *matCellDef="let row" class="num-col"
-                  [class.positive]="(row.unrealizedPnlPct ?? 0) > 0"
-                  [class.negative]="(row.unrealizedPnlPct ?? 0) < 0">
-                {{ row.unrealizedPnlPct != null ? (row.unrealizedPnlPct | percent:'1.1-1') : '–' }}
+                  [class.positive]="(row.fxContributionEur ?? 0) > 0"
+                  [class.negative]="(row.fxContributionEur ?? 0) < 0">
+                {{ row.fxContributionEur != null ? (row.fxContributionEur > 0 ? '+€' : '€') + (row.fxContributionEur | number:'1.2-2') : '–' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="trend7d">
+              <th mat-header-cell *matHeaderCellDef class="num-col">7d</th>
+              <td mat-cell *matCellDef="let row" class="num-col"
+                  [class.positive]="(row.trend7dPct ?? 0) > 0"
+                  [class.negative]="(row.trend7dPct ?? 0) < 0">
+                {{ row.trend7dPct != null ? (row.trend7dPct > 0 ? '+' : '') + (row.trend7dPct | number:'1.1-1') + '%' : '–' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="trend30d">
+              <th mat-header-cell *matHeaderCellDef class="num-col">30d</th>
+              <td mat-cell *matCellDef="let row" class="num-col"
+                  [class.positive]="(row.trend30dPct ?? 0) > 0"
+                  [class.negative]="(row.trend30dPct ?? 0) < 0">
+                {{ row.trend30dPct != null ? (row.trend30dPct > 0 ? '+' : '') + (row.trend30dPct | number:'1.1-1') + '%' : '–' }}
               </td>
             </ng-container>
 
@@ -174,6 +212,7 @@
             <tr mat-row *matRowDef="let row; columns: portfolioColumns;"
                 class="data-row" (click)="navigate(row.symbol)"></tr>
           </table>
+          </div>
         }
       </mat-card-content>
     </mat-card>
@@ -538,12 +577,16 @@
                   {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
                 </td>
               </ng-container>
-              <ng-container matColumnDef="analystUpsidePercent">
-                <th mat-header-cell *matHeaderCellDef class="num-col">Upside</th>
-                <td mat-cell *matCellDef="let row" class="num-col"
-                    [class.positive]="(row.analystUpsidePercent ?? 0) > 0"
-                    [class.negative]="(row.analystUpsidePercent ?? 0) < 0">
-                  {{ row.analystUpsidePercent != null ? (row.analystUpsidePercent | percent:'1.1-1') : '–' }}
+              <ng-container matColumnDef="shortRatio">
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Days to cover (short ratio)">Days Cover</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  {{ row.scores.shortRatioDays != null ? (row.scores.shortRatioDays | number:'1.1-1') + 'd' : '–' }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="insiderActivity">
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider Activity score — insiders net buying is a squeeze amplifier">Insiders</th>
+                <td mat-cell *matCellDef="let row" class="num-col">
+                  <bm-score-badge [value]="scoreOf(row, 'insiderActivityScore')" tooltip="Insider Activity" />
                 </td>
               </ng-container>
               <ng-container matColumnDef="momentumScore">
@@ -556,12 +599,6 @@
                 <th mat-header-cell *matHeaderCellDef class="num-col">Score</th>
                 <td mat-cell *matCellDef="let row" class="num-col">
                   <bm-score-badge [value]="scoreOf(row, 'overallScore')" tooltip="Overall Score" />
-                </td>
-              </ng-container>
-              <ng-container matColumnDef="buyAdvice">
-                <th mat-header-cell *matHeaderCellDef>Advice</th>
-                <td mat-cell *matCellDef="let row" [class]="'advice-' + adviceClass(row.scores.buyAdvice)">
-                  {{ row.scores.buyAdvice }}
                 </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="squeezeColumns"></tr>
@@ -602,22 +639,26 @@
                   {{ row.currentPrice != null ? '$' + (row.currentPrice | number:'1.2-2') : '–' }}
                 </td>
               </ng-container>
-              <ng-container matColumnDef="analystUpsidePercent">
-                <th mat-header-cell *matHeaderCellDef class="num-col">Upside</th>
-                <td mat-cell *matCellDef="let row" class="num-col"
-                    [class.positive]="(row.analystUpsidePercent ?? 0) > 0"
-                    [class.negative]="(row.analystUpsidePercent ?? 0) < 0">
-                  {{ row.analystUpsidePercent != null ? (row.analystUpsidePercent | percent:'1.1-1') : '–' }}
+              <ng-container matColumnDef="insiderBuys3M">
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider buy transactions in the last 3 months">Buys 3M</th>
+                <td mat-cell *matCellDef="let row" class="num-col positive">
+                  {{ row.scores.insiderBuyCount3M != null ? row.scores.insiderBuyCount3M : '–' }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="insiderSells3M">
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider sell transactions in the last 3 months">Sells 3M</th>
+                <td mat-cell *matCellDef="let row" class="num-col negative">
+                  {{ row.scores.insiderSellCount3M != null ? row.scores.insiderSellCount3M : '–' }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="insiderActivityScore">
-                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider Activity Score — net buyer ratio and cluster strength">Insider</th>
+                <th mat-header-cell *matHeaderCellDef class="num-col" matTooltip="Insider Activity Score — net buyer ratio and cluster strength">Score</th>
                 <td mat-cell *matCellDef="let row" class="num-col">
                   <bm-score-badge [value]="scoreOf(row, 'insiderActivityScore')" tooltip="Insider Activity Score" />
                 </td>
               </ng-container>
               <ng-container matColumnDef="overallScore">
-                <th mat-header-cell *matHeaderCellDef class="num-col">Score</th>
+                <th mat-header-cell *matHeaderCellDef class="num-col">Overall</th>
                 <td mat-cell *matCellDef="let row" class="num-col">
                   <bm-score-badge [value]="scoreOf(row, 'overallScore')" tooltip="Overall Score" />
                 </td>
@@ -762,31 +803,44 @@
               <mat-divider />
             }
           </div>
-          @if (recalcMessage()) {
-            <div class="sync-msg"
-                 [class.sync-msg--done]="!recalcMessage()!.isError"
-                 [class.sync-msg--error]="recalcMessage()!.isError">
-              {{ recalcMessage()!.text }}
-            </div>
-          }
           <mat-divider class="recalc-divider" />
           <div class="sync-row sync-row--recalc">
             <mat-icon class="sync-provider-icon">calculate</mat-icon>
             <div class="sync-info">
-              <div class="sync-name">Recalculate Scores</div>
-              <div class="sync-desc">Recompute scores from existing data for last Monday</div>
+              <div class="sync-name">
+                Recalculate Scores
+                @if (recalcMessage()) {
+                  <span class="recalc-inline-msg"
+                        [class.sync-msg--done]="!recalcMessage()!.isError"
+                        [class.sync-msg--error]="recalcMessage()!.isError">
+                    — {{ recalcMessage()!.text }}
+                  </span>
+                }
+              </div>
+              <div class="recalc-btn-row">
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="recalcLoading()" (click)="recalc('week')"
+                        matTooltip="Recalculate scores for this week (Monday → today)">
+                  @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>refresh</mat-icon> }
+                  Week
+                </button>
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="recalcLoading()" (click)="recalc('month')"
+                        matTooltip="Recalculate scores for the last 30 days">
+                  @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>date_range</mat-icon> }
+                  Month
+                </button>
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="recalcLoading()" (click)="recalc('all')"
+                        matTooltip="Recalculate all scores from 2025-01-01 (slow)">
+                  @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>all_inclusive</mat-icon> }
+                  All
+                </button>
+              </div>
             </div>
-            <button mat-stroked-button
-                    class="sync-btn"
-                    [disabled]="recalcLoading()"
-                    (click)="recalcLastMonday()">
-              @if (recalcLoading()) {
-                <mat-spinner diameter="18" class="btn-spinner" />
-              } @else {
-                <mat-icon>refresh</mat-icon>
-              }
-              {{ recalcLoading() ? 'Working…' : 'Recalc' }}
-            </button>
           </div>
         </mat-card-content>
       </mat-card>

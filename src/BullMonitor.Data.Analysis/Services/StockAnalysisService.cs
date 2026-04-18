@@ -225,7 +225,12 @@ public sealed class StockAnalysisService(
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore,
-            upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value);
+            upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value,
+            shortInterestPercent: data.LatestTipRanks?.ShortInterestPercent,
+            shortRatioDays:       data.LatestTipRanks?.ShortRatioDays
+                                  ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
+            insiderBuyCount3M:    data.LatestTipRanks?.InsiderBuyCount3M,
+            insiderSellCount3M:   data.LatestTipRanks?.InsiderSellCount3M);
 
         return new StockSummaryResult
         {
@@ -328,6 +333,8 @@ public sealed class StockAnalysisService(
                 RsRating = data.RsRating,
                 DaysUntilEarnings = daysUntilEarnings,
                 ShortInterestPercent = data.LatestTipRanks?.ShortInterestPercent,
+                ShortRatioDays = data.LatestTipRanks?.ShortRatioDays
+                    ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
                 EpsBeatStreak = epsBeatStreak,
                 RevenueBeatStreak = revenueBeatStreak,
                 CompounderScore = compounderScore,

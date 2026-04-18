@@ -235,25 +235,18 @@ internal sealed class TipRanksRatingProvider
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
         var ratios = stock?.Financial?.Ttm?.Ratios;
-        var shortSelling = stock?.ShortSelling;
         var fundamentals = stock?.Fundamentals?.ToFundamentalsData(symbol);
 
-        ShortInterestData? shortInterest = null;
-        if (ratios is not null || shortSelling is not null)
+        ShortInterestData? shortInterest = ratios is null ? null : new ShortInterestData
         {
-            shortInterest = new ShortInterestData
-            {
-                Symbol = symbol,
-                ShortInterestPercent = shortSelling?.ShortPercent,
-                ShortRatioDays = shortSelling?.ShortRatio,
-                GrossMargin = ratios?.GrossMargin,
-                OperatingMargin = ratios?.OperatingMargin,
-                NetMargin = ratios?.NetMargin,
-                DebtToEquity = ratios?.DebtToEquity,
-                CurrentRatio = ratios?.CurrentRatio,
-                ReturnOnAssets = ratios?.ReturnOnAssets,
-            };
-        }
+            Symbol          = symbol,
+            GrossMargin     = ratios.GrossMargin,
+            OperatingMargin = ratios.OperatingMargin,
+            NetMargin       = ratios.NetMargin,
+            DebtToEquity    = ratios.DebtToEquity,
+            CurrentRatio    = ratios.CurrentRatio,
+            ReturnOnAssets  = ratios.ReturnOnAssets,
+        };
 
         return (shortInterest, fundamentals);
     }

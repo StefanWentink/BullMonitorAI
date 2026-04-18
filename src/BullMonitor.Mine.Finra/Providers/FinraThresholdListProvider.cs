@@ -8,18 +8,19 @@ using Microsoft.Extensions.Options;
 namespace BullMonitor.Mine.Finra.Providers;
 
 /// <summary>
-/// Bulk provider for the FINRA <c>thresholdList</c> dataset.
+/// Bulk provider for the FINRA <c>otcMarket/name/thresholdList</c> dataset.
 /// <para>
-/// ⚠️ <b>OTC/Pink Sheet stocks only.</b>  This dataset is published under the
-/// <c>otcMarket</c> group and covers only OTC Bulletin Board and Pink Sheet securities.
-/// NYSE/Nasdaq exchange-listed stocks are <em>never</em> present here — their Reg SHO
-/// threshold lists are published separately by each exchange.
+/// ⚠️ <b>OTC/Pink Sheet stocks only.</b> The FINRA Query API exposes Reg SHO threshold
+/// data only for OTC securities under the <c>otcMarket</c> group. Exchange-listed stocks
+/// (NYSE, Nasdaq) are <em>not</em> available via this API — their threshold lists are
+/// published as flat files on the individual exchange websites and are not queryable
+/// through the FINRA Query API.
 /// </para>
 /// <para>
-/// Fetches all entries since a given date in pages of 500 without a per-symbol filter.
-/// The import service matches results against the local stock universe and inserts any
-/// that overlap (currently zero for an exchange-listed universe).
-/// Kept as infrastructure for potential future OTC stock tracking.
+/// For the BullMonitor exchange-listed universe the Reg SHO flag will therefore always
+/// be <c>false</c> unless a stock is also traded OTC. Short-squeeze pressure for listed
+/// stocks is instead inferred from FINRA consolidated short-interest
+/// (<c>DaysToCoverQuantity</c>) and the short-volume ratio signals.
 /// </para>
 /// </summary>
 internal sealed class FinraThresholdListProvider(
@@ -44,5 +45,5 @@ internal sealed class FinraThresholdListProvider(
             "thresholdList",
             PageSize,
             paginate: true,
-            cancellationToken)!;  // paginate:true never returns null
+            cancellationToken)!;
 }

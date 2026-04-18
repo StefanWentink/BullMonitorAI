@@ -474,6 +474,54 @@
 }
 .btn-spinner { display: inline-flex; }
 
+// ── Recalc button group ───────────────────────────────────────────────────────
+.sync-row--recalc {
+  align-items: flex-start;
+
+  .sync-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+.recalc-inline-msg {
+  font-size: 0.75rem;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.recalc-btn-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.recalc-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.recalc-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 0.8rem !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  padding: 0 10px !important;
+  min-width: 0 !important;
+  white-space: nowrap;
+}
+
+// ── Squeeze tab extras ────────────────────────────────────────────────────────
+.warn-col  { color: #ffca28; }
+.warn-icon { color: #ffca28; font-size: 18px; }
+.muted     { color: #546e7a; }
+
 // ── Misc ──────────────────────────────────────────────────────────────────────
 
 .centered  { display: flex; justify-content: center; padding: 40px; }
@@ -645,8 +693,14 @@ mat-divider { opacity: 0.3; }
 
 .portfolio-panel mat-card-content { padding: 0; }
 
+.portfolio-table-wrapper {
+  overflow-x: auto;
+  width: 100%;
+}
+
 .portfolio-table {
   width: 100%;
+  min-width: 900px;
   background: transparent;
 
   .mat-mdc-row.data-row {
@@ -655,7 +709,8 @@ mat-divider { opacity: 0.3; }
   }
 
   .symbol-cell { font-weight: 600; color: #00bcd4; min-width: 70px; }
-  .num-col     { text-align: right; white-space: nowrap; min-width: 80px; }
+  .num-col     { text-align: right; white-space: nowrap; min-width: 85px; padding-right: 8px; }
+  small        { font-size: 0.72rem; color: #90a4ae; margin-left: 3px; }
 }
 
 // Multi-line tooltips (CDK overlay — must use ::ng-deep)

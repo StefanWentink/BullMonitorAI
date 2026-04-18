@@ -14,13 +14,13 @@ export class PortfolioService {
   private readonly base = `${environment.apiBase}/portfolio`;
 
   getSummary(eurRate?: number): Observable<PortfolioSummary> {
-    const params = eurRate != null ? { eurRate: eurRate.toString() } : {};
-    return this.http.get<PortfolioSummary>(this.base, { params });
+    const params = eurRate != null ? { eurRate: String(eurRate) } : undefined;
+    return this.http.get<PortfolioSummary>(this.base, params ? { params } : undefined);
   }
 
   getPositionById(id: number, eurRate?: number): Observable<StockPortfolio> {
-    const params = eurRate != null ? { eurRate: eurRate.toString() } : {};
-    return this.http.get<StockPortfolio>(`${this.base}/by-id/${id}`, { params });
+    const params = eurRate != null ? { eurRate: String(eurRate) } : undefined;
+    return this.http.get<StockPortfolio>(`${this.base}/by-id/${id}`, params ? { params } : undefined);
   }
 
   registerTransactionById(id: number, req: RegisterTransactionRequest): Observable<unknown> {

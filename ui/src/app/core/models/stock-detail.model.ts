@@ -35,6 +35,7 @@ export interface StockAnalysisMeta {
   rsRating: number | null;
   daysUntilEarnings: number | null;
   shortInterestPercent: number | null;
+  shortRatioDays: number | null;
   epsBeatStreak: number | null;
   revenueBeatStreak: number | null;
   compounderScore: number | null;

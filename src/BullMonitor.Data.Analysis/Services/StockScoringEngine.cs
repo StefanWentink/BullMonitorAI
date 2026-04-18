@@ -944,10 +944,10 @@ internal static class StockScoringEngine
 
         if (transactions.Count > 0)
         {
-            var buyShares  = transactions.Where(x => x.TransactionType == "Buy" ).Sum(x => x.SharesAmount ?? 0L);
-            var sellShares = transactions.Where(x => x.TransactionType == "Sell").Sum(x => x.SharesAmount ?? 0L);
+            var buyShares  = transactions.Where(x => string.Equals(x.TransactionType, "Buy",  StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
+            var sellShares = transactions.Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
             totalTransactions = transactions.Count;
-            distinctBuyers    = transactions.Where(x => x.TransactionType == "Buy")
+            distinctBuyers    = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
                                             .Select(x => x.InsiderName).Distinct().Count(n => n is not null);
 
             if (buyShares == 0 && sellShares == 0) return null;
@@ -992,7 +992,7 @@ internal static class StockScoringEngine
         if (transactions.Count > 0 && t?.MarketCap is > 0 && latestPrice?.Close is > 0)
         {
             var netShares = transactions
-                .Sum(x => x.TransactionType == "Buy" ? (x.SharesAmount ?? 0L) : -(x.SharesAmount ?? 0L));
+                .Sum(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase) ? (x.SharesAmount ?? 0L) : -(x.SharesAmount ?? 0L));
             var netValue = (double)netShares * (double)latestPrice!.Close;
             var fraction = netValue / (double)t!.MarketCap!.Value;
             sizeScore = ScoringCurves.InsiderSizeSignal(fraction);

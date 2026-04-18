@@ -95,4 +95,20 @@ public record StockScores
     /// Null when there is insufficient data to score the stock.
     /// </summary>
     public string? Narrative { get; init; }
+
+    // ── Short squeeze signals ──────────────────────────────────────────────────────
+
+    /// <summary>Short interest as a fraction of float (e.g. 0.085 = 8.5 %). Null when unavailable.</summary>
+    public decimal? ShortInterestPercent { get; init; }
+
+    /// <summary>Short-interest ratio — days to cover (shares short ÷ avg daily volume). Null when unavailable.</summary>
+    public double? ShortRatioDays { get; init; }
+
+    // ── Insider activity ───────────────────────────────────────────────────────────
+
+    /// <summary>Number of insider buy transactions in the last 3 months.</summary>
+    public int? InsiderBuyCount3M { get; init; }
+
+    /// <summary>Number of insider sell transactions in the last 3 months.</summary>
+    public int? InsiderSellCount3M { get; init; }
 }

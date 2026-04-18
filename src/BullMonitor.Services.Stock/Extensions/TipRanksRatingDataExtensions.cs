@@ -80,15 +80,12 @@ internal static class TipRanksRatingDataExtensions
             TechnicalBollingerUpper  = data.Technical?.BollingerUpper,
             TechnicalBollingerLower  = data.Technical?.BollingerLower,
 
-            // Extended statistics — from stock-statistics endpoint
+            // Extended statistics — from stock-statistics/financial.ttm.ratios
             StatNetMargin       = data.ShortInterest?.NetMargin,
             StatGrossMargin     = data.ShortInterest?.GrossMargin,
             StatOperatingMargin = data.ShortInterest?.OperatingMargin,
             StatDebtToEquity    = data.ShortInterest?.DebtToEquity,
             StatCurrentRatio    = data.ShortInterest?.CurrentRatio,
             StatReturnOnAssets  = data.ShortInterest?.ReturnOnAssets,
-
-            ShortInterestPercent = data.ShortInterest?.ShortInterestPercent,
-            ShortRatioDays       = data.ShortInterest?.ShortRatioDays,
         };
 }

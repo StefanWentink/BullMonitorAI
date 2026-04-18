@@ -35,16 +35,16 @@ internal static class TipRanksInsiderExtensions
 
         if (recent.Count == 0) return null;
 
-        var buys  = recent.Where(r => IsBuy(r.Holding?.Description)).ToList();
+        var buys = recent.Where(r => IsBuy(r.Holding?.Description)).ToList();
         var sells = recent.Where(r => IsSell(r.Holding?.Description)).ToList();
 
         return new InsiderActivityData
         {
-            Symbol       = symbol,
-            AsOfDate     = DateTime.UtcNow,
-            BuyCount     = buys.Count,
-            SellCount    = sells.Count,
-            BuyersCount  = buys
+            Symbol = symbol,
+            AsOfDate = DateTime.UtcNow,
+            BuyCount = buys.Count,
+            SellCount = sells.Count,
+            BuyersCount = buys
                 .Select(r => ResolveExpert(r, experts)?.Name)
                 .Where(n => n is not null)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -76,13 +76,13 @@ internal static class TipRanksInsiderExtensions
 
             results.Add(new InsiderTransactionRecord
             {
-                Symbol          = symbol,
-                ExternalId      = r.Id,
+                Symbol = symbol,
+                ExternalId = r.Id,
                 TransactionDate = DateOnly.FromDateTime(parsed),
-                TransactionType = direction,
-                SharesAmount    = r.Holding?.Shares,
-                InsiderName     = expert?.Name,
-                InsiderRole     = expert?.Role ?? expert?.Type,
+                TransactionType = IsBuy(direction) ? "Buy" : "Sell",
+                SharesAmount = r.Holding?.Shares,
+                InsiderName = expert?.Name,
+                InsiderRole = expert?.Role ?? expert?.Type,
             });
         }
 
@@ -94,8 +94,10 @@ internal static class TipRanksInsiderExtensions
         => rating.Expert?.Uid is { } uid && experts.TryGetValue(uid, out var e) ? e : null;
 
     private static bool IsBuy(string? description)
-        => description is "buy" or "acquisition" or "autoBuy";
+        => description.Contains("buy", StringComparison.OrdinalIgnoreCase)
+            || description is "acquisition" or "optionsFullyKept";
 
     private static bool IsSell(string? description)
-        => description is "sell" or "autoSell" or "disposal";
+        => description.Contains("sell", StringComparison.OrdinalIgnoreCase)
+            || description is "disposal" or "optionsFullySold";
 }

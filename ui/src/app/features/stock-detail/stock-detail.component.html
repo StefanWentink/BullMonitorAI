@@ -463,22 +463,19 @@
             <div class="qualifier-section">
               <div class="qs-header">Squeeze gate (all required)</div>
               <div class="qr">
-                <span class="qr-label">Short interest <span class="qr-sublabel">(% of float sold short)</span></span>
-                <span class="qr-reading"
-                      [class.qr-reading--warn]="(s.meta.shortInterestPercent ?? 0) * 100 >= 12"
-                      [class.qr-reading--neutral]="(s.meta.shortInterestPercent ?? 0) * 100 < 12">
-                  {{ s.meta.shortInterestPercent != null ? ((s.meta.shortInterestPercent * 100) | number:'1.0-1') + '%' : '–' }}
-                  @if ((s.meta.shortInterestPercent ?? 0) * 100 >= 12) {<span class="qr-badge qr-badge--pos">≥ 12% ✓</span>}
-                  @else {<span class="qr-badge qr-badge--neutral">below threshold</span>}
+                <span class="qr-label">Short interest <span class="qr-sublabel">(% of float)</span></span>
+                <span class="qr-reading qr-reading--neutral"
+                      matTooltip="Short interest % of float is not published by TipRanks. Use FINRA consolidated short interest reports or a third-party data provider.">
+                  <span class="qr-badge qr-badge--neutral">no data source</span>
                 </span>
               </div>
               <div class="qr">
-                <span class="qr-label">FINRA Reg SHO threshold <span class="qr-sublabel">(mandatory broker close-out — either fuel qualifies)</span></span>
+                <span class="qr-label">FINRA Reg SHO threshold <span class="qr-sublabel">(OTC stocks only — exchange-listed stocks not covered by FINRA Query API)</span></span>
                 <span class="qr-reading"
                       [class.qr-reading--warn]="isOnRegShoThreshold()"
                       [class.qr-reading--neutral]="!isOnRegShoThreshold()">
                   @if (isOnRegShoThreshold()) {<span class="qr-badge qr-badge--pos">⚠ active ✓</span>}
-                  @else {<span class="qr-badge qr-badge--neutral">not listed</span>}
+                  @else {<span class="qr-badge qr-badge--neutral">not on list</span>}
                 </span>
               </div>
               <div class="qr">
@@ -501,10 +498,10 @@
               <div class="qr">
                 <span class="qr-label">Short ratio <span class="qr-sublabel">(trading days needed to fully cover)</span></span>
                 <span class="qr-reading"
-                      [class.qr-reading--pos]="(s.latestTipRanks?.shortRatioDays ?? 0) >= 3"
-                      [class.qr-reading--neutral]="(s.latestTipRanks?.shortRatioDays ?? 0) < 3">
-                  {{ s.latestTipRanks?.shortRatioDays != null ? (s.latestTipRanks!.shortRatioDays | number:'1.0-1') + ' days' : '–' }}
-                  @if ((s.latestTipRanks?.shortRatioDays ?? 0) >= 3) {<span class="qr-badge qr-badge--pos">↑ trapped</span>}
+                      [class.qr-reading--pos]="(s.meta.shortRatioDays ?? 0) >= 3"
+                      [class.qr-reading--neutral]="(s.meta.shortRatioDays ?? 0) < 3">
+                  {{ s.meta.shortRatioDays != null ? (s.meta.shortRatioDays | number:'1.0-1') + ' days' : '–' }}
+                  @if ((s.meta.shortRatioDays ?? 0) >= 3) {<span class="qr-badge qr-badge--pos">↑ trapped</span>}
                   @else {<span class="qr-badge qr-badge--neutral">watch</span>}
                 </span>
               </div>

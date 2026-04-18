@@ -93,7 +93,7 @@ export class DashboardComponent implements OnInit {
   readonly ownedPositions    = computed(() =>
     this.portfolioSummary()?.positions.filter(p => p.netShares > 0) ?? []
   );
-  readonly portfolioColumns  = ['symbol', 'shares', 'costUsd', 'valueEur', 'pnlEur', 'pnlPct'];
+  readonly portfolioColumns  = ['symbol', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
 
   // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
 
@@ -166,8 +166,8 @@ export class DashboardComponent implements OnInit {
   readonly catalystColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
   readonly compounderColumns   = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'compounderScore', 'overallScore', 'buyAdvice'];
   readonly quickWinColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumProfileScore', 'overallScore', 'buyAdvice'];
-  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumScore', 'overallScore', 'buyAdvice'];
-  readonly insiderColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'insiderActivityScore', 'overallScore', 'buyAdvice'];
+  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'shortRatio', 'insiderActivity', 'momentumScore', 'overallScore'];
+  readonly insiderColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'insiderBuys3M', 'insiderSells3M', 'insiderActivityScore', 'overallScore', 'buyAdvice'];
 
   readonly recalcLoading = signal(false);
   readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
@@ -176,8 +176,7 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStocks();
-    this.loadRate();
-    this.loadPortfolio();
+    this.loadRateThenPortfolio();
     this.loadMacro();
     this.loadStats();
   }
@@ -201,13 +200,23 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  loadPortfolio(): void {
+  loadPortfolio(eurRate?: number): void {
     this.portfolioLoading.set(true);
-    this.portfolioSvc.getSummary()
+    this.portfolioSvc.getSummary(eurRate)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: s  => { this.portfolioSummary.set(s); this.portfolioLoading.set(false); },
         error: () => { this.portfolioLoading.set(false); },
+      });
+  }
+
+  private loadRateThenPortfolio(): void {
+    this.rateLoading.set(true);
+    this.rateSvc.getUsdEur()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: r  => { this.rate.set(r); this.rateLoading.set(false); this.loadPortfolio(r.usdToEur ?? undefined); },
+        error: () => { this.rateLoading.set(false); this.loadPortfolio(); },
       });
   }
 
@@ -257,22 +266,33 @@ export class DashboardComponent implements OnInit {
     return this.syncStatus(id) === 'syncing';
   }
 
-  recalcLastMonday(): void {
+  recalc(period: 'week' | 'month' | 'all'): void {
     const today = new Date();
-    const dow = today.getDay(); // 0=Sun … 6=Sat
-    const daysBack = dow === 0 ? 6 : dow - 1;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - daysBack);
-    const dateStr = monday.toISOString().slice(0, 10);
+    let from: string;
+    let to = today.toISOString().slice(0, 10);
+
+    if (period === 'week') {
+      const dow = today.getDay();
+      const daysBack = dow === 0 ? 6 : dow - 1;
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - daysBack);
+      from = monday.toISOString().slice(0, 10);
+    } else if (period === 'month') {
+      const month = new Date(today);
+      month.setDate(today.getDate() - 30);
+      from = month.toISOString().slice(0, 10);
+    } else {
+      from = '2025-01-01';
+    }
 
     this.recalcLoading.set(true);
     this.recalcMessage.set(null);
-    this.svc.recalculateScores(dateStr, dateStr)
+    this.svc.recalculateScores(from, to)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.recalcLoading.set(false);
-          this.recalcMessage.set({ text: `Scores recalculated for ${dateStr}.`, isError: false });
+          this.recalcMessage.set({ text: `Scores recalculated from ${from} to ${to}.`, isError: false });
           this.loadStocks();
         },
         error: () => {

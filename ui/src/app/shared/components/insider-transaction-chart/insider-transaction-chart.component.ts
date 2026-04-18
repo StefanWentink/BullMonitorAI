@@ -36,8 +36,9 @@ export class InsiderTransactionChartComponent {
       if (!weekMap.has(key)) weekMap.set(key, { buy: 0, sell: 0, names: [] });
       const w = weekMap.get(key)!;
       const shares = tx.sharesAmount ?? 0;
-      if (tx.transactionType === 'Buy') w.buy += shares;
-      else w.sell += shares;
+      const isBuy  = /^(buy|Buy|acquisition|autoBuy)$/.test(tx.transactionType);
+      if (isBuy) w.buy += Math.max(shares, 1);   // count at minimum 1 so zero-share buys are visible
+      else       w.sell += Math.max(shares, 1);
       if (tx.insiderName && !w.names.includes(tx.insiderName)) w.names.push(tx.insiderName);
     }
 

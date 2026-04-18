@@ -1,10 +1,10 @@
 namespace BullMonitor.Mine.Abstractions.Finra;
 
 /// <summary>
-/// Bulk provider for the FINRA <c>thresholdList</c> dataset.
-/// Unlike per-symbol providers this fetches ALL threshold-list entries across the full
-/// universe in paginated batches and returns them as a flat list for the import service
-/// to match against the local stock universe.
+/// Bulk provider for the FINRA <c>otcMarket/name/thresholdList</c> dataset.
+/// Fetches all OTC threshold-list entries in paginated batches and returns them
+/// as a flat list for the import service to match against the local stock universe.
+/// Exchange-listed (NYSE/Nasdaq) Reg SHO data is not available via the FINRA Query API.
 /// </summary>
 public interface IFinraThresholdListProvider
 {

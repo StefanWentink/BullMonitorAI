@@ -19,7 +19,11 @@ internal static class StockDimensionExtensions
         int? daysUntilEarnings = null,
         int? epsBeatStreak = null,
         double? scoreVelocity = null,
-        BullMonitor.Data.Analysis.Configuration.StockAnalysisOptions? options = null)
+        BullMonitor.Data.Analysis.Configuration.StockAnalysisOptions? options = null,
+        decimal? shortInterestPercent = null,
+        double? shortRatioDays = null,
+        int? insiderBuyCount3M = null,
+        int? insiderSellCount3M = null)
     {
         // Velocity-based early exit: fire before absolute thresholds are breached.
         // Requires a negative velocity exceeding the configured drop threshold AND no
@@ -64,6 +68,10 @@ internal static class StockDimensionExtensions
                                         analystUpsidePercent,
                                         daysUntilEarnings,
                                         epsBeatStreak),
+            ShortInterestPercent   = shortInterestPercent,
+            ShortRatioDays         = shortRatioDays,
+            InsiderBuyCount3M      = insiderBuyCount3M,
+            InsiderSellCount3M     = insiderSellCount3M,
         };
     }
 

@@ -99,10 +99,18 @@ public class TipRanksRating
 
     // ── Short Interest ────────────────────────────────────────────────────────
 
-    /// <summary>Short interest as a fraction of float (e.g. 0.085 = 8.5 %). Null when unavailable.</summary>
+    /// <summary>
+    /// Short interest as a fraction of float (e.g. 0.085 = 8.5 %).
+    /// ⚠️ TipRanks does not publish short-interest % of float in any API endpoint.
+    /// This field is reserved for a future data source and will always be null until one is integrated.
+    /// </summary>
     public decimal? ShortInterestPercent { get; set; }
 
-    /// <summary>Short-interest ratio — days to cover (shares short ÷ avg daily volume). Null when unavailable.</summary>
+    /// <summary>
+    /// Short-interest ratio — days to cover (shares short ÷ avg daily volume).
+    /// ⚠️ TipRanks does not publish this value. Populated at query time from FINRA
+    /// consolidated short interest (<c>FinraShortInterest.DaysToCoverQuantity</c>) as a fallback.
+    /// </summary>
     public double? ShortRatioDays { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

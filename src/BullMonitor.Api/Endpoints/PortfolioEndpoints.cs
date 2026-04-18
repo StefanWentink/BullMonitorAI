@@ -30,8 +30,8 @@ internal static class PortfolioEndpoints
     private static async Task<IResult> GetPortfolioSummaryAsync(
         IEntityQueryService<StockTransaction> transactionQuery,
         IStockPriceService priceService,
-        decimal eurRate,
-        CancellationToken cancellationToken)
+        decimal eurRate = 0m,
+        CancellationToken cancellationToken = default)
     {
         var allTxns = await transactionQuery.Get(
             null,
@@ -185,11 +185,11 @@ internal static class PortfolioEndpoints
 
     private static async Task<IResult> GetPortfolioByIdAsync(
         int stockId,
-        decimal eurRate,
         IEntityQueryService<Stock> stockQuery,
         IEntityQueryService<StockTransaction> transactionQuery,
         IStockPriceService priceService,
-        CancellationToken cancellationToken)
+        decimal eurRate = 0m,
+        CancellationToken cancellationToken = default)
     {
         var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
 
