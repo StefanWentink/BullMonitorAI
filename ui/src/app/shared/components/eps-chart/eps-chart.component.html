@@ -22,7 +22,7 @@
       @if (bar.estimateH > 0) {
         <rect [attr.x]="bar.x" [attr.y]="bar.estimateY"
               [attr.width]="bar.w" [attr.height]="bar.estimateH"
-              [class]="bar.isFuture ? 'bar-estimate bar-future' : 'bar-estimate'"
+              class="bar-estimate"
               [matTooltip]="tooltip(quarters()[i])"
               matTooltipPosition="above" />
       }

@@ -1,12 +1,35 @@
 <svg [attr.width]="svgWidth" [attr.height]="svgHeight" viewBox="0 0 700 232"
-     class="score-history-svg" aria-label="Score history chart">
+     class="score-history-svg" aria-label="Score history chart"
+     (mousemove)="onSvgMouseMove($event)"
+     (mouseleave)="onSvgMouseLeave()">
 
   @let data = chartData();
 
+  <defs>
+    <linearGradient id="overall-area-grad" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%"   stop-color="#80deea" stop-opacity="0.28"/>
+      <stop offset="75%"  stop-color="#80deea" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#80deea" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Zone fills -->
+  <rect [attr.x]="chartLeft" [attr.y]="16"
+        [attr.width]="chartRight - chartLeft" [attr.height]="zoneY70 - 16"
+        class="zone-buy" />
+  <rect [attr.x]="chartLeft" [attr.y]="zoneY40"
+        [attr.width]="chartRight - chartLeft" [attr.height]="chartBottom - zoneY40"
+        class="zone-sell" />
+
+  <!-- Zone labels -->
+  <text [attr.x]="chartLeft + 7" [attr.y]="zoneY70 - 5"    class="zone-label zone-label--buy">BUY ZONE ≥ 70</text>
+  <text [attr.x]="chartLeft + 7" [attr.y]="chartBottom - 5" class="zone-label zone-label--sell">CAUTION ≤ 40</text>
+
   <!-- Y grid lines -->
   @for (gl of data.gridLines; track gl.y) {
-    <line [attr.x1]="40" [attr.y1]="gl.y" [attr.x2]="684" [attr.y2]="gl.y"
-          class="grid-line" [class.grid-line--zero]="gl.label === '0'" />
+    <line [attr.x1]="chartLeft" [attr.y1]="gl.y" [attr.x2]="chartRight" [attr.y2]="gl.y"
+          class="grid-line" [class.grid-line--zero]="gl.label === '0'"
+          [class.grid-line--threshold]="gl.label === '70' || gl.label === '40'" />
     <text [attr.x]="36" [attr.y]="gl.y + 4" class="axis-label axis-label--y">{{ gl.label }}</text>
   }
 
@@ -15,30 +38,110 @@
     <text [attr.x]="xl.x" [attr.y]="svgHeight - 4" class="axis-label axis-label--x">{{ xl.label }}</text>
   }
 
-  <!-- Series lines and dots -->
-  @for (s of data.series; track s.label) {
-    @if (s.pointsStr) {
-      <polyline [attr.points]="s.pointsStr" fill="none"
-                [attr.stroke]="s.color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+  <!-- Gradient area fill under Overall (behind lines) -->
+  @if (data.series[0]?.areaD) {
+    <path [attr.d]="data.series[0].areaD" class="area-fill" />
+  }
+
+  <!-- Series: smooth bezier paths, hover dots, end labels, current indicator -->
+  @for (s of data.series; let i = $index; track s.label) {
+    @if (s.pathD) {
+      <path [attr.d]="s.pathD"
+            fill="none"
+            [attr.stroke]="s.color"
+            [attr.stroke-width]="s.strokeWidth"
+            [attr.pathLength]="1"
+            [style.animation-delay]="i * 0.12 + 's'"
+            class="series-line"
+            stroke-linejoin="round"
+            stroke-linecap="round" />
+
       @for (dot of s.dots; track dot.x + '-' + dot.y) {
-        <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3"
-                [attr.fill]="s.color" class="dot"
+        <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="2.5"
+                [attr.fill]="s.color"
+                [style.animation-delay]="(i * 0.12 + 1.1) + 's'"
+                class="dot"
                 [matTooltip]="dotTooltip(s.label, dot)"
                 matTooltipClass="score-history-tip" />
       }
+
+      @if (s.lastDot) {
+        @if (i === 0) {
+          <circle [attr.cx]="s.lastDot.x" [attr.cy]="s.lastDot.y" r="9"
+                  [attr.fill]="s.color" class="current-dot-ring" />
+          <circle [attr.cx]="s.lastDot.x" [attr.cy]="s.lastDot.y" r="4"
+                  [attr.fill]="s.color" class="current-dot" />
+        } @else {
+          <circle [attr.cx]="s.lastDot.x" [attr.cy]="s.lastDot.y" r="3"
+                  [attr.fill]="s.color" stroke="#1e1e2e" stroke-width="1.5"
+                  [style.animation-delay]="(i * 0.12 + 1.1) + 's'"
+                  class="end-dot" />
+        }
+        <text [attr.x]="s.lastDot.x + 8" [attr.y]="s.lastDot.y + 4"
+              [attr.fill]="s.color"
+              [style.animation-delay]="(i * 0.12 + 1.1) + 's'"
+              class="end-label">{{ s.lastDot.value.toFixed(0) }}</text>
+      }
+    }
+  }
+
+  <!-- Right-side score band labels -->
+  <text [attr.x]="chartRight + 4" [attr.y]="zoneY70 - 18"   class="band-label band-label--buy">Strong Buy</text>
+  <text [attr.x]="chartRight + 4" [attr.y]="zoneY70 + 13"   class="band-label band-label--hold">Buy</text>
+  <text [attr.x]="chartRight + 4" [attr.y]="zoneY40 + 13"   class="band-label band-label--sell">Hold</text>
+  <text [attr.x]="chartRight + 4" [attr.y]="chartBottom - 4" class="band-label band-label--danger">Sell</text>
+
+  <!-- Crosshair (visible while hovering) -->
+  @if (hoveredIndex() !== null) {
+    @let hd = hoveredData();
+    @let cx = hoveredX();
+    @let cardX = crosshairCardX();
+
+    <line [attr.x1]="cx" [attr.x2]="cx"
+          [attr.y1]="16" [attr.y2]="chartBottom"
+          class="crosshair-line" />
+
+    @for (s of chartData().series; let i = $index; track s.label) {
+      @if (s.dots[hoveredIndex()!]; as dot) {
+        <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4"
+                [attr.fill]="s.color" stroke="#1e1e2e" stroke-width="2"
+                class="crosshair-dot" />
+      }
+    }
+
+    @if (hd) {
+      <g class="tooltip-card">
+        <rect [attr.x]="cardX" y="18" [attr.width]="152" [attr.height]="92"
+              rx="5" ry="5" class="tooltip-bg" />
+        <text [attr.x]="cardX + 10" y="34" class="tooltip-date">{{ hd.date }}</text>
+        <line [attr.x1]="cardX + 10" [attr.x2]="cardX + 142" y1="38" y2="38" class="tooltip-divider" />
+        @for (v of hd.values; let j = $index; track v.label) {
+          <circle [attr.cx]="cardX + 16" [attr.cy]="55 + j * 16" r="3.5" [attr.fill]="v.color" />
+          <text   [attr.x]="cardX + 24"  [attr.y]="59 + j * 16" class="tooltip-label">{{ v.label }}</text>
+          <text   [attr.x]="cardX + 142" [attr.y]="59 + j * 16" [attr.fill]="v.color" class="tooltip-value">{{ v.value != null ? v.value.toFixed(1) : '–' }}</text>
+        }
+      </g>
     }
   }
 
 </svg>
 
-<!-- Legend -->
+<!-- Legend + delta badge -->
 <div class="legend">
   @for (s of series; track s.key) {
     <span class="legend-item">
-      <svg width="20" height="4" class="legend-line">
-        <line x1="0" y1="2" x2="20" y2="2" [attr.stroke]="s.color" stroke-width="2.5" />
+      <svg width="22" height="6" class="legend-swatch">
+        <line x1="0" y1="3" x2="22" y2="3"
+              [attr.stroke]="s.color" [attr.stroke-width]="s.strokeWidth"
+              stroke-linecap="round" />
       </svg>
-      {{ s.label }}
+      <span class="legend-label">{{ s.label }}</span>
+    </span>
+  }
+  @if (deltaStr()) {
+    <span class="delta-badge" [class]="'delta-badge--' + deltaClass()">
+      {{ (overallDelta() ?? 0) > 1 ? '▲' : (overallDelta() ?? 0) < -1 ? '▼' : '●' }}
+      {{ deltaStr() }}
     </span>
   }
 </div>

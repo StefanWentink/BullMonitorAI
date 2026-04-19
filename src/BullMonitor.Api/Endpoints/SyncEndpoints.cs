@@ -1,7 +1,6 @@
-using BullMonitor.Application.Commands;
-using BullMonitor.Services.Stock.Services;
 using BullMonitor.Api.Extensions;
-using MediatR;
+using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Services.Stock.Services;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -68,14 +67,16 @@ internal static class SyncEndpoints
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncZacksAllCommand(), ct), "zacks", scopeFactory, progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync(
+            (sp, ct) => sp.GetRequiredService<IZacksSnapshotImportService>().SyncAll(ct),
+            "zacks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncZacksBySymbolAsync(
         string symbol,
-        IMediator mediator,
+        IZacksSnapshotImportService importService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new SyncZacksBySymbolCommand(symbol), cancellationToken);
+        var result = await importService.Sync(symbol, cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
@@ -85,14 +86,16 @@ internal static class SyncEndpoints
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncTipRanksAllCommand(), ct), "tipranks", scopeFactory, progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync(
+            (sp, ct) => sp.GetRequiredService<ITipRanksRatingImportService>().SyncAll(ct),
+            "tipranks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncTipRanksBySymbolAsync(
         string symbol,
-        IMediator mediator,
+        ITipRanksRatingImportService importService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new SyncTipRanksBySymbolCommand(symbol), cancellationToken);
+        var result = await importService.Sync(symbol, cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
@@ -102,42 +105,44 @@ internal static class SyncEndpoints
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncPricesAllCommand(), ct), "prices", scopeFactory, progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync(
+            (sp, ct) => sp.GetRequiredService<IPriceImportService>().UpdateAllLatestPrices(ct),
+            "prices", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncPricesBySymbolAsync(
         string symbol,
-        IMediator mediator,
+        IPriceImportService importService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new SyncPricesBySymbolCommand(symbol), cancellationToken);
+        var result = await importService.UpdateLatestPrice(symbol, cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsUpdated, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
     }
 
     private static async Task<IResult> SyncMacroAsync(
-        IMediator mediator,
+        IMacroImportService importService,
         CancellationToken cancellationToken)
     {
-        await mediator.Send(new SyncMacroCommand(), cancellationToken);
+        await importService.SyncAsync(cancellationToken);
         return Results.Ok(new { synced = true });
     }
 
     private static async Task<IResult> SyncMacroHistoryAsync(
         int years,
-        IMediator mediator,
+        IMacroImportService importService,
         CancellationToken cancellationToken)
     {
         var clampedYears = Math.Clamp(years == 0 ? 2 : years, 1, 20);
-        await mediator.Send(new SyncMacroHistoryCommand(clampedYears), cancellationToken);
+        await importService.SyncHistoryAsync(clampedYears, cancellationToken);
         return Results.Ok(new { synced = true, years = clampedYears });
     }
 
     private static async Task<IResult> SyncExchangeRateAsync(
-        IMediator mediator,
+        IExchangeRateImportService importService,
         CancellationToken cancellationToken)
     {
-        var rate = await mediator.Send(new SyncExchangeRateCommand(), cancellationToken);
+        var rate = await importService.SyncTodayAsync(cancellationToken);
         return rate is null
             ? Results.Problem("Exchange rate sync failed")
             : Results.Ok(new { synced = true, date = rate.Date.ToString("yyyy-MM-dd"), rate.UsdToEur });
@@ -147,19 +152,23 @@ internal static class SyncEndpoints
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncSectorIndustryCommand(), ct), "sector-industry", scopeFactory, progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync(
+            (sp, ct) => sp.GetRequiredService<ISectorIndustrySyncService>().SyncAsync(ct),
+            "sector-industry", scopeFactory, progressService, lifetime);
 
     private static IResult SyncFinraAsync(
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptAsync((m, ct) => m.Send(new SyncFinraCommand(), ct), "finra", scopeFactory, progressService, lifetime);
+        SyncEndpointHelper.AcceptAsync(
+            (sp, ct) => sp.GetRequiredService<IFinraShortImportService>().SyncAll(ct),
+            "finra", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncFinraThresholdAsync(
-        IMediator mediator,
+        IFinraThresholdListImportService importService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new SyncFinraThresholdCommand(), cancellationToken);
+        var result = await importService.SyncAll(cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);

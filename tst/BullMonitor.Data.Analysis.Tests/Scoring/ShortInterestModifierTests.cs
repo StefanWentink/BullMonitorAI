@@ -8,15 +8,19 @@ using Xunit;
 namespace BullMonitor.Data.Analysis.Tests.Scoring;
 
 /// <summary>
-/// Unit tests for the short-interest modifier applied to the AnalystConviction dimension.
+/// Unit tests for short-interest signals in the <see cref="StockScoringEngine"/>.
 ///
-/// Thresholds (configurable, defaults):
-///   below 10 %  → no adjustment
-///   10 – 20 %   → score × (1 − 0.05) — mild bearish signal
-///   20 – 30 %   → score × (1 − 0.15) — notable short pressure
-///   above 30 %  → hard cap at 40 (heavy short interest overrides analyst optimism)
+/// Short interest is now modelled as the <c>ShortPressure</c> dimension — an inverted scored
+/// dimension where a HIGH score means LOW short pressure (bullish) and a LOW score means heavy
+/// short-side activity (bearish).  It is a proper weighted dimension that contributes to the
+/// Overall score; it no longer mutates the <c>AnalystConviction</c> score post-hoc.
 ///
-/// The modifier is applied BEFORE the overall roll-up and reads from TipRanksRating.ShortInterestPercent.
+/// With only <c>ShortInterestPercent</c> set (no SVR, no previous SI, no FINRA data):
+///   coveredWeight = 0.40 (ShortInterestLevel leaf only); totalDeclaredWeight = 1.00
+///   missingFraction = 0.60  →  mult = 1 − 0.60^1.5 ≈ 0.535
+///   SI =  5%  →  level = 0.80  →  leaf = 80  →  score ≈ 42.8
+///   SI = 25%  →  level = 0.12  →  leaf = 12  →  score ≈  6.4
+///   SI = 35%  →  level = 0.03  →  leaf =  3  →  score ≈  1.6
 /// </summary>
 public sealed class ShortInterestModifierTests
 {
@@ -24,122 +28,143 @@ public sealed class ShortInterestModifierTests
 
     private static Stock SomeStock() => new() { Symbol = "TEST", Name = "Test Stock" };
 
-    // ── Threshold boundaries ──────────────────────────────────────────────────────
-
-    [Fact]
-    public void BelowThreshold_NoAdjustment()
+    private static double? ShortPressureScore(decimal? shortInterestPercent, StockAnalysisOptions? options = null)
     {
-        var without = ConvictionScore(shortInterest: null);
-        var below = ConvictionScore(shortInterest: 0.05m);   // 5% — below 10% threshold
-
-        below.Should().BeApproximately(without!.Value, precision: 0.01);
-    }
-
-    [Fact]
-    public void ModerateShortInterest_ReducesScoreByFivePercent()
-    {
-        var baseScore = ConvictionScore(shortInterest: null)!.Value;
-        var moderated = ConvictionScore(shortInterest: 0.12m)!.Value;  // 12% — moderate tier
-
-        // Should be exactly 95% of the unmodified score
-        moderated.Should().BeApproximately(Math.Round(baseScore * 0.95, 1), precision: 0.15);
-        moderated.Should().BeLessThan(baseScore);
-    }
-
-    [Fact]
-    public void HighShortInterest_ReducesScoreByFifteenPercent()
-    {
-        var baseScore = ConvictionScore(shortInterest: null)!.Value;
-        var high = ConvictionScore(shortInterest: 0.25m)!.Value;  // 25% — high tier
-
-        // Should be exactly 85% of the unmodified score
-        high.Should().BeApproximately(Math.Round(baseScore * 0.85, 1), precision: 0.15);
-        high.Should().BeLessThan(baseScore);
-    }
-
-    [Fact]
-    public void VeryHighShortInterest_CapsScoreAtForty()
-    {
-        // A strong conviction stock (score well above 40) should be capped
-        var capped = ConvictionScore(shortInterest: 0.35m)!.Value;  // 35% — very high tier
-
-        capped.Should().BeApproximately(40.0, precision: 0.15);
-    }
-
-    [Fact]
-    public void VeryHighShortInterest_LowConvictionStock_NotCappedHigher()
-    {
-        // A bearish stock (all sells) already scores near 0 — cap at 40 must not RAISE it
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
-            {
-                AnalystBuyCount = 0,
-                AnalystHoldCount = 0,
-                AnalystSellCount = 10,
-                AnalystConsensusLabel = "Strong Sell",
-                ShortInterestPercent = 0.40m,
-            },
+            LatestTipRanks = new TipRanksRating { ShortInterestPercent = shortInterestPercent },
         };
 
-        var score = ConvictionDimension(data)!.Value;
+        return StockScoringEngine.Compute(data, options ?? DefaultOptions)
+            .Dimensions.FirstOrDefault(d => d.Name == "ShortPressure")?.Score;
+    }
 
-        // Original score ≈ 2.0 — hard cap at 40 should not increase it
-        score.Should().BeLessThan(10.0);
+    // ── ShortPressure: inverted score ─────────────────────────────────────────────
+
+    [Fact]
+    public void LowShortInterest_ProducesHighShortPressureScore()
+    {
+        // 5% SI → ShortInterestLevel=0.80 → leaf=80; coverage mult≈0.535 → score≈42.8
+        var score = ShortPressureScore(0.05m);
+
+        score.Should().HaveValue();
+        score!.Value.Should().BeApproximately(42.8, precision: 0.5);
+        score.Value.Should().BeGreaterThan(30.0, "low SI = minimal bearish pressure = bullish");
+    }
+
+    [Fact]
+    public void HighShortInterest_ProducesLowShortPressureScore()
+    {
+        // 25% SI → ShortInterestLevel=0.12 → leaf=12; coverage mult≈0.535 → score≈6.4
+        var score = ShortPressureScore(0.25m);
+
+        score.Should().HaveValue();
+        score!.Value.Should().BeApproximately(6.4, precision: 0.5);
+        score.Value.Should().BeLessThan(15.0, "high SI = heavy bearish pressure = bearish");
+    }
+
+    [Fact]
+    public void VeryHighShortInterest_ProducesVeryLowShortPressureScore()
+    {
+        // 35% SI → ShortInterestLevel=0.03 → leaf=3; coverage mult≈0.535 → score≈1.6
+        var score = ShortPressureScore(0.35m);
+
+        score.Should().HaveValue();
+        score!.Value.Should().BeLessThan(5.0, "extreme SI = heavy bearish conviction from short-sellers");
+    }
+
+    [Fact]
+    public void NoShortInterestData_ShortPressureDimensionIsNull()
+    {
+        var data = new StockAnalysisData { Stock = SomeStock() };
+
+        var dimension = StockScoringEngine.Compute(data, DefaultOptions)
+            .Dimensions.FirstOrDefault(d => d.Name == "ShortPressure");
+
+        dimension.Should().BeNull("no SI data means no ShortPressure signal");
     }
 
     // ── Monotone ordering ─────────────────────────────────────────────────────────
 
     [Fact]
-    public void ShortInterest_HigherShortInterest_LowerOrEqualConvictionScore()
+    public void ShortInterest_HigherShortInterest_LowerShortPressureScore()
     {
-        var none = ConvictionScore(shortInterest: null)!.Value;
-        var moderate = ConvictionScore(shortInterest: 0.12m)!.Value;
-        var high = ConvictionScore(shortInterest: 0.25m)!.Value;
-        var cap = ConvictionScore(shortInterest: 0.35m)!.Value;
+        var low   = ShortPressureScore(0.05m)!.Value;
+        var mid   = ShortPressureScore(0.12m)!.Value;
+        var high  = ShortPressureScore(0.25m)!.Value;
+        var vhigh = ShortPressureScore(0.35m)!.Value;
 
-        none.Should().BeGreaterThanOrEqualTo(moderate);
-        moderate.Should().BeGreaterThanOrEqualTo(high);
-        cap.Should().BeApproximately(40.0, precision: 0.15);
+        low.Should().BeGreaterThan(mid);
+        mid.Should().BeGreaterThan(high);
+        high.Should().BeGreaterThan(vhigh);
     }
 
-    // ── Configurable thresholds ───────────────────────────────────────────────────
+    // ── AnalystConviction is independent of short interest ────────────────────────
 
     [Fact]
-    public void CustomThreshold_LowerModerateThreshold_FiresEarlier()
+    public void HighShortInterest_DoesNotModifyAnalystConviction()
     {
-        var defaultOptions = new StockAnalysisOptions { ShortInterestModerateThreshold = 0.10 };
-        var strictOptions = new StockAnalysisOptions { ShortInterestModerateThreshold = 0.05 };
-
-        // 7% SI: no effect with default (≥10% threshold), but fires with strict (≥5% threshold)
-        var defaultScore = ConvictionScore(shortInterest: 0.07m, options: defaultOptions)!.Value;
-        var strictScore = ConvictionScore(shortInterest: 0.07m, options: strictOptions)!.Value;
-
-        strictScore.Should().BeLessThan(defaultScore);
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────────
-
-    private static double? ConvictionScore(decimal? shortInterest, StockAnalysisOptions? options = null) =>
-        ConvictionDimension(BuildData(shortInterest), options);
-
-    private static double? ConvictionDimension(StockAnalysisData data, StockAnalysisOptions? options = null) =>
-        StockScoringEngine.Compute(data, options ?? DefaultOptions)
-            .Dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
-
-    /// <summary>Builds a stock with strong conviction (16/4/2 "Strong Buy") + optional SI.</summary>
-    private static StockAnalysisData BuildData(decimal? shortInterest) =>
-        new()
+        // Unlike the old post-hoc modifier, SI no longer reduces AnalystConviction.
+        // The same buy/hold/sell distribution produces the same AnalystConviction
+        // score regardless of short interest level.
+        var withoutSi = new StockAnalysisData
         {
             Stock = SomeStock(),
             LatestTipRanks = new TipRanksRating
             {
-                AnalystBuyCount = 16,
-                AnalystHoldCount = 4,
-                AnalystSellCount = 2,
-                AnalystConsensusLabel = "Strong Buy",
-                ShortInterestPercent = shortInterest,
+                AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
+                AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = null,
             },
         };
+        var withHighSi = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
+                AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.40m,
+            },
+        };
+
+        var convictionWithout = StockScoringEngine.Compute(withoutSi, DefaultOptions)
+            .Dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
+        var convictionWith = StockScoringEngine.Compute(withHighSi, DefaultOptions)
+            .Dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
+
+        convictionWith.Should().BeApproximately(convictionWithout!.Value, precision: 0.1,
+            "SI is captured in ShortPressure dimension — AnalystConviction is unaffected");
+    }
+
+    // ── ShortPressure contributes to Overall ──────────────────────────────────────
+
+    [Fact]
+    public void HighShortInterest_LowersOverallScore_ViaDimension()
+    {
+        // Lower SI → higher ShortPressure score → higher geometric mean Overall.
+        var lowSi = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
+                AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.05m,
+            },
+        };
+        var highSi = new StockAnalysisData
+        {
+            Stock = SomeStock(),
+            LatestTipRanks = new TipRanksRating
+            {
+                AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
+                AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.35m,
+            },
+        };
+
+        var overallLow  = StockScoringEngine.Compute(lowSi,  DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+        var overallHigh = StockScoringEngine.Compute(highSi, DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+
+        overallLow.Should().BeGreaterThan(overallHigh!.Value,
+            "high SI drags Overall down through the ShortPressure dimension");
+    }
 }

@@ -35,4 +35,5 @@ public class Stock
     public ICollection<FinraShortInterest> ShortInterests { get; set; } = [];
     public ICollection<FinraShortVolumeDaily> ShortVolumeDaily { get; set; } = [];
     public ICollection<TipRanksInsiderTransaction> InsiderTransactions { get; set; } = [];
+    public ICollection<TipRanksConsensusSnapshot> ConsensusSnapshots { get; set; } = [];
 }

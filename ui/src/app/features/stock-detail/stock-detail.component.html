@@ -232,7 +232,11 @@
       <!-- ── 💎 Diamond ── -->
       @if (isDiamond()) {
         <div class="qualifier-block">
-          <div class="qualifier-title qualifier-title--diamond">💎 Diamond — Why this stock qualifies</div>
+          <div class="qualifier-panel-header" (click)="togglePanel('diamond')">
+            <div class="qualifier-title qualifier-title--diamond">💎 Diamond — Why this stock qualifies</div>
+            <mat-icon class="toggle-icon">{{ isPanelOpen('diamond') ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </div>
+          @if (isPanelOpen('diamond')) {
           <div class="qualifier-subtitle">
             Two independent conditions are both satisfied at the same time:
             a <strong>Quick Win</strong> (high near-term momentum with strong analyst backing and low short
@@ -358,13 +362,18 @@
             }
 
           </div>
+          }
         </div>
       }
 
       <!-- ── 🔥 Flame ── -->
       @if (isAccelerating()) {
         <div class="qualifier-block">
-          <div class="qualifier-title qualifier-title--flame">🔥 Riser — Score is accelerating</div>
+          <div class="qualifier-panel-header" (click)="togglePanel('riser')">
+            <div class="qualifier-title qualifier-title--flame">🔥 Riser — Score is accelerating</div>
+            <mat-icon class="toggle-icon">{{ isPanelOpen('riser') ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </div>
+          @if (isPanelOpen('riser')) {
           <div class="qualifier-subtitle">
             The overall quality score has risen by more than the threshold since the last weekly snapshot,
             meaning the stock is improving on multiple fronts right now — not just drifting.
@@ -433,13 +442,18 @@
               </div>
             </div>
           </div>
+          }
         </div>
       }
 
       <!-- ── ⚡ Squeeze Setup ── -->
       @if (isSqueezeSetup()) {
         <div class="qualifier-block">
-          <div class="qualifier-title qualifier-title--squeeze">⚡ Squeeze Setup — Betting against the short sellers</div>
+          <div class="qualifier-panel-header" (click)="togglePanel('squeeze')">
+            <div class="qualifier-title qualifier-title--squeeze">⚡ Squeeze Setup — Betting against the short sellers</div>
+            <mat-icon class="toggle-icon">{{ isPanelOpen('squeeze') ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </div>
+          @if (isPanelOpen('squeeze')) {
           <div class="qualifier-subtitle">
             <strong>Yes — a squeeze setup is a bullish signal, but only when the short sellers are already losing.</strong>
             Short sellers borrow shares and sell them now, planning to buy them back cheaper later to pocket
@@ -528,13 +542,14 @@
             </div>
 
           </div>
+          }
         </div>
       }
 
     </mat-card>
   }
 
-  <!-- ── Price Chart ──
+  <!-- ── Price Chart (always visible) ── -->
   <mat-card class="chart-card">
     <div class="chart-header">
       <h2 class="section-title" style="margin:0">Price History</h2>
@@ -560,10 +575,88 @@
     }
   </mat-card>
 
-  <!-- ── Strengths & Warnings ── -->
-  <h2 class="section-title">Strengths &amp; Warnings</h2>
+  <!-- ── Score History card (always visible) ── -->
+  @if (scoreHistory().length > 1) {
+    <mat-card class="chart-card score-history-card">
+      <div class="score-history-card-header">
+        <span class="score-history-card-title">Score History — Last 90 Days</span>
+        <span class="score-history-card-legend">Overall &middot; Momentum &middot; Fundamental &middot; Growth</span>
+      </div>
+      <bm-score-history-chart [points]="scoreHistory()" />
+    </mat-card>
+  }
 
-  <!-- ── Portfolio ── -->
+  <!-- ── Strengths & Warnings ── -->
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('strengths')">
+      <div class="panel-header-left">
+        <h2 class="section-title">Strengths &amp; Warnings</h2>
+        <span class="panel-badge panel-badge--strength">{{ strengthPoints().length }}</span>
+        @if (warningPoints().length > 0) {
+          <span class="panel-badge panel-badge--warning">{{ warningPoints().length }}</span>
+        }
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('strengths') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('strengths')) {
+      @if (strengthPoints().length === 0 && warningPoints().length === 0) {
+        <p class="sw-empty">No signals identified — add more provider data to generate insights.</p>
+      } @else {
+        <div class="sw-columns">
+          @if (strengthPoints().length > 0) {
+            <div class="sw-group">
+              <div class="sw-group-header sw-group-header--strength">✓ Strengths</div>
+              <div class="sw-group-body">
+                @for (item of strengthPoints(); track item.text) {
+                  <div class="sw-item sw-item--strength">
+                    <mat-icon class="sw-icon">check_circle_outline</mat-icon>
+                    <div class="sw-text">
+                      <span class="sw-main">{{ item.text }}</span>
+                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (warningPoints().length > 0) {
+            <div class="sw-group">
+              <div class="sw-group-header sw-group-header--warning">⚠ Warnings</div>
+              <div class="sw-group-body">
+                @for (item of warningPoints(); track item.text) {
+                  <div class="sw-item sw-item--warning">
+                    <mat-icon class="sw-icon">warning_amber</mat-icon>
+                    <div class="sw-text">
+                      <span class="sw-main">{{ item.text }}</span>
+                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <!-- ── My Position ── -->
+  <div class="collapsible-section" [class.collapsible-section--alert]="isOwned() && shouldSell()">
+    <div class="collapsible-section-header" (click)="togglePanel('position')">
+      <div class="panel-header-left">
+        <h2 class="section-title">My Position</h2>
+        @if (isOwned() && shouldSell()) {
+          <mat-icon class="panel-alert-icon" matTooltip="Sell conditions triggered — review your position">warning</mat-icon>
+          <span class="panel-badge panel-badge--alert">{{ metSellConditions().length }} sell signal{{ metSellConditions().length === 1 ? '' : 's' }}</span>
+        } @else if (isOwned()) {
+          <span class="panel-badge panel-badge--ok">{{ netShares() | number:'1.0-0' }} shares</span>
+        } @else {
+          <span class="panel-badge panel-badge--neutral">Not held</span>
+        }
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('position') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('position')) {
   <mat-card class="portfolio-card">
     <mat-card-header>
       <mat-icon mat-card-avatar>account_balance_wallet</mat-icon>
@@ -747,22 +840,21 @@
       </mat-card-content>
     </mat-card>
   }
+    }
+  </div>
 
-  <!-- ── Score analysis ── -->
-  <h2 class="section-title">Score Analysis</h2>
+  <!-- ── Score Analysis ── -->
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('score')">
+      <h2 class="section-title">Score Analysis</h2>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('score') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('score')) {
   <div class="score-visual-layout">
 
-    <!-- Left column: radar + score history -->
+    <!-- Left column: radar -->
     <div class="score-left-col">
       <bm-score-radar [dimensions]="s.scores" />
-
-      @if (scoreHistory().length > 1) {
-        <div class="score-history-inline">
-          <div class="score-history-inline-header">Score History — Last 90 Days</div>
-          <p class="chart-subtitle" style="margin: 2px 0 6px">Overall &middot; Momentum &middot; Fundamental &middot; Growth</p>
-          <bm-score-history-chart [points]="scoreHistory()" />
-        </div>
-      }
     </div>
 
     <!-- Right column: expected price + dimension bars -->
@@ -786,16 +878,26 @@
       </div>
 
       <!-- Dimension sub-score bar cards -->
-      <div class="dimension-bars-grid">
-        @for (dim of scoreDimensions(); track dim.name) {
-          <bm-dimension-bars [dimension]="dim" />
+      <div class="dimension-bars-list">
+        @for (pair of pairedDimensions(); track pair[0].name) {
+          <div class="dimension-pair">
+            <bm-dimension-bars [dimension]="pair[0]" />
+            @if (pair[1]; as dim2) { <bm-dimension-bars [dimension]="dim2" /> }
+          </div>
         }
       </div>
     </div>
   </div>
+    }
+  </div>
 
   <!-- ── Provider Data ── -->
-  <h2 class="section-title">Provider Data</h2>
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('providers')">
+      <h2 class="section-title">Provider Data</h2>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('providers') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('providers')) {
   <div class="provider-groups">
 
     <!-- ── Row: Analyst Consensus + Consensus Trend Chart ── -->
@@ -1016,6 +1118,8 @@
       </div>
     }
 
+  </div>
+    }
   </div>
 </div>
 

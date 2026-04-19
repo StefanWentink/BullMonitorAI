@@ -65,6 +65,13 @@ public record StockAnalysisData
     public IReadOnlyList<FinraShortVolumeDaily> ShortVolumeDaily { get; init; } = [];
 
     /// <summary>
+    /// Last 8 "all analysts" consensus snapshots, ordered ascending by date.
+    /// Used for the ConsensusDrift leaf in AnalystConviction — trend of buy-ratio over ~90 days.
+    /// Empty list falls back gracefully (leaf scored as null).
+    /// </summary>
+    public IReadOnlyList<TipRanksConsensusSnapshot> ConsensusHistory { get; init; } = [];
+
+    /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
     /// universe by <c>StockAnalysisService</c>.  Null for single-stock detail queries where
     /// cross-stock ranking context is unavailable.

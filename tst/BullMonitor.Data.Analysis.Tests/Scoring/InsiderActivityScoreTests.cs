@@ -75,10 +75,10 @@ public sealed class InsiderActivityScoreTests
     // ── ClusterSignal thresholds ──────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1, 49.4)]   // 1 buyer:  netScore=0.5+ln(2)/4×√(1/6)=0.571 → leaf=57.1; cluster=0.4 → leaf=40; score=0.55×57.1+0.45×40≈49.4
-    [InlineData(2, 67.7)]   // 2 buyers: netScore=0.5+ln(3)/4×√(2/6)=0.659 → leaf=65.9; cluster=0.7 → leaf=70; score=0.55×65.9+0.45×70≈67.7
-    [InlineData(3, 86.0)]   // 3 buyers: netScore=0.5+ln(4)/4×√(3/6)=0.745 → leaf=74.5; cluster=1.0 → leaf=100; score=0.55×74.5+0.45×100≈86.0
-    [InlineData(5, 95.0)]   // 5 buyers: netScore=0.5+ln(6)/4×√(5/6)=0.909 → leaf=90.9; cluster=1.0 → leaf=100; score=0.55×90.9+0.45×100≈95.0
+    [InlineData(1, 45.2)]   // 1 buyer:  netScore≈0.571 → leaf=57.1; cluster=0.4 → leaf=40; score≈45.2
+    [InlineData(2, 61.6)]   // 2 buyers: netScore≈0.658 → leaf=65.8; cluster=0.7 → leaf=70; score≈61.6
+    [InlineData(3, 78.0)]   // 3 buyers: netScore≈0.745 → leaf=74.5; cluster=1.0 → leaf=100; score≈78.0
+    [InlineData(5, 86.4)]   // 5 buyers: netScore≈0.909 → leaf=90.9; cluster=1.0 → leaf=100; score≈86.4
     public void ClusterSignal_BuyerCount_MapToExpectedScore(int buyers, double expectedScore)
     {
         var data = new StockAnalysisData
@@ -108,7 +108,7 @@ public sealed class InsiderActivityScoreTests
     // ── Net buyer ratio ───────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(86.0)]  // 3 buyers / 3 buys / 0 sells: netScore=0.5+ln(4)/4×√(3/6)=0.745 → leaf=74.5; cluster=100; score=86.0
+    [InlineData(78.0)]  // 3 buyers / 3 buys / 0 sells: netScore≈0.745 → leaf=74.5; cluster=100; score≈78.0
     public void ThreeBuyers_ZeroSellers_ReturnsExpectedScore(double expected)
     {
         var data = DataWithBuyers(buyers: 3, buys: 3);

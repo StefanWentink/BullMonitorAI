@@ -209,6 +209,7 @@ internal sealed class StockAnalysisQuery(
         var insiderCutoff = upper.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
+        var consensusCutoff = upper.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
 
         return query
             .Where(s => s.IsActive)
@@ -258,7 +259,11 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ShortVolumeDaily
                 .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= upper)
                 .OrderByDescending(v => v.TradeDate)
-                .Take(30));
+                .Take(30))
+            .Include(s => s.ConsensusSnapshots
+                .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= upper)
+                .OrderByDescending(c => c.Date)
+                .Take(8));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -273,6 +278,7 @@ internal sealed class StockAnalysisQuery(
         var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
         var insiderCutoff = since.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var svrCutoff = since.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
+        var consensusCutoff = since.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
         var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
 
         return query
@@ -324,6 +330,10 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ShortVolumeDaily
                 .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= since)
                 .OrderByDescending(v => v.TradeDate)
-                .Take(30));
+                .Take(30))
+            .Include(s => s.ConsensusSnapshots
+                .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= since)
+                .OrderByDescending(c => c.Date)
+                .Take(8));
     }
 }

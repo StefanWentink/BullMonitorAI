@@ -11,17 +11,17 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// Unit tests for the analyst conviction scoring logic inside <see cref="StockScoringEngine"/>.
 ///
 /// Scoring formula — four weighted components (null when data missing):
-///   zacks      = (5 − rank) / 4  or null when Zacks absent              (weight 0.25)
-///   label      = ConsensusLabelToScore(label)                           (weight 0.25)
-///   ratio      = (buy + 0.5×hold) / (buy + hold + SellPenaltyFactor×sell)   (weight 0.50)
+///   label      = ConsensusLabelToScore(label)                           (weight 0.28)
+///   ratio      = (buy + 0.5×hold) / (buy + hold + SellPenaltyFactor×sell)   (weight 0.37)
 ///              × min(1, sqrt(total / AnalystCoverageReference)) [coverage discount]
 ///              null when counts are absent
-///   wallstreet = averaged FMP + Yahoo ratios (null when absent)         (weight 0.25)
+///   wallstreet = averaged FMP + Yahoo ratios (null when absent)         (weight 0.15)
+///   drift      = 90-day buy-ratio trend score (null when absent)        (weight 0.20)
 ///
-/// When only TipRanks data is provided (Zacks=null, wallstreet=null):
-///   totalDeclaredWeight = 1.00, coveredWeight = 0.80 → missingFraction = 0.20
-///   coverageMultiplier  = 1 − 0.20^1.5 ≈ 0.911
-///   AnalystConvictionScore = normalizedScore × 0.911 × 100
+/// When only TipRanks data is provided (no FMP/Yahoo/ConsensusHistory):
+///   totalDeclaredWeight = 1.00, coveredWeight = 0.65 (label + ratio)
+///   missingFraction = 0.35 → coverageMultiplier = 1 − 0.35^1.5 ≈ 0.793
+///   AnalystConvictionScore = normalizedScore × 0.793 × 100
 ///
 /// Default options: SellPenaltyFactor = 2.0, AnalystCoverageReference = 12.
 /// </summary>
@@ -88,13 +88,13 @@ public sealed class AnalystConvictionScoreTests
     // Expected values are derived from the exact formula above.
 
     [Theory]
-    [InlineData(16, 4,  2, "Strong Buy",  78.2)]  // labelNorm=1.00 ratioNorm=0.750 → (35+33.75)/0.80=85.94×0.911
-    [InlineData( 8, 2,  1, "Strong Buy",  76.6)]  // labelNorm=1.00 ratioNorm=0.718 → (35+32.31)/0.80=84.14×0.911
-    [InlineData( 3, 1,  0, "Strong Buy",  65.7)]  // labelNorm=1.00 ratioNorm=0.505 → (35+22.73)/0.80=72.16×0.911
-    [InlineData(10, 4,  6, "Hold",        43.6)]  // labelNorm=0.50 ratioNorm=0.462 → (17.5+20.79)/0.80=47.86×0.911
-    [InlineData(10, 0,  0, "Strong Buy",  86.6)]  // labelNorm=1.00 ratioNorm=0.913 → (35+41.09)/0.80=95.11×0.911
-    [InlineData( 0, 0, 10, "Strong Sell",  2.0)]  // labelNorm=0.05 ratioNorm=0.000 → (1.75+0.00)/0.80=2.19×0.911
-    [InlineData( 0, 10, 0, "Hold",        43.3)]  // labelNorm=0.50 ratioNorm=0.456 → (17.5+20.52)/0.80=47.53×0.911
+    [InlineData(16, 4,  2, "Strong Buy",  68.0)]
+    [InlineData( 8, 2,  1, "Strong Buy",  66.6)]
+    [InlineData( 3, 1,  0, "Strong Buy",  57.0)]
+    [InlineData(10, 4,  6, "Hold",        37.9)]
+    [InlineData(10, 0,  0, "Strong Buy",  75.4)]
+    [InlineData( 0, 0, 10, "Strong Sell",  1.7)]
+    [InlineData( 0, 10, 0, "Hold",        37.7)]
     public void AnalystConviction_TipRanksOnly_ReturnsExpectedScore(
         int buy, int hold, int sell, string label, double expected)
     {
@@ -165,9 +165,9 @@ public sealed class AnalystConvictionScoreTests
     [Fact]
     public void LabelOnly_NoCountData_ReturnsLabelAnchoredPenalizedScore()
     {
-        // Only label is present; ratio=null (no counts), wallstreet=null
-        // coveredWeight=0.35, missingFraction=0.65, coverageMultiplier=1−0.65^1.5≈0.476
-        // result = 1.00 × 0.476 × 100 ≈ 47.6
+        // Only label is present; ratio=null (no counts), wallstreet=null, drift=null
+        // coveredWeight=0.28, missingFraction=0.72, coverageMultiplier=1−0.72^1.5≈0.389
+        // result = 1.00 × 0.389 × 100 ≈ 38.9
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -184,7 +184,7 @@ public sealed class AnalystConvictionScoreTests
 
         conviction.Should().NotBeNull();
         conviction!.Score.Should().HaveValue();
-        conviction.Score!.Value.Should().BeApproximately(47.6, precision: 0.15);
+        conviction.Score!.Value.Should().BeApproximately(38.9, precision: 0.15);
     }
 
     [Fact]

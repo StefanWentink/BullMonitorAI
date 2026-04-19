@@ -44,9 +44,9 @@ public sealed class MomentumScoreTests
     // ── RS Rating (single-leaf coverage) ─────────────────────────────────────────
 
     [Theory]
-    [InlineData(90, 31.5)]   // rsScore=0.8990 → leaf=89.9; mult≈0.3505 → 89.9×0.3505
-    [InlineData(50, 17.3)]   // rsScore=0.4949 → leaf=49.5; mult≈0.3505 → 49.5×0.3505
-    [InlineData(10,  3.2)]   // rsScore=0.0909 → leaf=9.1;  mult≈0.3505 → 9.1×0.3505
+    [InlineData(90, 29.8)]   // rsScore=0.8990 → leaf=89.9; covered=0.40 of 1.70 → mult≈0.331 → 29.8
+    [InlineData(50, 16.4)]   // rsScore=0.4949 → leaf=49.5; covered=0.40 of 1.70 → mult≈0.331 → 16.4
+    [InlineData(10,  3.2)]   // rsScore=0.0909 → leaf= 9.1; covered=0.40 of 1.70 → mult≈0.331 →  3.2
     public void RsRatingOnly_ReturnsExpectedScore(double rsRating, double expected)
     {
         var data = new StockAnalysisData { Stock = SomeStock(), RsRating = rsRating };
@@ -87,10 +87,10 @@ public sealed class MomentumScoreTests
     public void GoldenCross_AllFivePoints_ReturnsExpectedScore()
     {
         // SMA-200 ×2 (2pt) + SMA-50 (1pt) + SMA-21 (1pt) + GC21>50 (1pt) + GC50>200 (1pt) = 6/6 pts → trendScore=1.0
-        // No ZacksRating → no 52W-high pts; covered=0.45, mult≈0.3906 → 100×0.3906=39.1
+        // No ZacksRating → no 52W-high pts; covered=0.45 of 1.70 → mult≈0.369 → 100×0.369=36.9
         var data = DataWithSmaOnly(price: 200m, sma21: 150.0, sma50: 120.0, sma200: 100.0);
 
-        Dimension(data)!.Value.Should().BeApproximately(39.1, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(36.9, precision: 0.3);
     }
 
     [Fact]

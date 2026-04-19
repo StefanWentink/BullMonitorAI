@@ -86,6 +86,14 @@ public class StockAnalysisOptions
     /// </summary>
     public int PtRevisionWindowDays { get; set; } = 90;
 
+    /// <summary>
+    /// Short post-earnings window for the PT revision burst leaf.
+    /// Captures rapid analyst consensus shifts (upgrades / target raises) immediately after
+    /// an earnings beat or guidance raise. Requires at least 2 qualifying revisions to fire.
+    /// Default: 14 days.
+    /// </summary>
+    public int PtRevisionBurstWindowDays { get; set; } = 14;
+
     // ── Earnings risk ─────────────────────────────────────────────────────────────
 
     /// <summary>

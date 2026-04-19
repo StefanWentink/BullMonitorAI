@@ -29,10 +29,10 @@ internal static class StockScoringEngine
         double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
 
         // ── Snapshot dimensions ─────────────────────────────────────────────────
-        var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, options);
+        var consensusDrift = ComputeConsensusDrift(data.ConsensusHistory);
+        var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, consensusDrift, options);
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
         var fundamental = ComputeFundamentalDimension(z, tr, p, options);
-        var growth = ComputeGrowthDimension(z, tr, p, options);
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
         var aiInsight = ComputeAiInsightDimension(tr, options);
@@ -46,15 +46,22 @@ internal static class StockScoringEngine
             svr5,
             options);
 
-        // ── Time-series execution signals ────────────────────────────────────────────
+        // ── Time-series execution signals ─────────────────────────────────────────────
         var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
         var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
         var epsDispersionMultiplier = ComputeEpsDispersionMultiplier(data.EarningsHistory);
+        var epsSurpriseAcceleration = ComputeEpsSurpriseAcceleration(data.EarningsHistory);
+        var revenueSurpriseAcceleration = ComputeRevenueSurpriseAcceleration(data.EarningsHistory);
+        var epsGrowthAcceleration = ComputeEpsGrowthAcceleration(data.EarningsHistory);
         var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
+        var ptRevisionBurst = ComputePtRevisionBurst(data.RecentAnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
+        var growth = ComputeGrowthDimension(z, tr, p, epsGrowthAcceleration, options);
         var execution = ComputeExecutionDimension(
-            epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore, epsDispersionMultiplier, options);
+            epsBeatStreak, revenueBeatStreak, ptRevisionScore, ptRevisionBurst,
+            hedgeFundScore, optionsSentimentScore, epsDispersionMultiplier,
+            epsSurpriseAcceleration, revenueSurpriseAcceleration, options);
 
         // ── Overall — all 9 scored dimensions, linear pipeline, no post-hoc mutation ────────
         var overall = ComputeOverallDimension(
@@ -125,6 +132,7 @@ internal static class StockScoringEngine
 
     private static ScoreDimension? ComputeAnalystConvictionDimension(
         TipRanksRating? t, FmpRating? f, YahooRating? y,
+        double? consensusDrift,
         StockAnalysisOptions options)
     {
         // TipRanks: calibrated consensus label anchors the conviction reading
@@ -143,17 +151,22 @@ internal static class StockScoringEngine
         if (y is not null) { var r = AsymmetricBuyRatio(y.BuyCount, y.HoldCount, y.SellCount, options); if (r.HasValue) wsValues.Add(r.Value); }
         double? wallStreetScore = wsValues.Count > 0 ? wsValues.Average() : null;
 
+        // Consensus drift: buy-ratio change over ~90 days — improving consensus is more
+        // actionable than a static reading; declining consensus is an early exit signal.
+        double? driftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) : null;
+
         ScoreDimension[] leaves =
         [
-            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",  0, tipRanksScore,    0.35),
-            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",            1, tipRanksConsensus, 0.45),
-            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                 2, wallStreetScore,  0.20),
+            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",             0, tipRanksScore,    0.28),
+            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",                       1, tipRanksConsensus, 0.37),
+            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                           2, wallStreetScore,  0.15),
+            Leaf("ConsensusDrift", "90-day buy-ratio trend: improving consensus is more actionable than static",  3, driftScore,       0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("AnalystConviction", "Conviction",
-                "Analyst buy/hold/sell conviction from TipRanks calibrated consensus label (35 %) and asymmetric ratio (45 %), plus FMP/Yahoo Wall Street reinforcement (20 %). Sells penalised 2×; thin coverage discounted via √(n/12).",
+                "Analyst buy/hold/sell conviction: TipRanks calibrated label (28 %), asymmetric ratio (37 %), FMP/Yahoo Wall Street (15 %), and 90-day consensus drift trend (20 %). Sells penalised 2×; thin coverage discounted via √(n/12); improving consensus rewarded.",
                 1, score, options.AnalystConvictionWeight, leaves)
             : null;
     }
@@ -337,7 +350,7 @@ internal static class StockScoringEngine
     // ZacksRank is fundamentally an earnings estimate REVISION MOMENTUM signal —
     // Rank 1 means analysts are actively raising estimates; Rank 3 means neutral.
 
-    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, double? epsGrowthAcceleration, StockAnalysisOptions options)
     {
         // Zacks Rank 1 (Strong Buy revisions) → 1.0, Rank 5 (Strong Sell revisions) → 0.0
         double? zacksRankScore = z?.ZacksRank is byte rank ? (5.0 - rank) / 4.0 : null;
@@ -361,19 +374,28 @@ internal static class StockScoringEngine
             ? ScoringCurves.AnalystUpside(up) : null;
         double? surpriseScore = z?.EpsLatestSurprise is decimal s ? ScoringCurves.EpsSurprise((double)s) : null;
 
+        // EPS growth acceleration: OLS slope of YoY EPS growth rates across recent quarters.
+        // Positive slope = O'Neil "A" criterion (accelerating earnings) — one of the most
+        // empirically validated GARP signals.  Scored via GrowthAcceleration curve.
+        double? growthAccelScore = epsGrowthAcceleration.HasValue
+            ? ScoringCurves.GrowthAcceleration(epsGrowthAcceleration.Value)
+            : null;
+
         ScoreDimension[] leaves =
         [
-            Leaf("ZacksRevisionMomentum", "Zacks rank as EPS estimate revision momentum signal",           0, zacksRankScore,     0.20),
-            Leaf("EpsGrowth",             "Forward EPS growth from current to next year estimate",          1, epsGrowthScore,     0.25),
-            Leaf("RevenueGrowth",         "Year-over-year revenue growth rate",                             2, revenueGrowthScore, 0.20),
-            Leaf("AnalystUpside",         "Analyst consensus price target upside from current price",       3, upsideScore,        0.20),
-            Leaf("EpsSurprise",           "Latest EPS actual vs estimate surprise",                         4, surpriseScore,      0.15),
+            Leaf("ZacksRevisionMomentum", "Zacks rank as EPS estimate revision momentum signal",                0, zacksRankScore,     0.15),
+            Leaf("EpsGrowth",             "Forward EPS growth from current to next year estimate",             1, epsGrowthScore,     0.22),
+            Leaf("EpsGrowthAcceleration", "OLS slope of YoY EPS growth rates (O'Neil 'A' criterion) — accelerating earnings growth is the most reliable GARP signal",
+                                                                                                               2, growthAccelScore,  0.15),
+            Leaf("RevenueGrowth",         "Year-over-year revenue growth rate",                               3, revenueGrowthScore, 0.18),
+            Leaf("AnalystUpside",         "Analyst consensus price target upside from current price",         4, upsideScore,        0.20),
+            Leaf("EpsSurprise",           "Latest EPS actual vs estimate surprise",                           5, surpriseScore,      0.10),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Growth", "Growth",
-                "Forward earnings and revenue trajectory anchored by Zacks Rank revision momentum.",
+                "Forward earnings and revenue trajectory: Zacks revision momentum (15 %), EPS growth (22 %), EPS growth acceleration — O'Neil 'A' criterion (15 %), revenue growth (18 %), analyst upside (20 %), EPS surprise (10 %).",
                 4, score, options.GrowthWeight, leaves)
             : null;
     }
@@ -605,49 +627,164 @@ internal static class StockScoringEngine
     /// </summary>
     private static double? ComputePtRevisionScore(
         IReadOnlyList<TipRanksAnalystRating> ratings,
+        StockAnalysisOptions options) =>
+        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionWindowDays, minRevisions: 1, options);
+
+    /// <summary>
+    /// 14-day post-earnings burst window. Requires at least 2 qualifying revisions to fire so
+    /// a single analyst outlier cannot dominate. Uses the same quality-weighted formula as the
+    /// 90-day velocity signal but anchored to the immediate post-earnings reaction window where
+    /// rapid consensus shifts carry the highest predictive power.
+    /// </summary>
+    private static double? ComputePtRevisionBurst(
+        IReadOnlyList<TipRanksAnalystRating> ratings,
+        StockAnalysisOptions options) =>
+        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionBurstWindowDays, minRevisions: 2, options);
+
+    /// <summary>
+    /// Shared quality-weighted PT revision computation across an arbitrary lookback window.
+    /// </summary>
+    private static double? ComputePtRevisionScoreWithWindow(
+        IReadOnlyList<TipRanksAnalystRating> ratings,
+        int windowDays,
+        int minRevisions,
         StockAnalysisOptions options)
     {
-        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-options.PtRevisionWindowDays);
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-windowDays);
 
         double numerator = 0.0;
         double denominator = 0.0;
+        int qualifyingCount = 0;
 
         foreach (var r in ratings.Where(r => r.RatingDate >= cutoff))
         {
             if (r.PriceTarget is not decimal pt) continue;
 
-            // Analyst quality: use AnalystSuccessRate when available; default 0.5 (neutral weight).
             double quality = r.AnalystSuccessRate ?? 0.5;
 
             double signedPct;
             if (r.PreviousPriceTarget is decimal prev && prev != 0m)
             {
-                // Explicit PT change: signed percentage, capped at ±30 %.
                 signedPct = Math.Clamp((double)((pt - prev) / prev), -0.30, 0.30);
             }
             else
             {
-                // PreviousPriceTarget absent (e.g. initiation, reiteration with no prior target).
-                // Infer direction from the analyst action with a conservative assumed magnitude.
                 signedPct = r.Action?.ToLowerInvariant() switch
                 {
-                    "upgraded" => 0.07,
+                    "upgraded"   => 0.07,
                     "downgraded" => -0.07,
-                    "initiated" => 0.03,
-                    _ => 0.0,   // reiterated / unknown — neutral, no contribution
+                    "initiated"  => 0.03,
+                    _            => 0.0,
                 };
                 if (signedPct == 0.0) continue;
             }
 
             numerator += quality * signedPct;
             denominator += quality;
+            qualifyingCount++;
         }
 
-        if (denominator < double.Epsilon) return null;
+        if (denominator < double.Epsilon || qualifyingCount < minRevisions) return null;
 
-        // Normalise [-0.30, +0.30] → [0, 1]: neutral maps to 0.50.
         double composite = numerator / denominator;
         return Math.Clamp((composite + 0.30) / 0.60, 0.0, 1.0);
+    }
+
+    /// <summary>
+    /// OLS slope of EPS surprise percentages over the last 6 reported quarters (oldest → newest).
+    /// Positive = analyst estimates are being beaten by an increasing margin — estimate reset
+    /// cycle in progress. Returns null when fewer than 3 reported quarters are available.
+    /// </summary>
+    private static double? ComputeEpsSurpriseAcceleration(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var surprises = records
+            .Where(r => r.EpsSurprisePercent.HasValue)
+            .OrderBy(r => r.FiscalYear).ThenBy(r => r.FiscalQuarter)
+            .TakeLast(6)
+            .Select(r => r.EpsSurprisePercent!.Value)
+            .ToList();
+
+        return surprises.Count >= 3 ? OlsSlope(surprises) : null;
+    }
+
+    /// <summary>
+    /// OLS slope of revenue surprise percentages over the last 6 reported quarters.
+    /// Same interpretation as <see cref="ComputeEpsSurpriseAcceleration"/>.
+    /// </summary>
+    private static double? ComputeRevenueSurpriseAcceleration(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var surprises = records
+            .Where(r => r.RevenueSurprisePercent.HasValue)
+            .OrderBy(r => r.FiscalYear).ThenBy(r => r.FiscalQuarter)
+            .TakeLast(6)
+            .Select(r => r.RevenueSurprisePercent!.Value)
+            .ToList();
+
+        return surprises.Count >= 3 ? OlsSlope(surprises) : null;
+    }
+
+    /// <summary>
+    /// OLS slope of year-over-year EPS growth rates across the last 4 reported quarters.
+    /// Positive = earnings growth is accelerating (O'Neil "A" criterion).
+    /// Requires same-quarter data from the prior year for each recent quarter.
+    /// Returns null when fewer than 3 YoY comparisons can be computed.
+    /// </summary>
+    private static double? ComputeEpsGrowthAcceleration(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var byKey = records.ToDictionary(r => (r.FiscalYear, r.FiscalQuarter));
+        var growthRates = new List<double>();
+
+        foreach (var r in records
+            .Where(r => r.EpsActual.HasValue)
+            .OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter)
+            .Take(4))
+        {
+            if (!byKey.TryGetValue((r.FiscalYear - 1, r.FiscalQuarter), out var prev)) continue;
+            if (prev.EpsActual is null || prev.EpsActual == 0) continue;
+            growthRates.Add((r.EpsActual!.Value - prev.EpsActual.Value) / Math.Abs(prev.EpsActual.Value));
+        }
+
+        growthRates.Reverse(); // oldest first for slope
+        return growthRates.Count >= 3 ? OlsSlope(growthRates) : null;
+    }
+
+    /// <summary>
+    /// Buy-ratio delta between the most-recent 4 consensus snapshots and the oldest 4 in the
+    /// 90-120 day window loaded into <c>ConsensusHistory</c>.
+    /// Positive delta = consensus is strengthening; negative = analysts are downgrading.
+    /// Returns null when fewer than 5 snapshots are available (can't distinguish trend from noise).
+    /// </summary>
+    private static double? ComputeConsensusDrift(IReadOnlyList<TipRanksConsensusSnapshot> history)
+    {
+        if (history.Count < 5) return null;
+
+        static double BuyRatio(TipRanksConsensusSnapshot s)
+        {
+            var total = s.BuyCount + s.HoldCount + s.SellCount;
+            return total > 0 ? (double)s.BuyCount / total : 0.5;
+        }
+
+        var recent = history.TakeLast(4).Average(BuyRatio);
+        var older  = history.Take(4).Average(BuyRatio);
+        return recent - older;
+    }
+
+    /// <summary>
+    /// Ordinary least-squares slope for a series of values indexed 0…n-1 (oldest first).
+    /// Returns 0 when the denominator is zero (constant series).
+    /// </summary>
+    private static double OlsSlope(IReadOnlyList<double> values)
+    {
+        var n = values.Count;
+        var meanX = (n - 1) / 2.0;
+        var meanY = values.Average();
+        double num = 0.0, den = 0.0;
+        for (var i = 0; i < n; i++)
+        {
+            num += (i - meanX) * (values[i] - meanY);
+            den += (i - meanX) * (i - meanX);
+        }
+        return den > 0 ? num / den : 0.0;
     }
 
     /// <summary>
@@ -832,9 +969,12 @@ internal static class StockScoringEngine
         int? epsBeatStreak,
         int? revenueBeatStreak,
         double? ptRevisionScore,
+        double? ptRevisionBurst,
         double? hedgeFundScore,
         double? optionsSentimentScore,
         double epsDispersionMultiplier,
+        double? epsSurpriseAcceleration,
+        double? revenueSurpriseAcceleration,
         StockAnalysisOptions options)
     {
         // EPS dispersion multiplier [0.6, 1.2]: tight analyst estimates boost the beat streak;
@@ -844,25 +984,34 @@ internal static class StockScoringEngine
             : null;
         double? revLeaf = revenueBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(revenueBeatStreak.Value) : null;
         double? ptLeaf = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
+        double? burstLeaf = ptRevisionBurst.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionBurst.Value) : null;
+        double? surpriseAccelLeaf = epsSurpriseAcceleration.HasValue ? ScoringCurves.SurpriseAcceleration(epsSurpriseAcceleration.Value) : null;
+        double? revSurpriseAccelLeaf = revenueSurpriseAcceleration.HasValue ? ScoringCurves.SurpriseAcceleration(revenueSurpriseAcceleration.Value) : null;
 
         ScoreDimension[] leaves =
         [
-            Leaf("EpsBeatStreak",        "Consecutive quarters beating EPS estimates (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100)",
-                 0, beatLeaf,               0.35),
-            Leaf("RevenueBeatStreak",    "Consecutive quarters beating revenue estimates (same scoring curve as EPS beat streak)",
-                 1, revLeaf,               0.15),
-            Leaf("PtRevisionVelocity",   "Quality-weighted average PT revision magnitude and direction over the last 90 days (0 = consensus cuts, 0.5 = neutral, 1 = strong consensus raises)",
-                 2, ptLeaf,               0.25),
-            Leaf("HedgeFundAccumulation","Recency-weighted trend across recent quarterly 13F snapshots (latest quarter carries full weight; each older quarter halves)",
-                 3, hedgeFundScore,        0.15),
-            Leaf("OptionsSentiment",     "Average put/call ratio over recent trading days (lower = more bullish call positioning)",
-                 4, optionsSentimentScore, 0.10),
+            Leaf("EpsBeatStreak",          "Consecutive quarters beating EPS estimates (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100)",
+                 0, beatLeaf,               0.25),
+            Leaf("RevenueBeatStreak",      "Consecutive quarters beating revenue estimates (same scoring curve as EPS beat streak)",
+                 1, revLeaf,               0.10),
+            Leaf("RevenueSurpriseAccel",   "OLS slope of revenue surprise % over last 6 quarters — accelerating beats signal a revenue estimate reset cycle",
+                 2, revSurpriseAccelLeaf,  0.05),
+            Leaf("PtRevisionVelocity",     "Quality-weighted average PT revision magnitude and direction over the last 90 days (0 = consensus cuts, 0.5 = neutral, 1 = strong consensus raises)",
+                 3, ptLeaf,               0.18),
+            Leaf("PtRevisionBurst",        "Same quality-weighted formula over a 14-day post-earnings window — rapid analyst consensus shifts after beats are the highest-conviction PT revision signal (requires ≥2 revisions)",
+                 4, burstLeaf,            0.15),
+            Leaf("EpsSurpriseAcceleration","OLS slope of EPS surprise % over last 6 quarters — positive slope signals analyst estimate reset in progress (the most reliable predictor of near-term outperformance)",
+                 5, surpriseAccelLeaf,    0.15),
+            Leaf("HedgeFundAccumulation",  "Recency-weighted trend across recent quarterly 13F snapshots (latest quarter carries full weight; each older quarter halves)",
+                 6, hedgeFundScore,        0.08),
+            Leaf("OptionsSentiment",       "Average put/call ratio over recent trading days (lower = more bullish call positioning)",
+                 7, optionsSentimentScore, 0.04),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Execution", "Execution",
-                "Smart-money and execution composite: EPS beat streak (35 %), revenue beat streak (15 %), PT revision velocity (25 %), hedge-fund share accumulation (15 %), options flow sentiment (10 %). Excluded from Overall — used for investment profile classification.",
+                "Smart-money and execution composite: EPS beat streak (25 %), revenue beat streak (10 %), revenue surprise acceleration (5 %), PT revision velocity 90d (18 %), PT revision burst 14d (15 %), EPS surprise acceleration (15 %), hedge-fund accumulation (8 %), options flow (4 %). Excluded from Overall — used for investment profile classification.",
                 9, score, options.ExecutionWeight, leaves)
             : null;
     }

@@ -1,4 +1,4 @@
-namespace BullMonitor.Application.Models;
+namespace BullMonitor.Api.Contracts;
 
 /// <summary>A paged list of items returned by ranked-stock queries.</summary>
 public record PagedResult<T>(int Total, int Page, int PageSize, IReadOnlyList<T> Items);

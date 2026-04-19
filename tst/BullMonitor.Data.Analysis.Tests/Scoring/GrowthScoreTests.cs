@@ -40,9 +40,9 @@ public sealed class GrowthScoreTests
     // ── Zacks Rank revision momentum ─────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1, 28.4)]   // (5-1)/4=1.0 → leaf=100; covered=0.20; mult≈0.284 → 28.4
-    [InlineData(3, 14.2)]   // (5-3)/4=0.5 → leaf=50;  covered=0.20; mult≈0.284 → 14.2
-    [InlineData(5,  0.0)]   // (5-5)/4=0.0 → leaf=0;   covered=0.20; mult≈0.284 →  0.0
+    [InlineData(1, 21.6)]   // (5-1)/4=1.0 → leaf=100; covered=0.15; mult≈0.216 → 21.6
+    [InlineData(3, 10.8)]   // (5-3)/4=0.5 → leaf=50;  covered=0.15; mult≈0.216 → 10.8
+    [InlineData(5,  0.0)]   // (5-5)/4=0.0 → leaf=0;   covered=0.15; mult≈0.216 →  0.0
     public void ZacksRankOnly_ReturnsExpectedScore(int rank, double expected)
     {
         var data = new StockAnalysisData
@@ -122,7 +122,7 @@ public sealed class GrowthScoreTests
             },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(93.0, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(87.3, precision: 0.3);
     }
 
     // ── EPS surprise ─────────────────────────────────────────────────────────────

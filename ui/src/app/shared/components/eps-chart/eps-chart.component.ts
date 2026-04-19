@@ -80,7 +80,7 @@ export class EpsChartComponent {
         actualH:   actH,
         beat,
         hasData,
-        isFuture: q.reportedDate === null,
+        isFuture: q.epsActual === null && q.reportedDate === null,
       };
     });
 

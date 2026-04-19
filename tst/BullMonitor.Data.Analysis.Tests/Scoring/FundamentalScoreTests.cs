@@ -117,7 +117,9 @@ public sealed class FundamentalScoreTests
             },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(84.3, precision: 0.3);
+        // New leaves PriceFCF and QualityMargins are null (not in test data), reducing coverage.
+        // PriceToBook weight reduced to 0.05, TipRanksFundamental to 0.05; new leaves add to total.
+        Dimension(data)!.Value.Should().BeApproximately(74.2, precision: 0.3);
     }
 
     // ── TipRanks FundamentalScore only ────────────────────────────────────────────
@@ -125,15 +127,15 @@ public sealed class FundamentalScoreTests
     [Fact]
     public void TipRanksFundamentalOnly_HighScore_HeavyCoverageDiscount()
     {
-        // Fund=80 → leaf=80.0; covered=0.20/1.05=0.190; missing=0.810
-        // mult=1-0.810^1.5≈0.271 → 80×0.271=21.7
+        // Fund=80 → leaf=80.0; covered=0.05 of 1.10; missing=1.05/1.10=0.9545
+        // mult=1-0.9545^1.5≈0.067 → 80×0.067≈5.4
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
             LatestTipRanks = new TipRanksRating { FundamentalScore = 80.0 },
         };
 
-        Dimension(data)!.Value.Should().BeApproximately(21.7, precision: 0.3);
+        Dimension(data)!.Value.Should().BeApproximately(5.4, precision: 0.3);
     }
 
     // ── Zacks ForwardPeRatio fallback ─────────────────────────────────────────────

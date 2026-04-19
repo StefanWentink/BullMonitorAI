@@ -39,15 +39,15 @@ public sealed class WeightedScoreCoverageTests
     [Fact]
     public void SingleLeaf_HeavyCoveragePenalty_FarBelowLeafValue()
     {
-        // ZacksRank=1 → leaf=100 (score=1.0×100); covered=0.20; missing=0.80
-        // mult = 1-0.80^1.5 ≈ 0.284; score ≈ 28.4
+        // ZacksRank=1 → leaf=100 (score=1.0×100); covered=0.15 of 1.00; missing=0.85
+        // mult = 1-0.85^1.5 ≈ 0.216; score ≈ 21.6
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
             LatestZacks = new ZacksRating { ZacksRank = 1 },
         };
 
-        GrowthScore(data)!.Value.Should().BeApproximately(28.4, precision: 0.3);
+        GrowthScore(data)!.Value.Should().BeApproximately(21.6, precision: 0.3);
         GrowthScore(data)!.Value.Should().BeLessThan(50.0); // well below the 100-point leaf value
     }
 
@@ -78,10 +78,10 @@ public sealed class WeightedScoreCoverageTests
     [Fact]
     public void AllLeafs_NoCoveragePenalty_ScoreEqualsNormalisedScore()
     {
-        // All 5 leaves covered, no missing-fraction penalty (mult=1.0).
-        // ZacksRank=1→100, EpsGrowth=40%→86 (PL), EpsSurprise=1.0→100 (PL cap),
-        // RevenueGrowth=25%→PL between (0.20,0.75)-(0.30,0.90)→82.5, AnalystUpside=30%→100.
-        // Weighted = 100×0.20 + 86×0.25 + 82.5×0.20 + 100×0.20 + 100×0.15 = 93.0
+        // All 5 original leaves covered but EpsGrowthAcceleration=null (no EarningsHistory); coverage penalty applied.
+        // New leaf weights: ZacksRevisionMomentum(0.15), EpsGrowth(0.22), RevenueGrowth(0.18),
+        //                   AnalystUpside(0.20), EpsSurprise(0.10); covered=0.85, missing=0.15
+        // mult = 1-0.15^1.5≈0.942; normalizedScore≈92.7 → score≈87.3
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -99,7 +99,7 @@ public sealed class WeightedScoreCoverageTests
             },
         };
 
-        GrowthScore(data)!.Value.Should().BeApproximately(93.0, precision: 0.5);
+        GrowthScore(data)!.Value.Should().BeApproximately(87.3, precision: 0.5);
     }
 
     // ── Coverage monotonicity ─────────────────────────────────────────────────────

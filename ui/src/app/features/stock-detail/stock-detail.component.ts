@@ -19,7 +19,7 @@ import { MatTableModule } from '@angular/material/table';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
@@ -191,6 +191,71 @@ export class StockDetailComponent implements OnInit {
 
   readonly scoreHistory        = signal<ScoreHistoryPoint[]>([]);
   readonly scoreHistoryLoading = signal(false);
+
+  // ── Collapsible panels ────────────────────────────────────────────────────
+  private readonly _panels = signal<Record<string, boolean>>({
+    diamond: false, squeeze: false, riser: false,
+    strengths: false, position: false, score: true, providers: true,
+  });
+
+  togglePanel(key: string): void {
+    this._panels.update(m => ({ ...m, [key]: !m[key] }));
+  }
+
+  isPanelOpen(key: string): boolean {
+    return this._panels()[key] ?? true;
+  }
+
+  // ── Strengths & Warnings ─────────────────────────────────────────────────
+  private readonly _allSignals = computed<{ type: 'strength' | 'warning'; text: string; detail?: string }[]>(() => {
+    const s = this.stock();
+    if (!s) return [];
+    const items: { type: 'strength' | 'warning'; text: string; detail?: string }[] = [];
+    const overall    = this.overallScore();
+    const momentum   = this.momentumDimScore();
+    const conviction = this.convictionScore();
+    const fundamental = this.fundamentalScore();
+    const growth     = this.growthScore();
+    const insider    = this.insiderScore();
+    const rs         = this.rsRating();
+    const si         = s.meta.shortInterestPercent;
+    const epsBeat    = s.meta.epsBeatStreak ?? 0;
+    const upside     = s.meta.expectedUpsidePercentage ?? 0;
+
+    if ((overall    ?? 0) >= 70)  items.push({ type: 'strength', text: `Strong overall composite (${overall?.toFixed(1)})` });
+    if ((conviction ?? 0) >= 70)  items.push({ type: 'strength', text: `High analyst conviction (${conviction?.toFixed(1)})`, detail: 'Broad buy consensus with strong price target' });
+    if ((fundamental ?? 0) >= 70) items.push({ type: 'strength', text: `Solid fundamentals (${fundamental?.toFixed(1)})`, detail: 'Favorable P/E, ROE and balance sheet metrics' });
+    if ((growth     ?? 0) >= 65)  items.push({ type: 'strength', text: `Positive growth trajectory (${growth?.toFixed(1)})`, detail: 'Revenue and EPS growth on track' });
+    if ((momentum   ?? 0) >= 70)  items.push({ type: 'strength', text: `Strong price momentum (${momentum?.toFixed(1)})`, detail: 'Technical trend and 12-month return above peers' });
+    if (epsBeat >= 3)             items.push({ type: 'strength', text: `EPS beat streak: ${epsBeat} consecutive quarters`, detail: 'Consistent earnings delivery above analyst estimates' });
+    if (upside >= 0.15)           items.push({ type: 'strength', text: `${(upside * 100).toFixed(1)}% expected upside to consensus target` });
+    if ((rs ?? 0) >= 80)          items.push({ type: 'strength', text: `RS Rating ${rs?.toFixed(0)} — top-quintile price performer` });
+    if ((insider ?? 0) >= 60)     items.push({ type: 'strength', text: `Net insider buying (score ${insider?.toFixed(1)})`, detail: 'Multiple insiders acquiring shares in the last 90 days' });
+    if ((s.meta.revenueBeatStreak ?? 0) >= 2)
+      items.push({ type: 'strength', text: `Revenue beat streak: ${s.meta.revenueBeatStreak} quarters` });
+
+    for (const c of (s.sellAnalysis?.conditions ?? []).filter(c => c.isMet))
+      items.push({ type: 'warning', text: c.description, detail: c.detail });
+    if ((si ?? 0) >= 0.20)        items.push({ type: 'warning', text: `High short interest: ${((si ?? 0) * 100).toFixed(1)}% of float`, detail: 'Conviction score penalised; potential squeeze risk' });
+    if ((overall ?? 100) < 40)    items.push({ type: 'warning', text: `Weak overall composite (${overall?.toFixed(1)})` });
+    if ((conviction ?? 100) < 40) items.push({ type: 'warning', text: `Weak analyst conviction (${conviction?.toFixed(1)})` });
+    if (upside < -0.05)           items.push({ type: 'warning', text: `Negative expected upside (${(upside * 100).toFixed(1)}%)`, detail: 'Consensus target is below current price' });
+
+    return items;
+  });
+
+  readonly strengthPoints = computed(() => this._allSignals().filter(i => i.type === 'strength'));
+  readonly warningPoints  = computed(() => this._allSignals().filter(i => i.type === 'warning'));
+
+  // ── Paired dimension bars (sorted by sub-score count for balanced layout) ─
+  readonly pairedDimensions = computed<[ScoreDimension, ScoreDimension | null][]>(() => {
+    const dims = this.scoreDimensions();
+    const sorted = [...dims].sort((a, b) => (b.subScores?.length ?? 0) - (a.subScores?.length ?? 0));
+    const pairs: [ScoreDimension, ScoreDimension | null][] = [];
+    for (let i = 0; i < sorted.length; i += 2)
+      pairs.push([sorted[i], sorted[i + 1] ?? null]);
+    return pairs;
+  });
 
   // ── Flags ─────────────────────────────────────────────────────────────────
 

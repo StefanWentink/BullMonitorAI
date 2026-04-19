@@ -1,8 +1,8 @@
 using BullMonitor.Api.Contracts;
-using BullMonitor.Application.Commands;
-using BullMonitor.Application.Models;
-using BullMonitor.Application.Queries.Analysis;
-using MediatR;
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.Analysis.Interfaces;
+using BullMonitor.Data.Analysis.Models;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -61,41 +61,37 @@ internal static class AnalysisEndpoints
         DateOnly? referenceDate,
         int page,
         int pageSize,
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
     {
-        var paged = await mediator.Send(new GetRankedStocksQuery(referenceDate, page, pageSize), cancellationToken);
-        return Results.Ok(new RankedStocksResponse(paged.Total, paged.Page, paged.PageSize, paged.Items));
+        var pageNum = Math.Max(1, page == 0 ? 1 : page);
+        var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 2000);
+        var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        var items = results.Skip((pageNum - 1) * size).Take(size).ToList();
+        return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items));
     }
 
     private static async Task<IResult> GetStatsAsync(
         DateOnly? referenceDate,
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
-    {
-        var stats = await mediator.Send(new GetAnalysisStatsQuery(referenceDate), cancellationToken);
-        return Results.Ok(stats);
-    }
+        => Results.Ok(await analysisService.GetStats(referenceDate, cancellationToken));
 
     private static async Task<IResult> GetRisersAsync(
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken,
         int days = 14,
         int topN = 20)
-    {
-        var results = await mediator.Send(
-            new GetRisersQuery(null, Math.Clamp(days, 7, 90), Math.Clamp(topN, 5, 50)),
-            cancellationToken);
-        return Results.Ok(results);
-    }
+        => Results.Ok(await analysisService.GetRisers(
+            null, Math.Clamp(days, 7, 90), Math.Clamp(topN, 5, 50), cancellationToken));
 
     private static async Task<IResult> GetStockAnalysisBySymbolAsync(
         string symbol,
         DateOnly? referenceDate,
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetStockAnalysisBySymbolQuery(symbol, referenceDate), cancellationToken);
+        var result = await analysisService.GetStockAnalysis(symbol, referenceDate, cancellationToken);
         return result is null
             ? Results.NotFound(new { error = $"Stock '{symbol}' not found or inactive" })
             : Results.Ok(result);
@@ -104,10 +100,10 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetStockAnalysisByIdAsync(
         int id,
         DateOnly? referenceDate,
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetStockAnalysisByIdQuery(id, referenceDate), cancellationToken);
+        var result = await analysisService.GetStockAnalysis(id, referenceDate, cancellationToken);
         return result is null
             ? Results.NotFound(new { error = $"Stock with id {id} not found or inactive" })
             : Results.Ok(result);
@@ -116,10 +112,14 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetStockPriceHistoryBySymbolAsync(
         string symbol,
         int? days,
-        IMediator mediator,
+        IEntityQuery<StockPrice> priceQuery,
         CancellationToken cancellationToken)
     {
-        var prices = await mediator.Send(new GetStockPriceHistoryBySymbolQuery(symbol, days ?? 90), cancellationToken);
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
+        var prices = await priceQuery.Get(
+            p => p.Stock.Symbol == symbol && p.Date >= cutoff,
+            p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume),
+            cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for '{symbol}'" })
             : Results.Ok(prices.OrderBy(p => p.Date));
@@ -128,10 +128,14 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetStockPriceHistoryByIdAsync(
         int id,
         int? days,
-        IMediator mediator,
+        IEntityQuery<StockPrice> priceQuery,
         CancellationToken cancellationToken)
     {
-        var prices = await mediator.Send(new GetStockPriceHistoryByIdQuery(id, days ?? 90), cancellationToken);
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
+        var prices = await priceQuery.Get(
+            p => p.StockId == id && p.Date >= cutoff,
+            p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume),
+            cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for stock id {id}" })
             : Results.Ok(prices.OrderBy(p => p.Date));
@@ -140,34 +144,43 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetScoreHistoryByIdAsync(
         int id,
         int? days,
-        IMediator mediator,
+        IStockScoreHistoryRepository scoreHistoryRepo,
         CancellationToken cancellationToken)
     {
-        var history = await mediator.Send(new GetScoreHistoryByIdQuery(id, days ?? 90), cancellationToken);
-        return Results.Ok(history);
+        var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 90, cancellationToken);
+        var points = history
+            .Select(h => new ScoreHistoryPoint(
+                h.SnapshotDate, h.OverallScore, h.MomentumScore, h.FundamentalScore, h.GrowthScore))
+            .ToList();
+        return Results.Ok(points);
     }
 
     private static async Task<IResult> SnapshotScoresAsync(
-        IMediator mediator,
+        IStockScoreSnapshotService snapshotService,
         CancellationToken cancellationToken)
     {
-        await mediator.Send(new SnapshotScoresCommand(), cancellationToken);
+        await snapshotService.SnapshotAsync(cancellationToken);
         return Results.Ok(new { snapshotDate = DateOnly.FromDateTime(DateTime.UtcNow) });
     }
 
     private static async Task<IResult> GetDiamondStocksAsync(
         DateOnly? referenceDate,
-        IMediator mediator,
+        IStockAnalysisService analysisService,
         CancellationToken cancellationToken)
     {
-        var diamonds = await mediator.Send(new GetDiamondStocksQuery(referenceDate), cancellationToken);
+        var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        var diamonds = results
+            .Where(r => r.Scores.InvestmentProfile.IsDiamond)
+            .OrderByDescending(r => r.Scores.CatalystScore ?? r.Scores.OverallScore ?? -1)
+            .ThenByDescending(r => r.Scores.OverallScore ?? -1)
+            .ToList();
         return Results.Ok(diamonds);
     }
 
     private static async Task<IResult> BackfillScoresAsync(
         DateOnly? from,
         DateOnly? to,
-        IMediator mediator,
+        IStockScoreSnapshotService snapshotService,
         CancellationToken cancellationToken)
     {
         var minimumDate = new DateOnly(2025, 1, 1);
@@ -177,7 +190,7 @@ internal static class AnalysisEndpoints
             return Results.BadRequest(new { error = "'to' must be on or after 'from'." });
 
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        await mediator.Send(new BackfillScoresCommand(startDate, end), cancellationToken);
+        await snapshotService.BackfillAsync(startDate, end, cancellationToken);
         return Results.Ok(new { startDate, to = end });
     }
 }

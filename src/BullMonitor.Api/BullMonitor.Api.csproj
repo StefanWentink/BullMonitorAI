@@ -17,7 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BullMonitor.Application\BullMonitor.Application.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Analysis\BullMonitor.Data.Analysis.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.EF\BullMonitor.Data.EF.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />

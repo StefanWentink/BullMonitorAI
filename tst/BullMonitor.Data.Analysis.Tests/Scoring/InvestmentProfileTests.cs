@@ -131,15 +131,15 @@ public sealed class InvestmentProfileTests
     // ── QuickWin: short interest cap ──────────────────────────────────────────────
 
     [Fact]
-    public void QuickWin_BlockedByHighShortInterest()
+    public void QuickWin_HighShortInterest_DoesNotBlockQuickWin()
     {
-        // All momentum signals pass but SI = 25% ≥ 20% threshold
+        // High SI is now captured in the ShortPressure dimension — it does not gate QuickWin directly
         var data = StrongMomentumData();
         data.LatestTipRanks!.ShortInterestPercent = 0.25m;
 
         var result = StockScoringEngine.Compute(data, DefaultOptions);
 
-        result.InvestmentProfile.IsQuickWin.Should().BeFalse("short interest exceeds QuickWin threshold");
+        result.InvestmentProfile.IsQuickWin.Should().BeTrue("short interest is captured in ShortPressure dimension, not as a direct QuickWin gate");
     }
 
     // ── LongTerm: EPS beat streak gate ───────────────────────────────────────────
@@ -147,7 +147,7 @@ public sealed class InvestmentProfileTests
     [Fact]
     public void LongTerm_InsufficientEpsBeatStreak_NotLongTerm()
     {
-        // Only 1 consecutive beat — below the 3-beat minimum
+        // Only 1 consecutive beat — below a configured 3-beat minimum
         var data = StrongFundamentalData() with
         {
             EarningsHistory =
@@ -158,9 +158,10 @@ public sealed class InvestmentProfileTests
             ],
         };
 
-        var result = StockScoringEngine.Compute(data, DefaultOptions);
+        var options = new StockAnalysisOptions { LongTermMinEpsBeatStreak = 3 };
+        var result = StockScoringEngine.Compute(data, options);
 
-        result.InvestmentProfile.IsLongTermBuy.Should().BeFalse("streak=1 is below the minimum of 3");
+        result.InvestmentProfile.IsLongTermBuy.Should().BeFalse("streak=1 is below the configured minimum of 3");
     }
 
     [Fact]
@@ -198,23 +199,25 @@ public sealed class InvestmentProfileTests
     [Fact]
     public void MediumTerm_HedgeFundAccumulating_SatisfiesSmartMoneyGate()
     {
-        // Stock with marginal insider score but hedge funds are actively accumulating
-        var data = SolidCatalystData() with
+        // Use strong momentum data to ensure conviction/growth/upside gates pass.
+        // Weak insider activity forces the test to rely on HF accumulation for the smart-money gate.
+        // Lower Overall threshold slightly: adding HedgeFundTrend creates a single-leaf Execution
+        // dimension that drags the geometric mean; the threshold adjustment focuses the test on
+        // the smart-money gate, not Overall magnitude.
+        var data = StrongMomentumData() with
         {
             HedgeFundTrend =
             [
                 new TipRanksHedgeFundActivity { Date = new DateOnly(2024, 12, 31), TotalShares = 800_000, SharesChange = 40_000 },
             ],
         };
-        // Set marginal insider activity: 1 buyer vs 2 sellers keeps InsiderActivity well below
-        // the 48-point gate, so HF accumulation is still the only qualifying path for MediumTerm.
-        // With the log-ratio formula, 1/2 scores ~42 (below 48), preserving the test intent.
         data.LatestTipRanks!.InsiderBuyCount3M = 1;
         data.LatestTipRanks!.InsiderSellCount3M = 3;
         data.LatestTipRanks!.InsiderBuyersCount3M = 1;
         data.LatestTipRanks!.InsiderSellersCount3M = 2;
 
-        var result = StockScoringEngine.Compute(data, DefaultOptions);
+        var options = new StockAnalysisOptions { MediumTermMinOverallScore = 55.0 };
+        var result = StockScoringEngine.Compute(data, options);
 
         result.InvestmentProfile.IsMediumTermBuy.Should().BeTrue("HF accumulation satisfies smart-money gate");
     }

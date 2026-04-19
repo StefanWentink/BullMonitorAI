@@ -61,6 +61,11 @@ internal static class ScoringCurves
         ["PayoutSustainability"]   = "Payout Sustainability",
         ["QualityMargins"]         = "Quality Margins",
         ["IndicatorConsensus"]     = "Indicator Consensus",
+        ["ConsensusDrift"]         = "Consensus Drift",
+        ["EpsSurpriseAcceleration"]= "Surprise Acceleration",
+        ["RevenueSurpriseAccel"]   = "Revenue Surprise Trend",
+        ["EpsGrowthAcceleration"]  = "EPS Growth Acceleration",
+        ["PtRevisionBurst"]        = "PT Revision Burst",
     };
 
     /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
@@ -404,6 +409,56 @@ internal static class ScoringCurves
             ( 0.002, 0.85),
             ( 0.003, 0.92),
             ( 0.005, 1.00));  // very heavy net buying vs float → strong bullish signal
+
+    /// <summary>
+    /// OLS slope of consecutive EPS or revenue surprise percentages (e.g. 0.05 = +5 %).
+    /// Positive slope = analyst estimates are being beaten by an increasing margin over time
+    /// (estimate reset cycle in progress). Negative = beats are shrinking or misses accelerating.
+    /// Curve is centred at 0.50 (flat trend); strong acceleration (slope ≥ 0.10 per quarter)
+    /// maps to 1.00; sharp deceleration (≤ −0.15) maps to 0.05.
+    /// </summary>
+    internal static double SurpriseAcceleration(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.15, 0.05),  // sharply decelerating surprises
+            (-0.05, 0.25),
+            (-0.02, 0.40),
+            ( 0.00, 0.50),  // flat trend
+            ( 0.02, 0.60),
+            ( 0.05, 0.75),
+            ( 0.10, 0.90),
+            ( 0.15, 1.00)); // strongly accelerating positive surprises
+
+    /// <summary>
+    /// OLS slope of year-over-year EPS growth rates across the last 4 reported quarters.
+    /// Positive slope = EPS growth is accelerating (O'Neil "A" criterion).
+    /// Centred at 0.50 (steady growth); a slope of ≥0.10 per quarter maps to 1.00.
+    /// </summary>
+    internal static double GrowthAcceleration(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.30, 0.05),  // sharply decelerating earnings growth
+            (-0.10, 0.20),
+            (-0.03, 0.38),
+            ( 0.00, 0.50),  // steady, non-accelerating growth
+            ( 0.03, 0.62),
+            ( 0.07, 0.78),
+            ( 0.10, 0.90),
+            ( 0.20, 1.00)); // strongly accelerating EPS growth rate
+
+    /// <summary>
+    /// Buy-ratio drift: change in the fraction of buy recommendations over a ~90-day window.
+    /// Positive delta = consensus is strengthening (more analysts becoming bullish).
+    /// Centred at 0.50 (stable consensus); a +0.15 improvement maps to 0.90+.
+    /// </summary>
+    internal static double ConsensusDrift(double delta) =>
+        PiecewiseLinear(delta,
+            (-0.25, 0.05),  // sharp consensus deterioration
+            (-0.10, 0.20),
+            (-0.03, 0.38),
+            ( 0.00, 0.50),  // stable consensus
+            ( 0.03, 0.62),
+            ( 0.10, 0.80),
+            ( 0.20, 0.95),
+            ( 0.30, 1.00)); // dramatic consensus improvement
 
     /// <summary>
     /// Linearly interpolates between sorted (x → y) breakpoints.

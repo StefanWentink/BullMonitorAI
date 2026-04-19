@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BullMonitor.Common.Enums;
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
@@ -120,9 +121,16 @@ public sealed class FinraShortImportService(
         // by passing a flag via a sentinel DataSetCall (SVR-only).
         var svrResult = await SyncSvrAllAsync(cancellationToken);
 
+        stopwatch.Stop();
+        var totalImported = siImported + svrResult.ItemsImported;
+        var totalSkipped  = siSkipped  + svrResult.ItemsSkipped;
+        SyncProgress.Finish(
+            SyncProgressService.KeyFor(ProviderName.Finra),
+            $"{totalImported} imported, {totalSkipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
+
         return StockImportResult.Success(
-            siImported + svrResult.ItemsImported,
-            siSkipped  + svrResult.ItemsSkipped,
+            totalImported,
+            totalSkipped,
             svrResult.ItemsUpdated,
             stopwatch.Elapsed);
     }
@@ -131,10 +139,13 @@ public sealed class FinraShortImportService(
 
     private async Task<StockImportResult> SyncSvrAllAsync(CancellationToken cancellationToken)
     {
-        var stopwatch = Stopwatch.StartNew();
-        var stocks    = await StockQuery.GetAllActive(cancellationToken);
-        int imported  = 0, skipped = 0, errors = 0;
-        var today     = DateTimeProvider.Today;
+        var stopwatch    = Stopwatch.StartNew();
+        var stocks       = await StockQuery.GetAllActive(cancellationToken);
+        int imported     = 0, skipped = 0, errors = 0;
+        var today        = DateTimeProvider.Today;
+        var progressKey  = SyncProgressService.KeyFor(ProviderName.Finra);
+
+        SyncProgress.Start(progressKey, stocks.Count);
 
         foreach (var stock in stocks)
         {
@@ -188,6 +199,10 @@ public sealed class FinraShortImportService(
             {
                 Logger.LogError(ex, "FINRA SVR sync failed for {Symbol}", stock.Symbol);
                 errors++;
+            }
+            finally
+            {
+                SyncProgress.Tick(progressKey);
             }
         }
 

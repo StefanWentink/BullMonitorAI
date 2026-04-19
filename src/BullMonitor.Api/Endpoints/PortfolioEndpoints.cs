@@ -1,6 +1,7 @@
 using BullMonitor.Api.Contracts;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.Abstractions.Services;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -30,8 +31,8 @@ internal static class PortfolioEndpoints
     private static async Task<IResult> GetPortfolioSummaryAsync(
         IEntityQueryService<StockTransaction> transactionQuery,
         IStockPriceService priceService,
-        decimal eurRate = 0m,
-        CancellationToken cancellationToken = default)
+        decimal eurRate,
+        CancellationToken cancellationToken)
     {
         var allTxns = await transactionQuery.Get(
             null,
@@ -62,7 +63,6 @@ internal static class PortfolioEndpoints
                 var totalBuyQty = buys.Sum(t => t.Quantity);
                 var totalCostUsd = buys.Sum(t => t.Quantity * t.PricePerShare);
                 var avgBuyPrice = totalBuyQty > 0 ? totalCostUsd / totalBuyQty : 0m;
-                // CostEur: use per-transaction rate when available, fall back to current eurRate
                 var costEur = buys.Any(b => b.UsdEurRate.HasValue)
                     ? buys.Sum(b => b.Quantity * b.PricePerShare * (b.UsdEurRate ?? eurRate))
                     : (decimal?)null;
@@ -124,7 +124,7 @@ internal static class PortfolioEndpoints
         var totCostEur = positions.All(p => p.CostEur.HasValue) ? positions.Sum(p => p.CostEur!.Value) : (decimal?)null;
         var totValueUsd = positions.All(p => p.CurrentValueUsd.HasValue) ? positions.Sum(p => p.CurrentValueUsd!.Value) : (decimal?)null;
         var totValueEur = totValueUsd.HasValue ? totValueUsd.Value * eurRate : (decimal?)null;
-        var totGainUsd = (totValueUsd.HasValue) ? totValueUsd.Value - totCostUsd : (decimal?)null;
+        var totGainUsd = totValueUsd.HasValue ? totValueUsd.Value - totCostUsd : (decimal?)null;
         var totGainUsdPct = totGainUsd.HasValue && totCostUsd > 0 ? totGainUsd.Value / totCostUsd * 100m : (decimal?)null;
         var totGainEur = (totValueEur.HasValue && totCostEur.HasValue) ? totValueEur.Value - totCostEur.Value : (decimal?)null;
         var totGainEurPct = totGainEur.HasValue && totCostEur is > 0 ? totGainEur.Value / totCostEur.Value * 100m : (decimal?)null;

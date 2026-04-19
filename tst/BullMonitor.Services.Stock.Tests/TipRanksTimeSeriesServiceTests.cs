@@ -325,6 +325,48 @@ public sealed class TipRanksTimeSeriesServiceTests
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    // ── Drug-pipeline entries ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task SyncAsync_DrugPipeline_DeduplicatesByNameAndStage()
+    {
+        _drugPipelineQuery
+            .Setup(q => q.Get(
+                It.IsAny<Expression<Func<TipRanksDrugPipelineEntry, bool>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new TipRanksDrugPipelineEntry
+            {
+                StockId = StockId, Name = "DrugA", Stage = "phase2",
+            }]);
+
+        SetupAllOtherQueriesEmpty(skipDrugPipeline: true);
+
+        var data = BuildData(drugPipeline:
+        [
+            MakeDrugPipeline("DrugA", "phase2"),  // duplicate — skip
+            MakeDrugPipeline("DrugA", "phase3"),  // same name, new stage → new
+            MakeDrugPipeline("DrugB", "phase1"),  // new name → new
+        ]);
+
+        await BuildSut().SyncAsync(data, StockId, CancellationToken.None);
+
+        _drugPipelineRepo.Verify(r => r.Insert(
+            It.Is<List<TipRanksDrugPipelineEntry>>(l => l.Count == 2),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SyncAsync_DrugPipeline_EmptyIncoming_DoesNotQuery()
+    {
+        SetupAllOtherQueriesEmpty();
+
+        await BuildSut().SyncAsync(BuildData(), StockId, CancellationToken.None);
+
+        _drugPipelineQuery.Verify(q => q.Get(
+            It.IsAny<Expression<Func<TipRanksDrugPipelineEntry, bool>>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     // ── All-empty / all-new paths ─────────────────────────────────────────────
 
     [Fact]
@@ -342,7 +384,7 @@ public sealed class TipRanksTimeSeriesServiceTests
     }
 
     [Fact]
-    public async Task SyncAsync_AllNewData_InsertsIntoAllSevenTables()
+    public async Task SyncAsync_AllNewData_InsertsIntoAllEightTables()
     {
         SetupAllQueriesReturningEmpty();
 
@@ -353,7 +395,8 @@ public sealed class TipRanksTimeSeriesServiceTests
             insiderTransactions: [MakeInsider("txn-1")],
             hedgeFundActivity: [MakeHedgeFund(new DateOnly(2025, 3, 31))],
             dividends: [MakeDividend(new DateOnly(2025, 3, 10))],
-            optionsActivity: [MakeOptions(new DateOnly(2025, 4, 11))]);
+            optionsActivity: [MakeOptions(new DateOnly(2025, 4, 11))],
+            drugPipeline: [MakeDrugPipeline("DrugA", "phase1")]);
 
         await BuildSut().SyncAsync(data, StockId, CancellationToken.None);
 
@@ -364,6 +407,7 @@ public sealed class TipRanksTimeSeriesServiceTests
         _hedgeFundRepo.Verify(r => r.Insert(It.Is<List<TipRanksHedgeFundActivity>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
         _dividendRepo.Verify(r => r.Insert(It.Is<List<TipRanksDividend>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
         _optionsRepo.Verify(r => r.Insert(It.Is<List<TipRanksOptionsActivity>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
+        _drugPipelineRepo.Verify(r => r.Insert(It.Is<List<TipRanksDrugPipelineEntry>>(l => l.Count == 1), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -375,7 +419,8 @@ public sealed class TipRanksTimeSeriesServiceTests
         IReadOnlyList<InsiderTransactionRecord>? insiderTransactions = null,
         IReadOnlyList<HedgeFundActivityData>? hedgeFundActivity = null,
         IReadOnlyList<DividendData>? dividends = null,
-        IReadOnlyList<OptionsActivityData>? optionsActivity = null) => new()
+        IReadOnlyList<OptionsActivityData>? optionsActivity = null,
+        IReadOnlyList<DrugPipelineData>? drugPipeline = null) => new()
         {
             RatingEvents = ratingEvents ?? [],
             ConsensusHistory = consensusHistory ?? [],
@@ -384,6 +429,7 @@ public sealed class TipRanksTimeSeriesServiceTests
             HedgeFundActivity = hedgeFundActivity ?? [],
             Dividends = dividends ?? [],
             OptionsActivity = optionsActivity ?? [],
+            DrugPipeline = drugPipeline ?? [],
         };
 
     private static RatingEvent MakeRatingEvent(string? externalId) => new()
@@ -436,6 +482,13 @@ public sealed class TipRanksTimeSeriesServiceTests
     {
         Symbol = "X",
         Date = date,
+    };
+
+    private static DrugPipelineData MakeDrugPipeline(string name, string stage) => new()
+    {
+        Symbol = "X",
+        Name = name,
+        Stage = stage,
     };
 
     /// <summary>
