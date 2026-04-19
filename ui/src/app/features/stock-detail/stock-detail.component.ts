@@ -38,6 +38,8 @@ import { EpsChartComponent } from '../../shared/components/eps-chart/eps-chart.c
 import { ScoreHistoryChartComponent } from '../../shared/components/score-history-chart/score-history-chart.component';
 import { AnalystConsensusChartComponent } from '../../shared/components/analyst-consensus-chart/analyst-consensus-chart.component';
 import { InsiderTransactionChartComponent } from '../../shared/components/insider-transaction-chart/insider-transaction-chart.component';
+import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-chart/analyst-pt-chart.component';
+import { AnalystRating } from '../../core/models/stock-detail.model';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -55,6 +57,7 @@ import { InsiderTransactionChartComponent } from '../../shared/components/inside
     ScoreHistoryChartComponent,
     AnalystConsensusChartComponent,
     InsiderTransactionChartComponent,
+    AnalystPtChartComponent,
   ],
   templateUrl: './stock-detail.component.html',
   styleUrl: './stock-detail.component.scss',
@@ -162,6 +165,7 @@ export class StockDetailComponent implements OnInit {
   // ── Chart data ──────────────────────────────────────────────────────────────
   readonly consensusHistory     = computed<ConsensusHistoryPoint[]>(() => this.stock()?.consensusHistory ?? []);
   readonly insiderTransactions  = computed<InsiderTransactionPoint[]>(() => this.stock()?.insiderTransactions ?? []);
+  readonly analystRatings       = computed<AnalystRating[]>(() => this.stock()?.analystRatings ?? []);
   readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
   readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
   readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);

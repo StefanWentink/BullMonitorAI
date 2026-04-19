@@ -104,6 +104,13 @@ public class StockDetailResult
     /// </summary>
     public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
 
+    /// <summary>
+    /// Up to 50 most-recent individual analyst rating events (last ~6 months).
+    /// Each record carries the analyst's success rate and average return so the
+    /// UI can compute quality-weighted consensus price targets over time.
+    /// </summary>
+    public IReadOnlyList<TipRanksAnalystRating> RecentAnalystRatings { get; init; } = [];
+
     // ── Sell analysis ──────────────────────────────────────────────────────────────
 
     /// <summary>

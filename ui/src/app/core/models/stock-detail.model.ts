@@ -79,6 +79,12 @@ export interface TipRanksSnapshot {
   analystSellCount: number | null;
   analystPriceTarget: number | null;
   analystUpsidePercent: number | null;
+  bestAnalystConsensusLabel: string | null;
+  bestAnalystBuyCount: number | null;
+  bestAnalystHoldCount: number | null;
+  bestAnalystSellCount: number | null;
+  bestAnalystPriceTarget: number | null;
+  bestAnalystUpsidePercent: number | null;
   smartScore: number | null;
   pe: number | null;
   pegRatio: number | null;
@@ -158,6 +164,22 @@ export interface SellAnalysis {
   conditions: SellCondition[];
 }
 
+/** A single analyst rating event with quality metrics for weighted PT computation. */
+export interface AnalystRating {
+  ratingDate: string;
+  newRating: string;
+  action: string | null;
+  priceTarget: number | null;
+  previousPriceTarget: number | null;
+  analystFirm: string | null;
+  analystName: string | null;
+  analystRank: number | null;
+  /** Ratio 0–1 of the analyst's historically successful calls. 0.85 = excellent. */
+  analystSuccessRate: number | null;
+  /** Average return across all stocks the analyst has rated. Higher = more credible PT. */
+  analystAvgReturn: number | null;
+}
+
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
 export interface StockDetail {
   stockId: number;
@@ -188,6 +210,7 @@ export interface StockDetail {
   latestYahoo: YahooSnapshot | null;
   consensusHistory: ConsensusHistoryPoint[];
   insiderTransactions: InsiderTransactionPoint[];
+  analystRatings: AnalystRating[];
   sellAnalysis: SellAnalysis | null;
 }
 

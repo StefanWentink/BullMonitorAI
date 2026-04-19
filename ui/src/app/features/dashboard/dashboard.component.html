@@ -217,10 +217,260 @@
       </mat-card-content>
     </mat-card>
 
-    <!-- Analysis panel: Top 25 Best Buys | Highest Risers -->
+    <!-- Analysis panel: 3-tab command centre -->
     <mat-card class="panel analysis-panel">
       <mat-tab-group class="analysis-tabs" animationDuration="150ms"
                      (selectedIndexChange)="onTabChange($event)">
+
+        <!-- ── Tab 1: Command Center ───────────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">dashboard</mat-icon>
+            Command Center
+          </ng-template>
+
+          @if (loading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (error()) {
+            <div class="error-msg">{{ error() }}</div>
+          } @else {
+            <div class="cmd-grid">
+              @for (card of commandCards(); track card.stock.symbol) {
+                <div class="cmd-card" (click)="navigate(card.stock.symbol)">
+
+                  <div class="cmd-card__top">
+                    <div class="cmd-card__header">
+                      <span class="cmd-symbol">{{ card.stock.symbol }}</span>
+                      <span class="cmd-upside"
+                            [class.positive]="(card.stock.analystUpsidePercent ?? 0) > 0"
+                            [class.negative]="(card.stock.analystUpsidePercent ?? 0) < 0">
+                        {{ card.stock.analystUpsidePercent != null
+                            ? ((card.stock.analystUpsidePercent > 0 ? '+' : '') + (card.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%')
+                            : '–' }}
+                      </span>
+                    </div>
+                    <div class="cmd-name">{{ card.stock.name }}</div>
+                  </div>
+
+                  <div class="cmd-bars">
+                    @for (bar of card.scoreBars; track bar.label) {
+                      <div class="cmd-bar-row">
+                        <span class="cmd-bar-label">{{ bar.label }}</span>
+                        <div class="cmd-bar-track">
+                          <div class="cmd-bar-fill"
+                               [style.width.%]="bar.value ?? 0"
+                               [style.background]="bar.color">
+                          </div>
+                        </div>
+                        <span class="cmd-bar-val" [style.color]="bar.color">
+                          {{ bar.value != null ? (bar.value | number:'1.0-0') : '–' }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="cmd-footer">
+                    <div class="cmd-chips">
+                      @if (card.stock.scores.investmentProfile.isDiamond) {
+                        <span class="cmd-chip cmd-chip--diamond">💎 Diamond</span>
+                      }
+                      @if (card.stock.scores.investmentProfile.isLongTermBuy && !card.stock.scores.investmentProfile.isDiamond) {
+                        <span class="cmd-chip cmd-chip--compounder">🔁 Compounder</span>
+                      }
+                      @if (card.stock.scores.investmentProfile.isMediumTermBuy && !card.stock.scores.investmentProfile.isDiamond) {
+                        <span class="cmd-chip cmd-chip--catalyst">⚡ Catalyst</span>
+                      }
+                      @if (card.stock.scores.investmentProfile.isQuickWin && !card.stock.scores.investmentProfile.isDiamond) {
+                        <span class="cmd-chip cmd-chip--quickwin">🎯 Quick Win</span>
+                      }
+                    </div>
+                    <span class="cmd-advice" [class]="'advice-' + adviceClass(card.stock.scores.buyAdvice)">
+                      {{ card.stock.scores.buyAdvice }}
+                    </span>
+                  </div>
+
+                </div>
+              }
+            </div>
+          }
+        </mat-tab>
+
+        <!-- ── Tab 2: Opportunity Matrix ──────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">scatter_plot</mat-icon>
+            Opportunity Matrix
+          </ng-template>
+
+          @if (loading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else {
+            <div class="matrix-wrap">
+              <svg class="matrix-svg" viewBox="0 0 700 420" width="100%">
+
+                <!-- Quadrant fills (score ≥60 / upside ≥25%) -->
+                <rect x="50"  y="20"  width="330" height="272" class="quad quad--conviction" />
+                <rect x="380" y="20"  width="300" height="272" class="quad quad--sweet"      />
+                <rect x="50"  y="292" width="330" height="68"  class="quad quad--avoid"      />
+                <rect x="380" y="292" width="300" height="68"  class="quad quad--speculative"/>
+
+                <!-- Quadrant labels -->
+                <text x="56"  y="38"  class="quad-label quad-label--conviction">High Conviction</text>
+                <text x="386" y="38"  class="quad-label quad-label--sweet">Sweet Spot</text>
+                <text x="56"  y="310" class="quad-label quad-label--avoid">Avoid</text>
+                <text x="386" y="310" class="quad-label quad-label--speculative">Speculative</text>
+
+                <!-- Y grid lines + labels (score 50/60/70/80/90/100) -->
+                @for (v of [50, 60, 70, 80, 90, 100]; track v) {
+                  @let yg = 20 + 340 * (1 - (v - 50) / 50);
+                  <line x1="50"  [attr.y1]="yg" x2="680" [attr.y2]="yg" class="matrix-grid" />
+                  <text x="44"  [attr.y]="yg + 4" class="matrix-axis-lbl matrix-axis-lbl--y">{{ v }}</text>
+                }
+
+                <!-- X grid lines + labels (upside -10/0/20/40/60%) -->
+                @for (v of [-10, 0, 20, 40, 60]; track v) {
+                  @let xg = 50 + ((v + 10) / 70) * 630;
+                  <line [attr.x1]="xg" y1="20" [attr.x2]="xg" y2="360" class="matrix-grid" />
+                  <text [attr.x]="xg" y="374" class="matrix-axis-lbl matrix-axis-lbl--x">{{ v }}%</text>
+                }
+
+                <!-- Axis titles -->
+                <text x="365" y="393" class="matrix-axis-title">Analyst Upside %</text>
+                <text x="14"  y="195" class="matrix-axis-title matrix-axis-title--y" transform="rotate(-90 14 195)">Overall Score</text>
+
+                <!-- All dots — non-diamonds first, diamonds on top -->
+                @for (dot of matrixDots(); track dot.stock.symbol) {
+                  @if (!dot.stock.scores.investmentProfile.isDiamond) {
+                    <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
+                            [attr.fill]="dot.color" class="matrix-dot"
+                            [matTooltip]="dot.stock.symbol + ' (' + dot.stock.name + ')\nProfile: ' + dot.profileLabel + '\nOverall Score: ' + (dot.stock.scores.overallScore | number:'1.0-0') + ' / 100\nAnalyst Upside: ' + (dot.stock.analystUpsidePercent != null ? (dot.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%' : '–') + '\nAdvice: ' + dot.stock.scores.buyAdvice"
+                            matTooltipClass="multiline-tooltip"
+                            (mouseenter)="onDotEnter(dot)"
+                            (mouseleave)="onDotLeave()"
+                            (click)="navigate(dot.stock.symbol)" />
+                  }
+                }
+                @for (dot of matrixDots(); track dot.stock.symbol) {
+                  @if (dot.stock.scores.investmentProfile.isDiamond) {
+                    <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
+                            [attr.fill]="dot.color" class="matrix-dot matrix-dot--diamond"
+                            [matTooltip]="dot.stock.symbol + ' (' + dot.stock.name + ')\nProfile: Diamond \ud83d\udc8e\nOverall Score: ' + (dot.stock.scores.overallScore | number:'1.0-0') + ' / 100\nAnalyst Upside: ' + (dot.stock.analystUpsidePercent != null ? (dot.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%' : '–') + '\nAdvice: ' + dot.stock.scores.buyAdvice"
+                            matTooltipClass="multiline-tooltip"
+                            (mouseenter)="onDotEnter(dot)"
+                            (mouseleave)="onDotLeave()"
+                            (click)="navigate(dot.stock.symbol)" />
+                  }
+                }
+
+                <!-- Hovered symbol label -->
+                @if (hoveredDot()) {
+                  <text [attr.x]="hoveredDot()!.cx + 9" [attr.y]="hoveredDot()!.cy - 7"
+                        class="matrix-dot-label">{{ hoveredDot()!.stock.symbol }}</text>
+                }
+              </svg>
+
+              <div class="matrix-legend">
+                <span class="matrix-legend-item"><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#80deea"/></svg>Diamond</span>
+                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#69f0ae"/></svg>Compounder</span>
+                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#ffd740"/></svg>Catalyst</span>
+                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#ce93d8"/></svg>Quick Win</span>
+                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#455a64"/></svg>Other</span>
+                <span class="matrix-legend-divider"></span>
+                <span class="matrix-legend-note">Dot size: ● large = Diamond, ● small = other profiles</span>
+              </div>
+            </div>
+          }
+        </mat-tab>
+
+        <!-- ── Tab 3: Signals ──────────────────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">notifications_active</mat-icon>
+            Signals
+          </ng-template>
+
+          @if (loading() || risersLoading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else {
+            <div class="signals-feed">
+
+              <!-- Rising Scores -->
+              <div class="signal-group">
+                <div class="signal-group-header signal-group-header--riser">
+                  <mat-icon>trending_up</mat-icon>
+                  <span>Rising Scores</span>
+                  <span class="signal-group-count">{{ risers().length }}</span>
+                </div>
+                @if (risers().length === 0 && risersLoaded()) {
+                  <div class="signal-empty">No significant score rises in the last 14 days.</div>
+                } @else if (!risersLoaded()) {
+                  <div class="signal-empty">Loading — open this tab to fetch risers.</div>
+                }
+                @for (r of risers(); track r.symbol) {
+                  <div class="signal-row" (click)="navigate(r.symbol)">
+                    <span class="signal-icon signal-icon--riser">▲</span>
+                    <span class="signal-symbol">{{ r.symbol }}</span>
+                    <span class="signal-name">{{ r.name }}</span>
+                    <span class="signal-detail signal-detail--riser">+{{ r.scoreDelta | number:'1.1-1' }} pts</span>
+                    <bm-score-badge [value]="r.currentScore" tooltip="Current Overall Score" />
+                  </div>
+                }
+              </div>
+
+              <!-- Insider Buying -->
+              <div class="signal-group">
+                <div class="signal-group-header signal-group-header--insider">
+                  <mat-icon>person</mat-icon>
+                  <span>Insider Buying</span>
+                  <span class="signal-group-count">{{ insiderBuys().length }}</span>
+                </div>
+                @if (insiderBuys().length === 0) {
+                  <div class="signal-empty">No strong insider buy signals right now.</div>
+                }
+                @for (s of insiderBuys(); track s.symbol) {
+                  <div class="signal-row" (click)="navigate(s.symbol)">
+                    <span class="signal-icon signal-icon--insider">👤</span>
+                    <span class="signal-symbol">{{ s.symbol }}</span>
+                    <span class="signal-name">{{ s.name }}</span>
+                    <span class="signal-detail signal-detail--insider">
+                      {{ s.scores.insiderBuyCount3M ?? 0 }} buys / {{ s.scores.insiderSellCount3M ?? 0 }} sells
+                    </span>
+                    <bm-score-badge [value]="s.scores.insiderActivityScore" tooltip="Insider Activity Score" />
+                  </div>
+                }
+              </div>
+
+              <!-- Short Squeeze Setups -->
+              <div class="signal-group">
+                <div class="signal-group-header signal-group-header--squeeze">
+                  <mat-icon>local_fire_department</mat-icon>
+                  <span>Short Squeeze Setups</span>
+                  <span class="signal-group-count">{{ squeezeSetups().length }}</span>
+                </div>
+                @if (squeezeSetups().length === 0) {
+                  <div class="signal-empty">No squeeze setups — requires FINRA sync.</div>
+                }
+                @for (s of squeezeSetups(); track s.symbol) {
+                  <div class="signal-row" (click)="navigate(s.symbol)">
+                    <span class="signal-icon signal-icon--squeeze">🔥</span>
+                    <span class="signal-symbol">{{ s.symbol }}</span>
+                    <span class="signal-name">{{ s.name }}</span>
+                    <span class="signal-detail signal-detail--squeeze">
+                      {{ s.scores.shortRatioDays != null ? (s.scores.shortRatioDays | number:'1.1-1') + 'd cover' : 'SI elevated' }}
+                    </span>
+                    <bm-score-badge [value]="s.scores.momentumScore" tooltip="Momentum Score" />
+                  </div>
+                }
+              </div>
+
+            </div>
+          }
+        </mat-tab>
+
+      </mat-tab-group>
+    </mat-card>
+
+    <!-- Right sidebar: Sync + Macro detail -->
 
         <!-- Tab 1: Top 25 Best Buys -->
         <mat-tab>

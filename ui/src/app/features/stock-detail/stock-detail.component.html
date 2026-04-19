@@ -568,8 +568,8 @@
         [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
         [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
         [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
-        [analystTarget]="stock()?.analystPriceTarget ?? null"
-        [expectedPrice]="stock()?.meta?.expectedPrice ?? null"
+        [allPt]="stock()?.latestTipRanks?.analystPriceTarget ?? null"
+        [bestPt]="stock()?.latestTipRanks?.bestAnalystPriceTarget ?? null"
         [scores]="scoreBarItems()"
       />
     }
@@ -918,8 +918,15 @@
             <bm-detail-row label="TipRanks B / H / S"
               [value]="(t.analystBuyCount ?? 0) + ' / ' + (t.analystHoldCount ?? 0) + ' / ' + (t.analystSellCount ?? 0)"
               tooltip="Live Buy / Hold / Sell analyst counts. Sells are asymmetrically penalised 2× in the Conviction score." />
-            <bm-detail-row label="TipRanks Target" [value]="t.analystPriceTarget" prefix="$"
-              tooltip="TipRanks consensus 12-month price target." />
+            <bm-detail-row label="PT — All Analysts" [value]="t.analystPriceTarget" prefix="$"
+              tooltip="TipRanks consensus 12-month price target (all analysts, simple average)." />
+            <bm-detail-row label="PT — Best Analysts" [value]="t.bestAnalystPriceTarget" prefix="$"
+              tooltip="TipRanks 'Best Analysts' price target — quality-filtered: only analysts with a proven track record of accurate calls." />
+            <bm-detail-row label="Best Consensus" [value]="t.bestAnalystConsensusLabel"
+              tooltip="Consensus label from TipRanks Best Analysts only." />
+            <bm-detail-row label="Best B / H / S"
+              [value]="(t.bestAnalystBuyCount ?? 0) + ' / ' + (t.bestAnalystHoldCount ?? 0) + ' / ' + (t.bestAnalystSellCount ?? 0)"
+              tooltip="Buy / Hold / Sell counts from Best Analysts only." />
             <bm-detail-row label="TipRanks Upside" [value]="t.analystUpsidePercent != null ? +(t.analystUpsidePercent * 100).toFixed(1) : null" suffix="%"
               tooltip="TipRanks calculated upside vs current price." />
           }
@@ -955,6 +962,20 @@
         </div>
       }
     </div>
+
+    <!-- ── Row: Analyst Price Target Trend ── -->
+    @if (analystRatings().length > 1) {
+      <div class="provider-row">
+        <div class="provider-chart-panel provider-chart-panel--full">
+          <div class="chart-panel-header">Analyst Price Target Trend</div>
+          <p class="chart-subtitle">
+            Dashed purple = all analysts (simple average) &nbsp;|&nbsp;
+            Solid cyan = quality-weighted average (TipRanks success rate × avg return × recency)
+          </p>
+          <bm-analyst-pt-chart [ratings]="analystRatings()" />
+        </div>
+      </div>
+    }
 
     <!-- ── Row: Fundamentals & Valuation + EPS History ── -->
     @if (s.latestTipRanks || s.latestZacks) {

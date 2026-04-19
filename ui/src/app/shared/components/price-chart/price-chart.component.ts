@@ -177,13 +177,13 @@ function scoreColor(v: number | null): string {
           <line x1="282" y1="20" x2="292" y2="20" stroke="#ff6d00" stroke-width="1.5" stroke-dasharray="4,3"/>
           <text x="296" y="24" font-size="9" fill="#78909c">SMA200</text>
         }
-        @if (analystTarget() != null) {
+        @if (allPt() != null) {
           <line x1="342" y1="20" x2="352" y2="20" stroke="#b39ddb" stroke-width="1.5" stroke-dasharray="4,3"/>
-          <text x="356" y="24" font-size="9" fill="#78909c">Target</text>
+          <text x="356" y="24" font-size="9" fill="#78909c">PT (All)</text>
         }
-        @if (expectedPrice() != null) {
-          <line x1="394" y1="20" x2="404" y2="20" stroke="#81d4fa" stroke-width="1.5"/>
-          <text x="408" y="24" font-size="9" fill="#78909c">Expected</text>
+        @if (bestPt() != null) {
+          <line x1="402" y1="20" x2="412" y2="20" stroke="#80deea" stroke-width="1.5"/>
+          <text x="416" y="24" font-size="9" fill="#78909c">PT (Best)</text>
         }
       </svg>
     } @else {
@@ -201,8 +201,10 @@ export class PriceChartComponent {
   readonly sma21         = input<number | null>(null);
   readonly sma50         = input<number | null>(null);
   readonly sma200        = input<number | null>(null);
-  readonly analystTarget = input<number | null>(null);
-  readonly expectedPrice = input<number | null>(null);
+  /** All-analyst consensus price target (simple average). */
+  readonly allPt         = input<number | null>(null);
+  /** Best-analyst consensus price target (quality-filtered by TipRanks). */
+  readonly bestPt        = input<number | null>(null);
   readonly scores        = input<ScoreBarItem[]>([]);
   readonly showScores    = input(false);
 
@@ -222,7 +224,7 @@ export class PriceChartComponent {
     }
 
     // Price Y range: include OHLC extremes and all reference values
-    const refVals = [this.sma21(), this.sma50(), this.sma200(), this.analystTarget(), this.expectedPrice()]
+    const refVals = [this.sma21(), this.sma50(), this.sma200(), this.allPt(), this.bestPt()]
       .filter((v): v is number => v != null);
     const [yMin, yMax] = niceRange([...pts.flatMap(p => [p.high, p.low]), ...refVals]);
 
@@ -273,11 +275,11 @@ export class PriceChartComponent {
     // Reference lines visible within price Y range
     const refLines: RefLine[] = (
       [
-        { v: this.sma200(),        label: 'SMA200',   color: '#ff6d00', dashed: true  },
-        { v: this.sma50(),         label: 'SMA50',    color: '#ffd740', dashed: true  },
-        { v: this.sma21(),         label: 'SMA21',    color: '#69f0ae', dashed: true  },
-        { v: this.analystTarget(), label: 'Target',   color: '#b39ddb', dashed: true  },
-        { v: this.expectedPrice(), label: 'Expected', color: '#81d4fa', dashed: false },
+        { v: this.sma200(), label: 'SMA200',   color: '#ff6d00', dashed: true  },
+        { v: this.sma50(),  label: 'SMA50',    color: '#ffd740', dashed: true  },
+        { v: this.sma21(),  label: 'SMA21',    color: '#69f0ae', dashed: true  },
+        { v: this.allPt(),  label: 'PT (All)', color: '#b39ddb', dashed: true  },
+        { v: this.bestPt(), label: 'PT (Best)',color: '#80deea', dashed: false },
       ] as { v: number | null; label: string; color: string; dashed: boolean }[]
     )
       .filter(r => r.v != null && r.v >= yMin && r.v <= yMax)

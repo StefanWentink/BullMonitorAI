@@ -35,6 +35,20 @@ interface SyncItem {
   icon: string;
 }
 
+interface CommandCard {
+  stock: StockSummary;
+  scoreBars: Array<{ label: string; color: string; value: number | null }>;
+}
+
+interface MatrixDot {
+  stock: StockSummary;
+  cx: number;
+  cy: number;
+  r: number;
+  color: string;
+  profileLabel: string;
+}
+
 @Component({
   selector: 'bm-dashboard',
   standalone: true,
@@ -86,7 +100,7 @@ export class DashboardComponent implements OnInit {
   readonly risersLoading = signal(false);
   readonly risersLoaded  = signal(false);
 
-  readonly risersColumns  = ['rank', 'symbol', 'name', 'currentPrice', 'pastScore', 'currentScore', 'scoreDelta', 'currentAdvice'];
+  readonly hoveredDot = signal<MatrixDot | null>(null);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
   readonly portfolioLoading  = signal(false);
@@ -150,6 +164,40 @@ export class DashboardComponent implements OnInit {
 
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
+  readonly commandCards = computed<CommandCard[]>(() =>
+    this.allStocks().slice(0, 24).map(s => ({
+      stock: s,
+      scoreBars: [
+        { label: 'O', color: '#80deea', value: s.scores.overallScore },
+        { label: 'M', color: '#ffd740', value: s.scores.momentumScore },
+        { label: 'F', color: '#69f0ae', value: s.scores.fundamentalScore },
+        { label: 'G', color: '#ce93d8', value: s.scores.growthScore },
+      ],
+    }))
+  );
+
+  readonly matrixDots = computed<MatrixDot[]>(() => {
+    const plotW = 630, plotH = 340, L = 50, T = 20;
+    return this.allStocks()
+      .filter(s => s.scores.overallScore != null)
+      .map(s => {
+        const score  = s.scores.overallScore!;
+        const upside = Math.min(Math.max(s.analystUpsidePercent ?? 0, -0.1), 0.6);
+        const cx = L + ((upside + 0.1) / 0.7) * plotW;
+        const minScore = 50;
+        const cy = T + plotH - (Math.max(score, minScore) - minScore) / (100 - minScore) * plotH;
+        const { isDiamond, isLongTermBuy, isMediumTermBuy, isQuickWin } = s.scores.investmentProfile;
+        let color: string;
+        let profileLabel: string;
+        if (isDiamond)          { color = '#80deea'; profileLabel = 'Diamond';    }
+        else if (isLongTermBuy) { color = '#69f0ae'; profileLabel = 'Compounder'; }
+        else if (isMediumTermBuy){ color = '#ffd740'; profileLabel = 'Catalyst';  }
+        else if (isQuickWin)    { color = '#ce93d8'; profileLabel = 'Quick Win';  }
+        else                    { color = '#455a64'; profileLabel = '–';          }
+        return { stock: s, cx, cy, r: isDiamond ? 6 : 4, color, profileLabel };
+      });
+  });
+
   // ── Sync panel ────────────────────────────────────────────────────────────
 
   readonly syncItems: SyncItem[] = [
@@ -160,14 +208,6 @@ export class DashboardComponent implements OnInit {
   ];
 
   readonly adviceClass = adviceClass;
-
-  readonly top25Columns        = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'overallScore', 'buyAdvice'];
-  readonly diamondColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
-  readonly catalystColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'catalystScore', 'overallScore', 'buyAdvice'];
-  readonly compounderColumns   = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'compounderScore', 'overallScore', 'buyAdvice'];
-  readonly quickWinColumns     = ['rank', 'symbol', 'name', 'currentPrice', 'analystUpsidePercent', 'momentumProfileScore', 'overallScore', 'buyAdvice'];
-  readonly squeezeColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'shortRatio', 'shortChange', 'insiderActivity', 'momentumScore', 'overallScore'];
-  readonly insiderColumns      = ['rank', 'symbol', 'name', 'currentPrice', 'insiderBuys3M', 'insiderSells3M', 'insiderActivityScore', 'overallScore', 'buyAdvice'];
 
   readonly recalcLoading = signal(false);
   readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
@@ -408,11 +448,14 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 7 && !this.risersLoaded()) {
+    if (index === 2 && !this.risersLoaded()) {
       this.risersLoaded.set(true);
       this.loadRisers();
     }
   }
+
+  onDotEnter(dot: MatrixDot): void { this.hoveredDot.set(dot); }
+  onDotLeave(): void { this.hoveredDot.set(null); }
 
   private loadRisers(): void {
     this.risersLoading.set(true);
