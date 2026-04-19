@@ -35,6 +35,8 @@ public sealed class TipRanksTimeSeriesServiceTests
     private readonly Mock<IEntityRepositoryService<TipRanksDividend>> _dividendRepo = new();
     private readonly Mock<IEntityQuery<TipRanksOptionsActivity>> _optionsQuery = new();
     private readonly Mock<IEntityRepositoryService<TipRanksOptionsActivity>> _optionsRepo = new();
+    private readonly Mock<IEntityQuery<TipRanksDrugPipelineEntry>> _drugPipelineQuery = new();
+    private readonly Mock<IEntityRepositoryService<TipRanksDrugPipelineEntry>> _drugPipelineRepo = new();
     private readonly Mock<ILogger<TipRanksTimeSeriesService>> _logger = new();
 
     private TipRanksTimeSeriesService BuildSut() => new(
@@ -45,6 +47,7 @@ public sealed class TipRanksTimeSeriesServiceTests
         _hedgeFundQuery.Object, _hedgeFundRepo.Object,
         _dividendQuery.Object, _dividendRepo.Object,
         _optionsQuery.Object, _optionsRepo.Object,
+        _drugPipelineQuery.Object, _drugPipelineRepo.Object,
         _logger.Object);
 
     // ── Analyst ratings ───────────────────────────────────────────────────────
@@ -446,7 +449,8 @@ public sealed class TipRanksTimeSeriesServiceTests
         bool skipInsider = false,
         bool skipHedgeFund = false,
         bool skipDividend = false,
-        bool skipOptions = false)
+        bool skipOptions = false,
+        bool skipDrugPipeline = false)
     {
         if (!skipAnalystRating)
             _analystRatingQuery.Setup(q => q.Get(
@@ -486,6 +490,11 @@ public sealed class TipRanksTimeSeriesServiceTests
             _optionsQuery.Setup(q => q.Get(
                 It.IsAny<Expression<Func<TipRanksOptionsActivity, bool>>>(),
                 It.IsAny<Expression<Func<TipRanksOptionsActivity, DateOnly>>>(),
+                It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        if (!skipDrugPipeline)
+            _drugPipelineQuery.Setup(q => q.Get(
+                It.IsAny<Expression<Func<TipRanksDrugPipelineEntry, bool>>>(),
                 It.IsAny<CancellationToken>())).ReturnsAsync([]);
     }
 

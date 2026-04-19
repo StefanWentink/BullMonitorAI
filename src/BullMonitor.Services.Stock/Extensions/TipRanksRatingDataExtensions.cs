@@ -19,6 +19,17 @@ internal static class TipRanksRatingDataExtensions
             AnalystConsensusLabel = data.RatingConsensus?.ConsensusRating,
             AnalystPriceTarget = data.RatingConsensus?.AveragePriceTarget,
             AnalystUpsidePercent = data.RatingConsensus?.UpsidePercent,
+            AnalystHighPriceTarget = data.RatingConsensus?.HighPriceTarget,
+            AnalystLowPriceTarget = data.RatingConsensus?.LowPriceTarget,
+
+            BestAnalystBuyCount = data.RatingConsensus?.BestBuyCount,
+            BestAnalystHoldCount = data.RatingConsensus?.BestHoldCount,
+            BestAnalystSellCount = data.RatingConsensus?.BestSellCount,
+            BestAnalystConsensusLabel = data.RatingConsensus?.BestConsensusRating,
+            BestAnalystPriceTarget = data.RatingConsensus?.BestAveragePriceTarget,
+            BestAnalystUpsidePercent = data.RatingConsensus?.BestUpsidePercent,
+            BestAnalystHighPriceTarget = data.RatingConsensus?.BestHighPriceTarget,
+            BestAnalystLowPriceTarget = data.RatingConsensus?.BestLowPriceTarget,
 
             AiScore = data.Snapshot?.AiScore,
             AiRating = data.Snapshot?.AiRating,

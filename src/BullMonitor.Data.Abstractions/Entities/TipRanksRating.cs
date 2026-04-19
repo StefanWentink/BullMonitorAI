@@ -19,6 +19,18 @@ public class TipRanksRating
     public string? AnalystConsensusLabel { get; set; }
     public decimal? AnalystPriceTarget { get; set; }
     public double? AnalystUpsidePercent { get; set; }
+    public decimal? AnalystHighPriceTarget { get; set; }
+    public decimal? AnalystLowPriceTarget { get; set; }
+
+    // ── Best-analyst consensus (top-ranked analysts only) ──
+    public int? BestAnalystBuyCount { get; set; }
+    public int? BestAnalystHoldCount { get; set; }
+    public int? BestAnalystSellCount { get; set; }
+    public string? BestAnalystConsensusLabel { get; set; }
+    public decimal? BestAnalystPriceTarget { get; set; }
+    public double? BestAnalystUpsidePercent { get; set; }
+    public decimal? BestAnalystHighPriceTarget { get; set; }
+    public decimal? BestAnalystLowPriceTarget { get; set; }
 
     // ── AI scores ──
     public int? AiScore { get; set; }

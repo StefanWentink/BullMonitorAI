@@ -28,6 +28,8 @@ internal sealed class TipRanksTimeSeriesService(
     IEntityRepositoryService<TipRanksDividend> DividendRepo,
     IEntityQuery<TipRanksOptionsActivity> OptionsQuery,
     IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
+    IEntityQuery<TipRanksDrugPipelineEntry> DrugPipelineQuery,
+    IEntityRepositoryService<TipRanksDrugPipelineEntry> DrugPipelineRepo,
     ILogger<TipRanksTimeSeriesService> Logger)
     : ITipRanksTimeSeriesService
 {
@@ -43,6 +45,7 @@ internal sealed class TipRanksTimeSeriesService(
         await RunStep("hedge-fund", stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
         await RunStep("dividends", stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
         await RunStep("options", stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
+        await RunStep("drug-pipeline", stockId, () => SyncDrugPipeline(data.DrugPipeline, stockId, cancellationToken));
     }
 
     private async Task RunStep(string name, int stockId, Func<Task> step)
@@ -374,6 +377,50 @@ internal sealed class TipRanksTimeSeriesService(
         }
 
         Logger.LogDebug("Inserted {Count} options-activity rows for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncDrugPipeline(
+        IReadOnlyList<DrugPipelineData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        // Dedup key: (StockId, Name, Stage) — tracks each compound at its current phase.
+        var existing = (await DrugPipelineQuery.Get(
+            x => x.StockId == stockId,
+            cancellationToken))
+            .Select(x => (x.Name, x.Stage))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .DistinctBy(r => (r.Name, r.Stage))
+            .Where(r => !existing.Contains((r.Name, r.Stage)))
+            .Select(r => new TipRanksDrugPipelineEntry
+            {
+                StockId   = stockId,
+                Name      = StringUtilities.Truncate(r.Name, 300),
+                Condition = StringUtilities.Truncate(r.Condition, 300),
+                Stage     = r.Stage ?? "unknown",
+                Status    = StringUtilities.Truncate(r.Status, 100),
+                StudyName = StringUtilities.Truncate(r.StudyName, 500),
+                Date      = r.Date,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await DrugPipelineRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} drug-pipeline entries for stockId={StockId}", toInsert.Count, stockId);
     }
 
     private static double? Surprise(double? actual, double? estimate)

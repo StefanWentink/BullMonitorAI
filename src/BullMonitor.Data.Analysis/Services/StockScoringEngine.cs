@@ -49,11 +49,12 @@ internal static class StockScoringEngine
         // ── Time-series execution signals ────────────────────────────────────────────
         var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
         var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
+        var epsDispersionMultiplier = ComputeEpsDispersionMultiplier(data.EarningsHistory);
         var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
         var execution = ComputeExecutionDimension(
-            epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore, options);
+            epsBeatStreak, revenueBeatStreak, ptRevisionScore, hedgeFundScore, optionsSentimentScore, epsDispersionMultiplier, options);
 
         // ── Overall — all 9 scored dimensions, linear pipeline, no post-hoc mutation ────────
         var overall = ComputeOverallDimension(
@@ -87,6 +88,16 @@ internal static class StockScoringEngine
 
         var (compounderScore, catalystScore, momentumProfileScore) =
             ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
+
+        // §6 Beta modifier: low-beta compounders get a quality premium; high-beta momentum
+        // plays get a catalyst premium.  ±5 pt nudge — meaningful but not decisive alone.
+        if (tr?.Beta is double beta)
+        {
+            if (beta < 0.8 && fundamental?.Score >= 65 && compounderScore.HasValue)
+                compounderScore = Math.Min(100.0, compounderScore.Value + 5.0);
+            if (beta > 1.5 && momentum?.Score >= 65 && catalystScore.HasValue)
+                catalystScore = Math.Min(100.0, catalystScore.Value + 5.0);
+        }
 
         List<ScoreDimension> dimensions =
         [
@@ -217,7 +228,15 @@ internal static class StockScoringEngine
             ? ScoringCurves.Momentum12M(m12)
             : null;
 
-        // Smart Money Flow: weighted average of 7-day (near-term signal, 60 %) and
+        // Technical indicator consensus: oscillators + moving averages + summary buy/neutral/sell votes.
+        // Uses the same asymmetric formula as analyst conviction so sells are penalised proportionally.
+        double? indicatorConsensus = AsymmetricBuyRatio(
+            tipranksRating?.TechnicalBuyCount,
+            tipranksRating?.TechnicalNeutralCount,
+            tipranksRating?.TechnicalSellCount,
+            options);
+
+        // Smart Money Flow:
         // 30-day (sustained direction, 40 %) investor portfolio allocation changes.
         // Computed inline to preserve sub-percent precision in the [0,1] range.
         // Coverage penalty mirrors WeightedDimensionScore: 1 − missingFraction^1.5.
@@ -237,12 +256,14 @@ internal static class StockScoringEngine
                  0, rsScore,        options.RsMomentumWeight),
             Leaf("TrendAlignment",  "SMA-21/50/200 position (SMA-200 weighted ×2 as the primary trend anchor) plus golden-cross bonuses (SMA-21>SMA-50 and SMA-50>SMA-200), capped by 52-week high proximity (+1 pt within 3 %) and confirmed breakout (+1 pt above 52W high). Score is proportional: covered pts / total possible pts.",
                  1, trendScore,     0.45),
-            Leaf("TechnicalScore",  "TipRanks composite technical score 0–100 incorporating breadth, trend and short-term momentum indicators.",
-                 2, technicalScore, 0.30),
-            Leaf("Momentum12M",     "TipRanks 12-month technical momentum signal: sustained return trend independent of the RS rating universe percentile. Strong returns score high; negative-returning stocks score near zero.",
-                 3, momentum12mScore, 0.25),
-            Leaf("SmartMoneyFlow",  "Weighted investor portfolio allocation flow: 7-day near-term change (60 %) + 30-day sustained direction (40 %). Maps ±5 % range to 0–100; positive when institutional and retail money is rotating into the stock.",
-                 4, smartMoneyFlow, 0.20),
+            Leaf("TechnicalScore",      "TipRanks composite technical score 0–100 incorporating breadth, trend and short-term momentum indicators.",
+                 2, technicalScore,      0.20),
+            Leaf("Momentum12M",          "TipRanks 12-month technical momentum signal: sustained return trend independent of the RS rating universe percentile. Strong returns score high; negative-returning stocks score near zero.",
+                 3, momentum12mScore,    0.25),
+            Leaf("SmartMoneyFlow",       "Weighted investor portfolio allocation flow: 7-day near-term change (60 %) + 30-day sustained direction (40 %). Maps ±5 % range to 0–100; positive when institutional and retail money is rotating into the stock.",
+                 4, smartMoneyFlow,      0.20),
+            Leaf("IndicatorConsensus",   "Asymmetric buy/neutral/sell ratio across all technical oscillator and moving-average indicators (same formula as analyst conviction — sells penalised 2×). Positive reading confirms technical breadth.",
+                 5, indicatorConsensus,  0.20),
         ];
 
         var score = WeightedDimensionScore(leaves);
@@ -281,6 +302,14 @@ internal static class StockScoringEngine
         // Price / FCF: fetched from stock-aianalyst fundamentals.priceFreeCashFlowRatio.
         double? pfcfScore = t?.PriceFreeCashFlowRatio is double pfcf ? ScoringCurves.PriceFCF(pfcf) : null;
 
+        // Quality Margins: average of available net margin, gross margin and ROA curves.
+        // StatNetMargin / StatGrossMargin / StatReturnOnAssets are stored as fractions (e.g. 0.15 = 15 %).
+        var marginScores = new List<double>(3);
+        if (t?.StatNetMargin is double nm) marginScores.Add(ScoringCurves.NetMargin(nm));
+        if (t?.StatGrossMargin is double gm) marginScores.Add(ScoringCurves.GrossMargin(gm));
+        if (t?.StatReturnOnAssets is double roa2) marginScores.Add(ScoringCurves.ReturnOnAssets(roa2));
+        double? qualityMarginsScore = marginScores.Count > 0 ? marginScores.Average() : null;
+
         ScoreDimension[] leaves =
         [
             Leaf("PeRatio",             "Price-to-earnings ratio scoring curve",                                              0, peScore,      0.25),
@@ -288,8 +317,9 @@ internal static class StockScoringEngine
             Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.05),
             Leaf("PriceToSales",        "Price-to-sales ratio — useful when P/E is negative; sweet spot 1–2× for most industries", 3, psScore, 0.10),
             Leaf("ReturnOnEquity",      "Return on equity % (20–50 % is peak for quality businesses)",                        4, roeScore,     0.20),
-            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.10),
+            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.05),
             Leaf("PriceFCF",            "Price / free-cash-flow ratio — superior valuation signal when earnings include non-cash items", 6, pfcfScore, 0.10),
+            Leaf("QualityMargins",      "Composite quality margin score: average of net margin, gross margin and return-on-assets curves — signals pricing power and operational efficiency", 7, qualityMarginsScore, 0.15),
         ];
 
         var score = WeightedDimensionScore(leaves);
@@ -537,6 +567,33 @@ internal static class StockScoringEngine
         return streak;
     }
     /// <summary>
+    /// Computes an EPS estimate reliability multiplier for the beat-streak leaf.
+    /// Uses the standard deviation of recent <c>EpsSurprisePercent</c> values as a proxy for
+    /// analyst estimate uncertainty: tight estimates (low std) boost the streak signal;
+    /// noisy estimates (high std) reduce confidence.
+    /// <para>Maps std → multiplier via a linear ramp: 0 → 1.20, 0.15 → 1.00, 0.30 → 0.80, 0.50+ → 0.60.</para>
+    /// Returns 1.0 (neutral) when fewer than 3 reported quarters are available.
+    /// </summary>
+    private static double ComputeEpsDispersionMultiplier(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var surprises = records
+            .Where(r => r.EpsSurprisePercent.HasValue)
+            .OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter)
+            .Take(8)
+            .Select(r => r.EpsSurprisePercent!.Value)
+            .ToList();
+
+        if (surprises.Count < 3) return 1.0;
+
+        var mean = surprises.Average();
+        var variance = surprises.Sum(s => (s - mean) * (s - mean)) / surprises.Count;
+        var std = Math.Sqrt(variance);
+
+        // Linear ramp: std=0 → 1.20 (very tight → boost); std≥0.50 → 0.60 (very noisy → reduce).
+        return Math.Clamp(1.20 - std * 1.20, 0.60, 1.20);
+    }
+
+    /// <summary>
     /// Computes a quality-weighted PT revision composite on [0, 1].
     /// Each revision within <paramref name="options"/>.<see cref="StockAnalysisOptions.PtRevisionWindowDays"/>
     /// contributes a signed percentage change — positive for raises, negative for cuts —
@@ -670,6 +727,22 @@ internal static class StockScoringEngine
         return Math.Clamp(baseScore, 0.0, 1.0);
     }
 
+    /// <summary>
+    /// Multiplier applied to a transaction's share count based on TipRanks action-type classification.
+    /// Informative trades carry full weight; automatic (tax plan, option exercise) trades are discounted.
+    /// Sells are always discounted more than buys: insiders sell for many non-negative reasons.
+    /// </summary>
+    private static double ActionTypeWeight(string? actionType, bool isBuy) =>
+        actionType?.ToLowerInvariant() switch
+        {
+            "informativebuy"   => 1.00,   // genuine discretionary purchase — maximum bullish signal
+            "uninformativebuy" => 0.60,   // 10b5-1 / automatic — still positive, but plan-driven
+            "informativesell"  => 1.00,   // genuine discretionary sale — full bearish weight
+            "uninformativesell"=> 0.30,   // automatic / tax plan — minimal bearish weight
+            _ when isBuy       => 0.80,   // unclassified buy — modest discount
+            _                  => 0.65,   // unclassified sell — larger discount (most sells are benign)
+        };
+
     /// <summary>True when the most recent quarterly hedge-fund snapshot shows net share accumulation.</summary>
     private static bool IsHedgeFundAccumulating(IReadOnlyList<TipRanksHedgeFundActivity> trend)
         => trend.OrderByDescending(h => h.Date).FirstOrDefault()?.SharesChange > 0;
@@ -761,9 +834,14 @@ internal static class StockScoringEngine
         double? ptRevisionScore,
         double? hedgeFundScore,
         double? optionsSentimentScore,
+        double epsDispersionMultiplier,
         StockAnalysisOptions options)
     {
-        double? beatLeaf = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
+        // EPS dispersion multiplier [0.6, 1.2]: tight analyst estimates boost the beat streak;
+        // high estimate variance signals an unreliable consensus and reduces confidence.
+        double? beatLeaf = epsBeatStreak.HasValue
+            ? Math.Clamp(ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) * epsDispersionMultiplier, 0.0, 1.0)
+            : null;
         double? revLeaf = revenueBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(revenueBeatStreak.Value) : null;
         double? ptLeaf = ptRevisionScore.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionScore.Value) : null;
 
@@ -949,16 +1027,23 @@ internal static class StockScoringEngine
 
         if (transactions.Count > 0)
         {
-            var buyShares = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
-            var sellShares = transactions.Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase)).Sum(x => x.SharesAmount ?? 0L);
+            // Action-type weighting: informative trades carry full weight; automatic / tax-driven
+            // trades are discounted so a routine option-exercise or 10b5-1 plan sale does not
+            // overwhelm the signal from a discretionary purchase.
+            double effectiveBuyShares = transactions
+                .Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+                .Sum(x => (x.SharesAmount ?? 0L) * ActionTypeWeight(x.ActionType, isBuy: true));
+            double effectiveSellShares = transactions
+                .Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
+                .Sum(x => (x.SharesAmount ?? 0L) * ActionTypeWeight(x.ActionType, isBuy: false));
             totalTransactions = transactions.Count;
             distinctBuyers = transactions.Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
                                             .Select(x => x.InsiderName).Distinct().Count(n => n is not null);
 
-            if (buyShares == 0 && sellShares == 0) return null;
+            if (effectiveBuyShares == 0.0 && effectiveSellShares == 0.0) return null;
 
-            // Log-ratio on share volumes, coverage-scaled exactly as the count-based formula.
-            var logRatio = Math.Log((buyShares + 1.0) / (sellShares + 1.0));
+            // Log-ratio on action-weighted share volumes, coverage-scaled exactly as the count-based formula.
+            var logRatio = Math.Log((effectiveBuyShares + 1.0) / (effectiveSellShares + 1.0));
             const double insiderLogNorm = 20.0; // wider norm because share counts are large numbers
             var coverage = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
             netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));

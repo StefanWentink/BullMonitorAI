@@ -27,6 +27,7 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<TipRanksHedgeFundActivity> TipRanksHedgeFundActivities => Set<TipRanksHedgeFundActivity>();
     public DbSet<TipRanksDividend> TipRanksDividends => Set<TipRanksDividend>();
     public DbSet<TipRanksOptionsActivity> TipRanksOptionsActivities => Set<TipRanksOptionsActivity>();
+    public DbSet<TipRanksDrugPipelineEntry> TipRanksDrugPipelineEntries => Set<TipRanksDrugPipelineEntry>();
     public DbSet<StockScoreHistory> StockScoreHistories => Set<StockScoreHistory>();
     public DbSet<FinraShortInterest> FinraShortInterests => Set<FinraShortInterest>();
     public DbSet<FinraShortVolumeDaily> FinraShortVolumeDaily => Set<FinraShortVolumeDaily>();
