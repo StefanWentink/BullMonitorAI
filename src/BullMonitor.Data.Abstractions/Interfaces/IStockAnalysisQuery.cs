@@ -54,8 +54,9 @@ public interface IStockAnalysisQuery
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns up to 90 days of TipRanks analyst buy/hold/sell snapshots for a single stock.
-    /// Used to build the weekly consensus trend chart on the detail page.
+    /// Returns TipRanks analyst buy/hold/sell data for a single stock since <paramref name="cutoff"/>.
+    /// Prefers <c>TipRanksConsensusSnapshots</c> (long-history weekly data from stocks_extra.analysts.consensus.month.all[])
+    /// and falls back to daily <c>TipRanksRatings</c> snapshots when no consensus rows exist.
     /// </summary>
     Task<List<(DateOnly Date, int Buy, int Hold, int Sell)>> GetConsensusHistory(
         int stockId,

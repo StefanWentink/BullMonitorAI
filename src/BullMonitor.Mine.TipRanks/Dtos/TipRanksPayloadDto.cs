@@ -574,6 +574,10 @@ internal sealed class TipRanksStockExtraDto
     /// <summary>Technical indicators from stock-technical-analysis/payload.json.</summary>
     [JsonPropertyName("technical")]
     public TipRanksStockExtraTechnicalDto? Technical { get; set; }
+
+    /// <summary>Drug pipeline data from stock-drug-pipeline/payload.json.</summary>
+    [JsonPropertyName("drugPipeline")]
+    public TipRanksDrugPipelineContainerDto? DrugPipeline { get; set; }
 }
 
 internal sealed class TipRanksStockDailyDto
@@ -1197,6 +1201,9 @@ internal sealed class TipRanksStockExtraTechnicalDayDto
 
     [JsonPropertyName("movingAverages")]
     public TipRanksMovingAveragesExtDto? MovingAverages { get; set; }
+
+    [JsonPropertyName("scores")]
+    public TipRanksIndicatorSummaryScoresDto? Scores { get; set; }
 }
 
 internal sealed class TipRanksIndicatorsDto
@@ -1246,4 +1253,74 @@ internal sealed class TipRanksMaValueDto
     /// <summary>The SMA/EMA value; JSON key is "score" (not "value").</summary>
     [JsonPropertyName("score")]
     public double? Value { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Technical indicator vote-count scores — stock-technical-analysis/payload.json
+// Data is at models.stocks_extra[n].technical.day.scores.{summary,movingAverages,oscillators}
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksIndicatorSummaryScoresDto
+{
+    [JsonPropertyName("summary")]
+    public TipRanksIndicatorVoteCountDto? Summary { get; set; }
+
+    [JsonPropertyName("movingAverages")]
+    public TipRanksIndicatorVoteCountDto? MovingAverages { get; set; }
+
+    [JsonPropertyName("oscillators")]
+    public TipRanksIndicatorVoteCountDto? Oscillators { get; set; }
+}
+
+internal sealed class TipRanksIndicatorVoteCountDto
+{
+    [JsonPropertyName("buy")]
+    public int? Buy { get; set; }
+
+    [JsonPropertyName("neutral")]
+    public int? Neutral { get; set; }
+
+    [JsonPropertyName("sell")]
+    public int? Sell { get; set; }
+
+    [JsonPropertyName("scoreScale")]
+    public int? ScoreScale { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Drug pipeline — stock-drug-pipeline/payload.json
+// Data is at models.stocks_extra[n].drugPipeline.{list[], count}
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksDrugPipelineContainerDto
+{
+    [JsonPropertyName("list")]
+    public List<TipRanksDrugPipelineEntryDto>? List { get; set; }
+
+    [JsonPropertyName("count")]
+    public int? Count { get; set; }
+}
+
+internal sealed class TipRanksDrugPipelineEntryDto
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("condition")]
+    public string? Condition { get; set; }
+
+    /// <summary>"phase1" | "phase2" | "phase3" | "approved" | "discontinued" etc.</summary>
+    [JsonPropertyName("stage")]
+    public string? Stage { get; set; }
+
+    /// <summary>"notYetRecruiting" | "recruiting" | "active" | "completed" | "terminated" etc.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    [JsonPropertyName("studyName")]
+    public string? StudyName { get; set; }
+
+    /// <summary>ISO-8601 date string.</summary>
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
 }

@@ -79,6 +79,9 @@ internal static class TipRanksRatingDataExtensions
             TechnicalMacdSignal      = data.Technical?.MacdSignal,
             TechnicalBollingerUpper  = data.Technical?.BollingerUpper,
             TechnicalBollingerLower  = data.Technical?.BollingerLower,
+            TechnicalBuyCount        = data.Technical?.TechnicalBuyCount,
+            TechnicalNeutralCount    = data.Technical?.TechnicalNeutralCount,
+            TechnicalSellCount       = data.Technical?.TechnicalSellCount,
 
             // Extended statistics — from stock-statistics/financial.ttm.ratios
             StatNetMargin       = data.ShortInterest?.NetMargin,

@@ -45,4 +45,13 @@ public sealed class TechnicalData
     public double? BollingerUpper { get; init; }
     public double? BollingerMiddle { get; init; }
     public double? BollingerLower { get; init; }
+
+    // ── Indicator vote counts — from stock-technical-analysis day.scores.summary ─
+
+    /// <summary>Number of technical indicators voting Buy.</summary>
+    public int? TechnicalBuyCount { get; init; }
+    /// <summary>Number of technical indicators voting Neutral.</summary>
+    public int? TechnicalNeutralCount { get; init; }
+    /// <summary>Number of technical indicators voting Sell.</summary>
+    public int? TechnicalSellCount { get; init; }
 }

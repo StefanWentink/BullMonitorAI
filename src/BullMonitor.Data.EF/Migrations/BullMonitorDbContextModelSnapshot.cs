@@ -953,6 +953,9 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ActionType")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1216,6 +1219,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("TechnicalBollingerUpper")
                         .HasColumnType("float");
 
+                    b.Property<int?>("TechnicalBuyCount")
+                        .HasColumnType("int");
+
                     b.Property<double?>("TechnicalMacdLine")
                         .HasColumnType("float");
 
@@ -1225,6 +1231,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("TechnicalMomentum12M")
                         .HasColumnType("float");
 
+                    b.Property<int?>("TechnicalNeutralCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("TechnicalRating")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -1233,6 +1242,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("float");
 
                     b.Property<int?>("TechnicalScore")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TechnicalSellCount")
                         .HasColumnType("int");
 
                     b.Property<double?>("TechnicalSma200")

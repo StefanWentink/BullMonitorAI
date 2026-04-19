@@ -80,6 +80,7 @@ internal static class TipRanksInsiderExtensions
                 ExternalId = r.Id,
                 TransactionDate = DateOnly.FromDateTime(parsed),
                 TransactionType = IsBuy(direction) ? "Buy" : "Sell",
+                ActionType = r.Action,
                 SharesAmount = r.Holding?.Shares,
                 InsiderName = expert?.Name,
                 InsiderRole = expert?.Role ?? expert?.Type,

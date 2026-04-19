@@ -18,6 +18,9 @@ public class TipRanksInsiderTransaction
     /// <summary>"Buy" | "Sell".</summary>
     public required string TransactionType { get; set; }
 
+    /// <summary>TipRanks action classification: "informativeBuy" | "uninformativeBuy" | "informativeSell" | "uninformativeSell".</summary>
+    public string? ActionType { get; set; }
+
     public long? SharesAmount { get; set; }
     public string? InsiderName { get; set; }
 

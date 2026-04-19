@@ -81,12 +81,16 @@ public class TipRanksRating
     public double? Beta { get; set; }
 
     // ── Technical (extended — from stock-technical-analysis endpoint) ──────────
-    // ⚠ JSON field names are provisional; verify against stock-technical-analysis/payload.json
     public double? TechnicalRsi14 { get; set; }
     public double? TechnicalMacdLine { get; set; }
     public double? TechnicalMacdSignal { get; set; }
     public double? TechnicalBollingerUpper { get; set; }
     public double? TechnicalBollingerLower { get; set; }
+
+    // Indicator vote counts from day.scores.summary
+    public int? TechnicalBuyCount { get; set; }
+    public int? TechnicalNeutralCount { get; set; }
+    public int? TechnicalSellCount { get; set; }
 
     // ── Statistics (extended — from stock-statistics endpoint) ───────────────
     // ⚠ JSON field names are provisional; verify against stock-statistics/payload.json

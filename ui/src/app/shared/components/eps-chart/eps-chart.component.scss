@@ -36,6 +36,22 @@
   rx: 2;
 }
 
+.bar-future {
+  opacity: 0.3;
+  stroke: var(--mat-sys-outline-variant, #b0bec5);
+  stroke-width: 1;
+  stroke-dasharray: 4 2;
+}
+
+.bar-forecast {
+  fill: #90a4ae;
+  opacity: 0.4;
+  stroke: #90a4ae;
+  stroke-width: 1;
+  stroke-dasharray: 4 2;
+  rx: 2;
+}
+
 .bar-beat {
   fill: #4caf50;
   rx: 2;
@@ -71,3 +87,4 @@
 .swatch-estimate { background: var(--mat-sys-outline-variant, #b0bec5); opacity: 0.7; }
 .swatch-beat     { background: #4caf50; }
 .swatch-miss     { background: #f44336; }
+.swatch-forecast { background: #90a4ae; opacity: 0.4; border: 1px dashed #90a4ae; }

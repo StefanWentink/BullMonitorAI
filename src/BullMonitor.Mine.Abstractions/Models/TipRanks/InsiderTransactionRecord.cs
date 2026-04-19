@@ -13,6 +13,10 @@ public sealed class InsiderTransactionRecord
 
     /// <summary>"Buy" | "Sell".</summary>
     public required string TransactionType { get; init; }
+
+    /// <summary>"informativeBuy" | "uninformativeBuy" | "informativeSell" | "uninformativeSell" | null when unavailable.</summary>
+    public string? ActionType { get; init; }
+
     public long? SharesAmount { get; init; }
     public string? InsiderName { get; init; }
 

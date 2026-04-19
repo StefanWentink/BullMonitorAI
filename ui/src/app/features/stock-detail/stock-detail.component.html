@@ -818,7 +818,7 @@
               tooltip="Live Buy / Hold / Sell analyst counts. Sells are asymmetrically penalised 2× in the Conviction score." />
             <bm-detail-row label="TipRanks Target" [value]="t.analystPriceTarget" prefix="$"
               tooltip="TipRanks consensus 12-month price target." />
-            <bm-detail-row label="TipRanks Upside" [value]="t.analystUpsidePercent" suffix="%"
+            <bm-detail-row label="TipRanks Upside" [value]="t.analystUpsidePercent != null ? +(t.analystUpsidePercent * 100).toFixed(1) : null" suffix="%"
               tooltip="TipRanks calculated upside vs current price." />
           }
           @if (s.latestFmp; as f) {
@@ -847,8 +847,8 @@
       </div>
       @if (consensusHistory().length > 0) {
         <div class="provider-chart-panel">
-          <div class="chart-panel-header">Consensus Trend — Last 90 Days</div>
-          <p class="chart-subtitle">Weekly snapshot of analyst Buy / Hold / Sell counts</p>
+          <div class="chart-panel-header">Analyst Consensus History</div>
+          <p class="chart-subtitle">Weekly analyst Buy / Hold / Sell counts (up to 2 years)</p>
           <bm-analyst-consensus-chart [points]="consensusHistory()" />
         </div>
       }
@@ -870,11 +870,11 @@
                 tooltip="Price / Earnings-to-Growth. PEG &lt; 1 = growth at a reasonable price (Peter Lynch). 20% of Fundamental." />
               <bm-detail-row label="Price / Book" [value]="t.priceToBook"
                 tooltip="P/B &lt; 1 = trading below asset value. 15% of Fundamental score." />
-              <bm-detail-row label="Return on Equity" [value]="t.returnOnEquity" suffix="%"
+              <bm-detail-row label="Return on Equity" [value]="t.returnOnEquity != null ? +(t.returnOnEquity * 100).toFixed(1) : null" suffix="%"
                 tooltip="ROE 20–30% = peak score. Very high ROE may indicate leverage risk. 20% of Fundamental." />
               <bm-detail-row label="TipRanks Fundamental" [value]="t.fundamentalScore"
                 tooltip="TipRanks proprietary fundamental health score 0–100. 20% of Fundamental dimension." />
-              <bm-detail-row label="Revenue Growth" [value]="t.revenueGrowth" suffix="%"
+              <bm-detail-row label="Revenue Growth" [value]="t.revenueGrowth != null ? +(t.revenueGrowth * 100).toFixed(1) : null" suffix="%"
                 tooltip="Year-over-year revenue growth rate. 20% of Growth score." />
             }
             @if (s.latestZacks; as z) {
@@ -894,7 +894,7 @@
         @if (earningsHistory().length > 0) {
           <div class="provider-chart-panel">
             <div class="chart-panel-header">EPS History — Estimate vs Actual</div>
-            <p class="chart-subtitle">Grey = consensus estimate &nbsp;|&nbsp; Green = beat &nbsp;|&nbsp; Red = miss</p>
+            <p class="chart-subtitle">Grey = consensus estimate &nbsp;|&nbsp; Green = beat &nbsp;|&nbsp; Red = miss &nbsp;|&nbsp; Dashed = forecast (no reported date yet)</p>
             <bm-eps-chart [quarters]="earningsHistory()" />
           </div>
         }
@@ -912,7 +912,7 @@
           @if (s.latestTipRanks; as t) {
             <bm-detail-row label="Technical Score" [value]="t.technicalScore"
               tooltip="TipRanks composite technical score 0–100. 25% of Momentum dimension." />
-            <bm-detail-row label="12M Momentum" [value]="t.technicalMomentum12M" suffix="%"
+            <bm-detail-row label="12M Momentum" [value]="t.technicalMomentum12M != null ? +(t.technicalMomentum12M * 100).toFixed(1) : null" suffix="%"
               tooltip="12-month price return clamped [−50%, +50%] then mapped to 0–100. 35% of Momentum." />
             <bm-detail-row label="SMA 21" [value]="t.technicalSma21" prefix="$"
               tooltip="21-day simple moving average. Price above = bullish short-term signal." />
@@ -922,9 +922,9 @@
               tooltip="200-day simple moving average. Price above all three SMAs = fully aligned bull trend." />
             <bm-detail-row label="Investor Score" [value]="t.investorScore"
               tooltip="Retail investor activity composite 0–1. Feeds 7d / 30d / acceleration flows." />
-            <bm-detail-row label="Investor Change 7d" [value]="t.investorChange7Days" suffix="%"
+            <bm-detail-row label="Investor Change 7d" [value]="t.investorChange7Days != null ? +(t.investorChange7Days * 100).toFixed(2) : null" suffix="%"
               tooltip="Short-term 7-day change in investor portfolio allocation." />
-            <bm-detail-row label="Investor Change 30d" [value]="t.investorChange30Days" suffix="%"
+            <bm-detail-row label="Investor Change 30d" [value]="t.investorChange30Days != null ? +(t.investorChange30Days * 100).toFixed(2) : null" suffix="%"
               tooltip="Mid-term 30-day change in investor portfolio allocation." />
           }
           @if (s.latestZacks; as z) {
@@ -957,7 +957,7 @@
             tooltip="News sentiment composite 0–1. Boosted 10% when positive AND news volume is above-average." />
           <bm-detail-row label="News Buzz" [value]="t.newsBuzzRatio"
             tooltip="News volume vs baseline. &gt;1 = above-average coverage; amplifies positive news sentiment score." />
-          <bm-detail-row label="Blogger Bullish %" [value]="t.bloggerRatioPositive" suffix="%"
+          <bm-detail-row label="Blogger Bullish %" [value]="t.bloggerRatioPositive != null ? +(t.bloggerRatioPositive * 100).toFixed(1) : null" suffix="%"
             tooltip="Fraction of tracked bloggers with bullish stance. 20% of Sentiment score." />
           <bm-detail-row label="Bloggers (pos / neg)" [value]="(t.bloggerPositiveCount ?? 0) + ' / ' + (t.bloggerNegativeCount ?? 0)"
             tooltip="Raw blogger positive / negative counts feeding the bullish ratio." />
@@ -991,10 +991,14 @@
                 tooltip="Number of distinct insiders who bought. 3+ independent buyers triggers the cluster signal bonus (45% of Insider score)." />
               <bm-detail-row label="Distinct Sellers" [value]="t.insiderSellersCount3M"
                 tooltip="Number of distinct insiders who sold in the last 90 days." />
-              <bm-detail-row label="Short Interest" [value]="t.shortInterestPercent != null ? (t.shortInterestPercent * 100).toFixed(2) : null" suffix="%"
-                tooltip="Percentage of float sold short. ≥20% → Conviction penalty; ≥30% → score hard-capped at 40." />
-              <bm-detail-row label="Short Ratio (days)" [value]="t.shortRatioDays"
-                tooltip="Days to cover: shares short ÷ average daily volume. Higher = more painful to cover if squeezed." />
+              <bm-detail-row label="Buy Volume (shares)" [value]="insiderBuyVolume()"
+                tooltip="Total shares bought across all insider buy transactions in the chart window." />
+              <bm-detail-row label="Sell Volume (shares)" [value]="insiderSellVolume()"
+                tooltip="Total shares sold across all insider sell transactions in the chart window." />
+              <bm-detail-row label="Short Interest" [value]="s.meta.shortInterestPercent != null ? +(s.meta.shortInterestPercent * 100).toFixed(2) : null" suffix="%"
+                tooltip="Percentage of float sold short. Source: FINRA / TipRanks. ≥20% → Conviction penalty; ≥30% → score hard-capped at 40." />
+              <bm-detail-row label="Short Ratio (days)" [value]="s.meta.shortRatioDays"
+                tooltip="Days to cover: shares short ÷ average daily volume. Source: FINRA DTC. Higher = more painful to cover if squeezed." />
             }
             @if (s.latestZacks; as z) {
               <bm-detail-row label="Dividend Yield" [value]="z.dividendYield" suffix="%"

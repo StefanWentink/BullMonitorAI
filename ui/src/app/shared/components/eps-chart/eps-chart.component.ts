@@ -9,7 +9,7 @@ const W = 700, CH = 180;             // chart area height
 const SVG_H = T + CH + B;            // 232
 
 // ── Internal types ────────────────────────────────────────────────────────────
-interface Bar { x: number; w: number; estimateY: number; estimateH: number; actualY: number; actualH: number; beat: boolean; hasData: boolean; }
+interface Bar { x: number; w: number; estimateY: number; estimateH: number; actualY: number; actualH: number; beat: boolean; hasData: boolean; isFuture: boolean; }
 interface YGridLine { y: number; label: string; }
 interface XLabel { x: number; label: string; }
 interface ChartData { bars: Bar[]; gridLines: YGridLine[]; xLabels: XLabel[]; zeroY: number; }
@@ -80,6 +80,7 @@ export class EpsChartComponent {
         actualH:   actH,
         beat,
         hasData,
+        isFuture: q.reportedDate === null,
       };
     });
 

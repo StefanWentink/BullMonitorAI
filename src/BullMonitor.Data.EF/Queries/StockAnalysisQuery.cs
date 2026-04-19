@@ -159,6 +159,19 @@ internal sealed class StockAnalysisQuery(
     {
         await using var db = await DbContextFactory.Create(cancellationToken);
 
+        // Prefer long-history weekly consensus snapshots (stocks_extra.analysts.consensus.month.all[])
+        // which can span years. IsTopAnalysts == false = "all analysts" series.
+        var snapshots = await db.TipRanksConsensusSnapshots
+            .AsNoTracking()
+            .Where(s => s.StockId == stockId && !s.IsTopAnalysts && s.Date >= cutoff)
+            .OrderBy(s => s.Date)
+            .Select(s => new { s.Date, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount })
+            .ToListAsync(cancellationToken);
+
+        if (snapshots.Count > 0)
+            return snapshots.Select(s => (s.Date, s.Buy, s.Hold, s.Sell)).ToList();
+
+        // Fallback: daily TipRanksRating snapshots (typically ≤ 90-day window)
         var rows = await db.TipRanksRatings
             .AsNoTracking()
             .Where(t => t.StockId == stockId && t.RatingDate >= cutoff)
@@ -172,9 +185,7 @@ internal sealed class StockAnalysisQuery(
             })
             .ToListAsync(cancellationToken);
 
-        return rows
-            .Select(r => (r.RatingDate, r.Buy, r.Hold, r.Sell))
-            .ToList();
+        return rows.Select(r => (r.RatingDate, r.Buy, r.Hold, r.Sell)).ToList();
     }
 
     /// <summary>

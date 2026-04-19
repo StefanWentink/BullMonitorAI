@@ -6,7 +6,7 @@ const L = 40, R = 8, T = 12, B = 52;
 const W = 520, CH = 160;
 const SVG_H = T + CH + B;
 
-interface WeekBar { x: number; w: number; buyH: number; holdH: number; sellH: number; buyY: number; holdY: number; sellY: number; total: number; label: string; }
+interface WeekBar { x: number; w: number; buyH: number; holdH: number; sellH: number; buyY: number; holdY: number; sellY: number; total: number; label: string; buyCount: number; holdCount: number; sellCount: number; }
 
 @Component({
   selector: 'bm-analyst-consensus-chart',
@@ -47,7 +47,7 @@ export class AnalystConsensusChartComponent {
       const date = new Date(p.weekStart);
       const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      return { x: cx - bw / 2, w: bw, buyH, holdH, sellH, buyY, holdY, sellY, total, label };
+      return { x: cx - bw / 2, w: bw, buyH, holdH, sellH, buyY, holdY, sellY, total, label, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount };
     });
   });
 

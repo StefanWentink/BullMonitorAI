@@ -1,4 +1,4 @@
-﻿using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
@@ -278,20 +278,24 @@ internal static class StockScoringEngine
         // TipRanks FundamentalScore (0–100) → (0–1)
         double? tipFundScore = t?.FundamentalScore is double fs ? fs / 100.0 : null;
 
+        // Price / FCF: fetched from stock-aianalyst fundamentals.priceFreeCashFlowRatio.
+        double? pfcfScore = t?.PriceFreeCashFlowRatio is double pfcf ? ScoringCurves.PriceFCF(pfcf) : null;
+
         ScoreDimension[] leaves =
         [
             Leaf("PeRatio",             "Price-to-earnings ratio scoring curve",                                              0, peScore,      0.25),
-            Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.25),
+            Leaf("PegRatio",            "Price/earnings-to-growth (PEG < 1 is the Peter Lynch sweet spot)",                   1, pegScore,     0.20),
             Leaf("PriceToBook",         "Price-to-book ratio (< 1 = trading below asset value)",                              2, pbScore,      0.05),
             Leaf("PriceToSales",        "Price-to-sales ratio — useful when P/E is negative; sweet spot 1–2× for most industries", 3, psScore, 0.10),
             Leaf("ReturnOnEquity",      "Return on equity % (20–50 % is peak for quality businesses)",                        4, roeScore,     0.20),
-            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.20),
+            Leaf("TipRanksFundamental", "TipRanks proprietary fundamental score 0–100",                                       5, tipFundScore, 0.10),
+            Leaf("PriceFCF",            "Price / free-cash-flow ratio — superior valuation signal when earnings include non-cash items", 6, pfcfScore, 0.10),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("Fundamental", "Fundamental",
-                "Valuation quality: P/E, PEG, Price/Book, Price/Sales, Return on Equity and TipRanks Fundamental Score. P/S fills the gap when earnings are negative.",
+                "Valuation quality: P/E, PEG, Price/Book, Price/Sales, Return on Equity, TipRanks Fundamental Score and Price/FCF. P/S and P/FCF fill the gap when earnings are negative.",
                 3, score, options.FundamentalWeight, leaves)
             : null;
     }
@@ -350,9 +354,12 @@ internal static class StockScoringEngine
 
     private static ScoreDimension? ComputeIncomeDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
     {
-        // Prefer Zacks DividendYield (decimal %); fall back to TipRanks Yield (double %)
+        // Prefer forward yield (based on next expected dividend) over trailing yield;
+        // both are stored as decimal percentages (e.g. 0.0288 = 2.88 % forward yield from TipRanks
+        // or 3.5 % as a raw percent from Zacks).
         double? yield = null;
         if (z?.DividendYield is decimal dy) yield = (double)dy;
+        else if (t?.YieldForward is double yf && yf > 0) yield = yf * 100.0;  // fraction → percent
         else if (t?.Yield is double ty) yield = ty;
         double? yieldScore = yield.HasValue ? ScoringCurves.DividendYield(yield.Value) : null;
 
@@ -366,10 +373,12 @@ internal static class StockScoringEngine
             if (cnt > 0) stabilityScore = sum / cnt;
         }
 
-        // Payout sustainability: positive trailing EPS means the dividend is likely funded.
-        // Prefer Zacks TrailingEps (TTM); fall back to TipRanks EpsTtm.
+        // Payout sustainability: prefer payout ratio curve when available;
+        // fall back to trailing EPS positivity as a binary proxy.
         double? sustainScore = null;
-        if (z?.TrailingEps is decimal eps) sustainScore = eps > 0 ? 0.8 : 0.1;
+        if (t?.PayoutRatio is double pr)
+            sustainScore = ScoringCurves.PayoutRatio(pr * 100.0);
+        else if (z?.TrailingEps is decimal eps) sustainScore = eps > 0 ? 0.8 : 0.1;
         else if (t?.EpsTtm is double epsT) sustainScore = epsT > 0 ? 0.8 : 0.1;
 
         ScoreDimension[] leaves =

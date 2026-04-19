@@ -166,6 +166,24 @@ export class StockDetailComponent implements OnInit {
   readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
   readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);
 
+  /** Total shares bought by insiders in the displayed transaction window (null when no share amounts available). */
+  readonly insiderBuyVolume = computed<number | null>(() => {
+    const txns = this.insiderTransactions();
+    const total = txns
+      .filter(t => t.transactionType.toLowerCase().includes('buy') && (t.sharesAmount ?? 0) > 0)
+      .reduce((sum, t) => sum + (t.sharesAmount ?? 0), 0);
+    return total > 0 ? total : null;
+  });
+
+  /** Total shares sold by insiders in the displayed transaction window (null when no share amounts available). */
+  readonly insiderSellVolume = computed<number | null>(() => {
+    const txns = this.insiderTransactions();
+    const total = txns
+      .filter(t => !t.transactionType.toLowerCase().includes('buy') && (t.sharesAmount ?? 0) > 0)
+      .reduce((sum, t) => sum + (t.sharesAmount ?? 0), 0);
+    return total > 0 ? total : null;
+  });
+
   // ── Composite profile score velocity (used by flame section) ──────────────
   readonly compounderVelocity     = computed(() => this.stock()?.meta?.compounderVelocity ?? null);
   readonly catalystVelocity       = computed(() => this.stock()?.meta?.catalystVelocity ?? null);

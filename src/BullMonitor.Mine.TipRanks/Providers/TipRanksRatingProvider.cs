@@ -63,6 +63,7 @@ internal sealed class TipRanksRatingProvider
             var fetchHedgeFundsTask          = FetchHedgeFunds(symbol, ct);
             var fetchDividendsTask           = FetchDividends(symbol, ct);
             var fetchOptionsActivityTask     = FetchOptionsActivity(symbol, ct);
+            var fetchDrugPipelineTask        = FetchDrugPipeline(symbol, ct);
 
             var raw = await rawTask;
 
@@ -103,6 +104,7 @@ internal sealed class TipRanksRatingProvider
             var hedgeFundActivity = await fetchHedgeFundsTask;
             var dividends         = await fetchDividendsTask;
             var optionsActivity   = await fetchOptionsActivityTask;
+            var drugPipeline      = await fetchDrugPipelineTask;
 
             // Supplement aianalyst fundamentals with fields only available from stock-statistics
             // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
@@ -112,13 +114,14 @@ internal sealed class TipRanksRatingProvider
             technical = technical.MergeExtended(extendedTechnical);
 
             Logger.LogInformation(
-                "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets | data: fundamentals={HasFundamentals} insider={InsiderBuys}b/{InsiderSells}s shortInterest={HasShortInterest} rsi14={Rsi14}",
+                "TipRanks snapshot for {Symbol}: smartScore={SmartScore}, consensus={Consensus}, AI={AiScore}, sentiment={Sentiment}, {RatingCount} ratings, {PtCount} price targets | data: fundamentals={HasFundamentals} insider={InsiderBuys}b/{InsiderSells}s shortInterest={HasShortInterest} rsi14={Rsi14} drugPipeline={DrugPipelineCount}",
                 symbol, snapshot.SmartScore, snapshot.AllConsensus, snapshot.AiScore, snapshot.SentimentLabel,
                 ratingEvents.Count, priceTargetHistory.Count,
                 fundamentals is not null,
                 insiderActivity?.BuyCount ?? 0, insiderActivity?.SellCount ?? 0,
                 shortInterest is not null,
-                technical?.Rsi14);
+                technical?.Rsi14,
+                drugPipeline.Count);
 
             return new ProviderResult<TipRanksData>
             {
@@ -145,6 +148,7 @@ internal sealed class TipRanksRatingProvider
                     HedgeFundActivity = hedgeFundActivity,
                     Dividends = dividends,
                     OptionsActivity = optionsActivity is not null ? [optionsActivity] : [],
+                    DrugPipeline = drugPipeline,
                 },
                 IsSuccess = true
             };
@@ -340,6 +344,25 @@ internal sealed class TipRanksRatingProvider
             ?.Options?.Activities?.Data;
 
         return contracts.ToOptionsActivityData(symbol);
+    }
+
+    /// <summary>
+    /// Fetches drug pipeline entries from stock-drug-pipeline.
+    /// Data is at models.stocks_extra[n].drugPipeline.{list[], count}.
+    /// Returns empty list (non-fatal) for non-pharma companies.
+    /// </summary>
+    private async Task<List<DrugPipelineData>> FetchDrugPipeline(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-drug-pipeline", cancellationToken);
+        if (!result.IsSuccess) return [];
+
+        var container = result.Result?.StocksExtra?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.DrugPipeline;
+
+        return container.ToDrugPipeline(symbol);
     }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(

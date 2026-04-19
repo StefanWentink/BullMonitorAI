@@ -65,4 +65,7 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
 
     /// <summary>Daily options put/call flow — stock-options-activity.</summary>
     public IReadOnlyList<OptionsActivityData> OptionsActivity { get; init; } = [];
+
+    /// <summary>Drug pipeline entries — stock-drug-pipeline (pharma/biotech companies only).</summary>
+    public IReadOnlyList<DrugPipelineData> DrugPipeline { get; init; } = [];
 }

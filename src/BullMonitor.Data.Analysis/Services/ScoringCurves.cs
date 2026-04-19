@@ -57,6 +57,10 @@ internal static class ScoringCurves
         ["ShortInterestLevel"]     = "Short Interest Level",
         ["ShortInterestTrend"]     = "Short Interest Trend",
         ["DaysToCover"]            = "Days to Cover",
+        ["PriceFCF"]               = "Price / FCF",
+        ["PayoutSustainability"]   = "Payout Sustainability",
+        ["QualityMargins"]         = "Quality Margins",
+        ["IndicatorConsensus"]     = "Indicator Consensus",
     };
 
     /// <summary>Maps TipRanks' calibrated consensus label to a 0–1 score.</summary>
@@ -312,6 +316,84 @@ internal static class ScoringCurves
     /// Deliberately asymmetric: sell signals are softer than buy signals because
     /// insiders sell for many non-negative reasons (diversification, tax, estate planning).
     /// </summary>
+    /// <summary>
+    /// Price-to-free-cash-flow ratio scoring curve.
+    /// P/FCF &lt; 15 = exceptional; sweet spot 15–25; expensive above 35.
+    /// Returns 0 for negative FCF (ratio &lt; 0).
+    /// </summary>
+    internal static double PriceFCF(double pFcf)
+    {
+        if (pFcf < 0) return 0.0;
+        return PiecewiseLinear(pFcf,
+            (0,    0.10),
+            (10,   0.95),
+            (15,   1.00),
+            (20,   0.85),
+            (25,   0.70),
+            (35,   0.40),
+            (50,   0.15),
+            (80,   0.05));
+    }
+
+    /// <summary>
+    /// Payout ratio curve. Input is percentage (e.g. 67.9 for 67.9 %).
+    /// Sweet spot 20–50 %: growth reinvestment + reliable income.
+    /// Above 80 % elevated risk; above 100 % unsustainable.
+    /// </summary>
+    internal static double PayoutRatio(double payoutPct)
+    {
+        if (payoutPct < 0) return 0.0;
+        return PiecewiseLinear(payoutPct,
+            (0,   0.30),   // no dividend — income perspective only
+            (10,  0.55),
+            (20,  0.80),
+            (35,  1.00),   // ideal
+            (50,  0.90),
+            (65,  0.75),
+            (80,  0.50),
+            (100, 0.20),
+            (120, 0.05));
+    }
+
+    /// <summary>
+    /// Net profit margin scoring curve. Input is a fraction (e.g. 0.15 = 15 %).
+    /// High margins indicate pricing power and operational efficiency.
+    /// </summary>
+    internal static double NetMargin(double margin) =>
+        margin < 0 ? 0.0 : PiecewiseLinear(margin,
+            (0.00, 0.05),
+            (0.05, 0.30),
+            (0.10, 0.55),
+            (0.15, 0.75),
+            (0.20, 0.90),
+            (0.30, 1.00));
+
+    /// <summary>
+    /// Gross profit margin scoring curve. Input is a fraction.
+    /// Useful for comparing capital-light vs capital-intensive businesses.
+    /// </summary>
+    internal static double GrossMargin(double margin) =>
+        margin < 0 ? 0.0 : PiecewiseLinear(margin,
+            (0.00, 0.05),
+            (0.20, 0.30),
+            (0.40, 0.65),
+            (0.60, 0.90),
+            (0.70, 1.00),
+            (1.00, 1.00));
+
+    /// <summary>
+    /// Return on assets scoring curve. Input is a fraction (e.g. 0.08 = 8 %).
+    /// Peak at 10–15 %: efficient asset utilisation.
+    /// </summary>
+    internal static double ReturnOnAssets(double roa) =>
+        roa < 0 ? 0.0 : PiecewiseLinear(roa,
+            (0.00, 0.05),
+            (0.03, 0.25),
+            (0.07, 0.55),
+            (0.10, 0.80),
+            (0.15, 1.00),
+            (0.25, 1.00));
+
     internal static double InsiderSizeSignal(double fraction) =>
         PiecewiseLinear(fraction,
             (-0.005, 0.10),   // very heavy net selling vs float → strong bearish signal

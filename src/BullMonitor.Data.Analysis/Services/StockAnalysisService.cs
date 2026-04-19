@@ -73,7 +73,7 @@ public sealed class StockAnalysisService(
 
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
-        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
+        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
         return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
     }
@@ -93,7 +93,7 @@ public sealed class StockAnalysisService(
 
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
-        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddDays(-90), cancellationToken);
+        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
         return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
     }

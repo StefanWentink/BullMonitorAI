@@ -228,6 +228,7 @@ internal sealed class TipRanksTimeSeriesService(
                 ExternalId = r.ExternalId,
                 TransactionDate = r.TransactionDate,
                 TransactionType = r.TransactionType,
+                ActionType = r.ActionType,
                 SharesAmount = r.SharesAmount,
                 InsiderName = StringUtilities.Truncate(r.InsiderName, 200),
                 InsiderRole = StringUtilities.Truncate(r.InsiderRole, 100),

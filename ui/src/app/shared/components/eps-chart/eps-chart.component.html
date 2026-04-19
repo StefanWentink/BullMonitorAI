@@ -18,19 +18,19 @@
   <!-- Bars per quarter -->
   @for (bar of chartData().bars; let i = $index; track i) {
     @if (bar.hasData) {
-      <!-- Estimate bar (grey, behind) -->
+      <!-- Estimate bar (grey, behind — dimmed further when future/predicted) -->
       @if (bar.estimateH > 0) {
         <rect [attr.x]="bar.x" [attr.y]="bar.estimateY"
               [attr.width]="bar.w" [attr.height]="bar.estimateH"
-              class="bar-estimate"
+              [class]="bar.isFuture ? 'bar-estimate bar-future' : 'bar-estimate'"
               [matTooltip]="tooltip(quarters()[i])"
               matTooltipPosition="above" />
       }
-      <!-- Actual bar (beat=green, miss=red, offset right) -->
+      <!-- Actual / forecast bar (beat=green, miss=red; future=dashed/muted) -->
       @if (bar.actualH > 0) {
         <rect [attr.x]="bar.x + bar.w + 2" [attr.y]="bar.actualY"
               [attr.width]="bar.w" [attr.height]="bar.actualH"
-              [class]="bar.beat ? 'bar-beat' : 'bar-miss'"
+              [class]="bar.isFuture ? 'bar-forecast' : (bar.beat ? 'bar-beat' : 'bar-miss')"
               [matTooltip]="tooltip(quarters()[i])"
               matTooltipPosition="above" />
       }
@@ -49,4 +49,5 @@
   <span class="legend-item"><span class="legend-swatch swatch-estimate"></span>Estimate</span>
   <span class="legend-item"><span class="legend-swatch swatch-beat"></span>Beat</span>
   <span class="legend-item"><span class="legend-swatch swatch-miss"></span>Miss</span>
+  <span class="legend-item"><span class="legend-swatch swatch-forecast"></span>Forecast (predicted)</span>
 </div>

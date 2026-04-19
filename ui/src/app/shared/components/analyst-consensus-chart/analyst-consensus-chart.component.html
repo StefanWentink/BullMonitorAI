@@ -11,7 +11,7 @@
 
   <!-- Stacked bars -->
   @for (b of bars(); track b.x) {
-    <g [matTooltip]="'Week of ' + b.label + ' · Buy ' + (b.buyH > 0 ? '' : '0') + ' · Hold · Sell'">
+    <g [matTooltip]="'Week of ' + b.label + '  —  Buy: ' + b.buyCount + '  ·  Hold: ' + b.holdCount + '  ·  Sell: ' + b.sellCount + '  (total: ' + b.total + ')'">
       <!-- Buy (green, top) -->
       @if (b.buyH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.buyY" [attr.width]="b.w" [attr.height]="b.buyH"
