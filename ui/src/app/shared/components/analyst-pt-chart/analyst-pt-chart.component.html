@@ -1,0 +1,56 @@
+@if (hasData()) {
+  <svg [attr.width]="svgWidth" [attr.height]="svgHeight" viewBox="0 0 720 236"
+       class="analyst-pt-svg" aria-label="Analyst price target trend">
+
+    <!-- Y grid lines -->
+    @for (gl of gridLines(); track gl.y) {
+      <line [attr.x1]="60" [attr.y1]="gl.y" [attr.x2]="704" [attr.y2]="gl.y" class="grid-line" />
+      <text [attr.x]="54" [attr.y]="gl.y + 4" class="axis-label axis-label--y">{{ gl.label | number:'1.0-0' }}</text>
+    }
+
+    <!-- Current price reference line -->
+    @if (currentPriceY() !== null) {
+      <line [attr.x1]="60" [attr.y1]="currentPriceY()!" [attr.x2]="704" [attr.y2]="currentPriceY()!" class="price-ref-line" />
+      <text [attr.x]="706" [attr.y]="currentPriceY()! + 4" class="axis-label axis-label--ref">Price</text>
+    }
+
+    <!-- Simple average line (dashed purple) -->
+    @if (simpleLine()) {
+      <path [attr.d]="simpleLine()" fill="none" stroke="#ce93d8" stroke-width="1.5"
+            stroke-dasharray="5 3" class="pt-line pt-line--simple" />
+    }
+
+    <!-- Weighted average line (solid cyan) -->
+    @if (weightedLine()) {
+      <path [attr.d]="weightedLine()" fill="none" stroke="#80deea" stroke-width="2"
+            class="pt-line pt-line--weighted" />
+    }
+
+    <!-- X-axis labels -->
+    @for (xl of xLabels(); track xl.x) {
+      <text [attr.x]="xl.x" y="232" class="axis-label axis-label--x">{{ xl.label }}</text>
+    }
+
+    <!-- Axes -->
+    <line x1="60" y1="16" x2="60" y2="216" class="axis-line" />
+    <line x1="60" y1="216" x2="704" y2="216" class="axis-line" />
+
+  </svg>
+
+  <div class="legend">
+    <span class="legend-item">
+      <svg width="22" height="6" class="legend-swatch">
+        <line x1="0" y1="3" x2="22" y2="3" stroke="#80deea" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="legend-label">Quality-Weighted PT</span>
+    </span>
+    <span class="legend-item">
+      <svg width="22" height="6" class="legend-swatch">
+        <line x1="0" y1="3" x2="22" y2="3" stroke="#ce93d8" stroke-width="1.5" stroke-dasharray="5 3" stroke-linecap="round" />
+      </svg>
+      <span class="legend-label">Simple Avg PT</span>
+    </span>
+  </div>
+} @else {
+  <div class="no-data">No analyst rating history available</div>
+}

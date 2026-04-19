@@ -48,6 +48,7 @@ internal static class ScoringCurves
         ["NetBuyerRatio"]          = "Net Buyer Ratio",
         ["ClusterSignal"]          = "Cluster Signal",
         ["InsiderSizeSignal"]      = "Insider Size Signal",
+        ["RecencyFlow"]            = "Recency Flow",
         ["EpsBeatStreak"]          = "EPS Beat Streak",
         ["RevenueBeatStreak"]      = "Revenue Beat Streak",
         ["PtRevisionVelocity"]     = "PT Revision Velocity",

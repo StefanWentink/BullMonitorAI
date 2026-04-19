@@ -1,184 +1,146 @@
-import { Component, computed, input } from '@angular/core';
+﻿import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { AnalystRating } from '../../../core/models/stock-detail.model';
 
-// ── Layout ────────────────────────────────────────────────────────────────────
-const L = 60, R = 16, T = 16, W = 720, H = 200;
-const CW = W - L - R;
-
-// ── Weighting formula ─────────────────────────────────────────────────────────
-// weight = successRate^1.5 × (1 + avgReturn) × exp(−monthsOld / 6)
-// Falls back to 1.0 when quality metrics are absent (treated as an average analyst).
-function analystWeight(r: AnalystRating, today: Date): number {
-  const sr  = r.analystSuccessRate ?? 0.5;
-  const ret = r.analystAvgReturn   ?? 0;
-  const ageMs     = today.getTime() - new Date(r.ratingDate).getTime();
-  const monthsOld = ageMs / (1000 * 60 * 60 * 24 * 30.44);
-  return Math.pow(sr, 1.5) * (1 + Math.max(ret, 0)) * Math.exp(-monthsOld / 6);
-}
-
-interface PtPoint {
-  date: Date;
-  simplePt: number;
-  weightedPt: number;
-}
-
+interface PtPoint { weekKey: string; simplePt: number; weightedPt: number; }
 interface GridLine { y: number; label: string; }
+interface XLabel   { x: number; label: string; }
 
-function niceRange(values: number[]): [number, number] {
-  if (values.length === 0) return [0, 1];
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const pad = (hi - lo) * 0.08 || lo * 0.03 || 1;
-  return [lo - pad, hi + pad];
+// SVG layout (values baked in template: W=720, H=200, L=60, R=16, T=16)
+const W = 720, H = 200, L = 60, R = 16, T = 16;
+const CW = W - L - R;        // 644
+const BOTTOM = T + H;         // 216
+
+function ptY(price: number, minP: number, range: number): number {
+  if (range === 0) return T + H / 2;
+  return BOTTOM - ((price - minP) / range) * H;
 }
-function toY(v: number, lo: number, hi: number): number {
-  return T + (1 - (v - lo) / (hi - lo)) * H;
+
+function smoothPath(pts: { x: number; y: number }[]): string {
+  if (pts.length < 2) return pts.length === 1 ? 'M' + pts[0].x + ',' + pts[0].y : '';
+  let d = 'M' + pts[0].x + ',' + pts[0].y;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], c = pts[i];
+    const cx = (p.x + c.x) / 2;
+    d += ' C' + cx + ',' + p.y + ' ' + cx + ',' + c.y + ' ' + c.x + ',' + c.y;
+  }
+  return d;
 }
-function toX(i: number, n: number): number {
-  return L + (n <= 1 ? CW / 2 : (i / (n - 1)) * CW);
-}
-function fmtDate(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+function analystWeight(r: AnalystRating, today: Date): number {
+  const sr = r.analystSuccessRate ?? 0.5;
+  const ret = r.analystAvgReturn ?? 0;
+  const ms = today.getTime() - new Date(r.ratingDate).getTime();
+  const monthsOld = ms / (1000 * 60 * 60 * 24 * 30.44);
+  return Math.pow(sr, 1.5) * (1 + Math.max(ret, 0)) * Math.exp(-monthsOld / 6);
 }
 
 @Component({
   selector: 'bm-analyst-pt-chart',
   standalone: true,
   imports: [DecimalPipe],
-  template: `
-    @if (series().length > 1) {
-      <svg [attr.viewBox]="'0 0 ' + ${W} + ' ' + ${H + 40}" class="chart">
-
-        <!-- Grid lines -->
-        @for (g of grid(); track g.y) {
-          <line [attr.x1]="60" [attr.y1]="g.y" [attr.x2]="${W - R}" [attr.y2]="g.y"
-                stroke="#2e2e2e" stroke-width="1"/>
-          <text x="54" [attr.y]="g.y + 4" text-anchor="end" font-size="10" fill="#78909c">
-            {{ g.label }}
-          </text>
-        }
-
-        <!-- Axes -->
-        <line x1="60" [attr.y1]="16" x2="60" [attr.y2]="${T + H}" stroke="#424242" stroke-width="1"/>
-        <line x1="60" [attr.y1]="${T + H}" x2="${W - R}" [attr.y2]="${T + H}" stroke="#424242" stroke-width="1"/>
-
-        <!-- Simple PT line -->
-        <polyline
-          [attr.points]="simpleLine()"
-          fill="none" stroke="#b39ddb" stroke-width="1.5" stroke-dasharray="5,3" opacity="0.85"/>
-
-        <!-- Weighted PT line -->
-        <polyline
-          [attr.points]="weightedLine()"
-          fill="none" stroke="#80deea" stroke-width="2" opacity="0.95"/>
-
-        <!-- Date labels (up to 6) -->
-        @for (xl of xLabels(); track xl.x) {
-          <text [attr.x]="xl.x" [attr.y]="${T + H + 18}" text-anchor="middle" font-size="10" fill="#78909c">
-            {{ xl.label }}
-          </text>
-        }
-
-        <!-- Legend -->
-        <line x1="62" y1="10" x2="76" y2="10" stroke="#b39ddb" stroke-width="1.5" stroke-dasharray="5,3"/>
-        <text x="80" y="14" font-size="9" fill="#78909c">All analysts (simple avg)</text>
-        <line x1="230" y1="10" x2="244" y2="10" stroke="#80deea" stroke-width="2"/>
-        <text x="248" y="14" font-size="9" fill="#78909c">Quality-weighted avg (success rate × return × recency)</text>
-      </svg>
-    } @else {
-      <div class="no-data">Not enough analyst rating history to draw the PT trend.</div>
-    }
-  `,
-  styles: [
-    `:host { display: block; }`,
-    `.chart { width: 100%; height: auto; display: block; }`,
-    `.no-data { text-align: center; color: #78909c; padding: 2rem 0; font-size: 0.9rem; }`,
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './analyst-pt-chart.component.html',
+  styleUrl: './analyst-pt-chart.component.scss',
 })
 export class AnalystPtChartComponent {
-  readonly ratings = input<AnalystRating[]>([]);
+  readonly ratings   = input<AnalystRating[]>([]);
+  readonly price     = input<number | null>(null);
 
-  readonly series = computed<PtPoint[]>(() => {
+  readonly svgWidth  = W;
+  readonly svgHeight = T + H + 20; // 236
+
+  readonly hasData = computed(() => this.series().length >= 2);
+
+  private readonly series = computed<PtPoint[]>(() => {
     const today = new Date();
-    const raw = this.ratings().filter(r => r.priceTarget != null && r.priceTarget > 0);
-    if (raw.length < 2) return [];
+    const rs = this.ratings().filter(r => r.priceTarget != null && r.ratingDate);
+    if (rs.length === 0) return [];
 
-    // Group by calendar week (Sunday of the week)
-    const byWeek = new Map<number, AnalystRating[]>();
-    for (const r of raw) {
-      const d = new Date(r.ratingDate);
-      const weekKey = d.getFullYear() * 100 + Math.ceil((d.getMonth() * 30.44 + d.getDate()) / 7);
-      const bucket  = byWeek.get(weekKey) ?? [];
-      bucket.push(r);
-      byWeek.set(weekKey, bucket);
+    // Group into ISO-week buckets (cumulative consensus: use all ratings up to that week)
+    const sorted = [...rs].sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
+    const weekOf = (d: string) => {
+      const dt = new Date(d);
+      dt.setHours(0, 0, 0, 0);
+      dt.setDate(dt.getDate() - dt.getDay()); // Sunday
+      return dt.toISOString().slice(0, 10);
+    };
+
+    const weeks = [...new Set(sorted.map(r => weekOf(r.ratingDate)))].sort();
+    return weeks.map(wk => {
+      const available = sorted.filter(r => weekOf(r.ratingDate) <= wk && r.priceTarget != null);
+      if (available.length === 0) return null;
+
+      const simple = available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
+      const totalW = available.reduce((s, r) => s + analystWeight(r, today), 0);
+      const weighted = totalW > 0
+        ? available.reduce((s, r) => s + r.priceTarget! * analystWeight(r, today), 0) / totalW
+        : simple;
+
+      return { weekKey: wk, simplePt: simple, weightedPt: weighted };
+    }).filter((p): p is PtPoint => p !== null);
+  });
+
+  private readonly priceRange = computed(() => {
+    const pts = this.series();
+    if (pts.length === 0) return { min: 0, range: 1 };
+    const p = this.price();
+    const all = pts.flatMap(pt => [pt.simplePt, pt.weightedPt]);
+    if (p != null) all.push(p);
+    const mn = Math.min(...all) * 0.97;
+    const mx = Math.max(...all) * 1.03;
+    return { min: mn, range: mx - mn };
+  });
+
+  readonly gridLines = computed<GridLine[]>(() => {
+    const { min, range } = this.priceRange();
+    const max = min + range;
+    const step = Math.ceil((max - min) / 5 / 10) * 10 || 1;
+    const start = Math.floor(min / step) * step;
+    const lines: GridLine[] = [];
+    for (let v = start; v <= max + step; v += step) {
+      lines.push({ y: ptY(v, min, range), label: String(Math.round(v)) });
     }
-
-    // Build weekly cumulative: every week uses ALL ratings up to and including that week
-    // (analyst consensus = snapshot of all active opinions at that date, not just new events)
-    const weeks = Array.from(byWeek.keys()).sort((a, b) => a - b);
-    const cumulative: AnalystRating[] = [];
-    const points: PtPoint[] = [];
-
-    for (const wk of weeks) {
-      const batch = byWeek.get(wk)!;
-      cumulative.push(...batch);
-
-      // Simple: unweighted mean of all PTs accumulated so far
-      const pts = cumulative.map(r => r.priceTarget!);
-      const simplePt = pts.reduce((s, v) => s + v, 0) / pts.length;
-
-      // Weighted: quality-weighted mean (recency weight uses latest date of week)
-      const latestDate = batch.reduce((best, r) =>
-        new Date(r.ratingDate) > new Date(best.ratingDate) ? r : best
-      ).ratingDate;
-      const refDate = new Date(latestDate);
-
-      const totalW = cumulative.reduce((s, r) => s + analystWeight(r, today), 0);
-      const weightedPt = totalW > 0
-        ? cumulative.reduce((s, r) => s + r.priceTarget! * analystWeight(r, today), 0) / totalW
-        : simplePt;
-
-      points.push({ date: refDate, simplePt, weightedPt });
-    }
-
-    return points;
+    return lines;
   });
 
-  readonly grid = computed<GridLine[]>(() => {
-    const s = this.series();
-    if (s.length === 0) return [];
-    const [lo, hi] = niceRange([...s.map(p => p.simplePt), ...s.map(p => p.weightedPt)]);
-    return Array.from({ length: 5 }, (_, i) => {
-      const frac = i / 4;
-      return {
-        y:     +(T + (1 - frac) * H).toFixed(1),
-        label: '$' + (lo + frac * (hi - lo)).toFixed(2),
-      };
-    });
+  readonly simpleLine = computed(() => {
+    const pts = this.series();
+    if (pts.length < 2) return null;
+    const { min, range } = this.priceRange();
+    const n = pts.length;
+    return smoothPath(pts.map((pt, i) => ({
+      x: L + i * (CW / (n - 1)),
+      y: ptY(pt.simplePt, min, range),
+    })));
   });
 
-  readonly simpleLine = computed<string>(() => {
-    const s = this.series();
-    if (s.length === 0) return '';
-    const [lo, hi] = niceRange([...s.map(p => p.simplePt), ...s.map(p => p.weightedPt)]);
-    return s.map((p, i) => `${toX(i, s.length).toFixed(1)},${toY(p.simplePt, lo, hi).toFixed(1)}`).join(' ');
+  readonly weightedLine = computed(() => {
+    const pts = this.series();
+    if (pts.length < 2) return null;
+    const { min, range } = this.priceRange();
+    const n = pts.length;
+    return smoothPath(pts.map((pt, i) => ({
+      x: L + i * (CW / (n - 1)),
+      y: ptY(pt.weightedPt, min, range),
+    })));
   });
 
-  readonly weightedLine = computed<string>(() => {
-    const s = this.series();
-    if (s.length === 0) return '';
-    const [lo, hi] = niceRange([...s.map(p => p.simplePt), ...s.map(p => p.weightedPt)]);
-    return s.map((p, i) => `${toX(i, s.length).toFixed(1)},${toY(p.weightedPt, lo, hi).toFixed(1)}`).join(' ');
+  readonly currentPriceY = computed<number | null>(() => {
+    const p = this.price();
+    if (p == null) return null;
+    const { min, range } = this.priceRange();
+    return ptY(p, min, range);
   });
 
-  readonly xLabels = computed(() => {
-    const s = this.series();
-    if (s.length < 2) return [];
-    const count = Math.min(6, s.length);
-    return Array.from({ length: count }, (_, i) => {
-      const idx = Math.round((i / Math.max(count - 1, 1)) * (s.length - 1));
-      return { x: +toX(idx, s.length).toFixed(1), label: fmtDate(s[idx].date) };
-    });
+  readonly xLabels = computed<XLabel[]>(() => {
+    const pts = this.series();
+    if (pts.length === 0) return [];
+    const n = pts.length;
+    const step7 = Math.max(1, Math.floor(n / 5));
+    return pts
+      .map((pt, i) => ({ pt, i }))
+      .filter(({ i }) => i % step7 === 0 || i === n - 1)
+      .map(({ pt, i }) => ({ x: L + i * (n > 1 ? CW / (n - 1) : 0), label: pt.weekKey.slice(5) }));
   });
 }

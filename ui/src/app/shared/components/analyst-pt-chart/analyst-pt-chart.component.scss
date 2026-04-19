@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.analyst-pt-svg {
+  width: 100%;
+  height: auto;
+}
+
+.grid-line {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+}
+
+.price-ref-line {
+  stroke: #ef9a9a;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.axis-line {
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 1;
+}
+
+.axis-label {
+  font-size: 10px;
+  fill: rgba(255, 255, 255, 0.45);
+  text-anchor: middle;
+  font-family: monospace;
+
+  &--y   { text-anchor: end; }
+  &--ref { text-anchor: start; fill: #ef9a9a; font-size: 9px; }
+}
+
+.pt-line {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch { display: block; }
+
+.legend-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.no-data {
+  text-align: center;
+  padding: 32px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 13px;
+}

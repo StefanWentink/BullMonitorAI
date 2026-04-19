@@ -80,7 +80,9 @@ internal static class StockDimensionExtensions
     }
 
     /// <summary>
-    /// Derives a buy-advice label from the Overall dimension score.
+    /// Derives a buy-advice label from the Overall dimension score (stretched scale).
+    /// Thresholds adjusted for the 1.20× stretch applied above score 50:
+    /// raw ≥72.5 → stretched ≥77 → "Strong Buy"; raw ≥64 → stretched ≥77... see StretchOverallScore.
     /// </summary>
     internal static string ToBuyAdvice(this IReadOnlyList<ScoreDimension> dimensions)
     {
@@ -91,7 +93,7 @@ internal static class StockDimensionExtensions
             < 30.0  => "Strong Sell",
             < 45.0  => "Sell",
             < 60.0  => "Hold",
-            < 75.0  => "Buy",
+            < 78.0  => "Buy",
             _       => "Strong Buy",
         };
     }

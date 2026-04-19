@@ -162,6 +162,18 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
+  /**
+   * Re-sorts the raw risers list so that a rise from 55→70 (+15 pts) ranks above
+   * 30→50 (+20 pts): score = scoreDelta × (currentScore / 50).
+   * The destination score matters — rising into actionable territory is what counts.
+   */
+  readonly sortedRisers = computed(() =>
+    [...this.risers()].sort((a, b) => {
+      const rank = (r: StockRiser) => r.scoreDelta * (r.currentScore / 50);
+      return rank(b) - rank(a);
+    })
+  );
+
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
   readonly commandCards = computed<CommandCard[]>(() =>

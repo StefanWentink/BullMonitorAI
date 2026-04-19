@@ -1174,6 +1174,8 @@ internal static class StockScoringEngine
         int totalTransactions;
         int distinctBuyers;
 
+        double? recencyScore = null;
+
         if (transactions.Count > 0)
         {
             // Action-type weighting: informative trades carry full weight; automatic / tax-driven
@@ -1196,6 +1198,35 @@ internal static class StockScoringEngine
             const double insiderLogNorm = 20.0; // wider norm because share counts are large numbers
             var coverage = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
             netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
+
+            // ── Recency-weighted flow ratio ──────────────────────────────────────────
+            // Insider intent decays with time: purchases last week are far more actionable
+            // than a block bought 11 weeks ago.  Each transaction is weighted by
+            // exp(−daysOld / 45) giving a ~6-week halflife.
+            // Score = recencyBuys / (recencyBuys + recencySells) on the same action-type weights.
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            const double halflifeDays = 45.0;
+            double recencyBuys = transactions
+                .Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+                .Sum(x =>
+                {
+                    var daysOld = Math.Max(0, today.DayNumber - x.TransactionDate.DayNumber);
+                    return (x.SharesAmount ?? 0L)
+                           * Math.Exp(-daysOld / halflifeDays)
+                           * ActionTypeWeight(x.ActionType, isBuy: true);
+                });
+            double recencySells = transactions
+                .Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
+                .Sum(x =>
+                {
+                    var daysOld = Math.Max(0, today.DayNumber - x.TransactionDate.DayNumber);
+                    return (x.SharesAmount ?? 0L)
+                           * Math.Exp(-daysOld / halflifeDays)
+                           * ActionTypeWeight(x.ActionType, isBuy: false);
+                });
+            var recencyTotal = recencyBuys + recencySells;
+            if (recencyTotal > 0)
+                recencyScore = recencyBuys / recencyTotal;
         }
         else
         {
@@ -1212,17 +1243,16 @@ internal static class StockScoringEngine
             const double insiderLogNorm = 4.0;
             var coverage = Math.Min(1.0, Math.Sqrt((double)totalTransactions / options.InsiderCoverageReference));
             netScore = Math.Max(0.0, Math.Min(1.0, 0.5 + (logRatio / insiderLogNorm) * coverage));
+            // recencyScore stays null — no transaction dates available in the fallback path.
         }
 
         // ── Cluster signal ───────────────────────────────────────────────────────
-        // Distinct insiders buying independently = strong conviction.
-        double? clusterScore = distinctBuyers switch
-        {
-            >= 3 => 1.0,
-            2 => 0.7,
-            1 => 0.4,
-            _ => null,
-        };
+        // Continuous ramp: requires 5 distinct insiders for full score.
+        // A single buyer driving many transactions no longer saturates the signal;
+        // genuine cluster conviction (multiple independent decision-makers) is rewarded.
+        double? clusterScore = distinctBuyers > 0
+            ? Math.Min(1.0, distinctBuyers / 5.0)
+            : (double?)null;
 
         // ── Size-vs-market-cap signal ────────────────────────────────────────────
         // Net buy value as a fraction of market cap — most volatile and most informative.
@@ -1240,18 +1270,21 @@ internal static class StockScoringEngine
 
         ScoreDimension[] leaves =
         [
+            Leaf("RecencyFlow",       "Recency-weighted share flow (45d halflife): recent buy pressure relative to total activity; null in fallback path",
+                 0, recencyScore,    0.30),
             Leaf("NetBuyerRatio",     "Share-weighted log-ratio of insider buyers vs sellers, coverage-scaled; neutral 50 when balanced",
-                 0, netScore,       0.45),
-            Leaf("ClusterSignal",     "3+ distinct insiders buying independently in 90 days = 1.0; 2→0.7; 1→0.4; none→null",
-                 1, clusterScore,   0.35),
+                 1, netScore,        0.30),
+            Leaf("ClusterSignal",     "Continuous cluster depth: 5 distinct insiders = 1.0; scales linearly — 1 buyer → 0.20, 3 → 0.60, 5+ → 1.0",
+                 2, clusterScore,    0.25),
             Leaf("InsiderSizeSignal", "Net buy value as fraction of market cap — updates on each new SEC filing",
-                 2, sizeScore,      0.20),
+                 3, sizeScore,       0.15),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("InsiderActivity", "Insider Activity",
-                "Share-weighted net buyer ratio (45 %), cluster conviction signal (35 %), size vs market-cap (20 %). Pure insider-intent signal; short pressure captured separately.",
+                "Recency-weighted flow (30 %), share-weighted net buyer ratio (30 %), continuous cluster depth (25 %), size vs market-cap (15 %). " +
+                "Recent buying matters more; cluster requires 5 distinct insiders for max score. Short pressure captured separately.",
                 7, score, options.InsiderActivityWeight, leaves)
             : null;
     }
@@ -1435,7 +1468,8 @@ internal static class StockScoringEngine
             new("AiInsight",         "AI Insight",       "", 8, aiInsight?.Score,          options.AiInsightWeight,         []),
         ];
 
-        var score = GeometricMeanDimensionScore(contributors);
+        var rawScore = GeometricMeanDimensionScore(contributors);
+        var score = rawScore.HasValue ? (double?)StretchOverallScore(rawScore.Value) : null;
         return score.HasValue
             ? new ScoreDimension(
                 "Overall",
@@ -1446,6 +1480,20 @@ internal static class StockScoringEngine
                 0, score, 0, [])
             : null;
     }
+
+    /// <summary>
+    /// Gently stretches the raw geometric-mean overall score to spread the distribution upward.
+    /// Scores at or below 50 are unaffected (weak stocks stay weak).
+    /// Each point above 50 is amplified by a factor of 1.20, capped at 100.
+    /// <para>
+    /// Effect: raw 65 → 68, raw 70 → 74, raw 75 → 80, raw 80 → 86.
+    /// The current real-world maximum (~76) maps to ~81; exceptional stocks enter the 85+ range.
+    /// </para>
+    /// </summary>
+    private static double StretchOverallScore(double raw) =>
+        raw <= 50.0
+            ? raw
+            : Math.Min(100.0, 50.0 + (raw - 50.0) * 1.20);
 
     // ── Core helpers ──────────────────────────────────────────────────────────────
 
@@ -1515,7 +1563,7 @@ internal static class StockScoringEngine
 
         var missingFraction = (totalDeclaredWeight - coveredWeight) / totalDeclaredWeight;
         var geometricMean = Math.Exp(weightedLogSum / coveredWeight);
-        var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 1.5);
+        var coverageMultiplier = 1.0 - Math.Pow(missingFraction, 2.0);
         return Math.Round(geometricMean * coverageMultiplier, 1);
     }
 
