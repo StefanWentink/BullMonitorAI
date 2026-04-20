@@ -39,19 +39,7 @@ import { ScoreHistoryChartComponent } from '../../shared/components/score-histor
 import { AnalystConsensusChartComponent } from '../../shared/components/analyst-consensus-chart/analyst-consensus-chart.component';
 import { InsiderTransactionChartComponent } from '../../shared/components/insider-transaction-chart/insider-transaction-chart.component';
 import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-chart/analyst-pt-chart.component';
-import { AnalystRating } from '../../core/models/stock-detail.model';
-
-/**
- * Quality-time weight for an analyst rating.
- * Higher success rate and higher avg return increase the weight;
- * older ratings decay exponentially with a 6-month halflife.
- */
-function analystWeight(r: AnalystRating, today: Date): number {
-  const sr = r.analystSuccessRate ?? 0.5;
-  const ret = r.analystAvgReturn ?? 0;
-  const monthsOld = (today.getTime() - new Date(r.ratingDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44);
-  return Math.pow(sr, 1.5) * (1 + Math.max(ret, 0)) * Math.exp(-monthsOld / 6);
-}
+import { AnalystRating, AnalystPtSeriesPoint } from '../../core/models/stock-detail.model';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -178,15 +166,13 @@ export class StockDetailComponent implements OnInit {
   readonly consensusHistory     = computed<ConsensusHistoryPoint[]>(() => this.stock()?.consensusHistory ?? []);
   readonly insiderTransactions  = computed<InsiderTransactionPoint[]>(() => this.stock()?.insiderTransactions ?? []);
   readonly analystRatings       = computed<AnalystRating[]>(() => this.stock()?.analystRatings ?? []);
+  readonly analystPtSeries      = computed<AnalystPtSeriesPoint[]>(() => this.stock()?.analystPtSeries ?? []);
 
   /**
-   * Cumulative quality-weighted analyst PT for each trading day in priceHistory.
-   * For each candle date we take all ratings on or before that date, weight them
-   * by analystWeight (success rate × avg return × time decay), and return the
-   * weighted average PT.  This replaces the old static PT (All) / PT (Best) lines.
+   * Quality-weighted analyst PT for each trading day in priceHistory.
+   * Uses backend-computed qualityWeight so no domain calculations are needed in the frontend.
    */
   readonly ptSeriesForPriceChart = computed<PtSeriesPoint[]>(() => {
-    const today = new Date();
     const ratings = this.analystRatings()
       .filter(r => r.priceTarget != null && r.ratingDate)
       .sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
@@ -196,9 +182,9 @@ export class StockDetailComponent implements OnInit {
       .map(p => {
         const available = ratings.filter(r => r.ratingDate <= p.date);
         if (available.length === 0) return null;
-        const totalW = available.reduce((s, r) => s + analystWeight(r, today), 0);
+        const totalW = available.reduce((s, r) => s + r.qualityWeight, 0);
         const pt = totalW > 0
-          ? available.reduce((s, r) => s + r.priceTarget! * analystWeight(r, today), 0) / totalW
+          ? available.reduce((s, r) => s + r.priceTarget! * r.qualityWeight, 0) / totalW
           : available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
         return { date: p.date, pt };
       })

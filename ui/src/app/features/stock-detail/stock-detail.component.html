@@ -595,6 +595,7 @@
       </div>
       <bm-analyst-pt-chart
         [ratings]="analystRatings()"
+        [ptSeries]="analystPtSeries()"
         [price]="stock()?.currentPrice ?? null"
         [priceHistory]="priceHistory()" />
     </mat-card>

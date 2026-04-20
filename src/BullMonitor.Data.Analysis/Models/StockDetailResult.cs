@@ -105,11 +105,18 @@ public class StockDetailResult
     public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
 
     /// <summary>
-    /// Up to 50 most-recent individual analyst rating events (last ~6 months).
-    /// Each record carries the analyst's success rate and average return so the
-    /// UI can compute quality-weighted consensus price targets over time.
+    /// Most-recent individual analyst rating events, ordered newest-first.
+    /// All domain values (quality score, rating score, PT raise/lower, quality weight)
+    /// are pre-computed so the frontend handles presentation only.
     /// </summary>
-    public IReadOnlyList<TipRanksAnalystRating> AnalystRatings { get; init; } = [];
+    public IReadOnlyList<AnalystRatingViewModel> AnalystRatings { get; init; } = [];
+
+    /// <summary>
+    /// Weekly analyst PT consensus series from the earliest available rating through today.
+    /// Each point carries both the simple average and the quality-time-weighted average
+    /// so the chart only needs to map dates to SVG coordinates.
+    /// </summary>
+    public IReadOnlyList<AnalystPtSeriesPoint> AnalystPtSeries { get; init; } = [];
 
     // ── Sell analysis ──────────────────────────────────────────────────────────────
 

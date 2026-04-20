@@ -795,7 +795,7 @@ internal static class StockScoringEngine
     /// <summary>SR weight component: <c>(SR + 0.05)^2.5 + 0.1</c>.</summary>
     /// <remarks>SR=0.5 → 0.32 · SR=0.75 → 0.67 · SR=0.9 → 0.98 · SR=1.0 → 1.23</remarks>
     private static double AnalystSuccessRateWeight(double sr) =>
-        Math.Pow(sr + 0.05, 2.5) + 0.1;
+        Math.Sqrt(Math.Sqrt(Math.Pow(sr - 0.05, 3) * 1.25));
 
     /// <summary>AR weight component: <c>(((AR / 2)^0.25 + 0.1) − 0.25) × 2</c>.</summary>
     /// <remarks>
@@ -830,7 +830,7 @@ internal static class StockScoringEngine
             .Round(
                 Math
                     .Clamp(
-                        srWeight * arWeight / maxCombined * 100.0,
+                        srWeight * arWeight * 100.0,
                         0.0,
                         100.0),
                     1);

@@ -358,9 +358,25 @@ public sealed class StockAnalysisService(
             LatestYahoo = data.LatestYahoo,
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
-            AnalystRatings = [.. data.AnalystRatings.OrderByDescending(r => r.RatingDate)],
+            AnalystRatings = BuildAnalystRatingViewModels(data.AnalystRatings),
+            AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(data.AnalystRatings),
             SellAnalysis = sellAnalysis,
         };
+    }
+
+    /// <summary>
+    /// Maps raw analyst rating entities to pre-computed viewmodels ordered newest-first.
+    /// Quality weight is computed relative to today so the frontend can normalise
+    /// dot sizes against the dataset maximum without any domain knowledge.
+    /// </summary>
+    private static IReadOnlyList<AnalystRatingViewModel> BuildAnalystRatingViewModels(
+        IReadOnlyList<Data.Abstractions.Entities.TipRanksAnalystRating> ratings)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        return [.. ratings
+            .Where(r => r.RatingDate != default)
+            .OrderByDescending(r => r.RatingDate)
+            .Select(r => AnalystRatingViewModelBuilder.ToViewModel(r, today))];
     }
 
     /// <summary>

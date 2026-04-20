@@ -164,20 +164,38 @@ export interface SellAnalysis {
   conditions: SellCondition[];
 }
 
-/** A single analyst rating event with quality metrics for weighted PT computation. */
+/** A single analyst rating event — all domain values are pre-computed by the backend. */
 export interface AnalystRating {
   ratingDate: string;
   newRating: string;
   action: string | null;
   priceTarget: number | null;
   previousPriceTarget: number | null;
+  /** 0–100 numeric score mapped from newRating (90=strong buy … 10=strong sell, null=unknown). */
+  ratingScore: number | null;
+  /** True = PT raised vs previous; false = lowered; null = no prior PT. */
+  isPtRaise: boolean | null;
   analystFirm: string | null;
   analystName: string | null;
   analystRank: number | null;
-  /** Ratio 0–1 of the analyst's historically successful calls. 0.85 = excellent. */
-  analystSuccessRate: number | null;
-  /** Average return across all stocks the analyst has rated. Higher = more credible PT. */
-  analystAvgReturn: number | null;
+  /** Ratio 0–1 of the analyst's historically successful calls. */
+  successRate: number | null;
+  /** Average return across all stocks the analyst has rated. */
+  avgReturn: number | null;
+  /** 0–100 combined analyst quality score (SR × AR formula). */
+  qualityScore: number;
+  /** Quality-factor × time-decay weight relative to today. Use to normalise dot sizes. */
+  qualityWeight: number;
+}
+
+/** One weekly point in the backend-computed analyst PT consensus series. */
+export interface AnalystPtSeriesPoint {
+  /** ISO date string of the Sunday starting this week. */
+  weekStart: string;
+  /** Unweighted average price target across all live analysts this week. */
+  simplePt: number;
+  /** Quality × time-decay weighted average PT relative to each week's Wednesday. */
+  qualityWeightedPt: number;
 }
 
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
@@ -211,6 +229,7 @@ export interface StockDetail {
   consensusHistory: ConsensusHistoryPoint[];
   insiderTransactions: InsiderTransactionPoint[];
   analystRatings: AnalystRating[];
+  analystPtSeries: AnalystPtSeriesPoint[];
   sellAnalysis: SellAnalysis | null;
 }
 
