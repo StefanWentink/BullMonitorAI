@@ -22,7 +22,7 @@ import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
-import { PriceChartComponent, ScoreBarItem } from '../../shared/components/price-chart/price-chart.component';
+import { PriceChartComponent, ScoreBarItem, PtSeriesPoint } from '../../shared/components/price-chart/price-chart.component';
 import { ScoreRadarComponent } from '../../shared/components/score-radar/score-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
 import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
@@ -40,6 +40,18 @@ import { AnalystConsensusChartComponent } from '../../shared/components/analyst-
 import { InsiderTransactionChartComponent } from '../../shared/components/insider-transaction-chart/insider-transaction-chart.component';
 import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-chart/analyst-pt-chart.component';
 import { AnalystRating } from '../../core/models/stock-detail.model';
+
+/**
+ * Quality-time weight for an analyst rating.
+ * Higher success rate and higher avg return increase the weight;
+ * older ratings decay exponentially with a 6-month halflife.
+ */
+function analystWeight(r: AnalystRating, today: Date): number {
+  const sr = r.analystSuccessRate ?? 0.5;
+  const ret = r.analystAvgReturn ?? 0;
+  const monthsOld = (today.getTime() - new Date(r.ratingDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44);
+  return Math.pow(sr, 1.5) * (1 + Math.max(ret, 0)) * Math.exp(-monthsOld / 6);
+}
 
 @Component({
   selector: 'bm-stock-detail',
@@ -166,6 +178,48 @@ export class StockDetailComponent implements OnInit {
   readonly consensusHistory     = computed<ConsensusHistoryPoint[]>(() => this.stock()?.consensusHistory ?? []);
   readonly insiderTransactions  = computed<InsiderTransactionPoint[]>(() => this.stock()?.insiderTransactions ?? []);
   readonly analystRatings       = computed<AnalystRating[]>(() => this.stock()?.analystRatings ?? []);
+
+  /**
+   * Cumulative quality-weighted analyst PT for each trading day in priceHistory.
+   * For each candle date we take all ratings on or before that date, weight them
+   * by analystWeight (success rate × avg return × time decay), and return the
+   * weighted average PT.  This replaces the old static PT (All) / PT (Best) lines.
+   */
+  readonly ptSeriesForPriceChart = computed<PtSeriesPoint[]>(() => {
+    const today = new Date();
+    const ratings = this.analystRatings()
+      .filter(r => r.priceTarget != null && r.ratingDate)
+      .sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
+    if (ratings.length === 0) return [];
+
+    return this.priceHistory()
+      .map(p => {
+        const available = ratings.filter(r => r.ratingDate <= p.date);
+        if (available.length === 0) return null;
+        const totalW = available.reduce((s, r) => s + analystWeight(r, today), 0);
+        const pt = totalW > 0
+          ? available.reduce((s, r) => s + r.priceTarget! * analystWeight(r, today), 0) / totalW
+          : available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
+        return { date: p.date, pt };
+      })
+      .filter((p): p is PtSeriesPoint => p !== null);
+  });
+
+  /** Simple (unweighted) average analyst PT for each trading day in priceHistory. */
+  readonly simplePtSeriesForPriceChart = computed<PtSeriesPoint[]>(() => {
+    const ratings = this.analystRatings()
+      .filter(r => r.priceTarget != null && r.ratingDate)
+      .sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
+    if (ratings.length === 0) return [];
+    return this.priceHistory()
+      .map(p => {
+        const available = ratings.filter(r => r.ratingDate <= p.date);
+        if (available.length === 0) return null;
+        const pt = available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
+        return { date: p.date, pt };
+      })
+      .filter((p): p is PtSeriesPoint => p !== null);
+  });
   readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
   readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
   readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);

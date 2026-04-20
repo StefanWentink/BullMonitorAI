@@ -549,6 +549,17 @@
     </mat-card>
   }
 
+  <!-- ── Score History card (always visible) ── -->
+  @if (scoreHistory().length > 1) {
+    <mat-card class="chart-card score-history-card">
+      <div class="score-history-card-header">
+        <span class="score-history-card-title">Score History — Last 90 Days</span>
+        <span class="score-history-card-legend">Overall &middot; Momentum &middot; Fundamental &middot; Growth</span>
+      </div>
+      <bm-score-history-chart [points]="scoreHistory()" />
+    </mat-card>
+  }
+
   <!-- ── Price Chart (always visible) ── -->
   <mat-card class="chart-card">
     <div class="chart-header">
@@ -568,23 +579,27 @@
         [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
         [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
         [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
-        [allPt]="stock()?.latestTipRanks?.analystPriceTarget ?? null"
-        [bestPt]="stock()?.latestTipRanks?.bestAnalystPriceTarget ?? null"
+        [ptSeries]="ptSeriesForPriceChart()"
+        [simplePtSeries]="simplePtSeriesForPriceChart()"
         [scores]="scoreBarItems()"
       />
     }
   </mat-card>
 
-  <!-- ── Score History card (always visible) ── -->
-  @if (scoreHistory().length > 1) {
-    <mat-card class="chart-card score-history-card">
-      <div class="score-history-card-header">
-        <span class="score-history-card-title">Score History — Last 90 Days</span>
-        <span class="score-history-card-legend">Overall &middot; Momentum &middot; Fundamental &middot; Growth</span>
+  <!-- ── Analyst Price Target History (full-width, always visible when data exists) ── -->
+  @if (analystRatings().length > 0) {
+    <mat-card class="chart-card analyst-pt-card">
+      <div class="chart-header">
+        <h2 class="section-title" style="margin:0">Analyst Price Targets</h2>
+        <span class="chart-subtitle-inline">Each dot = one analyst event &nbsp;·&nbsp; color = rating &nbsp;·&nbsp; size = success rate &nbsp;·&nbsp; hover for details</span>
       </div>
-      <bm-score-history-chart [points]="scoreHistory()" />
+      <bm-analyst-pt-chart
+        [ratings]="analystRatings()"
+        [price]="stock()?.currentPrice ?? null"
+        [priceHistory]="priceHistory()" />
     </mat-card>
   }
+
 
   <!-- ── Strengths & Warnings ── -->
   <div class="collapsible-section">
@@ -962,20 +977,6 @@
         </div>
       }
     </div>
-
-    <!-- ── Row: Analyst Price Target Trend ── -->
-    @if (analystRatings().length > 1) {
-      <div class="provider-row">
-        <div class="provider-chart-panel provider-chart-panel--full">
-          <div class="chart-panel-header">Analyst Price Target Trend</div>
-          <p class="chart-subtitle">
-            Dashed purple = all analysts (simple average) &nbsp;|&nbsp;
-            Solid cyan = quality-weighted average (TipRanks success rate × avg return × recency)
-          </p>
-          <bm-analyst-pt-chart [ratings]="analystRatings()" />
-        </div>
-      </div>
-    }
 
     <!-- ── Row: Fundamentals & Valuation + EPS History ── -->
     @if (s.latestTipRanks || s.latestZacks) {

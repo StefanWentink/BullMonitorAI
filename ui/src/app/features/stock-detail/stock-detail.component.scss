@@ -107,6 +107,8 @@
 
 
 .chart-subtitle { font-size: 0.75rem; color: var(--mat-sys-on-surface-variant, #90a4ae); margin: 0 0 8px; }
+.chart-subtitle-inline { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.analyst-pt-card { padding-bottom: 4px !important; }
 .chart-header {
   display: flex;
   align-items: center;

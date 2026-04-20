@@ -358,7 +358,7 @@ public sealed class StockAnalysisService(
             LatestYahoo = data.LatestYahoo,
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
-            RecentAnalystRatings = [.. data.RecentAnalystRatings],
+            AnalystRatings = [.. data.AnalystRatings.OrderByDescending(r => r.RatingDate)],
             SellAnalysis = sellAnalysis,
         };
     }

@@ -19,7 +19,7 @@ public static class StockEntityExtensions
             EarningsHistory = stock.EarningsRecords.ToList(),
             HedgeFundTrend = stock.HedgeFundActivities.ToList(),
             OptionsFlow = stock.OptionsActivities.ToList(),
-            RecentAnalystRatings = stock.AnalystRatings.ToList(),
+            AnalystRatings = stock.AnalystRatings.ToList(),
             LatestFinraShortInterest = stock.ShortInterests.FirstOrDefault(),
             PreviousFinraShortInterest = stock.ShortInterests.Skip(1).FirstOrDefault(),
             InsiderTransactions = stock.InsiderTransactions.ToList(),

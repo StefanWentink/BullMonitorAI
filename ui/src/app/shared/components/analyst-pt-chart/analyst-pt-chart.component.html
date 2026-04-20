@@ -1,54 +1,153 @@
 @if (hasData()) {
-  <svg [attr.width]="svgWidth" [attr.height]="svgHeight" viewBox="0 0 720 236"
-       class="analyst-pt-svg" aria-label="Analyst price target trend">
+  <div class="chart-wrapper">
+    <svg [attr.width]="svgWidth" [attr.height]="svgHeight" viewBox="0 0 720 244"
+         class="analyst-pt-svg" aria-label="Analyst price target trend">
 
-    <!-- Y grid lines -->
-    @for (gl of gridLines(); track gl.y) {
-      <line [attr.x1]="60" [attr.y1]="gl.y" [attr.x2]="704" [attr.y2]="gl.y" class="grid-line" />
-      <text [attr.x]="54" [attr.y]="gl.y + 4" class="axis-label axis-label--y">{{ gl.label | number:'1.0-0' }}</text>
+      <!-- ── PT panel: Y grid lines ── -->
+      @for (gl of gridLines(); track gl.y) {
+        <line [attr.x1]="60" [attr.y1]="gl.y" [attr.x2]="704" [attr.y2]="gl.y" class="grid-line" />
+        <text [attr.x]="54" [attr.y]="gl.y + 4" class="axis-label axis-label--y">{{ gl.label | number:'1.0-0' }}</text>
+      }
+
+      <!-- Price history line (over time, mapped onto this chart's axes) -->
+      @if (priceLine()) {
+        <path [attr.d]="priceLine()" fill="none" stroke="#ffd54f" stroke-width="1.5"
+              class="price-history-line" opacity="0.65" />
+      }
+
+      <!-- Simple average PT line (dashed purple, low opacity so dots are foreground) -->
+      @if (simpleLine()) {
+        <path [attr.d]="simpleLine()" fill="none" stroke="#ce93d8" stroke-width="1"
+              stroke-dasharray="5 3" class="pt-line pt-line--simple" opacity="0.45" />
+      }
+
+      <!-- Weighted average PT line (solid cyan, medium opacity) -->
+      @if (weightedLine()) {
+        <path [attr.d]="weightedLine()" fill="none" stroke="#80deea" stroke-width="1.5"
+              class="pt-line pt-line--weighted" opacity="0.55" />
+      }
+
+      <!-- ── Individual analyst PT dots — primary signal ── -->
+      <!-- Raise/cut connector line drawn first so dots sit on top -->
+      @for (dot of dots(); track dot.date + dot.analyst) {
+        @if (dot.prevPt !== null && dot.isRaise !== null) {
+          <!-- Small vertical tick showing direction of change -->
+          <line
+            [attr.x1]="dot.x" [attr.y1]="dot.y"
+            [attr.x2]="dot.x" [attr.y2]="dot.y + (dot.isRaise ? -10 : 10)"
+            [attr.stroke]="dot.color" stroke-width="1" opacity="0.5" />
+        }
+      }
+
+      @for (dot of dots(); track dot.date + dot.analyst) {
+        <circle
+          [attr.cx]="dot.x" [attr.cy]="dot.y"
+          [attr.r]="dot.dotR"
+          [attr.fill]="dot.color"
+          [attr.stroke]="dot.isRaise === true ? '#ffffff' : dot.isRaise === false ? '#ff8a65' : 'transparent'"
+          stroke-width="1.2"
+          class="analyst-dot"
+          opacity="0.85"
+          (mouseenter)="onDotEnter(dot, $event)"
+          (mouseleave)="onDotLeave()" />
+      }
+
+      <!-- PT panel axes -->
+      <line x1="60" y1="16" x2="60" y2="216" class="axis-line" />
+      <line x1="60" y1="216" x2="704" y2="216" class="axis-line" />
+
+      <!-- PT panel label -->
+      <text x="62" y="30" class="axis-label panel-label">Price Targets</text>
+
+      <!-- X-axis labels -->
+      @for (xl of xLabels(); track xl.x) {
+        <text [attr.x]="xl.x" y="232" class="axis-label axis-label--x">{{ xl.label }}</text>
+      }
+
+    </svg>
+
+    <!-- Floating tooltip — fixed-position, shown on dot hover -->
+    @if (hovered(); as h) {
+      <div class="pt-tooltip" [style.left.px]="h.left" [style.top.px]="h.top">
+        @if (h.dot.firm || h.dot.analyst) {
+          <div class="tt-header">
+            <span class="tt-firm">{{ h.dot.firm ?? '—' }}</span>
+            @if (h.dot.analyst) { <span class="tt-analyst">{{ h.dot.analyst }}</span> }
+          </div>
+        }
+        <div class="tt-row">
+          <span class="tt-label">Rating</span>
+          <span class="tt-value tt-rating" [style.color]="h.dot.color">{{ h.dot.rating }}</span>
+          @if (h.dot.action) { <span class="tt-action">({{ h.dot.action }})</span> }
+        </div>
+        <div class="tt-row">
+          <span class="tt-label">Price Target</span>
+          <span class="tt-value">${{ h.dot.pt | number:'1.2-2' }}</span>
+          @if (h.dot.prevPt !== null) {
+            <span class="tt-change" [class.tt-raise]="h.dot.isRaise" [class.tt-cut]="!h.dot.isRaise">
+              {{ h.dot.isRaise ? '▲' : '▼' }} from ${{ h.dot.prevPt | number:'1.2-2' }}
+            </span>
+          }
+        </div>
+        <div class="tt-row">
+          <span class="tt-label">Date</span>
+          <span class="tt-value">{{ h.dot.date | slice:0:10 }}</span>
+        </div>
+        @if (h.dot.successRate !== null) {
+          <div class="tt-row">
+            <span class="tt-label">Success Rate</span>
+            <span class="tt-value">{{ h.dot.successRate * 100 | number:'1.0-0' }}%</span>
+          </div>
+        }
+        @if (h.dot.avgReturn !== null) {
+          <div class="tt-row">
+            <span class="tt-label">Avg Return</span>
+            <span class="tt-value"
+                  [class.tt-raise]="h.dot.avgReturn > 0"
+                  [class.tt-cut]="h.dot.avgReturn < 0">
+              {{ h.dot.avgReturn * 100 | number:'1.1-1' }}%
+            </span>
+          </div>
+        }
+        <div class="tt-row tt-quality-row">
+          <span class="tt-label">Analyst Quality</span>
+          <span class="tt-quality-badge"
+                [class.tt-quality-high]="h.dot.qualityScore >= 80"
+                [class.tt-quality-mid]="h.dot.qualityScore >= 50 && h.dot.qualityScore < 80"
+                [class.tt-quality-low]="h.dot.qualityScore < 50">
+            {{ h.dot.qualityScore }}/100
+          </span>
+        </div>
+      </div>
     }
-
-    <!-- Current price reference line -->
-    @if (currentPriceY() !== null) {
-      <line [attr.x1]="60" [attr.y1]="currentPriceY()!" [attr.x2]="704" [attr.y2]="currentPriceY()!" class="price-ref-line" />
-      <text [attr.x]="706" [attr.y]="currentPriceY()! + 4" class="axis-label axis-label--ref">Price</text>
-    }
-
-    <!-- Simple average line (dashed purple) -->
-    @if (simpleLine()) {
-      <path [attr.d]="simpleLine()" fill="none" stroke="#ce93d8" stroke-width="1.5"
-            stroke-dasharray="5 3" class="pt-line pt-line--simple" />
-    }
-
-    <!-- Weighted average line (solid cyan) -->
-    @if (weightedLine()) {
-      <path [attr.d]="weightedLine()" fill="none" stroke="#80deea" stroke-width="2"
-            class="pt-line pt-line--weighted" />
-    }
-
-    <!-- X-axis labels -->
-    @for (xl of xLabels(); track xl.x) {
-      <text [attr.x]="xl.x" y="232" class="axis-label axis-label--x">{{ xl.label }}</text>
-    }
-
-    <!-- Axes -->
-    <line x1="60" y1="16" x2="60" y2="216" class="axis-line" />
-    <line x1="60" y1="216" x2="704" y2="216" class="axis-line" />
-
-  </svg>
+  </div>
 
   <div class="legend">
     <span class="legend-item">
-      <svg width="22" height="6" class="legend-swatch">
-        <line x1="0" y1="3" x2="22" y2="3" stroke="#80deea" stroke-width="2" stroke-linecap="round" />
-      </svg>
-      <span class="legend-label">Quality-Weighted PT</span>
+      <span class="legend-dot" style="background:#66bb6a;"></span>
+      <span class="legend-label">Buy / Outperform</span>
     </span>
     <span class="legend-item">
-      <svg width="22" height="6" class="legend-swatch">
-        <line x1="0" y1="3" x2="22" y2="3" stroke="#ce93d8" stroke-width="1.5" stroke-dasharray="5 3" stroke-linecap="round" />
-      </svg>
-      <span class="legend-label">Simple Avg PT</span>
+      <span class="legend-dot" style="background:#ffa726;"></span>
+      <span class="legend-label">Hold / Neutral</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-dot" style="background:#ef5350;"></span>
+      <span class="legend-label">Sell / Underperform</span>
+    </span>
+    <span class="legend-divider"></span>
+    <span class="legend-item">
+      <span class="legend-dot legend-dot--outline" style="border-color:#ffffff;"></span>
+      <span class="legend-label">Raised PT</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-dot legend-dot--outline" style="border-color:#ff8a65;"></span>
+      <span class="legend-label">Cut PT</span>
+    </span>
+    <span class="legend-divider"></span>
+    <span class="legend-item dot-size-legend">
+      <span class="legend-dot" style="background:#80deea; width:7px; height:7px;"></span>
+      <span class="legend-label">Larger dot = higher analyst quality score (0–100: SR gate + AR magnitude fill)</span>
     </span>
   </div>
 } @else {

@@ -53,8 +53,8 @@ internal static class StockScoringEngine
         var epsSurpriseAcceleration = ComputeEpsSurpriseAcceleration(data.EarningsHistory);
         var revenueSurpriseAcceleration = ComputeRevenueSurpriseAcceleration(data.EarningsHistory);
         var epsGrowthAcceleration = ComputeEpsGrowthAcceleration(data.EarningsHistory);
-        var ptRevisionScore = ComputePtRevisionScore(data.RecentAnalystRatings, options);
-        var ptRevisionBurst = ComputePtRevisionBurst(data.RecentAnalystRatings, options);
+        var ptRevisionScore = ComputePtRevisionScore(data.AnalystRatings, options);
+        var ptRevisionBurst = ComputePtRevisionBurst(data.AnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
         var growth = ComputeGrowthDimension(z, tr, p, epsGrowthAcceleration, options);
@@ -642,7 +642,22 @@ internal static class StockScoringEngine
         ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionBurstWindowDays, minRevisions: 2, options);
 
     /// <summary>
-    /// Shared quality-weighted PT revision computation across an arbitrary lookback window.
+    /// Shared quality-weighted PT revision computation with exponential time decay.
+    /// <para>
+    /// A hard date cutoff is intentionally <b>not</b> used. Analyst price targets are valid
+    /// for the duration of their 12-month horizon: a December target is still the analyst's
+    /// live opinion in February even if they have not yet reiterated. Instead of excluding
+    /// older revisions, their contribution fades exponentially — <paramref name="windowDays"/>
+    /// is the 1/e halflife, so a revision exactly that old carries ≈37 % of a fresh one's
+    /// weight. This means the 90-day velocity signal still skews heavily toward recent raises
+    /// and cuts, while a meaningful December revision does not vanish completely when viewed
+    /// from April.
+    /// </para>
+    /// <para>
+    /// Hard expiry: ratings older than 548 days (18 months) are excluded entirely.
+    /// A 12-month price target whose horizon has elapsed by 6 months carries no actionable
+    /// information and should not dilute the signal.
+    /// </para>
     /// </summary>
     private static double? ComputePtRevisionScoreWithWindow(
         IReadOnlyList<TipRanksAnalystRating> ratings,
@@ -650,17 +665,25 @@ internal static class StockScoringEngine
         int minRevisions,
         StockAnalysisOptions options)
     {
-        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-windowDays);
+        // 18-month hard expiry: beyond this a 12-month PT has clearly elapsed.
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var hardExpiry = today.AddDays(-548);
 
         double numerator = 0.0;
         double denominator = 0.0;
         int qualifyingCount = 0;
 
-        foreach (var r in ratings.Where(r => r.RatingDate >= cutoff))
+        foreach (var r in ratings.Where(r => r.RatingDate >= hardExpiry))
         {
             if (r.PriceTarget is not decimal pt) continue;
 
-            double quality = r.AnalystSuccessRate ?? 0.5;
+            // Time decay: windowDays is the 1/e halflife.
+            // A revision made exactly windowDays ago carries exp(-1) ≈ 37 % of a fresh one.
+            // Revisions inside the window dominate; older ones fade but still contribute.
+            var daysOld = Math.Max(0, today.DayNumber - r.RatingDate.DayNumber);
+            var timeDecay = Math.Exp(-(double)daysOld / windowDays);
+
+            double quality = ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) / 100.0 * timeDecay;
 
             double signedPct;
             if (r.PreviousPriceTarget is decimal prev && prev != 0m)
@@ -671,10 +694,10 @@ internal static class StockScoringEngine
             {
                 signedPct = r.Action?.ToLowerInvariant() switch
                 {
-                    "upgraded"   => 0.07,
+                    "upgraded" => 0.07,
                     "downgraded" => -0.07,
-                    "initiated"  => 0.03,
-                    _            => 0.0,
+                    "initiated" => 0.03,
+                    _ => 0.0,
                 };
                 if (signedPct == 0.0) continue;
             }
@@ -765,8 +788,52 @@ internal static class StockScoringEngine
         }
 
         var recent = history.TakeLast(4).Average(BuyRatio);
-        var older  = history.Take(4).Average(BuyRatio);
+        var older = history.Take(4).Average(BuyRatio);
         return recent - older;
+    }
+
+    /// <summary>SR weight component: <c>(SR + 0.05)^2.5 + 0.1</c>.</summary>
+    /// <remarks>SR=0.5 → 0.32 · SR=0.75 → 0.67 · SR=0.9 → 0.98 · SR=1.0 → 1.23</remarks>
+    private static double AnalystSuccessRateWeight(double sr) =>
+        Math.Pow(sr + 0.05, 2.5) + 0.1;
+
+    /// <summary>AR weight component: <c>(((AR / 2)^0.25 + 0.1) − 0.25) × 2</c>.</summary>
+    /// <remarks>
+    /// AR=0 → −0.30 (clamped to 0 by caller) · AR=0.1 → 0.65 · AR=0.5 → 1.11 · AR=1.0 → 1.38 · AR=1.5 → 1.56.
+    /// Negative AR is treated as 0 before calling.
+    /// </remarks>
+    private static double AnalystAvgReturnWeight(double ar) =>
+        //((Math.Pow(ar / 2.0, 0.25) + 0.1) - 0.25) * 2.0;
+        (Math.Pow(ar / 5.0, 0.05) - 0.675) * 4;
+
+    /// <summary>
+    /// Computes an analyst quality score on a 0–100 scale from <paramref name="successRate"/> (SR)
+    /// and <paramref name="avgReturn"/> (AR), both stored as fractions (e.g. 0.9 = 90 %, 0.15 = 15 %).
+    /// <para>
+    /// Delegates to <see cref="AnalystSuccessRateWeight"/> and <see cref="AnalystAvgReturnWeight"/>,
+    /// multiplies the two components and normalises to 0–100.
+    /// The AR weight is clamped to 0 for non-positive values, so analysts with zero or negative
+    /// average returns contribute 0 weight (breakeven ≈ AR 0.1 %).
+    /// Theoretical maximum: SR=1.0 × AR=1.5 ≈ 1.230 × 1.560 = 1.920 → score 100.
+    /// </para>
+    /// </summary>
+    internal static double ComputeAnalystQualityScore(double? successRate, double? avgReturn)
+    {
+        var sr = Math.Clamp(successRate ?? 0.4, 0.0, 1.0);
+        var ar = Math.Max(0.0, avgReturn ?? 0.0);
+
+        var srWeight = AnalystSuccessRateWeight(sr);
+        var arWeight = Math.Max(0.0, AnalystAvgReturnWeight(ar));
+
+        const double maxCombined = 1.920;
+        return Math
+            .Round(
+                Math
+                    .Clamp(
+                        srWeight * arWeight / maxCombined * 100.0,
+                        0.0,
+                        100.0),
+                    1);
     }
 
     /// <summary>
@@ -872,12 +939,12 @@ internal static class StockScoringEngine
     private static double ActionTypeWeight(string? actionType, bool isBuy) =>
         actionType?.ToLowerInvariant() switch
         {
-            "informativebuy"   => 1.00,   // genuine discretionary purchase — maximum bullish signal
+            "informativebuy" => 1.00,   // genuine discretionary purchase — maximum bullish signal
             "uninformativebuy" => 0.60,   // 10b5-1 / automatic — still positive, but plan-driven
-            "informativesell"  => 1.00,   // genuine discretionary sale — full bearish weight
-            "uninformativesell"=> 0.30,   // automatic / tax plan — minimal bearish weight
-            _ when isBuy       => 0.80,   // unclassified buy — modest discount
-            _                  => 0.65,   // unclassified sell — larger discount (most sells are benign)
+            "informativesell" => 1.00,   // genuine discretionary sale — full bearish weight
+            "uninformativesell" => 0.30,   // automatic / tax plan — minimal bearish weight
+            _ when isBuy => 0.80,   // unclassified buy — modest discount
+            _ => 0.65,   // unclassified sell — larger discount (most sells are benign)
         };
 
     /// <summary>True when the most recent quarterly hedge-fund snapshot shows net share accumulation.</summary>

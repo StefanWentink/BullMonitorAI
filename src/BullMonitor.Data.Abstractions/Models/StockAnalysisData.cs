@@ -32,7 +32,7 @@ public record StockAnalysisData
     public IReadOnlyList<TipRanksOptionsActivity> OptionsFlow { get; init; } = [];
 
     /// <summary>Most recent 50 individual analyst rating events, most-recent-first. Used for price-target revision velocity.</summary>
-    public IReadOnlyList<TipRanksAnalystRating> RecentAnalystRatings { get; init; } = [];
+    public IReadOnlyList<TipRanksAnalystRating> AnalystRatings { get; init; } = [];
 
     /// <summary>
     /// Most recent FINRA short-interest record (bi-weekly settlement snapshot), or null.

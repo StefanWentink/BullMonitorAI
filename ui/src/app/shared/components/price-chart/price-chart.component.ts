@@ -33,12 +33,17 @@ interface Candle   {
 }
 interface VolBar   { x: number; w: number; y: number; h: number; color: string; }
 interface ChartData {
-  gridLines: GridLine[];
-  refLines:  RefLine[];
-  xLabels:   XLabel[];
-  candles:   Candle[];
-  volBars:   VolBar[];
+  gridLines:    GridLine[];
+  refLines:     RefLine[];
+  xLabels:      XLabel[];
+  candles:      Candle[];
+  volBars:      VolBar[];
+  ptPath:       string | null;
+  simplePtPath: string | null;
 }
+
+/** Input shape for a cumulative analyst PT time series (one point per trading day). */
+export interface PtSeriesPoint { date: string; pt: number; }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function toPriceY(v: number, yMin: number, yMax: number): number {
@@ -56,6 +61,16 @@ function niceRange(values: number[]): [number, number] {
 }
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function smoothPath(pts: { x: number; y: number }[]): string {
+  if (pts.length < 2) return pts.length === 1 ? `M${pts[0].x},${pts[0].y}` : '';
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], c = pts[i];
+    const cx = (p.x + c.x) / 2;
+    d += ` C${cx},${p.y} ${cx},${c.y} ${c.x},${c.y}`;
+  }
+  return d;
 }
 function scoreColor(v: number | null): string {
   if (v == null) return '#424242';
@@ -111,6 +126,18 @@ function scoreColor(v: number | null): string {
         @for (c of chart().candles; track c.cx) {
           <rect [attr.x]="c.x" [attr.y]="c.bodyY" [attr.width]="c.w" [attr.height]="c.bodyH"
                 [attr.fill]="c.color" clip-path="url(#bmChartClip)"/>
+        }
+
+        <!-- ── Simple (unweighted) analyst PT line — dashed purple ── -->
+        @if (chart().simplePtPath) {
+          <path [attr.d]="chart().simplePtPath" fill="none" stroke="#ce93d8" stroke-width="1.5"
+                stroke-dasharray="5 3" opacity="0.55" clip-path="url(#bmChartClip)"/>
+        }
+
+        <!-- ── Weighted analyst PT line — solid cyan ── -->
+        @if (chart().ptPath) {
+          <path [attr.d]="chart().ptPath" fill="none" stroke="#80deea" stroke-width="2"
+                opacity="0.85" clip-path="url(#bmChartClip)"/>
         }
 
         <!-- ── Price axes ── -->
@@ -177,13 +204,13 @@ function scoreColor(v: number | null): string {
           <line x1="282" y1="20" x2="292" y2="20" stroke="#ff6d00" stroke-width="1.5" stroke-dasharray="4,3"/>
           <text x="296" y="24" font-size="9" fill="#78909c">SMA200</text>
         }
-        @if (allPt() != null) {
-          <line x1="342" y1="20" x2="352" y2="20" stroke="#b39ddb" stroke-width="1.5" stroke-dasharray="4,3"/>
-          <text x="356" y="24" font-size="9" fill="#78909c">PT (All)</text>
+        @if (chart().simplePtPath) {
+          <line x1="342" y1="20" x2="352" y2="20" stroke="#ce93d8" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="356" y="24" font-size="9" fill="#78909c">Avg PT</text>
         }
-        @if (bestPt() != null) {
-          <line x1="402" y1="20" x2="412" y2="20" stroke="#80deea" stroke-width="1.5"/>
-          <text x="416" y="24" font-size="9" fill="#78909c">PT (Best)</text>
+        @if (chart().ptPath) {
+          <line x1="398" y1="20" x2="408" y2="20" stroke="#80deea" stroke-width="2"/>
+          <text x="412" y="24" font-size="9" fill="#78909c">Wtd PT</text>
         }
       </svg>
     } @else {
@@ -201,11 +228,13 @@ export class PriceChartComponent {
   readonly sma21         = input<number | null>(null);
   readonly sma50         = input<number | null>(null);
   readonly sma200        = input<number | null>(null);
-  /** All-analyst consensus price target (simple average). */
-  readonly allPt         = input<number | null>(null);
-  /** Best-analyst consensus price target (quality-filtered by TipRanks). */
-  readonly bestPt        = input<number | null>(null);
-  readonly scores        = input<ScoreBarItem[]>([]);
+  /**
+   * Cumulative quality-weighted analyst PT series aligned to the price history.
+   * One entry per trading day; replaces the old static allPt / bestPt lines.
+   */
+  readonly ptSeries       = input<PtSeriesPoint[]>([]);
+  readonly simplePtSeries = input<PtSeriesPoint[]>([]);
+  readonly scores         = input<ScoreBarItem[]>([]);
   readonly showScores    = input(false);
 
   readonly scoreColor = scoreColor;
@@ -220,11 +249,15 @@ export class PriceChartComponent {
     const n = pts.length;
 
     if (n === 0) {
-      return { gridLines: [], refLines: [], xLabels: [], candles: [], volBars: [] };
+      return { gridLines: [], refLines: [], xLabels: [], candles: [], volBars: [], ptPath: null, simplePtPath: null };
     }
 
-    // Price Y range: include OHLC extremes and all reference values
-    const refVals = [this.sma21(), this.sma50(), this.sma200(), this.allPt(), this.bestPt()]
+    // Price Y range: include OHLC extremes, SMAs, and both PT series
+    const ptMap = new Map(this.ptSeries().map(p => [p.date, p.pt]));
+    const simplePtMap = new Map(this.simplePtSeries().map(p => [p.date, p.pt]));
+    const ptNumbers = pts.map(p => ptMap.get(p.date)).filter((v): v is number => v != null);
+    const simplePtNumbers = pts.map(p => simplePtMap.get(p.date)).filter((v): v is number => v != null);
+    const refVals = [this.sma21(), this.sma50(), this.sma200(), ...ptNumbers, ...simplePtNumbers]
       .filter((v): v is number => v != null);
     const [yMin, yMax] = niceRange([...pts.flatMap(p => [p.high, p.low]), ...refVals]);
 
@@ -272,14 +305,12 @@ export class PriceChartComponent {
       };
     });
 
-    // Reference lines visible within price Y range
+    // Reference lines: SMAs only (PT is now a dynamic line, not a horizontal)
     const refLines: RefLine[] = (
       [
-        { v: this.sma200(), label: 'SMA200',   color: '#ff6d00', dashed: true  },
-        { v: this.sma50(),  label: 'SMA50',    color: '#ffd740', dashed: true  },
-        { v: this.sma21(),  label: 'SMA21',    color: '#69f0ae', dashed: true  },
-        { v: this.allPt(),  label: 'PT (All)', color: '#b39ddb', dashed: true  },
-        { v: this.bestPt(), label: 'PT (Best)',color: '#80deea', dashed: false },
+        { v: this.sma200(), label: 'SMA200', color: '#ff6d00', dashed: true },
+        { v: this.sma50(),  label: 'SMA50',  color: '#ffd740', dashed: true },
+        { v: this.sma21(),  label: 'SMA21',  color: '#69f0ae', dashed: true },
       ] as { v: number | null; label: string; color: string; dashed: boolean }[]
     )
       .filter(r => r.v != null && r.v >= yMin && r.v <= yMax)
@@ -290,6 +321,22 @@ export class PriceChartComponent {
         dashed: r.dashed,
       }));
 
+    // Weighted analyst PT path
+    const ptPoints: { x: number; y: number }[] = [];
+    pts.forEach((p, i) => {
+      const v = ptMap.get(p.date);
+      if (v != null) ptPoints.push({ x: toX(i, n), y: toPriceY(v, yMin, yMax) });
+    });
+    const ptPath = ptPoints.length >= 2 ? smoothPath(ptPoints) : null;
+
+    // Simple (unweighted) analyst PT path
+    const simplePtPoints: { x: number; y: number }[] = [];
+    pts.forEach((p, i) => {
+      const v = simplePtMap.get(p.date);
+      if (v != null) simplePtPoints.push({ x: toX(i, n), y: toPriceY(v, yMin, yMax) });
+    });
+    const simplePtPath = simplePtPoints.length >= 2 ? smoothPath(simplePtPoints) : null;
+
     // 6 evenly-spaced date labels
     const labelCount = Math.min(6, n);
     const xLabels: XLabel[] = Array.from({ length: labelCount }, (_, i) => {
@@ -297,6 +344,6 @@ export class PriceChartComponent {
       return { x: +toX(idx, n).toFixed(1), label: fmtDate(pts[idx].date) };
     });
 
-    return { gridLines, refLines, xLabels, candles, volBars };
+    return { gridLines, refLines, xLabels, candles, volBars, ptPath, simplePtPath };
   });
 }
