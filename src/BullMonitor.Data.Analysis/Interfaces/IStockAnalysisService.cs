@@ -37,4 +37,11 @@ public interface IStockAnalysisService
     /// Only stocks with TipRanks data in both the current and historical snapshot are considered.
     /// </summary>
     Task<List<StockRiserResult>> GetRisers(DateOnly? referenceDate, int lookbackDays, int topN, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns a ranked leaderboard of analysts by quality score (success rate × average return).
+    /// Groups all TipRanksAnalystRating rows cross-stock — no per-stock scoring is run.
+    /// </summary>
+    /// <param name="topN">Maximum number of analysts to return. Default: 25.</param>
+    Task<List<AnalystLeaderboardEntry>> GetAnalystLeaderboard(int topN, CancellationToken cancellationToken);
 }

@@ -62,4 +62,13 @@ public interface IStockAnalysisQuery
         int stockId,
         DateOnly cutoff,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Groups all <c>TipRanksAnalystRating</c> rows by (AnalystName, AnalystFirm) and returns
+    /// aggregate statistics per analyst. Cheap group-by query — does not load individual stocks.
+    /// </summary>
+    /// <param name="recentCutoff">Lower bound for counting recent buy ratings.</param>
+    Task<List<(string AnalystName, string? AnalystFirm, double? SuccessRate, double? AvgReturn, int TotalRatings, int RecentBuyCount, int StocksCount, DateOnly MostRecentDate)>> GetAnalystLeaderboardData(
+        DateOnly recentCutoff,
+        CancellationToken cancellationToken);
 }

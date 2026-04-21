@@ -853,6 +853,7 @@ mat-divider { opacity: 0.3; }
   &--compounder { background: rgba(105,240,174,.15); color: #69f0ae; }
   &--catalyst   { background: rgba(255,215,64,.15);  color: #ffd740; }
   &--quickwin   { background: rgba(206,147,216,.15); color: #ce93d8; }
+  &--top-analyst { background: rgba(255,183,77,.18); color: #ffb74d; }
 }
 
 .cmd-advice {
@@ -992,9 +993,10 @@ mat-divider { opacity: 0.3; }
 
   mat-icon { font-size: 1rem; width: 1rem; height: 1rem; }
 
-  &--riser   { color: #69f0ae; mat-icon { color: #69f0ae; } }
-  &--insider { color: #80deea; mat-icon { color: #80deea; } }
-  &--squeeze { color: #ffd740; mat-icon { color: #ffd740; } }
+  &--riser       { color: #69f0ae; mat-icon { color: #69f0ae; } }
+  &--insider     { color: #80deea; mat-icon { color: #80deea; } }
+  &--squeeze     { color: #ffd740; mat-icon { color: #ffd740; } }
+  &--top-analyst { color: #ffb74d; mat-icon { color: #ffb74d; } }
 }
 
 .signal-group-count {
@@ -1058,7 +1060,54 @@ mat-divider { opacity: 0.3; }
   white-space: nowrap;
   flex-shrink: 0;
 
-  &--riser   { color: #69f0ae; }
-  &--insider { color: #80deea; }
-  &--squeeze { color: #ffd740; }
+  &--riser       { color: #69f0ae; }
+  &--insider     { color: #80deea; }
+  &--squeeze     { color: #ffd740; }
+  &--top-analyst { color: #ffb74d; }
 }
+
+// ── Analyst Leaderboard tab ───────────────────────────────────────────────────
+
+.leaderboard-wrap {
+  padding: 8px 16px 16px;
+  overflow-x: auto;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+
+  th {
+    padding: 6px 8px;
+    text-align: left;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #78909c;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    white-space: nowrap;
+    cursor: default;
+  }
+
+  td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    color: #cfd8dc;
+    white-space: nowrap;
+  }
+
+  tr:hover td { background: rgba(255,255,255,.03); }
+
+  .analyst-name { font-weight: 600; color: #eceff1; }
+  .analyst-firm { color: #90a4ae; }
+  .num-col      { text-align: right; }
+}
+
+.signals-loading {
+  display: flex;
+  justify-content: center;
+  padding: 32px;
+}
+

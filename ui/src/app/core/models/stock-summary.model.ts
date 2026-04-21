@@ -57,6 +57,21 @@ export interface StockSummary {
   scoreVelocity: number | null;
   /** True when scoreVelocity exceeds the configured threshold. */
   isAccelerating: boolean;
+  /** True when at least one top-rated analyst has a buy rating within the last 90 days. */
+  isTopAnalystPick: boolean;
+}
+
+/** One analyst row from GET /api/analysis/analyst-leaderboard */
+export interface AnalystLeaderboardEntry {
+  analystName: string;
+  analystFirm: string | null;
+  qualityScore: number;
+  successRate: number | null;
+  avgReturn: number | null;
+  totalRatings: number;
+  recentBuyCount: number;
+  stocksCount: number;
+  mostRecentRatingDate: string;
 }
 
 /** Shape returned by GET /api/analysis/risers */

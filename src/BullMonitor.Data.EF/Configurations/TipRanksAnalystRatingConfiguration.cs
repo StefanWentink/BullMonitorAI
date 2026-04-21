@@ -27,5 +27,10 @@ public class TipRanksAnalystRatingConfiguration : IEntityTypeConfiguration<TipRa
             .HasDatabaseName("IX_TipRanksAnalystRating_ExternalId");
 
         builder.HasIndex(x => new { x.StockId, x.RatingDate });
+
+        // Leaderboard query groups by (AnalystName, RatingDate) across all stocks.
+        builder
+            .HasIndex(x => new { x.AnalystName, x.RatingDate })
+            .HasDatabaseName("IX_TipRanksAnalystRating_AnalystName_RatingDate");
     }
 }

@@ -207,6 +207,33 @@ public sealed class StockAnalysisService(
         return new AnalysisStatsResult(scoreable.Count, scored.Count, highConviction, avgScore);
     }
 
+    public async Task<List<AnalystLeaderboardEntry>> GetAnalystLeaderboard(
+        int topN,
+        CancellationToken cancellationToken)
+    {
+        var options = Options.Value;
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-options.TopAnalystPickWindowDays);
+        var rows = await Query.GetAnalystLeaderboardData(cutoff, cancellationToken);
+
+        return rows
+            .Select(r => new AnalystLeaderboardEntry
+            {
+                AnalystName        = r.AnalystName,
+                AnalystFirm        = r.AnalystFirm,
+                QualityScore       = StockScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
+                SuccessRate        = r.SuccessRate,
+                AvgReturn          = r.AvgReturn,
+                TotalRatings       = r.TotalRatings,
+                RecentBuyCount     = r.RecentBuyCount,
+                StocksCount        = r.StocksCount,
+                MostRecentRatingDate = r.MostRecentDate,
+            })
+            .Where(e => e.QualityScore >= options.TopAnalystQualityThreshold)
+            .OrderByDescending(e => e.QualityScore)
+            .Take(Math.Clamp(topN, 5, 100))
+            .ToList();
+    }
+
     private StockSummaryResult MapToSummary(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
@@ -259,6 +286,7 @@ public sealed class StockAnalysisService(
             Scores = scores,
             ScoreVelocity = velocity,
             IsAccelerating = accelerating,
+            IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
         };
     }
 

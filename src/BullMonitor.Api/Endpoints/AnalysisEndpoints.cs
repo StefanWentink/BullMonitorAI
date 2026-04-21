@@ -55,6 +55,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/diamond", GetDiamondStocksAsync)
             .WithName("GetDiamondStocks")
             .WithSummary("Returns all active stocks currently qualifying as Diamond (QuickWin + at least one long/medium-term horizon). Ordered by OverallScore descending.");
+
+        group.MapGet("/analyst-leaderboard", GetAnalystLeaderboardAsync)
+            .WithName("GetAnalystLeaderboard")
+            .WithSummary("Returns top analysts ranked by quality score (success rate × average return). Groups across all TipRanks analyst rating events.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -193,4 +197,10 @@ internal static class AnalysisEndpoints
         await snapshotService.BackfillAsync(startDate, end, cancellationToken);
         return Results.Ok(new { startDate, to = end });
     }
+
+    private static async Task<IResult> GetAnalystLeaderboardAsync(
+        IStockAnalysisService analysisService,
+        CancellationToken cancellationToken,
+        int topN = 25)
+        => Results.Ok(await analysisService.GetAnalystLeaderboard(topN, cancellationToken));
 }

@@ -55,6 +55,12 @@ export class StockAnalysisService {
     return this.http.get<StockPricePoint[]>(`${this.base}/analysis/by-id/${id}/prices`, { params });
   }
 
+  getAnalystLeaderboard(topN = 25): Observable<import('../models/stock-summary.model').AnalystLeaderboardEntry[]> {
+    const params = new HttpParams().set('topN', topN.toString());
+    return this.http.get<import('../models/stock-summary.model').AnalystLeaderboardEntry[]>(`${this.base}/analysis/analyst-leaderboard`, { params })
+      .pipe(catchError(() => of([])));
+  }
+
   recalculateScores(from: string, to: string): Observable<void> {
     const params = new HttpParams().set('from', from).set('to', to);
     return this.http.post<void>(`${this.base}/analysis/snapshot/backfill`, null, { params });

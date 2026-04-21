@@ -77,6 +77,21 @@ public class StockAnalysisOptions
     /// </summary>
     public double RsMomentumWeight { get; set; } = 0.40;
 
+    // ── Top analyst pick ──────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Minimum analyst quality score (0–100) to count as a "top analyst" for the
+    /// <c>IsTopAnalystPick</c> flag.  Uses <see cref="StockScoringEngine.ComputeAnalystQualityScore"/>.
+    /// Default: 60.
+    /// </summary>
+    public double TopAnalystQualityThreshold { get; set; } = 60.0;
+
+    /// <summary>
+    /// Look-back window (in days) when checking for a top-analyst buy rating.
+    /// Default: 90 — matches the PT revision velocity window.
+    /// </summary>
+    public int TopAnalystPickWindowDays { get; set; } = 90;
+
     // ── Price-target revision velocity ────────────────────────────────────────────
 
     /// <summary>

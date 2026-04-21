@@ -22,7 +22,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, StockRiser } from '../../core/models/stock-summary.model';
+import { StockSummary, StockRiser, AnalystLeaderboardEntry } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -110,6 +110,10 @@ export class DashboardComponent implements OnInit {
   readonly risersLoading = signal(false);
   readonly risersLoaded  = signal(false);
 
+  readonly leaderboard        = signal<AnalystLeaderboardEntry[]>([]);
+  readonly leaderboardLoading = signal(false);
+  readonly leaderboardLoaded  = signal(false);
+
   readonly hoveredDot = signal<MatrixDot | null>(null);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
@@ -172,6 +176,14 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
+  // Feature 1: stocks flagged by a top-rated analyst with meaningful upside.
+  readonly topAnalystPicks = computed(() =>
+    this.allStocks()
+      .filter(r => r.isTopAnalystPick && (r.analystUpsidePercent ?? 0) >= 0.10)
+      .sort((a, b) => (b.analystUpsidePercent ?? 0) - (a.analystUpsidePercent ?? 0))
+      .slice(0, 20)
+  );
+
   /** Risers are pre-ranked by the backend (scoreDelta × currentScore/50). */
   readonly sortedRisers = computed(() => this.risers());
 
@@ -232,6 +244,7 @@ export class DashboardComponent implements OnInit {
     this.loadRateThenPortfolio();
     this.loadMacro();
     this.loadStats();
+    this.loadLeaderboard();
   }
 
   private loadStocks(): void {
@@ -250,6 +263,16 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: s  => this.stats.set(s),
         error: () => {},
+      });
+  }
+
+  private loadLeaderboard(): void {
+    this.leaderboardLoading.set(true);
+    this.svc.getAnalystLeaderboard(25)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.leaderboard.set(data); this.leaderboardLoading.set(false); this.leaderboardLoaded.set(true); },
+        error: ()  => { this.leaderboardLoading.set(false); },
       });
   }
 

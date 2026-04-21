@@ -62,4 +62,7 @@ public class StockSummaryResult
 
     /// <summary>True when ScoreVelocity exceeds the configured threshold — the 🔥 rising-star signal.</summary>
     public bool IsAccelerating { get; init; }
+
+    /// <summary>True when at least one top-rated analyst (quality ≥ threshold) has a buy-equivalent rating within the configured look-back window.</summary>
+    public bool IsTopAnalystPick { get; init; }
 }

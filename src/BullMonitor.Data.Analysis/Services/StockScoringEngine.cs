@@ -807,6 +807,30 @@ internal static class StockScoringEngine
         CalculationUtilities.GetSigmoidValue(averageReturn * 100, 0.18, 30);
 
     /// <summary>
+    /// Returns <see langword="true"/> when at least one analyst with a quality score at or above
+    /// <paramref name="options"/>.<see cref="StockAnalysisOptions.TopAnalystQualityThreshold"/> has
+    /// published a buy-equivalent rating within the configured look-back window.
+    /// Buy-equivalent ratings: "strong buy", "buy", "outperform", "overweight".
+    /// </summary>
+    internal static bool ComputeIsTopAnalystPick(
+        IReadOnlyList<TipRanksAnalystRating> ratings,
+        StockAnalysisOptions options)
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-options.TopAnalystPickWindowDays);
+        return ratings.Any(r =>
+            r.RatingDate >= cutoff &&
+            ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= options.TopAnalystQualityThreshold &&
+            IsTopAnalystBuyRating(r.NewRating));
+    }
+
+    private static bool IsTopAnalystBuyRating(string? rating)
+    {
+        if (rating is null) return false;
+        var s = rating.Trim().ToLowerInvariant();
+        return s.Contains("strong buy") || s is "buy" or "outperform" or "overweight";
+    }
+
+    /// <summary>
     /// Computes an analyst quality score on a 0–100 scale from <paramref name="successRate"/> (SR)
     /// and <paramref name="avgReturn"/> (AR), both stored as fractions (e.g. 0.9 = 90 %, 0.15 = 15 %).
     /// <para>

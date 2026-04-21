@@ -760,6 +760,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.HasIndex("ExternalId")
                         .HasDatabaseName("IX_TipRanksAnalystRating_ExternalId");
 
+                    b.HasIndex("AnalystName", "RatingDate")
+                        .HasDatabaseName("IX_TipRanksAnalystRating_AnalystName_RatingDate");
+
                     b.HasIndex("StockId", "RatingDate");
 
                     b.ToTable("TipRanksAnalystRatings", (string)null);
@@ -1673,7 +1676,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksConsensusSnapshot", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("ConsensusSnapshots")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1800,6 +1803,8 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Stock", b =>
                 {
                     b.Navigation("AnalystRatings");
+
+                    b.Navigation("ConsensusSnapshots");
 
                     b.Navigation("EarningsRecords");
 

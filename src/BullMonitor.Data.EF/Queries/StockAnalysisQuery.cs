@@ -342,4 +342,38 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(c => c.Date)
                 .Take(8));
     }
+
+    public async Task<List<(string AnalystName, string? AnalystFirm, double? SuccessRate, double? AvgReturn, int TotalRatings, int RecentBuyCount, int StocksCount, DateOnly MostRecentDate)>> GetAnalystLeaderboardData(
+        DateOnly recentCutoff,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var rows = await db.TipRanksAnalystRatings
+            .AsNoTracking()
+            .Where(r => r.AnalystName != null)
+            .GroupBy(r => new { r.AnalystName, r.AnalystFirm })
+            .Select(g => new
+            {
+                g.Key.AnalystName,
+                g.Key.AnalystFirm,
+                SuccessRate   = g.Max(r => r.AnalystSuccessRate),
+                AvgReturn     = g.Max(r => r.AnalystAvgReturn),
+                TotalRatings  = g.Count(),
+                RecentBuyCount = g.Count(r =>
+                    r.RatingDate >= recentCutoff &&
+                    r.NewRating != null &&
+                    (r.NewRating.Contains("buy") || r.NewRating.Contains("Buy") ||
+                     r.NewRating == "outperform"   || r.NewRating == "Outperform" ||
+                     r.NewRating == "overweight"   || r.NewRating == "Overweight")),
+                StocksCount  = g.Select(r => r.StockId).Distinct().Count(),
+                MostRecentDate = g.Max(r => r.RatingDate),
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => (r.AnalystName!, r.AnalystFirm, r.SuccessRate, r.AvgReturn,
+                          r.TotalRatings, r.RecentBuyCount, r.StocksCount, r.MostRecentDate))
+            .ToList();
+    }
 }

@@ -283,6 +283,9 @@
                       @if (card.stock.scores.investmentProfile.isQuickWin && !card.stock.scores.investmentProfile.isDiamond) {
                         <span class="cmd-chip cmd-chip--quickwin">🎯 Quick Win</span>
                       }
+                      @if (card.stock.isTopAnalystPick) {
+                        <span class="cmd-chip cmd-chip--top-analyst" matTooltip="A top-rated analyst has a buy rating in the last 90 days">⭐ Top Analyst</span>
+                      }
                     </div>
                     <span class="cmd-advice" [class]="'advice-' + adviceClass(card.stock.scores.buyAdvice)">
                       {{ card.stock.scores.buyAdvice }}
@@ -463,6 +466,72 @@
                 }
               </div>
 
+              <!-- Top Analyst Picks (Feature 1) -->
+              <div class="signal-group">
+                <div class="signal-group-header signal-group-header--top-analyst">
+                  <mat-icon>workspace_premium</mat-icon>
+                  <span>Top Analyst Picks</span>
+                  <span class="signal-group-count">{{ topAnalystPicks().length }}</span>
+                </div>
+                @if (topAnalystPicks().length === 0) {
+                  <div class="signal-empty">No top analyst picks with ≥10 % upside right now.</div>
+                }
+                @for (s of topAnalystPicks(); track s.symbol) {
+                  <div class="signal-row" (click)="navigate(s.symbol)">
+                    <span class="signal-icon signal-icon--top-analyst">⭐</span>
+                    <span class="signal-symbol">{{ s.symbol }}</span>
+                    <span class="signal-name">{{ s.name }}</span>
+                    <span class="signal-detail signal-detail--top-analyst">
+                      {{ (s.analystUpsidePercent ?? 0) | percent:'1.0-0' }} upside
+                    </span>
+                    <bm-score-badge [value]="s.scores.overallScore" tooltip="Overall Score" />
+                  </div>
+                }
+              </div>
+
+            </div>
+          }
+        </mat-tab>
+
+        <!-- Feature 2: Analyst Leaderboard tab -->
+        <mat-tab label="Analyst Leaderboard">
+          @if (leaderboardLoading()) {
+            <div class="signals-loading"><mat-spinner diameter="32" /></div>
+          } @else {
+            <div class="leaderboard-wrap">
+              <table class="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>Analyst</th>
+                    <th>Firm</th>
+                    <th class="num-col" matTooltip="Composite quality score (success rate × avg return)">Quality</th>
+                    <th class="num-col" matTooltip="% of calls that were profitable">SR %</th>
+                    <th class="num-col" matTooltip="Average return across all rated stocks">Avg Ret</th>
+                    <th class="num-col" matTooltip="Buy-equivalent ratings in last 90 days">Recent Buys</th>
+                    <th class="num-col" matTooltip="Distinct stocks rated">Stocks</th>
+                    <th class="num-col">Last Rating</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of leaderboard(); track a.analystName) {
+                    <tr>
+                      <td class="analyst-name">{{ a.analystName }}</td>
+                      <td class="analyst-firm">{{ a.analystFirm ?? '—' }}</td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="a.qualityScore" tooltip="Quality Score" />
+                      </td>
+                      <td class="num-col">{{ a.successRate != null ? (a.successRate | percent:'1.0-0') : '—' }}</td>
+                      <td class="num-col">{{ a.avgReturn != null ? (a.avgReturn | percent:'1.1-1') : '—' }}</td>
+                      <td class="num-col">{{ a.recentBuyCount }}</td>
+                      <td class="num-col">{{ a.stocksCount }}</td>
+                      <td class="num-col">{{ a.mostRecentRatingDate | date:'MMM d' }}</td>
+                    </tr>
+                  }
+                  @if (leaderboard().length === 0) {
+                    <tr><td colspan="8" class="signal-empty">No analyst data — sync TipRanks ratings first.</td></tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
         </mat-tab>
