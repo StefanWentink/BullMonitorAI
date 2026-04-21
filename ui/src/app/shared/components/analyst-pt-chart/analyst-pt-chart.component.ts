@@ -83,18 +83,13 @@ export class AnalystPtChartComponent {
   }
   onDotLeave(): void { this.hovered.set(null); }
 
-  /** Date range across all ratings, always extended to today for correct line terminus. */
+  /** Fixed 90-day display window ending today — earlier PT data is used only for consensus seeding. */
   private readonly dateRange = computed(() => {
-    const rs = this.ratings().filter(r => r.ratingDate);
     const todayT = Date.now();
-    if (rs.length === 0) return { min: todayT - 1, span: 1 };
-    const times = rs.map(r => new Date(r.ratingDate).getTime());
-    const minT = Math.min(...times);
-    // max is always today so the line always reaches the right edge
-    const span = Math.max(todayT - minT, 1);
-    // Pad 2 % on the left so the oldest dot isn't glued to the Y axis
-    const pad = span * 0.02;
-    return { min: minT - pad, span: span + pad };
+    const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+    const minT = todayT - ninetyDaysMs;
+    const pad = ninetyDaysMs * 0.02;
+    return { min: minT - pad, span: ninetyDaysMs + pad };
   });
 
   private dateToX(dateStr: string): number {
@@ -104,16 +99,20 @@ export class AnalystPtChartComponent {
 
   /**
    * Maps the backend-computed weekly PT series to SVG x-coordinates.
-   * No domain calculations here — just date → pixel mapping.
+   * Points outside the 90-day display window are discarded — they were loaded
+   * only to seed the consensus line from day one of the visible range.
    */
   private readonly series = computed<PtPoint[]>(() => {
     const dr = this.dateRange();
-    return this.ptSeries().map(p => ({
-      weekKey:    p.weekStart,
-      x:          L + ((new Date(p.weekStart).getTime() - dr.min) / dr.span) * CW,
-      simplePt:   p.simplePt,
-      weightedPt: p.qualityWeightedPt,
-    }));
+    const windowStart = dr.min;
+    return this.ptSeries()
+      .filter(p => new Date(p.weekStart).getTime() >= windowStart)
+      .map(p => ({
+        weekKey:    p.weekStart,
+        x:          L + ((new Date(p.weekStart).getTime() - dr.min) / dr.span) * CW,
+        simplePt:   p.simplePt,
+        weightedPt: p.qualityWeightedPt,
+      }));
   });
 
   private readonly priceRange = computed(() => {
@@ -139,7 +138,10 @@ export class AnalystPtChartComponent {
    */
   readonly dots = computed<AnalystDot[]>(() => {
     const { min, range } = this.priceRange();
-    const ratingsWith = this.ratings().filter(r => r.priceTarget != null && r.ratingDate);
+    const windowStart = this.dateRange().min;
+    const ratingsWith = this.ratings().filter(
+      r => r.priceTarget != null && r.ratingDate &&
+           new Date(r.ratingDate).getTime() >= windowStart);
 
     // Normalise weights against this dataset's max (presentation concern — dataset-relative).
     const maxW = Math.max(...ratingsWith.map(r => r.qualityWeight), 0.001);

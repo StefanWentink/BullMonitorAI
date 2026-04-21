@@ -56,7 +56,8 @@ internal sealed class StockAnalysisQuery(
             .AsNoTracking()
             .Where(stock => stock.Symbol == symbol);
 
-        var stock = await BuildIntervalQuery(query, lower, upper)
+        var stock = await BuildIntervalQuery(query, lower, upper,
+                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData() ??
@@ -77,7 +78,8 @@ internal sealed class StockAnalysisQuery(
             .AsNoTracking()
             .Where(stock => stock.Id == stockId);
 
-        var stock = await BuildIntervalQuery(query, lower, upper)
+        var stock = await BuildIntervalQuery(query, lower, upper,
+                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData();
@@ -198,14 +200,18 @@ internal sealed class StockAnalysisQuery(
     private static IQueryable<stockEntity> BuildIntervalQuery(
         IQueryable<stockEntity> query,
         DateOnly lower,
-        DateOnly upper)
+        DateOnly upper,
+        DateOnly? analystCutoffOverride = null,
+        int analystRatingsTake = 50)
     {
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
         // quarters regardless of age.
         var hfCutoff = upper.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
         var optionsCutoff = upper.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
-        var analystCutoff = upper.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
+        // Detail view overrides to 18-month hard expiry so the PT chart series is populated
+        // from the start of the price-history window; bulk list keeps the shorter 90-day window.
+        var analystCutoff = analystCutoffOverride ?? upper.AddMonths(-3);
         var insiderCutoff = upper.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
@@ -248,7 +254,7 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.RatingDate >= analystCutoff)
-                .OrderByDescending(ar => ar.RatingDate).Take(50))
+                .OrderByDescending(ar => ar.RatingDate).Take(analystRatingsTake))
             .Include(s => s.ShortInterests
                 .Where(f => f.SettlementDate >= siCutoff)
                 .OrderByDescending(f => f.SettlementDate)

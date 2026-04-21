@@ -11,4 +11,12 @@ public record AnalysisStatsResult(
     int TotalCount,
     int ScoredCount,
     int HighConviction,
-    double? AvgScore);
+    double? AvgScore)
+{
+    /// <summary>
+    /// Percentage of scored stocks that qualify as high-conviction (score ≥ 70).
+    /// Pre-computed to avoid duplicating the formula in every client.
+    /// </summary>
+    public int HighConvictionPercent =>
+        ScoredCount > 0 ? (int)Math.Round((double)HighConviction / ScoredCount * 100) : 0;
+}

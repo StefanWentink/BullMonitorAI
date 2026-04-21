@@ -56,13 +56,17 @@ internal static class AnalystRatingViewModelBuilder
     }
 
     /// <summary>
-    /// Builds the full weekly analyst PT consensus series from the earliest rating
-    /// date through today. For each week the consensus is computed relative to that
-    /// week's Wednesday reference point (not today) so historical weeks reflect
-    /// the analysts' standing <em>at that time</em>, not discounted to the present.
+    /// Builds the full weekly analyst PT consensus series from <paramref name="chartStart"/>
+    /// through today. Starting from the price-history window boundary ensures the PT line
+    /// covers the full chart from day one, even when no analyst ratings exist yet for early weeks
+    /// (those weeks produce no data point and the frontend interpolates or leaves a gap).
+    /// For each week the consensus is computed relative to that week's Wednesday reference point
+    /// (not today) so historical weeks reflect the analysts' standing <em>at that time</em>,
+    /// not discounted to the present.
     /// </summary>
     public static IReadOnlyList<AnalystPtSeriesPoint> BuildPtSeries(
-        IReadOnlyList<TipRanksAnalystRating> ratings)
+        IReadOnlyList<TipRanksAnalystRating> ratings,
+        DateOnly chartStart)
     {
         var withPt = ratings
             .Where(r => r.PriceTarget != null && r.RatingDate != default)
@@ -71,9 +75,8 @@ internal static class AnalystRatingViewModelBuilder
         if (withPt.Count == 0) return [];
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var earliest = withPt.Min(r => r.RatingDate);
 
-        var weeks = EnumerateWeekStarts(earliest, today);
+        var weeks = EnumerateWeekStarts(chartStart, today);
         var points = new List<AnalystPtSeriesPoint>(weeks.Count);
 
         foreach (var wk in weeks)

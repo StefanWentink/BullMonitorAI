@@ -34,7 +34,6 @@ export interface StockAnalysisMeta {
   expectedUpsidePercentage: number | null;
   rsRating: number | null;
   daysUntilEarnings: number | null;
-  shortInterestPercent: number | null;
   shortRatioDays: number | null;
   epsBeatStreak: number | null;
   revenueBeatStreak: number | null;
@@ -46,8 +45,21 @@ export interface StockAnalysisMeta {
   compounderVelocity: number | null;
   catalystVelocity: number | null;
   momentumProfileVelocity: number | null;
+  /** Short interest as a fraction of float (0.20 = 20 %). Null when unavailable. */
+  shortInterestPercent: number | null;
+  /** CSS class for the short-interest chip — pre-computed by the backend. */
+  shortInterestCssClass: string;
+  /** Tooltip explaining the short interest level and its scoring impact. */
+  shortInterestTooltip: string;
 }
 
+/** A pre-evaluated strength or warning signal for a stock. */
+export interface StockInsightItem {
+  /** "strength" or "warning". */
+  type: string;
+  text: string;
+  detail: string | null;
+}
 export interface ScoreDimension {
   name: string;
   label: string;
@@ -231,6 +243,8 @@ export interface StockDetail {
   analystRatings: AnalystRating[];
   analystPtSeries: AnalystPtSeriesPoint[];
   sellAnalysis: SellAnalysis | null;
+  /** Pre-evaluated strength and warning signals — no threshold logic needed in the frontend. */
+  stockInsights: StockInsightItem[];
 }
 
 export interface ConsensusHistoryPoint {

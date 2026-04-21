@@ -126,4 +126,13 @@ public class StockDetailResult
     /// Null when not owned or when insufficient price history is available.
     /// </summary>
     public SellAnalysis? SellAnalysis { get; init; }
+
+    // ── Insights ───────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Pre-evaluated strength and warning signals ordered strengths-first then warnings.
+    /// All threshold comparisons are performed in <see cref="StockScoringEngine.ComputeInsights"/>
+    /// so the frontend only needs to filter by <c>Type</c> and render <c>Text</c> / <c>Detail</c>.
+    /// </summary>
+    public IReadOnlyList<StockInsightItem> StockInsights { get; init; } = [];
 }

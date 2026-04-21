@@ -1,3 +1,4 @@
+using BullMonitor.Common.Utilities;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
@@ -794,17 +795,16 @@ internal static class StockScoringEngine
 
     /// <summary>SR weight component: <c>(SR + 0.05)^2.5 + 0.1</c>.</summary>
     /// <remarks>SR=0.5 → 0.32 · SR=0.75 → 0.67 · SR=0.9 → 0.98 · SR=1.0 → 1.23</remarks>
-    private static double AnalystSuccessRateWeight(double sr) =>
-        Math.Sqrt(Math.Sqrt(Math.Pow(sr - 0.05, 3) * 1.25));
+    private static double AnalystSuccessRateWeight(double successrate) =>
+        CalculationUtilities.GetSigmoidValue(successrate * 100, 0.1, 60);
 
     /// <summary>AR weight component: <c>(((AR / 2)^0.25 + 0.1) − 0.25) × 2</c>.</summary>
     /// <remarks>
     /// AR=0 → −0.30 (clamped to 0 by caller) · AR=0.1 → 0.65 · AR=0.5 → 1.11 · AR=1.0 → 1.38 · AR=1.5 → 1.56.
     /// Negative AR is treated as 0 before calling.
     /// </remarks>
-    private static double AnalystAvgReturnWeight(double ar) =>
-        //((Math.Pow(ar / 2.0, 0.25) + 0.1) - 0.25) * 2.0;
-        (Math.Pow(ar / 5.0, 0.05) - 0.675) * 4;
+    private static double AnalystAvgReturnWeight(double averageReturn) =>
+        CalculationUtilities.GetSigmoidValue(averageReturn * 100, 0.18, 30);
 
     /// <summary>
     /// Computes an analyst quality score on a 0–100 scale from <paramref name="successRate"/> (SR)
@@ -825,12 +825,11 @@ internal static class StockScoringEngine
         var srWeight = AnalystSuccessRateWeight(sr);
         var arWeight = Math.Max(0.0, AnalystAvgReturnWeight(ar));
 
-        const double maxCombined = 1.920;
         return Math
             .Round(
                 Math
                     .Clamp(
-                        srWeight * arWeight * 100.0,
+                        srWeight * arWeight / 100.0,
                         0.0,
                         100.0),
                     1);
@@ -1634,10 +1633,104 @@ internal static class StockScoringEngine
         return Math.Round(geometricMean * coverageMultiplier, 1);
     }
 
-    // ── Sell analysis ─────────────────────────────────────────────────────────────
+    // ── Stock insights ────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Evaluates sell conditions for a portfolio-held stock.
+    /// Produces a pre-evaluated list of strength and warning insights for a stock so
+    /// the frontend binds directly to <c>stock.stockInsights</c> with no threshold logic.
+    /// Strengths mirror the dashboard's green bullets; warnings extend <see cref="SellAnalysis"/>
+    /// conditions with broader risk signals.
+    /// </summary>
+    internal static IReadOnlyList<StockInsightItem> ComputeInsights(
+        IReadOnlyList<ScoreDimension> dimensions,
+        StockAnalysisMeta meta,
+        double? shortInterestPercent,
+        SellAnalysis? sellAnalysis)
+    {
+        var items = new List<StockInsightItem>(12);
+
+        double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
+
+        var overall = Score("Overall");
+        var conviction = Score("AnalystConviction");
+        var fundamental = Score("Fundamental");
+        var growth = Score("Growth");
+        var momentum = Score("Momentum");
+        var insider = Score("InsiderActivity");
+        var upside = meta.ExpectedUpsidePercentage ?? 0;
+        var rs = meta.RsRating;
+        var epsBeat = meta.EpsBeatStreak ?? 0;
+
+        // ── Strengths ─────────────────────────────────────────────────────────────
+        if ((overall ?? 0) >= 70) items.Add(new("strength", $"Strong overall composite ({overall:F1})", null));
+        if ((conviction ?? 0) >= 70) items.Add(new("strength", $"High analyst conviction ({conviction:F1})", "Broad buy consensus with strong price target"));
+        if ((fundamental ?? 0) >= 70) items.Add(new("strength", $"Solid fundamentals ({fundamental:F1})", "Favorable P/E, ROE and balance sheet metrics"));
+        if ((growth ?? 0) >= 65) items.Add(new("strength", $"Positive growth trajectory ({growth:F1})", "Revenue and EPS growth on track"));
+        if ((momentum ?? 0) >= 70) items.Add(new("strength", $"Strong price momentum ({momentum:F1})", "Technical trend and 12-month return above peers"));
+        if (epsBeat >= 3) items.Add(new("strength", $"EPS beat streak: {epsBeat} consecutive quarters", "Consistent earnings delivery above analyst estimates"));
+        if (upside >= 0.15) items.Add(new("strength", $"{upside * 100:F1}% expected upside to consensus target", null));
+        if ((rs ?? 0) >= 80) items.Add(new("strength", $"RS Rating {rs:F0} — top-quintile price performer", null));
+        if ((insider ?? 0) >= 60) items.Add(new("strength", $"Net insider buying (score {insider:F1})", "Multiple insiders acquiring shares in the last 90 days"));
+        if ((meta.RevenueBeatStreak ?? 0) >= 2)
+            items.Add(new("strength", $"Revenue beat streak: {meta.RevenueBeatStreak} quarters", null));
+
+        // ── Warnings from sell analysis ───────────────────────────────────────────
+        foreach (var c in (sellAnalysis?.Conditions ?? []).Where(c => c.IsMet))
+            items.Add(new("warning", c.Description, c.Detail));
+
+        // ── Additional risk warnings ──────────────────────────────────────────────
+        if ((shortInterestPercent ?? 0) >= 0.20)
+            items.Add(new("warning", $"High short interest: {(shortInterestPercent ?? 0) * 100:F1}% of float", "Conviction score penalised; potential squeeze risk"));
+        if ((overall ?? 100) < 40) items.Add(new("warning", $"Weak overall composite ({overall:F1})", null));
+        if ((conviction ?? 100) < 40) items.Add(new("warning", $"Weak analyst conviction ({conviction:F1})", null));
+        if (upside < -0.05) items.Add(new("warning", $"Negative expected upside ({upside * 100:F1}%)", "Consensus target is below current price"));
+
+        return items;
+    }
+
+    // ── Short interest classification ─────────────────────────────────────────────
+    /// Classifies short interest into a CSS class and tooltip string so the frontend
+    /// needs no threshold knowledge. Thresholds match the scoring-engine penalty steps
+    /// (30 % hard-cap, 20 % −15 %, 10 % −5 %) so the chip label and the score always agree.
+    /// Returns (empty, empty) when <paramref name="shortInterestPercent"/> is null.
+    /// </summary>
+    internal static (string CssClass, string Tooltip) ClassifyShortInterest(
+        double? shortInterestPercent,
+        double? shortRatioDays)
+    {
+        if (shortInterestPercent is not double si) return (string.Empty, string.Empty);
+
+        var pct = (si * 100).ToString("F1");
+        var tip = $"{pct}% of float is sold short.";
+        if (shortRatioDays.HasValue)
+            tip += $" Short ratio: {shortRatioDays.Value:F1} days to cover.";
+
+        string cssClass;
+        if (si >= 0.30)
+        {
+            cssClass = "danger";
+            tip += " Very high — conviction score is hard-capped at 40. Elevated squeeze risk or strong bearish signal.";
+        }
+        else if (si >= 0.20)
+        {
+            cssClass = "warn";
+            tip += " High — conviction score is penalised −15%.";
+        }
+        else if (si >= 0.10)
+        {
+            cssClass = "caution";
+            tip += " Moderate — conviction score is penalised −5%.";
+        }
+        else
+        {
+            cssClass = "ok";
+            tip += " Low short interest.";
+        }
+
+        return (cssClass, tip);
+    }
+
+    // ── Sell analysis ─────────────────────────────────────────────────────────────
     /// Pure function — no I/O.  Returns a <see cref="SellAnalysis"/> with each condition
     /// independently assessed so the UI can display all active warnings simultaneously.
     /// </summary>

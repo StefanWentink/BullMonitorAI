@@ -188,19 +188,33 @@ public sealed class MacroImportService(
         if (ff?.Value  > 5.0)  bearish++;
         if (vix?.Value > 30.0) bearish++;
 
+        var ycTrend  = trends.GetValueOrDefault("T10Y2Y")  ?? [];
+        var ffTrend  = trends.GetValueOrDefault("FEDFUNDS") ?? [];
+        var vixTrend = trends.GetValueOrDefault("VIXCLS")  ?? [];
+
+        var ycDelta  = MacroRegimeResult.TrendDelta(ycTrend);
+        var ffDelta  = MacroRegimeResult.TrendDelta(ffTrend);
+        var vixDelta = MacroRegimeResult.TrendDelta(vixTrend);
+
         return new MacroRegimeResult
         {
             RegimeLabel        = bearish >= 2 ? "Red" : bearish == 1 ? "Amber" : "Green",
             BearishSignalCount = bearish,
             YieldCurveSpread   = yc?.Value,
             YieldCurveDate     = yc?.Date,
-            YieldCurveTrend    = trends.GetValueOrDefault("T10Y2Y") ?? [],
+            YieldCurveTrend    = ycTrend,
+            YieldCurveDelta    = ycDelta,
+            YieldCurveSignal   = MacroRegimeResult.DeltaSignal(ycDelta, goodIfUp: true),
             FedFundsRate       = ff?.Value,
             FedFundsDate       = ff?.Date,
-            FedFundsTrend      = trends.GetValueOrDefault("FEDFUNDS") ?? [],
+            FedFundsTrend      = ffTrend,
+            FedFundsDelta      = ffDelta,
+            FedFundsSignal     = MacroRegimeResult.DeltaSignal(ffDelta, goodIfUp: false),
             VixClose           = vix?.Value,
             VixDate            = vix?.Date,
-            VixTrend           = trends.GetValueOrDefault("VIXCLS") ?? [],
+            VixTrend           = vixTrend,
+            VixDelta           = vixDelta,
+            VixSignal          = MacroRegimeResult.DeltaSignal(vixDelta, goodIfUp: false),
         };
     }
 }

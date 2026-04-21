@@ -24,7 +24,7 @@ import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary, StockRiser } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
-import { MacroRegime, MacroObservationPoint } from '../../core/models/macro.model';
+import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
 
@@ -83,18 +83,28 @@ export class DashboardComponent implements OnInit {
   readonly macroLoading = signal(false);
   readonly macroHistorySyncing = signal(false);
 
-  readonly yieldCurveDelta = computed(() => this.trendDelta(this.macro()?.yieldCurveTrend));
-  readonly fedFundsDelta   = computed(() => this.trendDelta(this.macro()?.fedFundsTrend));
-  readonly vixDelta        = computed(() => this.trendDelta(this.macro()?.vixTrend));
+  readonly yieldCurveDelta = computed(() => this.macro()?.yieldCurveDelta ?? null);
+  readonly fedFundsDelta   = computed(() => this.macro()?.fedFundsDelta   ?? null);
+  readonly vixDelta        = computed(() => this.macro()?.vixDelta        ?? null);
 
-  readonly stats = signal<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null } | null>(null);
+  macroTrendClass(_delta: number | null, series: 'yc' | 'ff' | 'vix'): string {
+    const signal = series === 'yc' ? this.macro()?.yieldCurveSignal
+                 : series === 'ff' ? this.macro()?.fedFundsSignal
+                 : this.macro()?.vixSignal;
+    return signal ?? '';
+  }
+
+  macroTrendLabel(delta: number | null, decimals: number): string {
+    if (delta == null) return '';
+    const sign = delta > 0 ? '▲' : '▼';
+    return `${sign} ${Math.abs(delta).toFixed(decimals)}`;
+  }
+
+  readonly stats = signal<{ totalCount: number; scoredCount: number; highConviction: number; avgScore: number | null; highConvictionPercent: number } | null>(null);
   readonly statsAvgScore           = computed(() => this.stats()?.avgScore ?? null);
   readonly statsHighConviction     = computed(() => this.stats()?.highConviction ?? 0);
   readonly statsScoredCount        = computed(() => this.stats()?.scoredCount ?? 0);
-  readonly statsHighConvictionPct  = computed(() => {
-    const s = this.statsScoredCount();
-    return s > 0 ? Math.round(this.statsHighConviction() / s * 100) : 0;
-  });
+  readonly statsHighConvictionPct  = computed(() => this.stats()?.highConvictionPercent ?? 0);
 
   readonly risers        = signal<StockRiser[]>([]);
   readonly risersLoading = signal(false);
@@ -162,17 +172,8 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
-  /**
-   * Re-sorts the raw risers list so that a rise from 55→70 (+15 pts) ranks above
-   * 30→50 (+20 pts): score = scoreDelta × (currentScore / 50).
-   * The destination score matters — rising into actionable territory is what counts.
-   */
-  readonly sortedRisers = computed(() =>
-    [...this.risers()].sort((a, b) => {
-      const rank = (r: StockRiser) => r.scoreDelta * (r.currentScore / 50);
-      return rank(b) - rank(a);
-    })
-  );
+  /** Risers are pre-ranked by the backend (scoreDelta × currentScore/50). */
+  readonly sortedRisers = computed(() => this.risers());
 
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
@@ -410,25 +411,6 @@ export class DashboardComponent implements OnInit {
       else                lines.push(`VIX at ${vx.toFixed(1)} — market is calm. Watch for potential complacency.`);
     }
     return lines;
-  }
-
-  private trendDelta(trend: MacroObservationPoint[] | undefined): number | null {
-    if (!trend || trend.length < 2) return null;
-    const last = trend[trend.length - 1].value;
-    const ago  = trend[Math.max(0, trend.length - 31)].value;
-    return last - ago;
-  }
-
-  macroTrendClass(delta: number | null, series: 'yc' | 'ff' | 'vix'): string {
-    if (delta == null || delta === 0) return '';
-    const goodIfUp = series === 'yc';
-    return (delta > 0) === goodIfUp ? 'positive' : 'negative';
-  }
-
-  macroTrendLabel(delta: number | null, decimals: number): string {
-    if (delta == null) return '';
-    const sign = delta > 0 ? '▲' : '▼';
-    return `${sign} ${Math.abs(delta).toFixed(decimals)}`;
   }
 
   trendArrow(change: number | null | undefined): string {

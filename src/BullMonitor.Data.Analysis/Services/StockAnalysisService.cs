@@ -136,13 +136,14 @@ public sealed class StockAnalysisService(
                     CurrentScore = Math.Round(c.Scores.OverallScore!.Value, 1),
                     PastScore = Math.Round(p.Scores.OverallScore!.Value, 1),
                     ScoreDelta = Math.Round(delta, 1),
+                    RankScore = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
                     CurrentAdvice = c.Scores.BuyAdvice,
                     PastAdvice = p.Scores.BuyAdvice,
                     PastDate = pastDate,
                 };
             })
             .OfType<StockRiserResult>()
-            .OrderByDescending(r => r.ScoreDelta)
+            .OrderByDescending(r => r.RankScore)
             .Take(topN)
             .ToList();
     }
@@ -329,26 +330,9 @@ public sealed class StockAnalysisService(
             PriceDataDate = data.LatestPrice?.Date,
             BuyAdvice = dimensions.ToBuyAdvice(),
             InvestmentProfile = profile,
-            Meta = new StockAnalysisMeta
-            {
-                ExpectedPrice = expectedPrice,
-                ExpectedUpsidePercentage = expectedUpsidePercentage,
-                RsRating = data.RsRating,
-                DaysUntilEarnings = daysUntilEarnings,
-                ShortRatioDays = data.LatestTipRanks?.ShortRatioDays
-                    ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
-                ShortChangePercent = data.LatestFinraShortInterest?.ChangePercent,
-                EpsBeatStreak = epsBeatStreak,
-                RevenueBeatStreak = revenueBeatStreak,
-                CompounderScore = compounderScore,
-                CatalystScore = catalystScore,
-                MomentumProfileScore = momentumProfileScore,
-                ScoreVelocity = velocity,
-                IsAccelerating = accelerating,
-                CompounderVelocity = compounderVelocity,
-                CatalystVelocity = catalystVelocity,
-                MomentumProfileVelocity = momentumProfVelocity,
-            },
+            Meta = BuildMeta(data, expectedPrice, expectedUpsidePercentage, daysUntilEarnings,
+                epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore,
+                velocity, accelerating, compounderVelocity, catalystVelocity, momentumProfVelocity),
             Scores = dimensions,
             EarningsHistory = [.. data.EarningsHistory.OrderBy(e => e.FiscalYear).ThenBy(e => e.FiscalQuarter)],
             LatestZacks = data.LatestZacks,
@@ -359,14 +343,72 @@ public sealed class StockAnalysisService(
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
             AnalystRatings = BuildAnalystRatingViewModels(data.AnalystRatings),
-            AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(data.AnalystRatings),
+            AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(
+                data.AnalystRatings,
+                DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90)),
             SellAnalysis = sellAnalysis,
+            StockInsights = StockScoringEngine.ComputeInsights(
+                dimensions,
+                meta: new StockAnalysisMeta   // lightweight projection — only what ComputeInsights needs
+                {
+                    ExpectedUpsidePercentage = expectedUpsidePercentage,
+                    RsRating = data.RsRating,
+                    EpsBeatStreak = epsBeatStreak,
+                    RevenueBeatStreak = revenueBeatStreak,
+                },
+                shortInterestPercent: data.LatestTipRanks?.ShortInterestPercent is decimal siPct ? (double)siPct : null,
+                sellAnalysis: sellAnalysis),
         };
     }
 
     /// <summary>
     /// Maps raw analyst rating entities to pre-computed viewmodels ordered newest-first.
     /// Quality weight is computed relative to today so the frontend can normalise
+    private static StockAnalysisMeta BuildMeta(
+        StockAnalysisData data,
+        decimal? expectedPrice,
+        double? expectedUpsidePercentage,
+        int? daysUntilEarnings,
+        int? epsBeatStreak,
+        int? revenueBeatStreak,
+        double? compounderScore,
+        double? catalystScore,
+        double? momentumProfileScore,
+        double? velocity,
+        bool accelerating,
+        double? compounderVelocity,
+        double? catalystVelocity,
+        double? momentumProfVelocity)
+    {
+        var siPct = data.LatestTipRanks?.ShortInterestPercent is decimal sip ? (double)sip : (double?)null;
+        var dtc   = data.LatestTipRanks?.ShortRatioDays
+            ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal d ? (double)d : (double?)null);
+        var (siCss, siTip) = StockScoringEngine.ClassifyShortInterest(siPct, dtc);
+
+        return new StockAnalysisMeta
+        {
+            ExpectedPrice              = expectedPrice,
+            ExpectedUpsidePercentage   = expectedUpsidePercentage,
+            RsRating                   = data.RsRating,
+            DaysUntilEarnings          = daysUntilEarnings,
+            ShortRatioDays             = dtc,
+            ShortChangePercent         = data.LatestFinraShortInterest?.ChangePercent,
+            ShortInterestPercent       = siPct,
+            ShortInterestCssClass      = siCss,
+            ShortInterestTooltip       = siTip,
+            EpsBeatStreak              = epsBeatStreak,
+            RevenueBeatStreak          = revenueBeatStreak,
+            CompounderScore            = compounderScore,
+            CatalystScore              = catalystScore,
+            MomentumProfileScore       = momentumProfileScore,
+            ScoreVelocity              = velocity,
+            IsAccelerating             = accelerating,
+            CompounderVelocity         = compounderVelocity,
+            CatalystVelocity           = catalystVelocity,
+            MomentumProfileVelocity    = momentumProfVelocity,
+        };
+    }
+
     /// dot sizes against the dataset maximum without any domain knowledge.
     /// </summary>
     private static IReadOnlyList<AnalystRatingViewModel> BuildAnalystRatingViewModels(

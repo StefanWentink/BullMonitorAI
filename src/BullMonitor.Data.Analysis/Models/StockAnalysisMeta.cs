@@ -47,7 +47,23 @@ public record StockAnalysisMeta
     /// </summary>
     public decimal? ShortChangePercent { get; init; }
 
+    // ── Short interest classification — pre-computed so clients need no threshold knowledge ──
+
+    /// <summary>Short interest as a fraction of float (0.20 = 20 %). Null when unavailable.</summary>
+    public double? ShortInterestPercent { get; init; }
+
     /// <summary>
+    /// CSS class for the short-interest chip: "danger" (≥30 %), "warn" (≥20 %), "caution" (≥10 %), "ok".
+    /// Empty string when <see cref="ShortInterestPercent"/> is null.
+    /// Thresholds mirror the scoring-engine penalty steps so the label and the score always agree.
+    /// </summary>
+    public string ShortInterestCssClass { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Tooltip explaining the short interest level and its impact on the conviction score.
+    /// Empty string when <see cref="ShortInterestPercent"/> is null.
+    /// </summary>
+    public string ShortInterestTooltip { get; init; } = string.Empty;
     /// Number of consecutive fiscal quarters in which the company beat the EPS consensus estimate.
     /// Null when no earnings history has been synced yet.
     /// </summary>
