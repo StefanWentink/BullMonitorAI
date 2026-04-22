@@ -33,7 +33,7 @@ public sealed class ShortInterestModifierTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { ShortInterestPercent = shortInterestPercent },
+            TipRanksRatingHistory = [new TipRanksRating { ShortInterestPercent = shortInterestPercent }],
         };
 
         return StockScoringEngine.Compute(data, options ?? DefaultOptions)
@@ -90,9 +90,9 @@ public sealed class ShortInterestModifierTests
     [Fact]
     public void ShortInterest_HigherShortInterest_LowerShortPressureScore()
     {
-        var low   = ShortPressureScore(0.05m)!.Value;
-        var mid   = ShortPressureScore(0.12m)!.Value;
-        var high  = ShortPressureScore(0.25m)!.Value;
+        var low = ShortPressureScore(0.05m)!.Value;
+        var mid = ShortPressureScore(0.12m)!.Value;
+        var high = ShortPressureScore(0.25m)!.Value;
         var vhigh = ShortPressureScore(0.35m)!.Value;
 
         low.Should().BeGreaterThan(mid);
@@ -111,20 +111,20 @@ public sealed class ShortInterestModifierTests
         var withoutSi = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
                 AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = null,
-            },
+            }],
         };
         var withHighSi = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
                 AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.40m,
-            },
+            }],
         };
 
         var convictionWithout = StockScoringEngine.Compute(withoutSi, DefaultOptions)
@@ -145,23 +145,23 @@ public sealed class ShortInterestModifierTests
         var lowSi = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
                 AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.05m,
-            },
+            }],
         };
         var highSi = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10, AnalystHoldCount = 2, AnalystSellCount = 0,
                 AnalystConsensusLabel = "Strong Buy", ShortInterestPercent = 0.35m,
-            },
+            }],
         };
 
-        var overallLow  = StockScoringEngine.Compute(lowSi,  DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+        var overallLow = StockScoringEngine.Compute(lowSi, DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
         var overallHigh = StockScoringEngine.Compute(highSi, DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
 
         overallLow.Should().BeGreaterThan(overallHigh!.Value,

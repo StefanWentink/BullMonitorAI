@@ -1,4 +1,6 @@
 using BullMonitor.Api.Contracts;
+using BullMonitor.Application.Mediator.Interfaces;
+using BullMonitor.Application.Queries;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
@@ -68,37 +70,37 @@ internal static class AnalysisEndpoints
         DateOnly? referenceDate,
         int page,
         int pageSize,
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
         var pageNum = Math.Max(1, page == 0 ? 1 : page);
         var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 2000);
-        var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        var results = await sender.Send(new GetRankedStocksQuery(referenceDate), cancellationToken);
         var items = results.Skip((pageNum - 1) * size).Take(size).ToList();
         return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items));
     }
 
     private static async Task<IResult> GetStatsAsync(
         DateOnly? referenceDate,
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken)
-        => Results.Ok(await analysisService.GetStats(referenceDate, cancellationToken));
+        => Results.Ok(await sender.Send(new GetStatsQuery(referenceDate), cancellationToken));
 
     private static async Task<IResult> GetRisersAsync(
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken,
         int days = 14,
         int topN = 20)
-        => Results.Ok(await analysisService.GetRisers(
-            null, Math.Clamp(days, 7, 90), Math.Clamp(topN, 5, 50), cancellationToken));
+        => Results.Ok(await sender.Send(
+            new GetRisersQuery(null, Math.Clamp(days, 7, 90), Math.Clamp(topN, 5, 50)), cancellationToken));
 
     private static async Task<IResult> GetStockAnalysisBySymbolAsync(
         string symbol,
         DateOnly? referenceDate,
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await analysisService.GetStockAnalysis(symbol, referenceDate, cancellationToken);
+        var result = await sender.Send(new GetStockAnalysisBySymbolQuery(symbol, referenceDate), cancellationToken);
         return result is null
             ? Results.NotFound(new { error = $"Stock '{symbol}' not found or inactive" })
             : Results.Ok(result);
@@ -107,10 +109,10 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetStockAnalysisByIdAsync(
         int id,
         DateOnly? referenceDate,
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await analysisService.GetStockAnalysis(id, referenceDate, cancellationToken);
+        var result = await sender.Send(new GetStockAnalysisByIdQuery(id, referenceDate), cancellationToken);
         return result is null
             ? Results.NotFound(new { error = $"Stock with id {id} not found or inactive" })
             : Results.Ok(result);
@@ -172,10 +174,10 @@ internal static class AnalysisEndpoints
 
     private static async Task<IResult> GetDiamondStocksAsync(
         DateOnly? referenceDate,
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var results = await analysisService.GetRankedStocks(referenceDate, cancellationToken);
+        var results = await sender.Send(new GetRankedStocksQuery(referenceDate), cancellationToken);
         var diamonds = results
             .Where(r => r.Scores.InvestmentProfile.IsDiamond)
             .OrderByDescending(r => r.Scores.CatalystScore ?? r.Scores.OverallScore ?? -1)
@@ -202,14 +204,14 @@ internal static class AnalysisEndpoints
     }
 
     private static async Task<IResult> GetAnalystLeaderboardAsync(
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken,
         int topN = 50)
-        => Results.Ok(await analysisService.GetAnalystLeaderboard(topN, cancellationToken));
+        => Results.Ok(await sender.Send(new GetAnalystLeaderboardQuery(topN), cancellationToken));
 
     private static async Task<IResult> GetMomentumWatchAsync(
-        IStockAnalysisService analysisService,
+        ISender sender,
         CancellationToken cancellationToken,
         int topN = 50)
-        => Results.Ok(await analysisService.GetMomentumWatch(Math.Clamp(topN, 5, 100), cancellationToken));
+        => Results.Ok(await sender.Send(new GetMomentumWatchQuery(Math.Clamp(topN, 5, 100)), cancellationToken));
 }

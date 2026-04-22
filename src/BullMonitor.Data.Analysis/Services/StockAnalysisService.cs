@@ -14,7 +14,9 @@ public sealed class StockAnalysisService(
     IStockScoreHistoryRepository ScoreHistory,
     IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
-    IMemoryCache Cache) : IStockAnalysisService
+    IMemoryCache Cache,
+    IEnumerable<ISignalDetector> SignalDetectors,
+    IStockScoringEngine ScoringEngine) : IStockAnalysisService
 {
     public async Task<List<StockSummaryResult>> GetRankedStocks(
         DateOnly? referenceDate,
@@ -170,11 +172,15 @@ public sealed class StockAnalysisService(
         {
             if (data.LatestTipRanks is null) continue;
 
-            var signals = DetectMomentumSignals(data, date);
+            var signals = SignalDetectors
+                .Select(d => d.Detect(data, date))
+                .OfType<MomentumSignal>()
+                .OrderByDescending(s => s.Strength)
+                .ToList();
             if (signals.Count == 0 || signals.Max(s => s.Strength) < 25) continue;
 
             var (dimensions, rawPriceTarget, _, analystCount, daysUntilEarnings, profile, epsBeatStreak, _, compounderScore, catalystScore, momentumProfileScore)
-                = StockScoringEngine.Compute(data, options);
+                = ScoringEngine.Compute(data, options);
 
             var overallScore             = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
             var analystConvictionScore   = dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
@@ -222,7 +228,7 @@ public sealed class StockAnalysisService(
                 FundamentalScore       = fundamentalScore.HasValue ? Math.Round(fundamentalScore.Value, 1) : null,
                 GrowthScore            = growthScore.HasValue ? Math.Round(growthScore.Value, 1) : null,
                 BuyAdvice              = scores.BuyAdvice,
-                IsTopAnalystPick       = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
+                IsTopAnalystPick       = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
                 ScoreVelocity          = velocity.HasValue ? Math.Round(velocity.Value, 1) : null,
                 MomentumScore          = Math.Round(momentumScore, 1),
                 Signals                = signals,
@@ -234,207 +240,6 @@ public sealed class StockAnalysisService(
             .ThenByDescending(e => e.OverallScore ?? -1)
             .Take(Math.Clamp(topN, 5, 100))
             .ToList();
-    }
-
-    // ── Momentum signal detectors ─────────────────────────────────────────────────
-
-    private static IReadOnlyList<MomentumSignal> DetectMomentumSignals(
-        StockAnalysisData data,
-        DateOnly referenceDate)
-    {
-        var signals = new List<MomentumSignal>(6);
-
-        AddIfNotNull(signals, DetectSmartScoreLift(data));
-        AddIfNotNull(signals, DetectZacksRankImprovement(data));
-        AddIfNotNull(signals, DetectPtVelocity(data, referenceDate));
-        AddIfNotNull(signals, DetectConsensusShift(data));
-        AddIfNotNull(signals, DetectEpsSetup(data));
-        AddIfNotNull(signals, DetectShortSqueeze(data));
-
-        return signals.OrderByDescending(s => s.Strength).ToList();
-
-        static void AddIfNotNull(List<MomentumSignal> list, MomentumSignal? signal)
-        {
-            if (signal is not null) list.Add(signal);
-        }
-    }
-
-    private static MomentumSignal? DetectSmartScoreLift(StockAnalysisData data)
-    {
-        var current = data.LatestTipRanks?.SmartScore;
-        var baseline = data.OldestTipRanks?.SmartScore;
-        if (current is null || baseline is null || current <= baseline) return null;
-
-        var delta = current.Value - baseline.Value;
-        var snapshots = data.TipRanksRatingHistory.Count;
-        var windowLabel = snapshots > 1 ? $" over {snapshots}d" : string.Empty;
-
-        return new MomentumSignal(
-            Type:     "SmartScoreLift",
-            Label:    $"SmartScore \u2191 {baseline}\u2192{current}",
-            Detail:   $"TipRanks Smart Score improved {delta} point{(delta == 1 ? "" : "s")}{windowLabel} \u2014 algorithmic conviction rising.",
-            Strength: Math.Min(delta * 20.0, 80.0),
-            CssClass: "signal--smart-score");
-    }
-
-    private static MomentumSignal? DetectZacksRankImprovement(StockAnalysisData data)
-    {
-        var current = data.LatestZacks?.ZacksRank;
-        var baseline = data.OldestZacks?.ZacksRank;
-        if (current is null || baseline is null || current >= baseline) return null;
-
-        var delta = baseline.Value - current.Value;
-        var snapshots = data.ZacksRatingHistory.Count;
-        var windowLabel = snapshots > 1 ? $" over {snapshots}d" : string.Empty;
-
-        return new MomentumSignal(
-            Type:     "ZacksRankImproved",
-            Label:    $"Zacks {baseline}\u2192{current} \u2191",
-            Detail:   $"Zacks rank improved {delta} step{(delta == 1 ? "" : "s")}{windowLabel} from {baseline} to {current} (1\u00a0=\u00a0Strong Buy).",
-            Strength: Math.Min(delta * 25.0, 100.0),
-            CssClass: "signal--zacks");
-    }
-
-    private static MomentumSignal? DetectPtVelocity(StockAnalysisData data, DateOnly referenceDate)
-    {
-        const double qualityThreshold = 60.0;
-        const double velocityThreshold = 0.04; // 4% PT lift
-        const int minRecentRatings = 2;
-
-        var cutoff30d = referenceDate.AddDays(-30);
-        var cutoff90d = referenceDate.AddDays(-90);
-
-        var recentPts = data.AnalystRatings
-            .Where(r => r.RatingDate >= cutoff30d
-                     && r.PriceTarget.HasValue
-                     && StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= qualityThreshold)
-            .Select(r => (double)r.PriceTarget!.Value)
-            .ToList();
-
-        var previousPts = data.AnalystRatings
-            .Where(r => r.RatingDate < cutoff30d && r.RatingDate >= cutoff90d
-                     && r.PriceTarget.HasValue
-                     && StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= qualityThreshold)
-            .Select(r => (double)r.PriceTarget!.Value)
-            .ToList();
-
-        if (recentPts.Count < minRecentRatings || previousPts.Count == 0) return null;
-
-        var avgRecent = recentPts.Average();
-        var avgPrev = previousPts.Average();
-        if (avgPrev <= 0) return null;
-
-        var velocity = (avgRecent - avgPrev) / avgPrev;
-        if (velocity < velocityThreshold) return null;
-
-        return new MomentumSignal(
-            Type:     "PtVelocity",
-            Label:    $"PT Velocity +{velocity:P0}",
-            Detail:   $"Quality analysts raised price targets by {velocity:P1} in the last 30 days vs. prior period.",
-            Strength: Math.Min(velocity * 500.0, 90.0),
-            CssClass: "signal--pt-velocity");
-    }
-
-    private static MomentumSignal? DetectConsensusShift(StockAnalysisData data)
-    {
-        // ConsensusHistory is ascending by date; we need ≥ 4 snapshots
-        var history = data.ConsensusHistory;
-        if (history.Count < 4) return null;
-
-        static double BuyRate(int buy, int hold, int sell)
-        {
-            var total = buy + hold + sell;
-            return total == 0 ? 0.0 : (double)buy / total;
-        }
-
-        var n = history.Count;
-        var half = n / 2;
-        // Older half vs. newer half
-        var prevAvg = history.Take(half).Average(s => BuyRate(s.BuyCount, s.HoldCount, s.SellCount));
-        var recentAvg = history.Skip(n - half).Average(s => BuyRate(s.BuyCount, s.HoldCount, s.SellCount));
-
-        var delta = recentAvg - prevAvg;
-        if (delta < 0.05) return null;
-
-        return new MomentumSignal(
-            Type:     "ConsensusShift",
-            Label:    $"Consensus ↑ +{delta:P0}",
-            Detail:   $"Analyst buy consensus rose {delta:P1} in the latest {half} vs. prior {half} snapshots.",
-            Strength: Math.Min(delta * 600.0, 90.0),
-            CssClass: "signal--consensus");
-    }
-
-    private static MomentumSignal? DetectEpsSetup(StockAnalysisData data)
-    {
-        // EarningsHistory is most-recent-first.
-        // Signal: the most recent reported quarter was a beat.
-        // No minimum streak required — a single beat is meaningful momentum.
-        // Strength scales with: surprise magnitude, beat consistency across last 4 quarters,
-        // and whether the surprise is improving vs. the prior quarter (accelerating surprise).
-
-        var history = data.EarningsHistory;
-
-        // Find the most recent quarter with both actual and estimate values
-        var latest = history.FirstOrDefault(
-            e => e.EpsActual.HasValue && e.EpsEstimate.HasValue && e.EpsEstimate != 0);
-
-        if (latest is null || latest.EpsActual <= latest.EpsEstimate) return null;
-
-        var surprise = latest.EpsSurprisePercent
-            ?? (latest.EpsActual!.Value - latest.EpsEstimate!.Value) / Math.Abs(latest.EpsEstimate!.Value);
-
-        // Beat count across the last 4 quarters for context
-        var recent4 = history.Take(4).ToList();
-        var beatCount = recent4.Count(e =>
-            e.EpsActual.HasValue && e.EpsEstimate.HasValue && e.EpsActual > e.EpsEstimate);
-
-        // Improving surprise: latest beat was larger than the prior reported beat
-        var prior = history.Skip(1).FirstOrDefault(
-            e => e.EpsActual.HasValue && e.EpsEstimate.HasValue && e.EpsEstimate != 0);
-        var improving = prior?.EpsSurprisePercent.HasValue == true
-            && surprise > prior.EpsSurprisePercent!.Value;
-
-        // Strength: magnitude (0–60) + consistency bonus (up to 20) + acceleration bonus (10)
-        var strengthFromSurprise = Math.Min(Math.Abs(surprise) * 150.0, 60.0);
-        var strengthFromBeats    = beatCount * 5.0;
-        var strengthFromTrend    = improving ? 10.0 : 0.0;
-        var strength             = Math.Min(strengthFromSurprise + strengthFromBeats + strengthFromTrend, 90.0);
-
-        if (strength < 20) return null;
-
-        var beatLabel    = beatCount > 1 ? $" ×{beatCount}/4" : string.Empty;
-        var trendLabel   = improving ? " ↑" : string.Empty;
-
-        return new MomentumSignal(
-            Type:     "EpsSetup",
-            Label:    $"EPS +{surprise:P0}{beatLabel}{trendLabel}",
-            Detail:   $"Latest quarter beat consensus by {surprise:P1}{(improving ? ", improving vs. prior quarter" : "")}. {beatCount}/4 recent quarters beat estimates.",
-            Strength: strength,
-            CssClass: "signal--eps");
-    }
-
-    private static MomentumSignal? DetectShortSqueeze(StockAnalysisData data)
-    {
-        var changePercent = data.LatestFinraShortInterest?.ChangePercent;
-        if (changePercent is null || changePercent >= -5.0m) return null;
-
-        // Require meaningful short float to ensure there is actual squeeze fuel
-        var shortPercent = data.LatestTipRanks?.ShortInterestPercent;
-        var daysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity
-                          ?? (data.LatestTipRanks?.ShortRatioDays is double d ? (decimal)d : null);
-
-        if ((shortPercent is null || shortPercent < 0.08m)
-            && (daysToCover is null || daysToCover < 4))
-            return null;
-
-        var absChange = Math.Abs((double)changePercent.Value);
-
-        return new MomentumSignal(
-            Type:     "ShortSqueeze",
-            Label:    $"Squeeze ↑ -{absChange:F0}% SI",
-            Detail:   $"Short interest falling {absChange:F1}% with elevated float short — squeeze dynamics building.",
-            Strength: Math.Min(absChange * 4.0, 90.0),
-            CssClass: "signal--squeeze");
     }
 
     private static double ComputeMomentumScore(IReadOnlyList<MomentumSignal> signals)
@@ -529,7 +334,7 @@ public sealed class StockAnalysisService(
             {
                 AnalystName          = r.AnalystName,
                 AnalystFirm          = r.AnalystFirm,
-                QualityScore         = StockScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
+                QualityScore         = ScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
                 SuccessRate          = r.SuccessRate,
                 AvgReturn            = r.AvgReturn,
                 TotalRatings         = r.TotalRatings,
@@ -551,7 +356,7 @@ public sealed class StockAnalysisService(
         double velocityThreshold)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
-        var (dimensions, rawPriceTarget, _, analystCount, daysUntilEarnings, profile, epsBeatStreak, _, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, _, analystCount, daysUntilEarnings, profile, epsBeatStreak, _, compounderScore, catalystScore, momentumProfileScore) = ScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -597,7 +402,7 @@ public sealed class StockAnalysisService(
             Scores = scores,
             ScoreVelocity = velocity,
             IsAccelerating = accelerating,
-            IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
+            IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
         };
     }
 
@@ -609,7 +414,7 @@ public sealed class StockAnalysisService(
         List<Data.Abstractions.Entities.StockPrice> recentPrices)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
-        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = StockScoringEngine.Compute(data, Options.Value);
+        var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = ScoringEngine.Compute(data, Options.Value);
         var stock = data.Stock;
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -644,7 +449,7 @@ public sealed class StockAnalysisService(
 
         var momentumScore = dimensions.FirstOrDefault(d => d.Name == "Momentum")?.Score;
         var convictionScore = dimensions.FirstOrDefault(d => d.Name == "Analyst Conviction")?.Score;
-        var sellAnalysis = StockScoringEngine.ComputeSellAnalysis(
+        var sellAnalysis = ScoringEngine.ComputeSellAnalysis(
             overallScore, momentumScore, convictionScore, velocity, recentPrices, Options.Value);
 
         return new StockDetailResult
@@ -669,7 +474,7 @@ public sealed class StockAnalysisService(
             PriceDataDate = data.LatestPrice?.Date,
             FinraDataDate = data.LatestFinraShortInterest?.SettlementDate,
             BuyAdvice = dimensions.ToBuyAdvice(),
-            IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
+            IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             InvestmentProfile = profile,
             Meta = BuildMeta(data, expectedPrice, expectedUpsidePercentage, daysUntilEarnings,
                 epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore,
@@ -688,7 +493,7 @@ public sealed class StockAnalysisService(
                 data.AnalystRatings,
                 DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90)),
             SellAnalysis = sellAnalysis,
-            StockInsights = StockScoringEngine.ComputeInsights(
+            StockInsights = ScoringEngine.ComputeInsights(
                 dimensions,
                 meta: new StockAnalysisMeta   // lightweight projection — only what ComputeInsights needs
                 {

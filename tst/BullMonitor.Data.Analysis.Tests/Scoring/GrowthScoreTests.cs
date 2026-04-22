@@ -42,13 +42,13 @@ public sealed class GrowthScoreTests
     [Theory]
     [InlineData(1, 21.6)]   // (5-1)/4=1.0 → leaf=100; covered=0.15; mult≈0.216 → 21.6
     [InlineData(3, 10.8)]   // (5-3)/4=0.5 → leaf=50;  covered=0.15; mult≈0.216 → 10.8
-    [InlineData(5,  0.0)]   // (5-5)/4=0.0 → leaf=0;   covered=0.15; mult≈0.216 →  0.0
+    [InlineData(5, 0.0)]   // (5-5)/4=0.0 → leaf=0;   covered=0.15; mult≈0.216 →  0.0
     public void ZacksRankOnly_ReturnsExpectedScore(int rank, double expected)
     {
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = (byte)rank },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = (byte)rank }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(expected, precision: 0.3);
@@ -108,18 +108,18 @@ public sealed class GrowthScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 EpsCurrentYearEstimate = 1.0m,
                 EpsNextYearEstimate = 1.4m,    // 40% growth
                 EpsLatestSurprise = 1.0m,      // big positive surprise
-            },
-            LatestTipRanks = new TipRanksRating
+            }],
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 RevenueGrowth = 0.25,           // 25% > 20% threshold
                 AnalystUpsidePercent = 0.30,    // 30% > 20% threshold
-            },
+            }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(87.3, precision: 0.3);
@@ -148,23 +148,23 @@ public sealed class GrowthScoreTests
         new()
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = rank is int r ? (byte)r : null,
                 EpsCurrentYearEstimate = epsCurr,
                 EpsNextYearEstimate = epsNext,
                 EpsLatestSurprise = epsSurprise,
-            },
+            }],
         };
 
     private static StockAnalysisData TipRanksOnly(double? upside = null, double? revGrowth = null) =>
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystUpsidePercent = upside,
                 RevenueGrowth = revGrowth,
-            },
+            }],
         };
 }

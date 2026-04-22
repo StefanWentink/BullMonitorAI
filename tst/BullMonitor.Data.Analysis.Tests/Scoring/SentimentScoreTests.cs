@@ -49,7 +49,7 @@ public sealed class SentimentScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating(),
+            TipRanksRatingHistory = [new TipRanksRating()],
         };
 
         Dimension(data).Should().BeNull();
@@ -59,13 +59,13 @@ public sealed class SentimentScoreTests
 
     [Theory]
     [InlineData(10, 47.6)]  // (10-1)/9=1.0 → leaf=100; covered=0.35; mult≈0.476 → 47.6
-    [InlineData( 1,  0.0)]  // (1-1)/9=0.0  → leaf=0;   covered=0.35; mult≈0.476 →  0.0
+    [InlineData(1, 0.0)]  // (1-1)/9=0.0  → leaf=0;   covered=0.35; mult≈0.476 →  0.0
     public void SmartScoreOnly_ReturnsExpectedScore(int smartScore, double expected)
     {
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { SmartScore = smartScore },
+            TipRanksRatingHistory = [new TipRanksRating { SmartScore = smartScore }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(expected, precision: 0.3);
@@ -104,7 +104,7 @@ public sealed class SentimentScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { BloggerRatioPositive = 1.0 },
+            TipRanksRatingHistory = [new TipRanksRating { BloggerRatioPositive = 1.0 }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(17.0, precision: 0.5);
@@ -119,18 +119,18 @@ public sealed class SentimentScoreTests
         var withBuzz = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 NewsSentimentScore = 0.8, NewsBuzzRatio = 1.5,
-            },
+            }],
         };
         var noBuzz = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 NewsSentimentScore = 0.8, NewsBuzzRatio = null,
-            },
+            }],
         };
 
         Dimension(withBuzz)!.Value.Should().BeGreaterThan(Dimension(noBuzz)!.Value);
@@ -146,14 +146,14 @@ public sealed class SentimentScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 SmartScore = 10,
                 NewsSentimentScore = 0.9,
                 BloggerRatioPositive = 0.9,
                 BloggerPositiveCount = 20, BloggerNegativeCount = 5,
                 InvestorScore = 0.9,
-            },
+            }],
         };
 
         Dimension(data)!.Value.Should().BeGreaterThan(80.0);
@@ -166,18 +166,18 @@ public sealed class SentimentScoreTests
             .Dimensions.FirstOrDefault(d => d.Name == "Sentiment")?.Score;
 
     private static StockAnalysisData DataWithSmartScore(int ss) =>
-        new() { Stock = SomeStock(), LatestTipRanks = new TipRanksRating { SmartScore = ss } };
+        new() { Stock = SomeStock(), TipRanksRatingHistory = [new TipRanksRating { SmartScore = ss }] };
 
     private static StockAnalysisData DataWithBloggers(
         double positiveRatio, int positive, int negative) =>
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 BloggerRatioPositive = positiveRatio,
                 BloggerPositiveCount = positive,
                 BloggerNegativeCount = negative,
-            },
+            }],
         };
 }

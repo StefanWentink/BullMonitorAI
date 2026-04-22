@@ -1,4 +1,7 @@
 using System.Text.Json.Serialization;
+using BullMonitor.Api.Endpoints;
+using BullMonitor.Api.Services;
+using BullMonitor.Application.Extensions;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
@@ -10,8 +13,6 @@ using BullMonitor.Mine.TipRanks;
 using BullMonitor.Mine.YahooFinance;
 using BullMonitor.Mine.Zacks;
 using BullMonitor.Services.Stock.Extensions;
-using BullMonitor.Api.Endpoints;
-using BullMonitor.Api.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +34,7 @@ builder.Services
     .AddDataContext(builder.Configuration)
     .AddDatabaseSeeding(builder.Configuration)
     .AddStockAnalysis(builder.Configuration)
+    .AddApplication()
     .AddOpenApi();
 
 // EF navigation properties create cycles (e.g. ZacksRating → Stock → ZacksRatings).

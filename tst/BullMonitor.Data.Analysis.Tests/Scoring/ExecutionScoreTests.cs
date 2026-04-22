@@ -74,8 +74,7 @@ public sealed class ExecutionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 new() { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-10) },
                 new() { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 120m },
             ],
@@ -91,8 +90,7 @@ public sealed class ExecutionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, daysAgo: 100),
                 Rating(prev: 100m, curr: 115m, daysAgo: 110),
                 Rating(prev: 100m, curr: 105m, daysAgo: 120),
@@ -113,8 +111,7 @@ public sealed class ExecutionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, daysAgo: 30),   // fresh raise
                 Rating(prev: 100m, curr: 80m,  daysAgo: 100),  // stale cut — excluded
                 Rating(prev: 100m, curr: 75m,  daysAgo: 120),  // stale cut — excluded
@@ -124,7 +121,7 @@ public sealed class ExecutionScoreTests
         var freshOnlyData = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings = [Rating(prev: 100m, curr: 120m, daysAgo: 30)],
+            AnalystRatings = [Rating(prev: 100m, curr: 120m, daysAgo: 30)],
         };
 
         // Both should score identically — the stale cuts must have been excluded.
@@ -139,8 +136,7 @@ public sealed class ExecutionScoreTests
         var raises = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m),
                 Rating(prev: 100m, curr: 118m),
                 Rating(prev: 100m, curr: 115m),
@@ -149,8 +145,7 @@ public sealed class ExecutionScoreTests
         var cuts = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 80m),
                 Rating(prev: 100m, curr: 82m),
                 Rating(prev: 100m, curr: 85m),
@@ -168,8 +163,7 @@ public sealed class ExecutionScoreTests
         var large = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 125m),  // +25 %
                 Rating(prev: 100m, curr: 122m),
             ],
@@ -177,8 +171,7 @@ public sealed class ExecutionScoreTests
         var small = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 103m),  // +3 %
                 Rating(prev: 100m, curr: 104m),
             ],
@@ -197,8 +190,7 @@ public sealed class ExecutionScoreTests
         var qualityWeighted = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, successRate: 0.9),  // strong analyst raises
                 Rating(prev: 100m, curr: 80m,  successRate: 0.2),  // weak analyst cuts
             ],
@@ -208,8 +200,7 @@ public sealed class ExecutionScoreTests
         var equalWeight = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, successRate: 0.5),
                 Rating(prev: 100m, curr: 80m,  successRate: 0.5),
             ],
@@ -225,8 +216,7 @@ public sealed class ExecutionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, successRate: 0.7),
                 Rating(prev: 100m, curr: 80m,  successRate: 0.7),
             ],
@@ -250,8 +240,7 @@ public sealed class ExecutionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            RecentAnalystRatings =
-            [
+            AnalystRatings = [
                 Rating(prev: 100m, curr: (decimal)target, successRate: 0.7, daysAgo: 20),
                 Rating(prev: 100m, curr: (decimal)target, successRate: 0.7, daysAgo: 25),
                 Rating(prev: 100m, curr: (decimal)target, successRate: 0.7, daysAgo: 30),

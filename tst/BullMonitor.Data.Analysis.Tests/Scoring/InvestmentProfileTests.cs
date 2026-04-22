@@ -238,7 +238,7 @@ public sealed class InvestmentProfileTests
             Stock = SomeStock(),
             RsRating = 85.0,
             LatestPrice = new StockPrice { Close = 130m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 14,
                 AnalystHoldCount = 2,
@@ -277,8 +277,8 @@ public sealed class InvestmentProfileTests
                 InsiderSellCount3M = 1,
                 InsiderBuyersCount3M = 3,
                 InsiderSellersCount3M = 1,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 Last = 130m,
@@ -287,7 +287,7 @@ public sealed class InvestmentProfileTests
                 EpsLatestSurprise = 0.5m,
                 FiftyTwoWeekHigh = 160m,
                 FiftyTwoWeekLow = 90m,
-            },
+            }],
         };
 
     /// <summary>
@@ -299,7 +299,7 @@ public sealed class InvestmentProfileTests
             Stock = SomeStock(),
             RsRating = 60.0,
             LatestPrice = new StockPrice { Close = 100m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10,
                 AnalystHoldCount = 2,
@@ -337,8 +337,8 @@ public sealed class InvestmentProfileTests
                 InsiderSellCount3M = 1,
                 InsiderBuyersCount3M = 3,
                 InsiderSellersCount3M = 1,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 Last = 100m,
@@ -347,7 +347,7 @@ public sealed class InvestmentProfileTests
                 EpsLatestSurprise = 0.3m,
                 FiftyTwoWeekHigh = 120m,
                 FiftyTwoWeekLow = 80m,
-            },
+            }],
         };
 
     /// <summary>
@@ -360,7 +360,7 @@ public sealed class InvestmentProfileTests
             Stock = SomeStock(),
             RsRating = 70.0,
             LatestPrice = new StockPrice { Close = 110m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 12,
                 AnalystHoldCount = 3,
@@ -398,8 +398,8 @@ public sealed class InvestmentProfileTests
                 InsiderSellCount3M = 1,
                 InsiderBuyersCount3M = 2,
                 InsiderSellersCount3M = 1,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 Last = 110m,
@@ -408,6 +408,6 @@ public sealed class InvestmentProfileTests
                 EpsLatestSurprise = 0.4m,
                 FiftyTwoWeekHigh = 140m,
                 FiftyTwoWeekLow = 85m,
-            },
+            }],
         };
 }

@@ -1,5 +1,6 @@
 using BullMonitor.Api.Extensions;
-using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Application.Commands;
+using BullMonitor.Application.Mediator.Interfaces;
 using BullMonitor.Services.Stock.Services;
 
 namespace BullMonitor.Api.Endpoints;
@@ -68,15 +69,15 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(
-            (sp, ct) => sp.GetRequiredService<IZacksSnapshotImportService>().SyncAll(ct),
+            (sp, ct) => sp.GetRequiredService<ISender>().Send(new SyncZacksAllCommand(), ct),
             "zacks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncZacksBySymbolAsync(
         string symbol,
-        IZacksSnapshotImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await importService.Sync(symbol, cancellationToken);
+        var result = await sender.Send(new SyncZacksBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
@@ -87,15 +88,15 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(
-            (sp, ct) => sp.GetRequiredService<ITipRanksRatingImportService>().SyncAll(ct),
+            (sp, ct) => sp.GetRequiredService<ISender>().Send(new SyncTipRanksAllCommand(), ct),
             "tipranks", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncTipRanksBySymbolAsync(
         string symbol,
-        ITipRanksRatingImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await importService.Sync(symbol, cancellationToken);
+        var result = await sender.Send(new SyncTipRanksBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
@@ -106,43 +107,43 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(
-            (sp, ct) => sp.GetRequiredService<IPriceImportService>().UpdateAllLatestPrices(ct),
+            (sp, ct) => sp.GetRequiredService<ISender>().Send(new SyncPricesAllCommand(), ct),
             "prices", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncPricesBySymbolAsync(
         string symbol,
-        IPriceImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await importService.UpdateLatestPrice(symbol, cancellationToken);
+        var result = await sender.Send(new SyncPricesBySymbolCommand(symbol), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsUpdated, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);
     }
 
     private static async Task<IResult> SyncMacroAsync(
-        IMacroImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        await importService.SyncAsync(cancellationToken);
+        await sender.Send(new SyncMacroCommand(), cancellationToken);
         return Results.Ok(new { synced = true });
     }
 
     private static async Task<IResult> SyncMacroHistoryAsync(
         int years,
-        IMacroImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
         var clampedYears = Math.Clamp(years == 0 ? 2 : years, 1, 20);
-        await importService.SyncHistoryAsync(clampedYears, cancellationToken);
+        await sender.Send(new SyncMacroHistoryCommand(clampedYears), cancellationToken);
         return Results.Ok(new { synced = true, years = clampedYears });
     }
 
     private static async Task<IResult> SyncExchangeRateAsync(
-        IExchangeRateImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var rate = await importService.SyncTodayAsync(cancellationToken);
+        var rate = await sender.Send(new SyncExchangeRateCommand(), cancellationToken);
         return rate is null
             ? Results.Problem("Exchange rate sync failed")
             : Results.Ok(new { synced = true, date = rate.Date.ToString("yyyy-MM-dd"), rate.UsdToEur });
@@ -153,7 +154,7 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(
-            (sp, ct) => sp.GetRequiredService<ISectorIndustrySyncService>().SyncAsync(ct),
+            (sp, ct) => sp.GetRequiredService<ISender>().Send(new SyncSectorIndustryAllCommand(), ct),
             "sector-industry", scopeFactory, progressService, lifetime);
 
     private static IResult SyncFinraAsync(
@@ -161,14 +162,14 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptAsync(
-            (sp, ct) => sp.GetRequiredService<IFinraShortImportService>().SyncAll(ct),
+            (sp, ct) => sp.GetRequiredService<ISender>().Send(new SyncFinraAllCommand(), ct),
             "finra", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncFinraThresholdAsync(
-        IFinraThresholdListImportService importService,
+        ISender sender,
         CancellationToken cancellationToken)
     {
-        var result = await importService.SyncAll(cancellationToken);
+        var result = await sender.Send(new SyncFinraThresholdCommand(), cancellationToken);
         return result.IsSuccess
             ? Results.Ok(new { result.ItemsImported, result.ItemsSkipped, DurationSeconds = result.Duration.TotalSeconds })
             : Results.Problem(result.ErrorMessage);

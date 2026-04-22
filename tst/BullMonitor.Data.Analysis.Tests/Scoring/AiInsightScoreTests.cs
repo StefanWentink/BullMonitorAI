@@ -47,10 +47,10 @@ public sealed class AiInsightScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 SmartScore = 8,  // non-AI field — does not contribute to AiInsight
-            },
+            }],
         };
 
         Dimension(data).Should().BeNull();
@@ -61,13 +61,13 @@ public sealed class AiInsightScoreTests
     [Theory]
     [InlineData(80, 37.9)]   // 80/100=0.80 → leaf=80; covered=0.40/1.15; mult≈0.473 → 37.9
     [InlineData(50, 23.7)]   // 50/100=0.50 → leaf=50; mult≈0.473 → 23.7
-    [InlineData(  0, 0.0)]   // 0/100=0    → leaf=0;  score=0.0
+    [InlineData(0, 0.0)]   // 0/100=0    → leaf=0;  score=0.0
     public void AiScoreOnly_ReturnsExpectedScore(int aiScore, double expected)
     {
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { AiScore = aiScore },
+            TipRanksRatingHistory = [new TipRanksRating { AiScore = aiScore }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(expected, precision: 0.3);
@@ -91,11 +91,11 @@ public sealed class AiInsightScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AiScore = 100, AiFinancialScore = 100, AiTechnicalScore = 100,
                 AiValuationScore = 100, AiEarningsCallScore = 100,
-            },
+            }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(100.0, precision: 0.1);
@@ -108,11 +108,11 @@ public sealed class AiInsightScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AiScore = 50, AiFinancialScore = 50, AiTechnicalScore = 50,
                 AiValuationScore = 50, AiEarningsCallScore = 50,
-            },
+            }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(50.0, precision: 0.2);
@@ -125,12 +125,12 @@ public sealed class AiInsightScoreTests
         var single = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { AiScore = 80 },
+            TipRanksRatingHistory = [new TipRanksRating { AiScore = 80 }],
         };
         var two = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { AiScore = 80, AiFinancialScore = 80 },
+            TipRanksRatingHistory = [new TipRanksRating { AiScore = 80, AiFinancialScore = 80 }],
         };
 
         Dimension(two)!.Value.Should().BeGreaterThan(Dimension(single)!.Value);
@@ -143,5 +143,5 @@ public sealed class AiInsightScoreTests
             .Dimensions.FirstOrDefault(d => d.Name == "AiInsight")?.Score;
 
     private static StockAnalysisData DataWithAiScoreOnly(int aiScore) =>
-        new() { Stock = SomeStock(), LatestTipRanks = new TipRanksRating { AiScore = aiScore } };
+        new() { Stock = SomeStock(), TipRanksRatingHistory = [new TipRanksRating { AiScore = aiScore }] };
 }

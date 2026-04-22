@@ -159,7 +159,7 @@ public sealed class EarningsPenaltyTests
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 12,
                 AnalystHoldCount = 2,
@@ -167,11 +167,11 @@ public sealed class EarningsPenaltyTests
                 AnalystConsensusLabel = "Strong Buy",
                 SmartScore = 8,
                 AiScore = 75,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 NextEarningsDate = nextEarningsDate,
-            },
+            }],
         };
 }

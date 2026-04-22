@@ -42,11 +42,11 @@ public sealed class FundamentalScoreTests
     // ── P/E scoring curve ─────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(12.0,  1.0)]   // < 15 → 1.00 (classic deep value)
-    [InlineData(22.0,  0.75)]  // < 25 → 0.75 (fair valuation)
-    [InlineData(40.0,  0.45)]  // < 50 → 0.45 (growth premium... wait 35<50 but...
-    [InlineData(-5.0,  0.0)]   // negative earnings → 0.0
-    [InlineData( 3.0,  0.30)]  // < 5 → 0.30 (suspiciously cheap)
+    [InlineData(12.0, 1.0)]   // < 15 → 1.00 (classic deep value)
+    [InlineData(22.0, 0.75)]  // < 25 → 0.75 (fair valuation)
+    [InlineData(40.0, 0.45)]  // < 50 → 0.45 (growth premium... wait 35<50 but...
+    [InlineData(-5.0, 0.0)]   // negative earnings → 0.0
+    [InlineData(3.0, 0.30)]  // < 5 → 0.30 (suspiciously cheap)
     public void PeRatio_ScoringCurve_MatchesExpected(double pe, double expectedLeaf01)
     {
         var data = DataWithPeOnly(pe);
@@ -110,11 +110,11 @@ public sealed class FundamentalScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 Pe = 12.0, PegRatio = 0.8, PriceToBook = 1.5, PriceToSales = 1.5,
                 ReturnOnEquity = 25.0, FundamentalScore = 80.0,
-            },
+            }],
         };
 
         // New leaves PriceFCF and QualityMargins are null (not in test data), reducing coverage.
@@ -132,7 +132,7 @@ public sealed class FundamentalScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating { FundamentalScore = 80.0 },
+            TipRanksRatingHistory = [new TipRanksRating { FundamentalScore = 80.0 }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(5.4, precision: 0.3);
@@ -146,7 +146,7 @@ public sealed class FundamentalScoreTests
         var dataZacks = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ForwardPeRatio = 15m },
+            ZacksRatingHistory = [new ZacksRating { ForwardPeRatio = 15m }],
         };
         var dataNull = new StockAnalysisData { Stock = SomeStock() };
 
@@ -161,7 +161,7 @@ public sealed class FundamentalScoreTests
             .Dimensions.FirstOrDefault(d => d.Name == "Fundamental")?.Score;
 
     private static StockAnalysisData DataWithPeOnly(double pe) =>
-        new() { Stock = SomeStock(), LatestTipRanks = new TipRanksRating { Pe = pe } };
+        new() { Stock = SomeStock(), TipRanksRatingHistory = [new TipRanksRating { Pe = pe }] };
 
     private static StockAnalysisData TipRanksOnly(
         double? pe = null, double? peg = null, double? pb = null,
@@ -169,10 +169,10 @@ public sealed class FundamentalScoreTests
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 Pe = pe, PegRatio = peg, PriceToBook = pb,
                 PriceToSales = ps, ReturnOnEquity = roe, FundamentalScore = fund,
-            },
+            }],
         };
 }

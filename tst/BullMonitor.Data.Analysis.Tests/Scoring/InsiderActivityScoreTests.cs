@@ -45,11 +45,11 @@ public sealed class InsiderActivityScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = null,
                 InsiderSellCount3M = null,
-            },
+            }],
         };
 
         Dimension(data).Should().BeNull();
@@ -62,11 +62,11 @@ public sealed class InsiderActivityScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = 0,
                 InsiderSellCount3M = 0,
-            },
+            }],
         };
 
         Dimension(data).Should().BeNull();
@@ -84,13 +84,13 @@ public sealed class InsiderActivityScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = buyers,
                 InsiderSellCount3M = 0,
                 InsiderBuyersCount3M = buyers,
                 InsiderSellersCount3M = 0,
-            },
+            }],
         };
 
         Dimension(data)!.Value.Should().BeApproximately(expectedScore, precision: 0.3);
@@ -125,13 +125,13 @@ public sealed class InsiderActivityScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = 0,
                 InsiderSellCount3M = 5,
                 InsiderBuyersCount3M = 0,
                 InsiderSellersCount3M = 5,
-            },
+            }],
         };
 
         Dimension(data).Should().HaveValue();
@@ -146,11 +146,11 @@ public sealed class InsiderActivityScoreTests
         var withSells = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = 3, InsiderSellCount3M = 3,
                 InsiderBuyersCount3M = 3, InsiderSellersCount3M = 3,
-            },
+            }],
         };
 
         Dimension(noSells)!.Value.Should().BeGreaterThan(Dimension(withSells)!.Value);
@@ -176,12 +176,12 @@ public sealed class InsiderActivityScoreTests
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InsiderBuyCount3M = buys,
                 InsiderSellCount3M = 0,
                 InsiderBuyersCount3M = buyers,
                 InsiderSellersCount3M = 0,
-            },
+            }],
         };
 }

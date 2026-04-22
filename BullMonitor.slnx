@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BullMonitor.Api/BullMonitor.Api.csproj" />
+    <Project Path="src/BullMonitor.Application.Mediator/BullMonitor.Application.Mediator.csproj" />
+    <Project Path="src/BullMonitor.Application/BullMonitor.Application.csproj" />
     <Project Path="src/BullMonitor.Common/BullMonitor.Common.csproj" />
     <Project Path="src/BullMonitor.Data.Abstractions/BullMonitor.Data.Abstractions.csproj" />
     <Project Path="src/BullMonitor.Data.Analysis/BullMonitor.Data.Analysis.csproj" />

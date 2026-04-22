@@ -44,13 +44,13 @@ public sealed class AnalystConvictionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = buy,
                 AnalystHoldCount = hold,
                 AnalystSellCount = sell,
                 AnalystConsensusLabel = label,
-            },
+            }],
         };
 
         return StockScoringEngine.Compute(data, options ?? DefaultOptions).Dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
@@ -88,13 +88,13 @@ public sealed class AnalystConvictionScoreTests
     // Expected values are derived from the exact formula above.
 
     [Theory]
-    [InlineData(16, 4,  2, "Strong Buy",  68.0)]
-    [InlineData( 8, 2,  1, "Strong Buy",  66.6)]
-    [InlineData( 3, 1,  0, "Strong Buy",  57.0)]
-    [InlineData(10, 4,  6, "Hold",        37.9)]
-    [InlineData(10, 0,  0, "Strong Buy",  75.4)]
-    [InlineData( 0, 0, 10, "Strong Sell",  1.7)]
-    [InlineData( 0, 10, 0, "Hold",        37.7)]
+    [InlineData(16, 4, 2, "Strong Buy", 68.0)]
+    [InlineData(8, 2, 1, "Strong Buy", 66.6)]
+    [InlineData(3, 1, 0, "Strong Buy", 57.0)]
+    [InlineData(10, 4, 6, "Hold", 37.9)]
+    [InlineData(10, 0, 0, "Strong Buy", 75.4)]
+    [InlineData(0, 0, 10, "Strong Sell", 1.7)]
+    [InlineData(0, 10, 0, "Hold", 37.7)]
     public void AnalystConviction_TipRanksOnly_ReturnsExpectedScore(
         int buy, int hold, int sell, string label, double expected)
     {
@@ -171,13 +171,13 @@ public sealed class AnalystConvictionScoreTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = null,
                 AnalystHoldCount = null,
                 AnalystSellCount = null,
                 AnalystConsensusLabel = "Strong Buy",
-            },
+            }],
         };
         var conviction = StockScoringEngine.Compute(data, DefaultOptions).Dimensions
             .FirstOrDefault(d => d.Name == "AnalystConviction");

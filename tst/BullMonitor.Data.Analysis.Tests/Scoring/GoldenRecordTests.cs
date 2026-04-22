@@ -208,7 +208,7 @@ public sealed class GoldenRecordTests
             Stock = SomeStock(),
             RsRating = 85.0,
             LatestPrice = new StockPrice { Close = 130m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 // Analyst conviction
                 AnalystBuyCount = 14,
@@ -258,8 +258,8 @@ public sealed class GoldenRecordTests
                 InsiderSellCount3M = 1,
                 InsiderBuyersCount3M = 3,
                 InsiderSellersCount3M = 1,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 Last = 130m,
@@ -271,7 +271,7 @@ public sealed class GoldenRecordTests
                 DividendYield = 0.025m,
                 TrailingEps = 4.8m,
                 Volatility = 20m,
-            },
+            }],
             // Execution signals — streak=4 EPS + streak=4 revenue, all analysts raised PT, HF accumulating, bullish options
             EarningsHistory =
             [
@@ -291,7 +291,7 @@ public sealed class GoldenRecordTests
                 new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 4), PutCallRatio = 0.72 },
                 new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 3), PutCallRatio = 0.68 },
             ],
-            RecentAnalystRatings =
+            AnalystRatings =
             [
                 new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
                 new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
@@ -305,7 +305,7 @@ public sealed class GoldenRecordTests
             Stock = new Stock { Symbol = "BEAR", Name = "Bear Corp" },
             RsRating = 5.0,   // bottom 5th percentile
             LatestPrice = new StockPrice { Close = 50m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 1,
                 AnalystHoldCount = 2,
@@ -345,8 +345,8 @@ public sealed class GoldenRecordTests
                 InsiderSellCount3M = 8,
                 InsiderBuyersCount3M = 0,
                 InsiderSellersCount3M = 4,
-            },
-            LatestZacks = new ZacksRating
+            }],
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 5,
                 Last = 50m,
@@ -355,7 +355,7 @@ public sealed class GoldenRecordTests
                 EpsLatestSurprise = -0.5m,
                 FiftyTwoWeekHigh = 100m,
                 FiftyTwoWeekLow = 45m,
-            },
+            }],
             // Execution signals — streak=0 (last quarter missed), analysts cut targets, HF exiting, bearish options
             EarningsHistory =
             [
@@ -373,7 +373,7 @@ public sealed class GoldenRecordTests
                 new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 4), PutCallRatio = 1.80 },
                 new TipRanksOptionsActivity { Date = new DateOnly(2025, 4, 3), PutCallRatio = 1.60 },
             ],
-            RecentAnalystRatings =
+            AnalystRatings =
             [
                 new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
                 new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },

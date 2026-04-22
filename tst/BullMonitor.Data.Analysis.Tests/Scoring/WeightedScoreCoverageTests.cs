@@ -44,7 +44,7 @@ public sealed class WeightedScoreCoverageTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1 }],
         };
 
         GrowthScore(data)!.Value.Should().BeApproximately(21.6, precision: 0.3);
@@ -61,13 +61,13 @@ public sealed class WeightedScoreCoverageTests
         var twoLeafs = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1 },
-            LatestTipRanks = new TipRanksRating { AnalystUpsidePercent = 0.30 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1 }],
+            TipRanksRatingHistory = [new TipRanksRating { AnalystUpsidePercent = 0.30 }],
         };
         var oneLeaf = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1 }],
         };
 
         GrowthScore(twoLeafs)!.Value.Should().BeGreaterThan(GrowthScore(oneLeaf)!.Value);
@@ -85,18 +85,18 @@ public sealed class WeightedScoreCoverageTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating
+            ZacksRatingHistory = [new ZacksRating
             {
                 ZacksRank = 1,
                 EpsCurrentYearEstimate = 1.0m,
                 EpsNextYearEstimate = 1.4m,     // 40% growth
                 EpsLatestSurprise = 1.0m,
-            },
-            LatestTipRanks = new TipRanksRating
+            }],
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 RevenueGrowth = 0.25,
                 AnalystUpsidePercent = 0.30,
-            },
+            }],
         };
 
         GrowthScore(data)!.Value.Should().BeApproximately(87.3, precision: 0.5);
@@ -111,18 +111,18 @@ public sealed class WeightedScoreCoverageTests
         var one = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1 }],
         };
         var two = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1, EpsLatestSurprise = 1.0m },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1, EpsLatestSurprise = 1.0m }],
         };
         var three = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 1, EpsLatestSurprise = 1.0m },
-            LatestTipRanks = new TipRanksRating { AnalystUpsidePercent = 0.30 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 1, EpsLatestSurprise = 1.0m }],
+            TipRanksRatingHistory = [new TipRanksRating { AnalystUpsidePercent = 0.30 }],
         };
 
         var s1 = GrowthScore(one)!.Value;
@@ -143,7 +143,7 @@ public sealed class WeightedScoreCoverageTests
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
-            LatestZacks = new ZacksRating { ZacksRank = 5 },
+            ZacksRatingHistory = [new ZacksRating { ZacksRank = 5 }],
         };
 
         GrowthScore(data).Should().HaveValue();

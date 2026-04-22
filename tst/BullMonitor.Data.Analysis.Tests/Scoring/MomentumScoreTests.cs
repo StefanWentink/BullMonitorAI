@@ -46,7 +46,7 @@ public sealed class MomentumScoreTests
     [Theory]
     [InlineData(90, 29.8)]   // rsScore=0.8990 → leaf=89.9; covered=0.40 of 1.70 → mult≈0.331 → 29.8
     [InlineData(50, 16.4)]   // rsScore=0.4949 → leaf=49.5; covered=0.40 of 1.70 → mult≈0.331 → 16.4
-    [InlineData(10,  3.2)]   // rsScore=0.0909 → leaf= 9.1; covered=0.40 of 1.70 → mult≈0.331 →  3.2
+    [InlineData(10, 3.2)]   // rsScore=0.0909 → leaf= 9.1; covered=0.40 of 1.70 → mult≈0.331 →  3.2
     public void RsRatingOnly_ReturnsExpectedScore(double rsRating, double expected)
     {
         var data = new StockAnalysisData { Stock = SomeStock(), RsRating = rsRating };
@@ -128,10 +128,10 @@ public sealed class MomentumScoreTests
             Stock = SomeStock(),
             RsRating = 80.0,
             LatestPrice = new StockPrice { Close = 200m },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 TechnicalSma21 = 150.0, TechnicalSma50 = 120.0, TechnicalSma200 = 100.0,
-            },
+            }],
         };
 
         var scoreCombined = Dimension(combined)!.Value;
@@ -174,22 +174,22 @@ public sealed class MomentumScoreTests
         {
             Stock = SomeStock(),
             LatestPrice = new StockPrice { Close = price },
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 TechnicalSma21 = sma21,
                 TechnicalSma50 = sma50,
                 TechnicalSma200 = sma200,
-            },
+            }],
         };
 
     private static StockAnalysisData DataWithFlows(double change7d, double change30d) =>
         new()
         {
             Stock = SomeStock(),
-            LatestTipRanks = new TipRanksRating
+            TipRanksRatingHistory = [new TipRanksRating
             {
                 InvestorChange7Days = change7d,
                 InvestorChange30Days = change30d,
-            },
+            }],
         };
 }
