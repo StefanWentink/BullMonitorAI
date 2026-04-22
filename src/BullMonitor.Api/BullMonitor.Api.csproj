@@ -11,13 +11,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.StackExchange.Redis.DistributedCaching" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BullMonitor.Application.Mediator\BullMonitor.Application.Mediator.csproj" />
+    <ProjectReference Include="..\BullMonitor.ServiceDefaults\BullMonitor.ServiceDefaults.csproj" />
     <ProjectReference Include="..\BullMonitor.Application\BullMonitor.Application.csproj" />
+    <ProjectReference Include="..\BullMonitor.Data.Abstractions\BullMonitor.Data.Abstractions.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Analysis\BullMonitor.Data.Analysis.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.EF\BullMonitor.Data.EF.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />
@@ -28,6 +32,7 @@
     <ProjectReference Include="..\BullMonitor.Mine.TipRanks\BullMonitor.Mine.TipRanks.csproj" />
     <ProjectReference Include="..\BullMonitor.Mine.Fred\BullMonitor.Mine.Fred.csproj" />
     <ProjectReference Include="..\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
+    <ProjectReference Include="..\BullMonitor.ServiceDefaults\BullMonitor.ServiceDefaults.csproj" />
   </ItemGroup>
 
     <ItemGroup>

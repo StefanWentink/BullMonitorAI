@@ -4,8 +4,9 @@ using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -14,7 +15,7 @@ public sealed class StockAnalysisService(
     IStockScoreHistoryRepository ScoreHistory,
     IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
-    IMemoryCache Cache,
+    IDistributedCache Cache,
     IEnumerable<ISignalDetector> SignalDetectors,
     IStockScoringEngine ScoringEngine) : IStockAnalysisService
 {
@@ -265,8 +266,12 @@ public sealed class StockAnalysisService(
         CancellationToken cancellationToken)
     {
         var cacheKey = $"rs-ratings:{referenceDate:yyyy-MM-dd}";
-        if (Cache.TryGetValue(cacheKey, out Dictionary<int, double>? cached) && cached is not null)
-            return cached;
+        var cached = await Cache.GetAsync(cacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            var deserialized = JsonSerializer.Deserialize<Dictionary<int, double>>(cached);
+            if (deserialized is not null) return deserialized;
+        }
 
         var anchors = await Query.GetPriceAnchors(referenceDate, cancellationToken);
 
@@ -285,8 +290,11 @@ public sealed class StockAnalysisService(
         for (var i = 0; i < n; i++)
             result[returns[i].StockId] = Math.Round((double)i / (n - 1) * 100.0, 1);
 
-        Cache.Set(cacheKey, result,
-            TimeSpan.FromMinutes(Options.Value.RsCacheDurationMinutes));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RsCacheDurationMinutes)
+        }, cancellationToken);
 
         return result;
     }

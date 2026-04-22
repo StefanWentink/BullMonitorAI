@@ -20,7 +20,6 @@ public static class ServiceCollectionExtension
         services.Configure<StockAnalysisOptions>(
             configuration.GetSection(StockAnalysisOptions.SectionName));
 
-        services.AddMemoryCache();
         services.TryAddSingleton<IStockScoringEngine, StockScoringEngineAdapter>();
         services.TryAddSingleton<IStockAnalysisService, StockAnalysisService>();
         services.TryAddSingleton<IStockScoreSnapshotService, StockScoreSnapshotService>();

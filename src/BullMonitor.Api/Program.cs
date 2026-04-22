@@ -12,12 +12,21 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddMiningProviders(builder.Configuration);
 builder.Services.AddStockServices(builder.Configuration);
 builder.Services.AddHostedService<StartupSyncService>();
+
+// When running via AppHost, Aspire injects the Redis connection string.
+// When running standalone (F5 without AppHost), fall back to in-memory distributed cache.
+if (builder.Configuration.GetConnectionString("redis") is not null)
+    builder.AddRedisDistributedCache("redis");
+else
+    builder.Services.AddDistributedMemoryCache();
 
 builder.Services
     .AddBullMonitorDbContext(builder.Configuration)
@@ -46,6 +55,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+
+app.MapDefaultEndpoints();
 
 app.MapAnalysisEndpoints();
 app.MapStockEndpoints();

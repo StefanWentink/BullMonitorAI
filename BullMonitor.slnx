@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BullMonitor.Api/BullMonitor.Api.csproj" />
+    <Project Path="src/BullMonitor.AppHost/BullMonitor.AppHost.csproj" />
     <Project Path="src/BullMonitor.Application.Mediator/BullMonitor.Application.Mediator.csproj" />
     <Project Path="src/BullMonitor.Application/BullMonitor.Application.csproj" />
     <Project Path="src/BullMonitor.Common/BullMonitor.Common.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />
     <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
     <Project Path="src/BullMonitor.Mine.Zacks/BullMonitor.Mine.Zacks.csproj" />
+    <Project Path="src/BullMonitor.ServiceDefaults/BullMonitor.ServiceDefaults.csproj" />
     <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
   </Folder>
   <Folder Name="/tst/">

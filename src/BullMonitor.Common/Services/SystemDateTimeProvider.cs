@@ -1,4 +1,6 @@
+using BullMonitor.Common.Extensions;
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Common.Utilities;
 
 namespace BullMonitor.Common.Services;
 
@@ -40,7 +42,7 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
             var now = DateTimeOffset.UtcNow;
             if (now.Ticks < _cacheExpiryTicks) return; // another thread beat us
 
-            _cachedToday                = DateOnly.FromDateTime(now.UtcDateTime);
+            _cachedToday = DateOnly.FromDateTime(now.UtcDateTime);
             _cachedMostRecentWorkingDay = ComputeMostRecentWorkingDay(now);
             Volatile.Write(ref _cacheExpiryTicks, now.Add(CacheDuration).Ticks);
         }
@@ -48,7 +50,9 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
 
     private static DateOnly ComputeMostRecentWorkingDay(DateTimeOffset utcNow)
     {
-        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(-1);
+        var todayCounts = utcNow.ToTimeZoneFromUtc(TimeZoneInfoUtilities.DutchTimeZoneInfo).Hour > 15;
+
+        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(todayCounts ? 1 : -1);
         while (candidate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             candidate = candidate.AddDays(-1);
         return candidate;
