@@ -128,7 +128,13 @@
 .chart-spinner { display: flex; justify-content: center; padding: 2rem 0; }
 
 /* ── Header ── */
-.header-card { padding: 20px 24px; background: #1a1a2e; border: 1px solid #ffffff18 !important; }
+.header-card {
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #0f1623 0%, #131b2a 60%, #0d1520 100%) !important;
+  border: 1px solid rgba(0,188,212,.18) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 24px rgba(0,0,0,.35) !important;
+}
 
 .header-layout {
   display: grid;
@@ -391,6 +397,7 @@
 .flag-chip.flag-caution { color: #ffab40; border-color: #ffab40; background: rgba(255,171,64,.10); }
 .flag-chip.flag-ok      { color: #69f0ae; border-color: #69f0ae; background: rgba(105,240,174,.10); }
 .flag-chip.flag-info    { color: #80deea; border-color: #80deea; background: rgba(128,222,234,.10); }
+.flag-chip.flag-top-analyst { color: #ffd740; border-color: #ffd740; background: rgba(255,215,64,.12); font-weight: 600; }
 
 /* ── Score grid ── */
 .section-title { font-size: 1rem; font-weight: 700; color: #b0bec5; text-transform: uppercase; letter-spacing: .08em; margin: 0; }

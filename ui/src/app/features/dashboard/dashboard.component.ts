@@ -22,7 +22,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, StockRiser, AnalystLeaderboardEntry } from '../../core/models/stock-summary.model';
+import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -113,6 +113,12 @@ export class DashboardComponent implements OnInit {
   readonly leaderboard        = signal<AnalystLeaderboardEntry[]>([]);
   readonly leaderboardLoading = signal(false);
   readonly leaderboardLoaded  = signal(false);
+  readonly expandedAnalysts   = signal<Set<string>>(new Set());
+  readonly stockMap           = computed(() => new Map(this.allStocks().map(s => [s.symbol, s])));
+
+  readonly momentumWatch        = signal<MomentumWatchEntry[]>([]);
+  readonly momentumWatchLoading = signal(false);
+  readonly momentumWatchLoaded  = signal(false);
 
   readonly hoveredDot = signal<MatrixDot | null>(null);
 
@@ -176,13 +182,59 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
-  // Feature 1: stocks flagged by a top-rated analyst with meaningful upside.
-  readonly topAnalystPicks = computed(() =>
-    this.allStocks()
-      .filter(r => r.isTopAnalystPick && (r.analystUpsidePercent ?? 0) >= 0.10)
-      .sort((a, b) => (b.analystUpsidePercent ?? 0) - (a.analystUpsidePercent ?? 0))
-      .slice(0, 20)
-  );
+  // Feature 1: stocks flagged by a top-rated analyst with a PT raise (or new PT) in last 90 days.
+  // Source: leaderboard recentPicks (quality ≥ 60) × allStocks for current price / score.
+  // Rules: quality ≥ 60, buy-equivalent rating, PT not lower than previous, upside ≥ 5 %.
+  readonly topAnalystPicks = computed(() => {
+    const TOP_QUALITY = 60;
+    const stockMap = this.stockMap();
+
+    type Pick = {
+      symbol: string; name: string;
+      analystName: string; analystFirm: string | null;
+      priceTarget: number | null; ratingDate: string; newRating: string;
+      isPtRaise: boolean;
+      upsidePercent: number | null; overallScore: number | null; qualityScore: number;
+    };
+
+    const seen = new Set<string>();
+    const result: Pick[] = [];
+
+    for (const analyst of this.leaderboard()) {
+      if (analyst.qualityScore < TOP_QUALITY) continue;
+      for (const pick of analyst.recentPicks) {
+        if (pick.previousPriceTarget != null && pick.priceTarget != null
+            && pick.priceTarget < pick.previousPriceTarget) continue;
+
+        const key = `${pick.symbol}|${analyst.analystName}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        const stock = stockMap.get(pick.symbol);
+        const currentPrice = stock?.currentPrice ?? null;
+        const upsidePercent =
+          pick.priceTarget != null && currentPrice != null && currentPrice > 0
+            ? (pick.priceTarget - currentPrice) / currentPrice
+            : (stock?.analystUpsidePercent ?? null);
+
+        result.push({
+          symbol: pick.symbol, name: pick.name,
+          analystName: analyst.analystName, analystFirm: analyst.analystFirm,
+          priceTarget: pick.priceTarget, ratingDate: pick.ratingDate, newRating: pick.newRating,
+          isPtRaise: pick.previousPriceTarget == null || pick.priceTarget == null
+                     || pick.priceTarget >= pick.previousPriceTarget,
+          upsidePercent,
+          overallScore: stock?.scores.overallScore ?? null,
+          qualityScore: analyst.qualityScore,
+        });
+      }
+    }
+
+    return result
+      .filter(p => (p.upsidePercent ?? 0) >= 0.05)
+      .sort((a, b) => (b.upsidePercent ?? 0) - (a.upsidePercent ?? 0))
+      .slice(0, 25);
+  });
 
   /** Risers are pre-ranked by the backend (scoreDelta × currentScore/50). */
   readonly sortedRisers = computed(() => this.risers());
@@ -268,12 +320,22 @@ export class DashboardComponent implements OnInit {
 
   private loadLeaderboard(): void {
     this.leaderboardLoading.set(true);
-    this.svc.getAnalystLeaderboard(25)
+    this.svc.getAnalystLeaderboard(500)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: data => { this.leaderboard.set(data); this.leaderboardLoading.set(false); this.leaderboardLoaded.set(true); },
         error: ()  => { this.leaderboardLoading.set(false); },
       });
+  }
+
+  toggleAnalyst(name: string): void {
+    const s = new Set(this.expandedAnalysts());
+    s.has(name) ? s.delete(name) : s.add(name);
+    this.expandedAnalysts.set(s);
+  }
+
+  isAnalystExpanded(name: string): boolean {
+    return this.expandedAnalysts().has(name);
   }
 
   loadPortfolio(eurRate?: number): void {
@@ -465,7 +527,11 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 2 && !this.risersLoaded()) {
+    if (index === 2 && !this.momentumWatchLoaded()) {
+      this.momentumWatchLoaded.set(true);
+      this.loadMomentumWatch();
+    }
+    if (index === 3 && !this.risersLoaded()) {
       this.risersLoaded.set(true);
       this.loadRisers();
     }
@@ -473,6 +539,28 @@ export class DashboardComponent implements OnInit {
 
   onDotEnter(dot: MatrixDot): void { this.hoveredDot.set(dot); }
   onDotLeave(): void { this.hoveredDot.set(null); }
+
+  signalIcon(type: string): string {
+    switch (type) {
+      case 'SmartScoreLift':      return '⭐';
+      case 'ZacksRankImproved':   return '📈';
+      case 'PtVelocity':          return '🎯';
+      case 'ConsensusShift':      return '📊';
+      case 'EpsSetup':            return '💰';
+      case 'ShortSqueeze':        return '🔥';
+      default:                    return '📌';
+    }
+  }
+
+  private loadMomentumWatch(): void {
+    this.momentumWatchLoading.set(true);
+    this.svc.getMomentumWatch(50)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.momentumWatch.set(data); this.momentumWatchLoading.set(false); },
+        error: ()   => { this.momentumWatchLoading.set(false); },
+      });
+  }
 
   private loadRisers(): void {
     this.risersLoading.set(true);

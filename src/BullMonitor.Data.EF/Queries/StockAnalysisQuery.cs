@@ -181,7 +181,7 @@ internal sealed class StockAnalysisQuery(
             .Select(t => new
             {
                 t.RatingDate,
-                Buy  = t.AnalystBuyCount  ?? 0,
+                Buy = t.AnalystBuyCount ?? 0,
                 Hold = t.AnalystHoldCount ?? 0,
                 Sell = t.AnalystSellCount ?? 0,
             })
@@ -226,11 +226,11 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ZacksRatings
                 .Where(z => z.SyncDate >= lower && z.SyncDate <= upper)
                 .OrderByDescending(z => z.SyncDate)
-                .Take(1))
+                .Take(7))
             .Include(s => s.TipRanksRatings
                 .Where(t => t.RatingDate >= lower && t.RatingDate <= upper)
                 .OrderByDescending(t => t.RatingDate)
-                .Take(2))
+                .Take(7))
             .Include(s => s.Prices
                 .Where(p => p.Date >= lower && p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(1))
@@ -357,16 +357,16 @@ internal sealed class StockAnalysisQuery(
             {
                 g.Key.AnalystName,
                 g.Key.AnalystFirm,
-                SuccessRate   = g.Max(r => r.AnalystSuccessRate),
-                AvgReturn     = g.Max(r => r.AnalystAvgReturn),
-                TotalRatings  = g.Count(),
+                SuccessRate = g.Max(r => r.AnalystSuccessRate),
+                AvgReturn = g.Max(r => r.AnalystAvgReturn),
+                TotalRatings = g.Count(),
                 RecentBuyCount = g.Count(r =>
                     r.RatingDate >= recentCutoff &&
                     r.NewRating != null &&
                     (r.NewRating.Contains("buy") || r.NewRating.Contains("Buy") ||
-                     r.NewRating == "outperform"   || r.NewRating == "Outperform" ||
-                     r.NewRating == "overweight"   || r.NewRating == "Overweight")),
-                StocksCount  = g.Select(r => r.StockId).Distinct().Count(),
+                     r.NewRating == "outperform" || r.NewRating == "Outperform" ||
+                     r.NewRating == "overweight" || r.NewRating == "Overweight")),
+                StocksCount = g.Select(r => r.StockId).Distinct().Count(),
                 MostRecentDate = g.Max(r => r.RatingDate),
             })
             .ToListAsync(cancellationToken);
@@ -374,6 +374,37 @@ internal sealed class StockAnalysisQuery(
         return rows
             .Select(r => (r.AnalystName!, r.AnalystFirm, r.SuccessRate, r.AvgReturn,
                           r.TotalRatings, r.RecentBuyCount, r.StocksCount, r.MostRecentDate))
+            .ToList();
+    }
+
+    public async Task<List<(string AnalystName, string Symbol, string Name, decimal? PriceTarget, decimal? PreviousPriceTarget, DateOnly RatingDate, string NewRating)>> GetAnalystRecentBuyPicks(
+        DateOnly cutoff,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var rows = await db.TipRanksAnalystRatings
+            .AsNoTracking()
+            .Where(r => r.AnalystName != null
+                     && r.RatingDate >= cutoff
+                     && r.NewRating != null
+                     && (r.NewRating.Contains("buy") || r.NewRating.Contains("Buy") ||
+                         r.NewRating == "outperform" || r.NewRating == "Outperform" ||
+                         r.NewRating == "overweight" || r.NewRating == "Overweight"))
+            .Select(r => new
+            {
+                AnalystName = r.AnalystName!,
+                Symbol = r.Stock.Symbol,
+                Name = r.Stock.Name,
+                r.PriceTarget,
+                r.PreviousPriceTarget,
+                r.RatingDate,
+                r.NewRating,
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => (r.AnalystName, r.Symbol, r.Name, r.PriceTarget, r.PreviousPriceTarget, r.RatingDate, r.NewRating!))
             .ToList();
     }
 }

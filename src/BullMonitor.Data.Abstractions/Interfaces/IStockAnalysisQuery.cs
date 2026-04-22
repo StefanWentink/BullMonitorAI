@@ -71,4 +71,12 @@ public interface IStockAnalysisQuery
     Task<List<(string AnalystName, string? AnalystFirm, double? SuccessRate, double? AvgReturn, int TotalRatings, int RecentBuyCount, int StocksCount, DateOnly MostRecentDate)>> GetAnalystLeaderboardData(
         DateOnly recentCutoff,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns individual buy-equivalent rating events since <paramref name="cutoff"/>,
+    /// joined with the stock symbol and name, for populating the leaderboard accordion.
+    /// </summary>
+    Task<List<(string AnalystName, string Symbol, string Name, decimal? PriceTarget, decimal? PreviousPriceTarget, DateOnly RatingDate, string NewRating)>> GetAnalystRecentBuyPicks(
+        DateOnly cutoff,
+        CancellationToken cancellationToken);
 }

@@ -29,4 +29,10 @@ public class AnalystLeaderboardEntry
 
     /// <summary>Date of the analyst's most recent rating event.</summary>
     public DateOnly MostRecentRatingDate { get; init; }
+
+    /// <summary>
+    /// Buy-equivalent picks published within the recent pick window (last 90 days by default).
+    /// Populated by <c>GetAnalystLeaderboard</c> for the leaderboard accordion display.
+    /// </summary>
+    public IReadOnlyList<AnalystPickedStock> RecentPicks { get; init; } = [];
 }

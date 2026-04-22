@@ -51,11 +51,15 @@ public class StockDetailResult
     public DateOnly? ZacksDataDate { get; init; }
     public DateOnly? TipRanksDataDate { get; init; }
     public DateOnly? PriceDataDate { get; init; }
+    public DateOnly? FinraDataDate { get; init; }
 
     // ── Analysis outputs ───────────────────────────────────────────────────────────
 
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from the Overall score.</summary>
     public string BuyAdvice { get; init; } = "Unknown";
+
+    /// <summary>True when at least one top-rated analyst has a buy rating within the last 90 days.</summary>
+    public bool IsTopAnalystPick { get; init; }
 
     /// <summary>
     /// Investment horizon classification produced by the scoring engine.

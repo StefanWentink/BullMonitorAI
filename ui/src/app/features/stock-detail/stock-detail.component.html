@@ -201,8 +201,15 @@
 
     <!-- Footer: event flags + data dates -->
     <div class="header-footer">
-      <div class="footer-flags">
-        @if (earningsChip()) {
+    <div class="footer-flags">
+      @if (s.isTopAnalystPick) {
+        <span class="flag-chip flag-top-analyst"
+              matTooltip="A top-rated analyst (quality ≥ 60) has a buy rating in the last 90 days"
+              matTooltipPosition="above">
+          <mat-icon inline>workspace_premium</mat-icon> Top Analyst Pick
+        </span>
+      }
+      @if (earningsChip()) {
           <span class="flag-chip flag-{{ earningsChipClass() }}"
                 [matTooltip]="s.meta.daysUntilEarnings === 0 ? 'Earnings announced today' : 'Next earnings in ' + s.meta.daysUntilEarnings + ' day(s)'"
                 matTooltipPosition="above">
@@ -220,7 +227,8 @@
       <span class="data-dates">
         Zacks: {{ s.zacksDataDate ?? '–' }} &nbsp;|&nbsp;
         TipRanks: {{ s.tipRanksDataDate ?? '–' }} &nbsp;|&nbsp;
-        Price: {{ s.priceDataDate ?? '–' }}
+        Price: {{ s.priceDataDate ?? '–' }} &nbsp;|&nbsp;
+        FINRA: {{ s.finraDataDate ?? '–' }}
       </span>
     </div>
   </mat-card>

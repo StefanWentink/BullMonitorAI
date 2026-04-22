@@ -863,6 +863,34 @@ mat-divider { opacity: 0.3; }
   white-space: nowrap;
 }
 
+// Analyst name + rating date strip at the bottom of top-analyst pick cards
+.cmd-analyst-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 14px 8px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255,255,255,.05);
+  gap: 6px;
+}
+
+.cmd-analyst-name {
+  font-size: 0.65rem;
+  color: #ffb74d;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.cmd-analyst-date {
+  font-size: 0.65rem;
+  color: #546e7a;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 // ── Opportunity Matrix ────────────────────────────────────────────────────────
 
 .matrix-wrap {
@@ -950,6 +978,313 @@ mat-divider { opacity: 0.3; }
 
   svg { flex-shrink: 0; }
 }
+
+// ── Must Watch panel ──────────────────────────────────────────────────────────
+
+// Signal colour modifiers — shared between legend chips and card signal chips
+.signal--smart-score {
+  background: rgba(3, 169, 244, 0.13);
+  color: #4fc3f7;
+  border: 1px solid rgba(3, 169, 244, 0.28);
+}
+.signal--zacks {
+  background: rgba(105, 240, 174, 0.11);
+  color: #69f0ae;
+  border: 1px solid rgba(105, 240, 174, 0.26);
+}
+.signal--pt-velocity {
+  background: rgba(255, 215, 64, 0.10);
+  color: #ffd740;
+  border: 1px solid rgba(255, 215, 64, 0.26);
+}
+.signal--consensus {
+  background: rgba(206, 147, 216, 0.11);
+  color: #ce93d8;
+  border: 1px solid rgba(206, 147, 216, 0.26);
+}
+.signal--eps {
+  background: rgba(0, 229, 255, 0.09);
+  color: #00e5ff;
+  border: 1px solid rgba(0, 229, 255, 0.22);
+}
+.signal--squeeze {
+  background: rgba(255, 82, 82, 0.10);
+  color: #ff8a65;
+  border: 1px solid rgba(255, 82, 82, 0.26);
+}
+
+// Legend strip
+.mw-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 10px;
+}
+
+.mw-legend-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #546e7a;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.mw-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 10px;
+  cursor: default;
+  white-space: nowrap;
+  // colour applied by .signal--* modifier above
+}
+
+// Card feed
+.mw-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 16px 16px;
+}
+
+.mw-card {
+  background: #1a2332;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid rgba(0, 188, 212, 0.35);
+  border-radius: 8px;
+  padding: 11px 14px;
+  cursor: pointer;
+  transition: background 120ms, border-left-color 120ms, transform 120ms, box-shadow 120ms;
+
+  &:hover {
+    background: #1e2a3e;
+    border-left-color: rgba(0, 188, 212, 0.75);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+}
+
+// Divider between rows
+.mw-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  margin: 9px 0;
+}
+
+// ── Row 1: Identity ──────────────────────────────────────────────────────────
+
+.mw-row--identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mw-identity-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mw-symbol {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #00bcd4;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.mw-star { font-size: 0.8rem; flex-shrink: 0; line-height: 1; }
+
+.mw-name {
+  font-size: 0.73rem;
+  color: #90a4ae;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.mw-identity-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mw-sector-tag {
+  font-size: 0.63rem;
+  font-weight: 500;
+  color: #607d8b;
+  background: rgba(96, 125, 139, 0.13);
+  border-radius: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.mw-exchange-tag {
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #546e7a;
+  background: rgba(84, 110, 122, 0.10);
+  border: 1px solid rgba(84, 110, 122, 0.18);
+  border-radius: 3px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+
+.mw-price {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #eceff1;
+  white-space: nowrap;
+  margin-left: 2px;
+}
+
+.mw-advice {
+  font-size: 0.65rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+// ── Row 2: Score bars + alert badge ─────────────────────────────────────────
+
+.mw-row--scores {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Grid: each bar-group gets label | track | value in perfect columns
+.mw-bars {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mw-bar-group {
+  display: grid;
+  grid-template-columns: 76px 1fr 26px;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+
+.mw-bar-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: #546e7a;
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.mw-bar-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mw-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.35s ease;
+}
+
+.mw-bar--overall     { background: linear-gradient(90deg, #4dd0e1, #80deea); }
+.mw-bar--analyst     { background: linear-gradient(90deg, #43e97b, #69f0ae); }
+.mw-bar--momentum    { background: linear-gradient(90deg, #f9a825, #ffd740); }
+.mw-bar--fundamental { background: linear-gradient(90deg, #ba68c8, #ce93d8); }
+.mw-bar--growth      { background: linear-gradient(90deg, #4db6ac, #80cbc4); }
+
+.mw-bar-value {
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: #90a4ae;
+  text-align: right;
+}
+
+// Right-side alert badge stack
+.mw-right-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-width: 68px;
+}
+
+.mw-alert-badge {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ff8f00;
+  background: rgba(255, 143, 0, 0.12);
+  border: 1px solid rgba(255, 143, 0, 0.30);
+  border-radius: 6px;
+  padding: 4px 11px;
+  white-space: nowrap;
+  cursor: default;
+  letter-spacing: 0.02em;
+  text-align: center;
+  width: 100%;
+}
+
+.mw-velocity {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+  cursor: default;
+  text-align: center;
+  width: 100%;
+
+  &--up   { color: #69f0ae; }
+  &--down { color: #ff5252; }
+}
+
+// ── Row 3: Signal chips ──────────────────────────────────────────────────────
+
+.mw-row--signals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mw-signal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+  cursor: default;
+  letter-spacing: 0.01em;
+  // colour applied by .signal--* modifier above
+}
+
+// ── Opportunity matrix legend ─────────────────────────────────────────────────
 
 .matrix-legend-divider {
   width: 1px;
@@ -1066,6 +1401,18 @@ mat-divider { opacity: 0.3; }
   &--top-analyst { color: #ffb74d; }
 }
 
+.pt-raise-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #69f0ae;
+  background: rgba(105,240,174,.12);
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-left: 5px;
+  vertical-align: middle;
+  letter-spacing: 0.03em;
+}
+
 // ── Analyst Leaderboard tab ───────────────────────────────────────────────────
 
 .leaderboard-wrap {
@@ -1100,9 +1447,34 @@ mat-divider { opacity: 0.3; }
 
   tr:hover td { background: rgba(255,255,255,.03); }
 
-  .analyst-name { font-weight: 600; color: #eceff1; }
+  .analyst-row { cursor: pointer; transition: background 0.12s; }
+  .analyst-row:hover td { background: rgba(0,188,212,.06); }
+  .analyst-row-expanded td { background: rgba(0,188,212,.04); border-bottom-color: rgba(0,188,212,.2); }
+
+  .analyst-name {
+    font-weight: 600;
+    color: #eceff1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .expand-icon { font-size: 16px; width: 16px; height: 16px; color: #78909c; flex-shrink: 0; }
   .analyst-firm { color: #90a4ae; }
   .num-col      { text-align: right; }
+}
+
+// ── Leaderboard accordion picks ──────────────────────────────────────────────
+
+.picks-row td {
+  padding: 4px 8px 12px;
+  background: rgba(0,0,0,.25);
+  border-bottom: 1px solid rgba(0,188,212,.12);
+}
+
+.picks-empty {
+  font-size: 0.72rem;
+  color: #546e7a;
+  padding: 8px 8px;
 }
 
 .signals-loading {

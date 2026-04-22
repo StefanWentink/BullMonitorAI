@@ -229,7 +229,9 @@ export interface StockDetail {
   zacksDataDate: string | null;
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
+  finraDataDate: string | null;
   buyAdvice: string;
+  isTopAnalystPick: boolean;
   investmentProfile: InvestmentProfile;
   meta: StockAnalysisMeta;
   scores: ScoreDimension[];

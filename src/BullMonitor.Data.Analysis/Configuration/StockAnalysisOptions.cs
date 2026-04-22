@@ -25,15 +25,15 @@ public class StockAnalysisOptions
     // ShortPressure now a scored dimension: replaces the former ApplyShortInterestModifier post-hoc mutation.
     // Sentiment and AiInsight reduced: soft / supporting signals; valid but lower standalone predictive power.
 
-    public double MomentumWeight          { get; set; } = 0.22;
-    public double GrowthWeight            { get; set; } = 0.20;
+    public double MomentumWeight { get; set; } = 0.22;
+    public double GrowthWeight { get; set; } = 0.20;
     public double AnalystConvictionWeight { get; set; } = 0.16;
-    public double FundamentalWeight       { get; set; } = 0.14;
-    public double ExecutionWeight         { get; set; } = 0.10;
-    public double ShortPressureWeight     { get; set; } = 0.05;
-    public double SentimentWeight         { get; set; } = 0.06;
-    public double InsiderActivityWeight   { get; set; } = 0.04;
-    public double AiInsightWeight         { get; set; } = 0.03;
+    public double FundamentalWeight { get; set; } = 0.14;
+    public double ExecutionWeight { get; set; } = 0.10;
+    public double ShortPressureWeight { get; set; } = 0.05;
+    public double SentimentWeight { get; set; } = 0.06;
+    public double InsiderActivityWeight { get; set; } = 0.04;
+    public double AiInsightWeight { get; set; } = 0.03;
 
     // ── Analyst conviction tuning ─────────────────────────────────────────────────
 
@@ -84,13 +84,13 @@ public class StockAnalysisOptions
     /// <c>IsTopAnalystPick</c> flag.  Uses <see cref="StockScoringEngine.ComputeAnalystQualityScore"/>.
     /// Default: 60.
     /// </summary>
-    public double TopAnalystQualityThreshold { get; set; } = 60.0;
+    public double TopAnalystQualityThreshold { get; set; } = 75.0;
 
     /// <summary>
     /// Look-back window (in days) when checking for a top-analyst buy rating.
     /// Default: 90 — matches the PT revision velocity window.
     /// </summary>
-    public int TopAnalystPickWindowDays { get; set; } = 90;
+    public int TopAnalystPickWindowDays { get; set; } = 45;
 
     // ── Price-target revision velocity ────────────────────────────────────────────
 

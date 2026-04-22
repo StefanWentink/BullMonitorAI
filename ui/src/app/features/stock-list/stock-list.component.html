@@ -125,6 +125,11 @@
                     [matTooltip]="'Rising: +' + row.scoreVelocity?.toFixed(1) + ' pts since last snapshot'"
                     matTooltipPosition="right">🔥</span>
             }
+            @if (row.isTopAnalystPick) {
+              <span class="rising-star"
+                    matTooltip="Top analyst has a buy rating in the last 90 days"
+                    matTooltipPosition="right">⭐</span>
+            }
           </td>
         </ng-container>
 

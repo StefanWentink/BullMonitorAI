@@ -39,6 +39,16 @@ public interface IStockAnalysisService
     Task<List<StockRiserResult>> GetRisers(DateOnly? referenceDate, int lookbackDays, int topN, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns a ranked list of stocks with strong upward momentum signals,
+    /// ordered by composite MomentumScore descending.
+    /// Signals detected: SmartScore lift, Zacks rank improvement, PT velocity from
+    /// quality analysts, analyst consensus shift, EPS beat streak setup,
+    /// short-squeeze build-up.  Multi-signal stocks receive a combo bonus.
+    /// </summary>
+    /// <param name="topN">Maximum number of entries to return. Clamped to 5–100.</param>
+    Task<List<MomentumWatchEntry>> GetMomentumWatch(int topN, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns a ranked leaderboard of analysts by quality score (success rate × average return).
     /// Groups all TipRanksAnalystRating rows cross-stock — no per-stock scoring is run.
     /// </summary>

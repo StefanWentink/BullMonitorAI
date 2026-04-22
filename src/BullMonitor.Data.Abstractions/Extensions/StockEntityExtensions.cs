@@ -10,9 +10,12 @@ public static class StockEntityExtensions
         => new()
         {
             Stock = stock,
-            LatestZacks = stock.ZacksRatings.FirstOrDefault(),
-            LatestTipRanks = stock.TipRanksRatings.FirstOrDefault(),
-            PreviousTipRanks = stock.TipRanksRatings.Skip(1).FirstOrDefault(),
+            ZacksRatingHistory = stock.ZacksRatings
+                .OrderByDescending(z => z.SyncDate)
+                .ToList(),
+            TipRanksRatingHistory = stock.TipRanksRatings
+                .OrderByDescending(t => t.RatingDate)
+                .ToList(),
             LatestPrice = stock.Prices.FirstOrDefault(),
             LatestFmp = stock.FmpRatings.FirstOrDefault(),
             LatestYahoo = stock.YahooRatings.FirstOrDefault(),

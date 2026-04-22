@@ -2,7 +2,6 @@ using BullMonitor.Api.Contracts;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
-using BullMonitor.Data.Analysis.Models;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -59,6 +58,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/analyst-leaderboard", GetAnalystLeaderboardAsync)
             .WithName("GetAnalystLeaderboard")
             .WithSummary("Returns top analysts ranked by quality score (success rate × average return). Groups across all TipRanks analyst rating events.");
+
+        group.MapGet("/momentum-watch", GetMomentumWatchAsync)
+            .WithName("GetMomentumWatch")
+            .WithSummary("Returns stocks with strong upward momentum signals: SmartScore lift, Zacks rank improvement, PT velocity from quality analysts, analyst consensus shift, EPS beat streak, short-squeeze setup. Ordered by composite MomentumScore descending.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -201,6 +204,12 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetAnalystLeaderboardAsync(
         IStockAnalysisService analysisService,
         CancellationToken cancellationToken,
-        int topN = 25)
+        int topN = 50)
         => Results.Ok(await analysisService.GetAnalystLeaderboard(topN, cancellationToken));
+
+    private static async Task<IResult> GetMomentumWatchAsync(
+        IStockAnalysisService analysisService,
+        CancellationToken cancellationToken,
+        int topN = 50)
+        => Results.Ok(await analysisService.GetMomentumWatch(Math.Clamp(topN, 5, 100), cancellationToken));
 }

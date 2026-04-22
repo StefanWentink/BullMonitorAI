@@ -11,13 +11,37 @@ namespace BullMonitor.Data.Abstractions.Models;
 public record StockAnalysisData
 {
     public required Stock Stock { get; init; }
-    public ZacksRating? LatestZacks { get; init; }
-    public TipRanksRating? LatestTipRanks { get; init; }
     /// <summary>
-    /// Second-most-recent TipRanks snapshot within the staleness window, or null when only
-    /// one snapshot is available.  Used exclusively for short-interest trend detection.
+    /// Up to 7 Zacks snapshots within the staleness window, most-recent-first.
+    /// The collection is ordered descending so index 0 is always the freshest.
+    /// Used for rank-shift detection across the full window.
     /// </summary>
-    public TipRanksRating? PreviousTipRanks { get; init; }
+    public IReadOnlyList<ZacksRating> ZacksRatingHistory { get; init; } = [];
+
+    /// <summary>Most-recent Zacks snapshot — shorthand for <c>ZacksRatingHistory[0]</c>.</summary>
+    public ZacksRating? LatestZacks => ZacksRatingHistory.Count > 0 ? ZacksRatingHistory[0] : null;
+
+    /// <summary>Second-most-recent Zacks snapshot (direct predecessor). Null when only one snapshot exists.</summary>
+    public ZacksRating? PreviousZacks => ZacksRatingHistory.Count > 1 ? ZacksRatingHistory[1] : null;
+
+    /// <summary>Oldest Zacks snapshot in the loaded window. Used to measure rank shift over the full window.</summary>
+    public ZacksRating? OldestZacks => ZacksRatingHistory.Count > 0 ? ZacksRatingHistory[^1] : null;
+
+    /// <summary>
+    /// Up to 7 TipRanks snapshots within the staleness window, most-recent-first.
+    /// The collection is ordered descending so index 0 is always the freshest.
+    /// Used for SmartScore-shift detection across the full window.
+    /// </summary>
+    public IReadOnlyList<TipRanksRating> TipRanksRatingHistory { get; init; } = [];
+
+    /// <summary>Most-recent TipRanks snapshot — shorthand for <c>TipRanksRatingHistory[0]</c>.</summary>
+    public TipRanksRating? LatestTipRanks => TipRanksRatingHistory.Count > 0 ? TipRanksRatingHistory[0] : null;
+
+    /// <summary>Second-most-recent TipRanks snapshot (direct predecessor). Null when only one snapshot exists.</summary>
+    public TipRanksRating? PreviousTipRanks => TipRanksRatingHistory.Count > 1 ? TipRanksRatingHistory[1] : null;
+
+    /// <summary>Oldest TipRanks snapshot in the loaded window. Used to measure SmartScore shift over the full window.</summary>
+    public TipRanksRating? OldestTipRanks => TipRanksRatingHistory.Count > 0 ? TipRanksRatingHistory[^1] : null;
     public StockPrice? LatestPrice { get; init; }
     public FmpRating? LatestFmp { get; init; }
     public YahooRating? LatestYahoo { get; init; }

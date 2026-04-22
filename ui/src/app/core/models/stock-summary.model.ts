@@ -62,6 +62,16 @@ export interface StockSummary {
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */
+export interface AnalystPickedStock {
+  symbol: string;
+  name: string;
+  priceTarget: number | null;
+  previousPriceTarget: number | null;
+  ratingDate: string;
+  newRating: string;
+}
+
+/** One analyst row from GET /api/analysis/analyst-leaderboard */
 export interface AnalystLeaderboardEntry {
   analystName: string;
   analystFirm: string | null;
@@ -72,6 +82,7 @@ export interface AnalystLeaderboardEntry {
   recentBuyCount: number;
   stocksCount: number;
   mostRecentRatingDate: string;
+  recentPicks: AnalystPickedStock[];
 }
 
 /** Shape returned by GET /api/analysis/risers */
@@ -88,4 +99,33 @@ export interface StockRiser {
   currentAdvice: string;
   pastAdvice: string;
   pastDate: string;
+}
+
+/** Single momentum alert for a stock returned by GET /api/analysis/momentum-watch */
+export interface MomentumSignal {
+  type: string;
+  label: string;
+  detail: string;
+  strength: number;
+  cssClass: string;
+}
+
+/** One row from GET /api/analysis/momentum-watch */
+export interface MomentumWatchEntry {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  exchange: string;
+  currentPrice: number | null;
+  overallScore: number | null;
+  analystConvictionScore: number | null;
+  momentumDimensionScore: number | null;
+  fundamentalScore: number | null;
+  growthScore: number | null;
+  buyAdvice: string;
+  isTopAnalystPick: boolean;
+  scoreVelocity: number | null;
+  momentumScore: number;
+  signals: MomentumSignal[];
 }
