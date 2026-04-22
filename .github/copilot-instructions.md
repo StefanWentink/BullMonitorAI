@@ -80,6 +80,13 @@ Front-end: Angular 19 standalone components with signals.
 - Async methods must propagate `CancellationToken` to every awaitable call.
 - Never `Task.Run` from a service; fire-and-forget is only acceptable in endpoint handlers via `SyncEndpointHelper.AcceptAsync`.
 
+### DI lifetime — default is Singleton
+- **All services are stateless.** Never hold request-scoped or per-call state as instance fields.
+- **Register everything as `AddSingleton` unless there is an explicit reason not to.**
+- **Never inject `DbContext` directly.** Always inject `IFactory<BullMonitorDbContext>` and call `DbContextFactory.Create(ct)` inside the method body — create and dispose per operation with `await using`.
+- Because all data access goes through `IFactory<T>`, there are no scoped dependencies anywhere in the stack. `AddScoped` is therefore never needed and must not be used.
+- `IMemoryCache`, `ILogger<T>`, `IOptions<T>` are all singleton-safe — no special treatment required.
+
 ### Provider pattern
 - All providers implement `IExternalDataProvider<ProviderResult<TData>>`.
 - Providers are **stateless** — no instance state beyond injected options.

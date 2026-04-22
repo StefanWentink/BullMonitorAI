@@ -2,15 +2,7 @@ using BullMonitor.Services.Stock.Interfaces;
 
 namespace BullMonitor.Application.Commands;
 
-public sealed class SyncMacroHandler(IMacroImportService ImportService)
-    : IRequestHandler<SyncMacroCommand>
-{
-    public async Task<Unit> Handle(SyncMacroCommand request, CancellationToken cancellationToken)
-    {
-        await ImportService.SyncAsync(cancellationToken);
-        return Unit.Value;
-    }
-}
+public sealed record SyncMacroHistoryCommand(int Years) : IRequest;
 
 public sealed class SyncMacroHistoryHandler(IMacroImportService ImportService)
     : IRequestHandler<SyncMacroHistoryCommand>

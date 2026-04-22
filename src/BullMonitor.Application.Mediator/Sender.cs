@@ -37,7 +37,7 @@ internal sealed class HandlerWrapper<TRequest, TResponse>(
 /// Resolves the matching <see cref="IRequestHandler{TRequest,TResponse}"/> and registered
 /// <see cref="IPipelineBehavior{TRequest,TResponse}"/> instances, builds the pipeline, invokes it.
 /// </summary>
-public sealed class Sender(IServiceProvider ServiceProvider) : ISender
+internal sealed class Sender(IServiceProvider ServiceProvider) : ISender
 {
     public Task<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
     {

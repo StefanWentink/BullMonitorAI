@@ -1,5 +1,4 @@
 using BullMonitor.Api.Contracts;
-using BullMonitor.Application.Mediator.Interfaces;
 using BullMonitor.Application.Queries;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;

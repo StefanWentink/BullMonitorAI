@@ -1,3 +1,4 @@
+using BullMonitor.Application.Mediator.Interfaces;
 using BullMonitor.Services.Stock.Services;
 
 namespace BullMonitor.Api.Extensions;
@@ -7,10 +8,6 @@ namespace BullMonitor.Api.Extensions;
 /// HTTP 202 Accepted.  Errors are forwarded to <see cref="SyncProgressService"/>
 /// so the /api/sync/progress endpoint can surface them.
 /// </summary>
-/// <remarks>
-/// A fresh DI scope is created inside the background task so that scoped services
-/// (e.g. DbContext) are not accessed after the request scope is disposed.
-/// </remarks>
 internal static class SyncEndpointHelper
 {
     internal static IResult AcceptAsync(
@@ -28,4 +25,18 @@ internal static class SyncEndpointHelper
         });
         return Results.Accepted("/api/sync/progress");
     }
+
+    /// <summary>
+    /// Convenience overload: dispatches <paramref name="command"/> via <see cref="ISender"/>
+    /// inside a fresh background scope and returns 202 Accepted immediately.
+    /// </summary>
+    internal static IResult AcceptCommand<TResponse>(
+        IRequest<TResponse> command,
+        string progressKey,
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        AcceptAsync(
+            async (sp, ct) => { await sp.GetRequiredService<ISender>().Send(command, ct); },
+            progressKey, scopeFactory, progressService, lifetime);
 }
