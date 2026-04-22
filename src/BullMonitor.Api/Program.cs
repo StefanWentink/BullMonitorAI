@@ -1,17 +1,12 @@
 using System.Text.Json.Serialization;
 using BullMonitor.Api.Endpoints;
+using BullMonitor.Api.Extensions;
 using BullMonitor.Api.Services;
 using BullMonitor.Application.Extensions;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
-using BullMonitor.Mine.FinancialModelingPrep;
-using BullMonitor.Mine.Finra;
-using BullMonitor.Mine.Fred;
-using BullMonitor.Mine.TipRanks;
-using BullMonitor.Mine.YahooFinance;
-using BullMonitor.Mine.Zacks;
 using BullMonitor.Services.Stock.Extensions;
 using Scalar.AspNetCore;
 
@@ -20,12 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddYahooFinanceProviders(builder.Configuration);
-builder.Services.AddFinancialModelingPrepProviders(builder.Configuration);
-builder.Services.AddZacksProviders(builder.Configuration);
-builder.Services.AddTipRanksProviders(builder.Configuration);
-builder.Services.AddFredProvider(builder.Configuration);
-builder.Services.AddFinraProviders(builder.Configuration);
+builder.Services.AddMiningProviders(builder.Configuration);
 builder.Services.AddStockServices(builder.Configuration);
 builder.Services.AddHostedService<StartupSyncService>();
 

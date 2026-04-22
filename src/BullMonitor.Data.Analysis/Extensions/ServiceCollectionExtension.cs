@@ -26,12 +26,13 @@ public static class ServiceCollectionExtension
         services.TryAddSingleton<IStockScoreSnapshotService, StockScoreSnapshotService>();
 
         // Signal detectors — executed in registration order by GetMomentumWatch
-        services.AddTransient<ISignalDetector, SmartScoreLiftDetector>();
-        services.AddTransient<ISignalDetector, ZacksRankDetector>();
-        services.AddTransient<ISignalDetector, PtVelocityDetector>();
-        services.AddTransient<ISignalDetector, ConsensusShiftDetector>();
-        services.AddTransient<ISignalDetector, EpsSetupDetector>();
-        services.AddTransient<ISignalDetector, ShortSqueezeDetector>();
+        // All detectors are stateless; registered as Singleton consistent with project convention.
+        services.AddSingleton<ISignalDetector, SmartScoreLiftDetector>();
+        services.AddSingleton<ISignalDetector, ZacksRankDetector>();
+        services.AddSingleton<ISignalDetector, PtVelocityDetector>();
+        services.AddSingleton<ISignalDetector, ConsensusShiftDetector>();
+        services.AddSingleton<ISignalDetector, EpsSetupDetector>();
+        services.AddSingleton<ISignalDetector, ShortSqueezeDetector>();
 
         return services;
     }
