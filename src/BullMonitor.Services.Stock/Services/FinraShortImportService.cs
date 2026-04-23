@@ -64,7 +64,7 @@ public sealed class FinraShortImportService(
 
         // ── 1. Bulk consolidated short interest ───────────────────────────────
         var latestSiDate = await ShortInterestQuery.GetLatestSettlementDate(cancellationToken);
-        var siFromDate   = latestSiDate ?? DefaultSiBulkSince;
+        var siFromDate = latestSiDate ?? DefaultSiBulkSince;
 
         Logger.LogInformation("FINRA SI bulk fetch since {FromDate}", siFromDate);
 
@@ -73,7 +73,7 @@ public sealed class FinraShortImportService(
         int siImported = 0, siSkipped = 0;
         if (allSiRecords.Count > 0)
         {
-            var stocks    = await StockQuery.GetAllActive(cancellationToken);
+            var stocks = await StockQuery.GetAllActive(cancellationToken);
             var symbolMap = stocks.ToDictionary(s => s.Symbol, s => s.Id, StringComparer.OrdinalIgnoreCase);
 
             var matched = allSiRecords
@@ -87,7 +87,7 @@ public sealed class FinraShortImportService(
 
             foreach (var group in matched)
             {
-                var stockId  = symbolMap[group.Key];
+                var stockId = symbolMap[group.Key];
                 var incoming = group.OrderByDescending(r => r.SettlementDate).ToList();
 
                 var existingDates = await ShortInterestQuery
@@ -123,7 +123,7 @@ public sealed class FinraShortImportService(
 
         stopwatch.Stop();
         var totalImported = siImported + svrResult.ItemsImported;
-        var totalSkipped  = siSkipped  + svrResult.ItemsSkipped;
+        var totalSkipped = siSkipped + svrResult.ItemsSkipped;
         SyncProgress.Finish(
             SyncProgressService.KeyFor(ProviderName.Finra),
             $"{totalImported} imported, {totalSkipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
@@ -139,11 +139,11 @@ public sealed class FinraShortImportService(
 
     private async Task<StockImportResult> SyncSvrAllAsync(CancellationToken cancellationToken)
     {
-        var stopwatch    = Stopwatch.StartNew();
-        var stocks       = await StockQuery.GetAllActive(cancellationToken);
-        int imported     = 0, skipped = 0, errors = 0;
-        var today        = DateTimeProvider.Today;
-        var progressKey  = SyncProgressService.KeyFor(ProviderName.Finra);
+        var stopwatch = Stopwatch.StartNew();
+        var stocks = await StockQuery.GetAllActive(cancellationToken);
+        int imported = 0, skipped = 0, errors = 0;
+        var today = DateTimeProvider.Today;
+        var progressKey = SyncProgressService.KeyFor(ProviderName.Finra);
 
         SyncProgress.Start(progressKey, stocks.Count);
 
@@ -163,7 +163,7 @@ public sealed class FinraShortImportService(
 
                 var request = ExternalApiRequest.For(stock.Symbol,
                 [
-                    new DataSetCall(FinraDataSet.RegShoDaily, Paginate: true,
+                    new DataSetCall(FinraDataSet.ShortVolumeDaily, Paginate: true,
                         Since: freshness.LatestShortVolumeDailyDate),
                 ]);
 
@@ -180,6 +180,7 @@ public sealed class FinraShortImportService(
                         stock.Id,
                         data.ShortVolumeDaily.Select(r => r.TradeDate).ToList(),
                         cancellationToken);
+
                 var existingSet = existingDates.ToHashSet();
 
                 var newEntities = data.ShortVolumeDaily
@@ -233,7 +234,7 @@ public sealed class FinraShortImportService(
 
         if (freshness.LatestShortVolumeDailyDate is not { } latestSvr
             || latestSvr < DateTimeProvider.MostRecentTradingDay)
-            datasets.Add(new DataSetCall(FinraDataSet.RegShoDaily, Paginate: true,
+            datasets.Add(new DataSetCall(FinraDataSet.ShortVolumeDaily, Paginate: true,
                 Since: freshness.LatestShortVolumeDailyDate));
 
         return datasets.Count > 0 ? ExternalApiRequest.For(symbol, datasets) : null;

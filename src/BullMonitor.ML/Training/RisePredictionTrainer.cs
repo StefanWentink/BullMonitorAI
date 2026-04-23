@@ -1,0 +1,120 @@
+using BullMonitor.ML.Configuration;
+using BullMonitor.ML.Data;
+using BullMonitor.ML.Features;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.ML;
+using Microsoft.ML.Trainers.FastTree;
+
+namespace BullMonitor.ML.Training;
+
+/// <summary>
+/// Trains a FastTree binary classifier on <see cref="MlFeatureVector"/> rows
+/// and saves the model as a <c>.zip</c> file.
+///
+/// Call <see cref="TrainAndSaveAsync"/> from a background job or a CLI tool —
+/// never from a hot API path.
+/// </summary>
+public sealed class RisePredictionTrainer(
+    IOptions<MlOptions> Options,
+    ILogger<RisePredictionTrainer> Logger)
+{
+    public async Task<bool> TrainAndSaveAsync(
+        IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch,
+        CancellationToken cancellationToken)
+    {
+        Logger.LogInformation("Assigning cross-sectional labels to {Count} rows", batch.Count);
+        LabelAssigner.Assign(batch);
+
+        var labeled = batch.Select(x => x.Features).ToList();
+        var positives = labeled.Count(f => f.IsTopQuintileRiser28D);
+        Logger.LogInformation(
+            "Label distribution: {Pos} positive ({Pct:P1}), {Neg} negative",
+            positives, (double)positives / labeled.Count, labeled.Count - positives);
+
+        var mlContext = new MLContext(seed: 42);
+        var data = mlContext.Data.LoadFromEnumerable(labeled);
+        var split = mlContext.Data.TrainTestSplit(data, testFraction: 0.20, seed: 42);
+
+        var opts = Options.Value;
+        var pipeline = mlContext.Transforms
+            .Concatenate("Features",
+                nameof(MlFeatureVector.RankWtdBuyScore7D),
+                nameof(MlFeatureVector.RankWtdSellScore7D),
+                nameof(MlFeatureVector.RankWtdBuyScore14D),
+                nameof(MlFeatureVector.RankWtdSellScore14D),
+                nameof(MlFeatureVector.InitiationCount14D),
+                nameof(MlFeatureVector.TopInitiationCount14D),
+                nameof(MlFeatureVector.ReiterationBuyCount14D),
+                nameof(MlFeatureVector.DowngradeCount14D),
+                nameof(MlFeatureVector.WtdPtRevisionPct14D),
+                nameof(MlFeatureVector.NetUpgradeSentiment14D),
+                nameof(MlFeatureVector.HighConvictionScore14D),
+                nameof(MlFeatureVector.PtRevisionUpCount30D),
+                nameof(MlFeatureVector.AllBuyPctDelta14D),
+                nameof(MlFeatureVector.TopBuyPctDelta14D),
+                nameof(MlFeatureVector.SmartMoneyDivergence),
+                nameof(MlFeatureVector.InformativeBuys30D),
+                nameof(MlFeatureVector.InformativeSells30D),
+                nameof(MlFeatureVector.NetInsiderSentiment30D),
+                nameof(MlFeatureVector.InsiderClusterBuy14D),
+                nameof(MlFeatureVector.InformativeBuys90D),
+                nameof(MlFeatureVector.NetInsiderSentiment90D),
+                nameof(MlFeatureVector.PutCallRatio),
+                nameof(MlFeatureVector.PutCallRatioDelta5D),
+                nameof(MlFeatureVector.ImpliedVolatility),
+                nameof(MlFeatureVector.IvDelta5D),
+                nameof(MlFeatureVector.CallVolumeSpike),
+                nameof(MlFeatureVector.HedgeFundHolderChangePct),
+                nameof(MlFeatureVector.HedgeFundSharesChangePct),
+                nameof(MlFeatureVector.IsHedgeFundAccumulating),
+                nameof(MlFeatureVector.LastEpsSurprisePct),
+                nameof(MlFeatureVector.LastRevSurprisePct),
+                nameof(MlFeatureVector.EpsBeatStreak),
+                nameof(MlFeatureVector.RevBeatStreak),
+                nameof(MlFeatureVector.DaysUntilEarnings),
+                nameof(MlFeatureVector.DaysSinceEarnings),
+                nameof(MlFeatureVector.DividendYield),
+                nameof(MlFeatureVector.DaysToExDate),
+                nameof(MlFeatureVector.Return5D),
+                nameof(MlFeatureVector.Return10D),
+                nameof(MlFeatureVector.Return20D),
+                nameof(MlFeatureVector.VolumeSpike),
+                nameof(MlFeatureVector.PriceVsSma20),
+                nameof(MlFeatureVector.RsRating))
+            .Append(mlContext.BinaryClassification.Trainers.FastTree(new FastTreeBinaryTrainer.Options
+            {
+                NumberOfTrees = opts.NumberOfTrees,
+                NumberOfLeaves = opts.NumberOfLeaves,
+                MinimumExampleCountPerLeaf = opts.MinDataPointsPerLeaf,
+                LearningRate = opts.LearningRate,
+                LabelColumnName = "Label",
+                FeatureColumnName = "Features",
+            }));
+
+        Logger.LogInformation("Training FastTree model on {Count} rows", labeled.Count);
+        var model = await Task.Run(() => pipeline.Fit(split.TrainSet), cancellationToken);
+
+        // Evaluate on held-out test set
+        var predictions = model.Transform(split.TestSet);
+        var metrics = mlContext.BinaryClassification.Evaluate(predictions, labelColumnName: "Label");
+
+        Logger.LogInformation(
+            "Model accuracy: {Acc:P2}  AUC: {Auc:P2}  F1: {F1:P2}",
+            metrics.Accuracy, metrics.AreaUnderRocCurve, metrics.F1Score);
+
+        if (metrics.Accuracy < opts.MinAccuracyThreshold)
+        {
+            Logger.LogWarning(
+                "Model accuracy {Acc:P2} below threshold {Min:P2} — model not saved",
+                metrics.Accuracy, opts.MinAccuracyThreshold);
+            return false;
+        }
+
+        var modelPath = Path.GetFullPath(opts.ModelPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(modelPath)!);
+        await Task.Run(() => mlContext.Model.Save(model, data.Schema, modelPath), cancellationToken);
+        Logger.LogInformation("Model saved to {Path}", modelPath);
+        return true;
+    }
+}

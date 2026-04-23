@@ -15,7 +15,7 @@
     <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />
     <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
     <Project Path="src/BullMonitor.Mine.Zacks/BullMonitor.Mine.Zacks.csproj" />
-    <Project Path="src/BullMonitor.ServiceDefaults/BullMonitor.ServiceDefaults.csproj" />
+    <Project Path="src/BullMonitor.ServiceDefaults/BullMonitor.ServiceDefaults.csproj" />`n    <Project Path="src/BullMonitor.ML/BullMonitor.ML.csproj" />
     <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
   </Folder>
   <Folder Name="/tst/">

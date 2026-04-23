@@ -7,6 +7,7 @@ using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
+using BullMonitor.ML.Extensions;
 using BullMonitor.Services.Stock.Extensions;
 using Scalar.AspNetCore;
 
@@ -34,6 +35,7 @@ builder.Services
     .AddDatabaseSeeding(builder.Configuration)
     .AddStockAnalysis(builder.Configuration)
     .AddApplication()
+    .AddMlScoring(builder.Configuration)
     .AddOpenApi();
 
 // EF navigation properties create cycles (e.g. ZacksRating → Stock → ZacksRatings).
@@ -65,5 +67,6 @@ app.MapPortfolioEndpoints();
 app.MapReferenceEndpoints();
 app.MapRateEndpoints();
 app.MapMacroEndpoints();
+app.MapMlEndpoints();
 
 await app.RunAsync();

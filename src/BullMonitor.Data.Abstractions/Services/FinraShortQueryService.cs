@@ -4,8 +4,8 @@ using BullMonitor.Data.Abstractions.Interfaces;
 namespace BullMonitor.Data.Abstractions.Services;
 
 internal sealed class FinraShortQueryService(
-    IEntityQuery<FinraShortInterest> SiQuery,
-    IEntityQuery<FinraShortVolumeDaily> SvrQuery)
+    IEntityQuery<FinraShortInterest> ShortInterestQuery,
+    IEntityQuery<FinraShortVolumeDaily> ShortDailyVolumeQuery)
     : IFinraShortQuery
 {
     public async Task<FinraShortFreshness> GetFreshness(
@@ -13,20 +13,23 @@ internal sealed class FinraShortQueryService(
         DateOnly siThreshold,
         CancellationToken cancellationToken)
     {
-        var siTask = SiQuery.Count(
+        var shortInterestTask = ShortInterestQuery.Count(
             s => s.StockId == stockId && s.SyncDate >= siThreshold,
             cancellationToken);
 
-        var svrTask = SvrQuery.First(
+        var shortDailyVolumeTask = ShortDailyVolumeQuery.First(
             r => r.StockId == stockId,
             r => r.TradeDate,
             descending: true,
             cancellationToken);
 
-        await Task.WhenAll(siTask, svrTask);
+        await Task.WhenAll(shortInterestTask, shortDailyVolumeTask);
 
         return new FinraShortFreshness(
-            ShortInterestIsFresh: siTask.Result > 0,
-            LatestShortVolumeDailyDate: svrTask.Result?.TradeDate);
+            ShortInterestIsFresh: shortInterestTask.Result > 0,
+            LatestShortVolumeDailyDate: null);
+        //return new FinraShortFreshness(
+        //    ShortInterestIsFresh: shortInterestTask.Result > 0,
+        //    LatestShortVolumeDailyDate: shortDailyVolumeTask.Result?.TradeDate);
     }
 }

@@ -31,10 +31,10 @@ internal sealed class FinraShortProvider(
     , IFinraShortInterestBulkProvider
 {
     private const string ShortInterestDataset = "otcMarket/name/consolidatedShortInterest";
-    private const string RegShoDailyDataset   = "otcMarket/name/regShoDaily";
-    private const int    SiBulkPageSize        = 5_000;
+    private const string RegShoDailyDataset = "otcMarket/name/regShoDaily";
+    private const int SiBulkPageSize = 5_000;
 
-    private static readonly DateOnly DefaultSiSince = new(2025, 1, 1);
+    private static DateOnly DefaultSiSince => DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-365));
 
     public override ProviderName ProviderName => ProviderName.Finra;
 
@@ -57,26 +57,26 @@ internal sealed class FinraShortProvider(
         CancellationToken cancellationToken)
     {
         var wantShortInterest = request.IsEmpty || request.CallFor(FinraDataSet.ConsolidatedShortInterest) is not null;
-        var wantShortVolumeDaily = request.IsEmpty || request.CallFor(FinraDataSet.RegShoDaily) is not null;
+        var wantShortVolumeDaily = request.IsEmpty || request.CallFor(FinraDataSet.ShortVolumeDaily) is not null;
 
-        var siCall = request.CallFor(FinraDataSet.ConsolidatedShortInterest);
-        var svrCall = request.CallFor(FinraDataSet.RegShoDaily);
+        var shortInterestCall = request.CallFor(FinraDataSet.ConsolidatedShortInterest);
+        var shortVolumeDailyCall = request.CallFor(FinraDataSet.ShortVolumeDaily);
 
         // Fire both sub-calls concurrently when requested.
         var shortInterestTask = wantShortInterest
-            ? FetchShortInterestAsync(request.Symbol, siCall, cancellationToken)
+            ? FetchShortInterestAsync(request.Symbol, shortInterestCall, cancellationToken)
             : Task.FromResult<IReadOnlyList<FinraShortInterestData>?>(null);
 
         var shortVolumeDailyTask = wantShortVolumeDaily
-            ? FetchShortVolumeAsync(request.Symbol, svrCall, cancellationToken)
+            ? FetchShortVolumeAsync(request.Symbol, shortVolumeDailyCall, cancellationToken)
             : Task.FromResult<IReadOnlyList<FinraShortVolumeDailyData>?>(null);
 
 
-        var siRecords = await shortInterestTask;
-        var svrRecords = await shortVolumeDailyTask;
+        var shortInterestRecords = await shortInterestTask;
+        var shortVolumeDailyRecords = await shortVolumeDailyTask;
 
         // Both null → symbol absent from FINRA entirely.
-        if (siRecords is null && svrRecords is null)
+        if (shortInterestRecords is null && shortVolumeDailyRecords is null)
             return ProviderResultFactory
                 .CreateFailure<ProviderResult<FinraData>>(
                     request.Symbol, ProviderName,
@@ -91,9 +91,9 @@ internal sealed class FinraShortProvider(
             Result = new FinraData
             {
                 Symbol = request.Symbol,
-                ShortInterests = siRecords ?? [],
+                ShortInterests = shortInterestRecords ?? [],
                 ThresholdLists = [],
-                ShortVolumeDaily = svrRecords ?? [],
+                ShortVolumeDaily = shortVolumeDailyRecords ?? [],
             },
         };
     }
@@ -128,7 +128,7 @@ internal sealed class FinraShortProvider(
         DataSetCall? call,
         CancellationToken cancellationToken)
     {
-        var fromDate = (call?.Since ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-6))).ToString("yyyy-MM-dd");
+        var fromDate = (call?.Since ?? DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-12))).ToString("yyyy-MM-dd");
         var paginate = call?.Paginate ?? true;
 
         var rawRows = await FetchAsync<FinraShortVolumeDailyRecordDto, FinraShortVolumeDailyData>(
