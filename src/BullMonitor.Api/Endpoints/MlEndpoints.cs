@@ -33,9 +33,9 @@ internal static class MlEndpoints
         ILogger<RisePredictionTrainer> logger,
         CancellationToken ct)
     {
-        var months = configuration.GetValue<int>("ML:TrainingMonths", 14);
-        var to = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-30); // need 30d forward window
-        var from = to.AddMonths(-months);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var to = today.AddDays(-30);                             // need 30-day forward window
+        var from = FirstMondayOnOrAfter(today.AddDays(-365));
 
         _ = Task.Run(async () =>
         {
@@ -60,7 +60,14 @@ internal static class MlEndpoints
             }
         }, CancellationToken.None);
 
-        return Results.Accepted("/api/ml/status", new { message = $"Training started for {from}\u20132026." });
+        return Results.Accepted("/api/ml/status", new { message = $"Training started: {from} – {to}." });
+    }
+
+    // First Monday on or after a given date (snaps the rolling window to a clean week boundary).
+    private static DateOnly FirstMondayOnOrAfter(DateOnly date)
+    {
+        var daysUntilMonday = ((int)DayOfWeek.Monday - (int)date.DayOfWeek + 7) % 7;
+        return date.AddDays(daysUntilMonday);
     }
 
     private static IResult StatusAsync(IConfiguration configuration)

@@ -31,10 +31,10 @@ internal sealed class FinraShortProvider(
     , IFinraShortInterestBulkProvider
 {
     private const string ShortInterestDataset = "otcMarket/name/consolidatedShortInterest";
-    private const string RegShoDailyDataset = "otcMarket/name/regShoDaily";
-    private const int SiBulkPageSize = 5_000;
+    private const string ShortDailyVolumeDataset = "otcMarket/name/regShoDaily";
+    private const int ShortInterestBulkPageSize = 5_000;
 
-    private static DateOnly DefaultSiSince => DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-365));
+    private static readonly DateOnly DefaultSiSince = new(2025, 1, 1);
 
     public override ProviderName ProviderName => ProviderName.Finra;
 
@@ -48,7 +48,7 @@ internal sealed class FinraShortProvider(
             [FinraCompareFilter.GreaterThan("accountingYearMonthNumber", fromDate.ToString("yyyyMMdd"))],
             dto => dto.ToDomainModel(),
             "consolidatedShortInterest/bulk",
-            SiBulkPageSize,
+            ShortInterestBulkPageSize,
             paginate: true,
             cancellationToken)!;
 
@@ -132,7 +132,7 @@ internal sealed class FinraShortProvider(
         var paginate = call?.Paginate ?? true;
 
         var rawRows = await FetchAsync<FinraShortVolumeDailyRecordDto, FinraShortVolumeDailyData>(
-            RegShoDailyDataset,
+            ShortDailyVolumeDataset,
             [
                 FinraCompareFilter.Equal("securitiesInformationProcessorSymbolIdentifier", symbol),
                 FinraCompareFilter.GreaterThan("tradeReportDate", fromDate),
