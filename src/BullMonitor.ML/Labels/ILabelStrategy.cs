@@ -45,4 +45,11 @@ public interface ILabelStrategy
     /// Drug pipeline: 2019-01-01 (prices and pipeline data available since 2019).
     /// </summary>
     DateOnly DataAvailableFrom { get; }
+
+    /// <summary>
+    /// Feature columns this model trains on. Null = use <c>FeatureColumns.All</c>.
+    /// Specify a focused subset to prevent irrelevant features from diluting tree splits
+    /// and to produce a model that generalises better on its specific signal type.
+    /// </summary>
+    string[]? FeatureColumns => null;
 }

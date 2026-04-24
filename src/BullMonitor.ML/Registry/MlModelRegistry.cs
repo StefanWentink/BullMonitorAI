@@ -16,45 +16,70 @@ public sealed class MlModelRegistry(
     IOptions<MlOptions> Options,
     ILogger<MlModelRegistry> Logger)
 {
-    // ── All 21 registered strategies ─────────────────────────────────────────
-    // Organised into 4 groups. Add new models here — the registry handles
-    // path resolution, sidecar loading and admin-page discovery automatically.
+    // ── All registered strategies ─────────────────────────────────────────────
+    // Organised into 5 groups. Add new models here.
+    // To determine the final set: train all, compare AUC and positive-rate.
+    // Keep the highest-threshold variant per window — lower thresholds are dominated.
     public static readonly IReadOnlyList<ILabelStrategy> AllStrategies =
     [
-        // ── Group 1: Cross-sectional relative rise (stocks ≥ $10) ────────────
-        new CrossSectionalRiseStrategy(days: 14, minPrice: 10m),   // rise_14d
-        new CrossSectionalRiseStrategy(days: 28, minPrice: 10m),   // rise_28d
+        // ── Group 1: Market-relative outperformers (beats SPY) ────────────────
+        // Three threshold variants — compare AUC to find the sweet spot.
+        new MarketRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // market_relative_28d_06pct
+        new MarketRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // market_relative_28d_08pct
+        new MarketRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // market_relative_28d_10pct
+        new MarketRelativeReturnStrategy(threshold: 0.12, minPrice: 10m),  // market_relative_28d_12pct
+        new MarketRelativeReturnStrategy(threshold: 0.14, minPrice: 10m),  // market_relative_28d_14pct
+        new MarketRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // market_relative_28d_16pct
 
-        // ── Group 2: Specialist ───────────────────────────────────────────────
-        new DrugPipelineStrategy(),                                 // drug_pipeline  (5Y)
+        // ── Group 2: Sector-relative outperformers (beats own sector ETF) ─────
+        new SectorRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // sector_relative_28d_06pct
+        new SectorRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // sector_relative_28d_08pct
+        new SectorRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // sector_relative_28d_10pct
+        new SectorRelativeReturnStrategy(threshold: 0.12, minPrice: 10m),  // sector_relative_28d_12pct
+        new SectorRelativeReturnStrategy(threshold: 0.14, minPrice: 10m),  // sector_relative_28d_14pct
+        new SectorRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // sector_relative_28d_16pct
 
-        // ── Group 3: Absolute outperformers (stocks ≥ price floor) ───────────
-        // 7-day window — min $10
-        new AbsoluteReturnStrategy(days:  7, threshold: 0.08, minPrice: 10m),  // outperformer_7d_8pct
+        // ── Group 3: Surge detector — momentum/delta features only ────────────
+        new SignalMomentumStrategy(days: 14, threshold: 0.06, minPrice: 5m), // signal_momentum_14d_06pct
+        new SignalMomentumStrategy(days: 14, threshold: 0.08, minPrice: 5m), // signal_momentum_14d_08pct
+        new SignalMomentumStrategy(days: 14, threshold: 0.10, minPrice: 5m), // signal_momentum_14d_10pct
+        new SignalMomentumStrategy(days: 14, threshold: 0.12, minPrice: 5m), // signal_momentum_14d_12pct
+        new SignalMomentumStrategy(days: 28, threshold: 0.06, minPrice: 5m), // signal_momentum_28d_06pct
+        new SignalMomentumStrategy(days: 28, threshold: 0.08, minPrice: 5m), // signal_momentum_28d_08pct
+        new SignalMomentumStrategy(days: 28, threshold: 0.10, minPrice: 5m), // signal_momentum_28d_10pct
+        new SignalMomentumStrategy(days: 28, threshold: 0.12, minPrice: 5m), // signal_momentum_28d_12pct
+
+        // ── Group 4: Specialist event models ──────────────────────────────────
+        new DrugPipelineStrategy(),                                                    // drug_pipeline
+        new EarningsCatalystStrategy(threshold: 0.06, maxDaysUntilEarnings: 21),      // earnings_catalyst_06pct
+        new EarningsCatalystStrategy(threshold: 0.08, maxDaysUntilEarnings: 21),      // earnings_catalyst_08pct
+        new EarningsCatalystStrategy(threshold: 0.10, maxDaysUntilEarnings: 21),      // earnings_catalyst_10pct
+        new EarningsCatalystStrategy(threshold: 0.12, maxDaysUntilEarnings: 21),      // earnings_catalyst_12pct
+        new SqueezeStrategy(threshold: 0.12, minDaysToCover: 3m),                    // squeeze_14d_12pct
+        new SqueezeStrategy(threshold: 0.14, minDaysToCover: 3m),                    // squeeze_14d_14pct
+        new SqueezeStrategy(threshold: 0.16, minDaysToCover: 3m),                    // squeeze_14d_16pct
+        new SqueezeStrategy(threshold: 0.18, minDaysToCover: 3m),                    // squeeze_14d_18pct
+
+        // ── Group 5: Absolute outperformers (kept — validated AUC ≥ 0.76) ────
+        // One variant per window — keeping only the highest-threshold (best AUC) model.
+        // Lower thresholds (_08pct, _12pct, _20pct) are strictly dominated and removed.
         new AbsoluteReturnStrategy(days:  7, threshold: 0.10, minPrice: 10m),  // outperformer_7d_10pct
         new AbsoluteReturnStrategy(days:  7, threshold: 0.12, minPrice: 10m),  // outperformer_7d_12pct
-        // 14-day window — min $8
-        new AbsoluteReturnStrategy(days: 14, threshold: 0.12, minPrice:  8m),  // outperformer_14d_12pct
-        new AbsoluteReturnStrategy(days: 14, threshold: 0.15, minPrice:  8m),  // outperformer_14d_15pct
+        new AbsoluteReturnStrategy(days: 14, threshold: 0.14, minPrice:  8m),  // outperformer_14d_14pct
+        new AbsoluteReturnStrategy(days: 14, threshold: 0.16, minPrice:  8m),  // outperformer_14d_16pct
         new AbsoluteReturnStrategy(days: 14, threshold: 0.18, minPrice:  8m),  // outperformer_14d_18pct
-        // 28-day window — min $5
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.20, minPrice:  5m),  // outperformer_28d_20pct
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.25, minPrice:  5m),  // outperformer_28d_25pct
+        new AbsoluteReturnStrategy(days: 28, threshold: 0.24, minPrice:  5m),  // outperformer_28d_24pct
+        new AbsoluteReturnStrategy(days: 28, threshold: 0.26, minPrice:  5m),  // outperformer_28d_26pct
+        new AbsoluteReturnStrategy(days: 28, threshold: 0.28, minPrice:  5m),  // outperformer_28d_28pct
         new AbsoluteReturnStrategy(days: 28, threshold: 0.30, minPrice:  5m),  // outperformer_28d_30pct
 
-        // ── Group 4: Penny cohorts (strict price tiers, 5-year window) ────────
-        // < $1 tier
-        new PennyCohortStrategy(minPrice: 0m,  maxPrice:  1m, threshold: 1.00),  // penny_lt1_100pct
-        new PennyCohortStrategy(minPrice: 0m,  maxPrice:  1m, threshold: 2.00),  // penny_lt1_200pct
-        new PennyCohortStrategy(minPrice: 0m,  maxPrice:  1m, threshold: 5.00),  // penny_lt1_500pct
-        // $1–$5 tier
-        new PennyCohortStrategy(minPrice: 1m,  maxPrice:  5m, threshold: 0.50),  // penny_1to5_50pct
-        new PennyCohortStrategy(minPrice: 1m,  maxPrice:  5m, threshold: 1.00),  // penny_1to5_100pct
-        new PennyCohortStrategy(minPrice: 1m,  maxPrice:  5m, threshold: 1.50),  // penny_1to5_150pct
-        // $5–$10 tier
-        new PennyCohortStrategy(minPrice: 5m,  maxPrice: 10m, threshold: 0.30),  // penny_5to10_30pct
-        new PennyCohortStrategy(minPrice: 5m,  maxPrice: 10m, threshold: 0.50),  // penny_5to10_50pct
-        new PennyCohortStrategy(minPrice: 5m,  maxPrice: 10m, threshold: 0.70),  // penny_5to10_70pct
+        // ── Group 6: Penny cohorts (specialist — dashboard flag only) ─────────
+        // Only highest-threshold variant per tier (lower are dominated or near-random).
+        new PennyCohortStrategy(minPrice: 0m, maxPrice:  1m, threshold: 5.00), // penny_lt1_500pct
+        new PennyCohortStrategy(minPrice: 0m, maxPrice:  10m, threshold: 2.00), // penny_0to10_200pct
+        new PennyCohortStrategy(minPrice: 1m, maxPrice:  10m, threshold: 2.00), // penny_1to10_200pct
+        new PennyCohortStrategy(minPrice: 1m, maxPrice:  5m, threshold: 1.50), // penny_1to5_150pct
+        new PennyCohortStrategy(minPrice: 5m, maxPrice: 10m, threshold: 0.50), // penny_5to10_50pct
     ];
 
     private static readonly JsonSerializerOptions _jsonOpts =
@@ -89,8 +114,8 @@ public sealed class MlModelRegistry(
 
     private MlModelDescriptor Describe(string modelName)
     {
-        var strategy   = AllStrategies.First(s => s.ModelName == modelName);
-        var modelPath  = ModelPath(modelName);
+        var strategy = AllStrategies.First(s => s.ModelName == modelName);
+        var modelPath = ModelPath(modelName);
         var sidecarPath = SidecarPath(modelName);
 
         MlModelMetrics? metrics = null;
@@ -108,11 +133,11 @@ public sealed class MlModelRegistry(
         }
 
         return new MlModelDescriptor(
-            Name:        modelName,
+            Name: modelName,
             Description: strategy.Description,
-            ModelPath:   modelPath,
+            ModelPath: modelPath,
             SidecarPath: sidecarPath,
             ModelExists: File.Exists(modelPath),
-            Metrics:     metrics);
+            Metrics: metrics);
     }
 }

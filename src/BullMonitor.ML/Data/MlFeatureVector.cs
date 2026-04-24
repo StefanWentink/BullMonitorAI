@@ -208,4 +208,70 @@ public sealed class MlFeatureVector
     /// <summary>DTC × direction multiplier: positive when high DTC + shorts covering (squeeze setup);
     /// negative when high DTC + shorts adding (trapped longs).</summary>
     [LoadColumn(59)] public float SiSqueezeScore { get; set; }
+
+    // ── C expansion: full consensus picture ──────────────────────────────────
+    // Raw counts and percentages for all-analyst and top-analyst panels.
+    // Sell% and Hold% changes are leading indicators — a rising sell% is
+    // more predictive than a falling buy% alone.
+
+    [LoadColumn(60)] public float AllBuyCount { get; set; }
+    [LoadColumn(61)] public float AllHoldCount { get; set; }
+    [LoadColumn(62)] public float AllSellCount { get; set; }
+    /// <summary>Hold% of all analysts. Rising hold% can mean analysts shifting from buy → hold.</summary>
+    [LoadColumn(63)] public float AllHoldPct { get; set; }
+    /// <summary>Sell% of all analysts. Rising sell% is a stronger negative signal than falling buy%.</summary>
+    [LoadColumn(64)] public float AllSellPct { get; set; }
+    /// <summary>Total analyst count covering the stock. Increased coverage = rising attention.</summary>
+    [LoadColumn(65)] public float AllTotalAnalysts { get; set; }
+    [LoadColumn(66)] public float TopBuyCount { get; set; }
+    [LoadColumn(67)] public float TopHoldCount { get; set; }
+    [LoadColumn(68)] public float TopSellCount { get; set; }
+    [LoadColumn(69)] public float TopHoldPct { get; set; }
+    [LoadColumn(70)] public float TopSellPct { get; set; }
+    /// <summary>All-analyst buy-% change vs 7 days ago (short-term consensus shift).</summary>
+    [LoadColumn(71)] public float AllBuyPctDelta7D { get; set; }
+    /// <summary>All-analyst buy-% change vs 28 days ago (broader trend).</summary>
+    [LoadColumn(72)] public float AllBuyPctDelta28D { get; set; }
+    /// <summary>All-analyst sell-% change vs 14 days ago. Rising = deteriorating sentiment.</summary>
+    [LoadColumn(73)] public float AllSellPctDelta14D { get; set; }
+    /// <summary>All-analyst hold-% change vs 14 days ago. Rising hold% often precedes a sell increase.</summary>
+    [LoadColumn(74)] public float AllHoldPctDelta14D { get; set; }
+    /// <summary>Top-analyst buy-% change vs 28 days ago. Smart-money long-cycle shift.</summary>
+    [LoadColumn(75)] public float TopBuyPctDelta28D { get; set; }
+    /// <summary>Consensus buy-% momentum: 7D delta minus ¼ of 28D delta.
+    /// Positive = buy% is accelerating faster than the prior trend.</summary>
+    [LoadColumn(76)] public float ConsensusMomentum { get; set; }
+
+    // ── I expansion: market-relative and sector-relative returns ──────────────
+    // These measure alpha vs benchmark, not just raw return.
+    // Missing (-1) when SPY or sector ETF price data is absent.
+
+    [LoadColumn(77)] public float ReturnVsMarket7D { get; set; }
+    [LoadColumn(78)] public float ReturnVsMarket14D { get; set; }
+    [LoadColumn(79)] public float ReturnVsMarket28D { get; set; }
+    [LoadColumn(80)] public float ReturnVsSector7D { get; set; }
+    [LoadColumn(81)] public float ReturnVsSector14D { get; set; }
+    [LoadColumn(82)] public float ReturnVsSector28D { get; set; }
+
+    // ── J: signal momentum (delta-acceleration) ───────────────────────────────
+    // These are designed to answer "did something CHANGE this week?".
+    // The surge-detector model (SignalMomentumStrategy) uses only this group.
+
+    /// <summary>(score7D / score14D) − 1: positive = analyst buy pressure accelerating this week.</summary>
+    [LoadColumn(83)] public float BuyScoreMomentum { get; set; }
+    /// <summary>Weighted PT revision 7D minus 14D: positive = PT revisions speeding up this week.</summary>
+    [LoadColumn(84)] public float PtRevisionAcceleration { get; set; }
+    /// <summary>(avg volume last 5D / avg volume prior 5D) − 1: positive = volume picking up.</summary>
+    [LoadColumn(85)] public float VolumeSpikeAcceleration { get; set; }
+    /// <summary>Rank-weighted buy score over the last 28 days (long-cycle baseline for momentum comparison).</summary>
+    [LoadColumn(86)] public float RankWtdBuyScore28D { get; set; }
+    /// <summary>Rank-weighted sell score over the last 28 days.</summary>
+    [LoadColumn(87)] public float RankWtdSellScore28D { get; set; }
+
+    // ── E expansion: longer-window options deltas ─────────────────────────────
+
+    /// <summary>Put/call ratio change vs 14 days ago. Sustained PCR decline = growing call bias.</summary>
+    [LoadColumn(88)] public float PutCallRatioDelta14D { get; set; }
+    /// <summary>Implied volatility change vs 14 days ago. Rising IV = market pricing in movement.</summary>
+    [LoadColumn(89)] public float IvDelta14D { get; set; }
 }

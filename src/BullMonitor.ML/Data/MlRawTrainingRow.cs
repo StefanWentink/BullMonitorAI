@@ -22,11 +22,15 @@ public sealed class MlRawTrainingRow
     // TipRanksDrugPipeline is a separate model for pharma stocks.
     public IReadOnlyList<AnalystEvent> AnalystEvents { get; init; } = [];
     public ConsensusWindow? ConsensusNow { get; init; }
+    public ConsensusWindow? ConsensusMinus7D { get; init; }
     public ConsensusWindow? ConsensusMinus14D { get; init; }
+    public ConsensusWindow? ConsensusMinus28D { get; init; }
     public ConsensusWindow? ConsensusTopNow { get; init; }
+    public ConsensusWindow? ConsensusTopMinus14D { get; init; }
     public IReadOnlyList<InsiderEvent> InsiderEvents { get; init; } = [];
     public OptionsSnapshot? Options { get; init; }
     public OptionsSnapshot? OptionsMinus5D { get; init; }
+    public OptionsSnapshot? OptionsMinus14D { get; init; }
     public IReadOnlyList<OptionsSnapshot> OptionsLast20D { get; init; } = [];
     /// <summary>All HF snapshots available up to the snapshot date, most-recent-first. Used for streak and delta computation.</summary>
     public IReadOnlyList<HedgeFundSnapshot> HedgeFundHistory { get; init; } = [];
@@ -35,6 +39,20 @@ public sealed class MlRawTrainingRow
     public EarningsContext Earnings { get; init; } = new();
     public DividendContext? Dividend { get; init; }
     public IReadOnlyList<DailyPrice> Prices30D { get; init; } = [];
+    /// <summary>SPY price history over the same 30-day backward window as <see cref="Prices30D"/>. Used for market-relative return features.</summary>
+    public IReadOnlyList<DailyPrice> SpyPrices { get; init; } = [];
+    /// <summary>Sector ETF price history over the same 30-day backward window. Used for sector-relative return features.</summary>
+    public IReadOnlyList<DailyPrice> SectorPrices { get; init; } = [];
+    /// <summary>The SPDR ETF symbol representing this stock's sector (e.g. "XLK"). Empty when the sector is unmapped.</summary>
+    public string SectorEtfSymbol { get; init; } = string.Empty;
+    /// <summary>SPY close price on or just before the snapshot date. Used to compute market-relative forward label.</summary>
+    public decimal? SpyPriceAtSnapshot { get; init; }
+    /// <summary>SPY close price ~28 trading days after the snapshot date. Used by <see cref="MarketRelativeReturnStrategy"/>.</summary>
+    public decimal? SpyPriceAt28Days { get; init; }
+    /// <summary>Sector ETF close price on or just before the snapshot date. Used to compute sector-relative forward label.</summary>
+    public decimal? SectorPriceAtSnapshot { get; init; }
+    /// <summary>Sector ETF close price ~28 trading days after the snapshot date. Used by <see cref="SectorRelativeReturnStrategy"/>.</summary>
+    public decimal? SectorPriceAt28Days { get; init; }
     public double? RsRating { get; init; }
 
     /// <summary>

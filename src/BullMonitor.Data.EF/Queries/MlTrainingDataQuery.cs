@@ -44,14 +44,19 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
 
         // Bulk load: 10 queries total instead of N×10 per-stock round-trips.
         var allData = await LoadAllAsync(stockIds.Select(s => s.Id).ToList(), dataFrom, dataTo, cancellationToken);
+        var benchmarks = await LoadBenchmarkPricesAsync(dataFrom, dataTo, cancellationToken);
 
         var rows = new List<MlRawTrainingRow>(stockIds.Count * weeklyMondays.Count);
         foreach (var stock in stockIds)
         {
             if (!allData.TryGetValue(stock.Id, out var data)) continue;
+            var sectorPrices = stock.SectorEtfSymbol is not null
+                ? benchmarks.SectorPrices.GetValueOrDefault(stock.SectorEtfSymbol, [])
+                : [];
             foreach (var date in weeklyMondays)
             {
-                var row = Build(stock.Id, stock.Symbol, date, data, rsRating: null, forward: true);
+                var row = Build(stock.Id, stock.Symbol, date, data, rsRating: null, forward: true,
+                                benchmarks.SpyPrices, sectorPrices, stock.SectorEtfSymbol);
                 if (row is not null) rows.Add(row);
             }
         }
@@ -66,13 +71,18 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         var stockIds = await GetStockIds(cancellationToken);
 
         var dataFrom = referenceDate.AddDays(-(Math.Max(AnalystEventWindow, InsiderEventWindow) + 5));
+        var benchmarks = await LoadBenchmarkPricesAsync(dataFrom, referenceDate.AddDays(35), cancellationToken);
         var rows = new List<MlRawTrainingRow>(stockIds.Count);
 
         foreach (var stock in stockIds)
         {
             var data = await LoadAsync(stock.Id, dataFrom, referenceDate, cancellationToken);
             if (data.Prices.Count == 0 && data.AnalystEvents.Count == 0) continue;
-            var row = Build(stock.Id, stock.Symbol, referenceDate, data, rsRating: null, forward: false);
+            var sectorPrices = stock.SectorEtfSymbol is not null
+                ? benchmarks.SectorPrices.GetValueOrDefault(stock.SectorEtfSymbol, [])
+                : [];
+            var row = Build(stock.Id, stock.Symbol, referenceDate, data, rsRating: null, forward: false,
+                            benchmarks.SpyPrices, sectorPrices, stock.SectorEtfSymbol);
             if (row is not null) rows.Add(row);
         }
         return rows;
@@ -91,6 +101,10 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         List<Abstractions.Entities.StockPrice> Prices,
         List<Abstractions.Entities.FinraShortInterest> ShortInterests,
         bool HasDrugPipeline);
+
+    private sealed record BenchmarkData(
+        List<DailyPrice> SpyPrices,
+        IReadOnlyDictionary<string, List<DailyPrice>> SectorPrices);
 
     private async Task<Dictionary<int, StockData>> LoadAllAsync(
         IReadOnlyList<int> stockIds,
@@ -237,7 +251,10 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
 
     private static MlRawTrainingRow? Build(
         int stockId, string symbol, DateOnly date,
-        StockData d, double? rsRating, bool forward)
+        StockData d, double? rsRating, bool forward,
+        IReadOnlyList<DailyPrice> spyPrices,
+        IReadOnlyList<DailyPrice> sectorPrices,
+        string? sectorEtfSymbol)
     {
         var pricesBefore = d.Prices
             .Where(p => p.Date <= date && p.Date >= date.AddDays(-(PriceWindow + 5)))
@@ -259,11 +276,39 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
 
         var cNow = d.Consensus.LastOrDefault(c => !c.IsTopAnalysts && c.Date <= date);
         var cPrior = d.Consensus.LastOrDefault(c => !c.IsTopAnalysts && c.Date <= date.AddDays(-ConsensusDeltaOffset));
+        var cMinus7 = d.Consensus.LastOrDefault(c => !c.IsTopAnalysts && c.Date <= date.AddDays(-7));
+        var cMinus28 = d.Consensus.LastOrDefault(c => !c.IsTopAnalysts && c.Date <= date.AddDays(-28));
         var cTop = d.Consensus.LastOrDefault(c => c.IsTopAnalysts && c.Date <= date);
+        var cTopMinus14 = d.Consensus.LastOrDefault(c => c.IsTopAnalysts && c.Date <= date.AddDays(-ConsensusDeltaOffset));
 
         var optsBefore = d.Options.Where(o => o.Date <= date).OrderByDescending(o => o.Date).ToList();
         var optsNow = optsBefore.FirstOrDefault();
         var optsMinus5 = d.Options.LastOrDefault(o => o.Date <= date.AddDays(-5));
+        var optsMinus14 = d.Options.LastOrDefault(o => o.Date <= date.AddDays(-14));
+
+        // Backward-looking benchmark windows (for relative-return features)
+        var spyWindow = spyPrices
+            .Where(p => p.Date <= date && p.Date >= date.AddDays(-(PriceWindow + 5)))
+            .OrderBy(p => p.Date).ToList();
+        var sectorWindow = sectorPrices
+            .Where(p => p.Date <= date && p.Date >= date.AddDays(-(PriceWindow + 5)))
+            .OrderBy(p => p.Date).ToList();
+
+        // Forward benchmark prices (for market/sector-relative label computation)
+        decimal? spyAt0 = forward
+            ? spyPrices.Where(p => p.Date <= date).OrderByDescending(p => p.Date).FirstOrDefault()?.Close
+            : null;
+        decimal? spyAt28 = forward
+            ? spyPrices.Where(p => p.Date >= date.AddDays(ForwardLabel28D) && p.Date <= date.AddDays(ForwardLabel28D + 5))
+                       .OrderBy(p => p.Date).FirstOrDefault()?.Close
+            : null;
+        decimal? sectorAt0 = forward
+            ? sectorPrices.Where(p => p.Date <= date).OrderByDescending(p => p.Date).FirstOrDefault()?.Close
+            : null;
+        decimal? sectorAt28 = forward
+            ? sectorPrices.Where(p => p.Date >= date.AddDays(ForwardLabel28D) && p.Date <= date.AddDays(ForwardLabel28D + 5))
+                          .OrderBy(p => p.Date).FirstOrDefault()?.Close
+            : null;
 
         var hfBefore = d.HedgeFund.Where(h => h.Date <= date).OrderByDescending(h => h.Date).ToList();
 
@@ -290,14 +335,18 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
                                               e.PriceTarget, e.PreviousPriceTarget, e.AnalystRank, e.AnalystSuccessRate))
                 .ToList(),
             ConsensusNow = cNow is null ? null : new ConsensusWindow(cNow.BuyCount, cNow.HoldCount, cNow.SellCount, false),
+            ConsensusMinus7D = cMinus7 is null ? null : new ConsensusWindow(cMinus7.BuyCount, cMinus7.HoldCount, cMinus7.SellCount, false),
             ConsensusMinus14D = cPrior is null ? null : new ConsensusWindow(cPrior.BuyCount, cPrior.HoldCount, cPrior.SellCount, false),
+            ConsensusMinus28D = cMinus28 is null ? null : new ConsensusWindow(cMinus28.BuyCount, cMinus28.HoldCount, cMinus28.SellCount, false),
             ConsensusTopNow = cTop is null ? null : new ConsensusWindow(cTop.BuyCount, cTop.HoldCount, cTop.SellCount, true),
+            ConsensusTopMinus14D = cTopMinus14 is null ? null : new ConsensusWindow(cTopMinus14.BuyCount, cTopMinus14.HoldCount, cTopMinus14.SellCount, true),
             InsiderEvents = d.InsiderTx
                 .Where(t => t.Date > date.AddDays(-InsiderEventWindow) && t.Date <= date)
                 .Select(t => new InsiderEvent(t.Date, t.TransactionType, t.ActionType, t.SharesAmount, t.InsiderRole))
                 .ToList(),
             Options = optsNow is null ? null : new OptionsSnapshot(optsNow.Date, optsNow.PutCallRatio, optsNow.CallVolume, optsNow.PutVolume, optsNow.ImpliedVolatility),
             OptionsMinus5D = optsMinus5 is null ? null : new OptionsSnapshot(optsMinus5.Date, optsMinus5.PutCallRatio, optsMinus5.CallVolume, optsMinus5.PutVolume, optsMinus5.ImpliedVolatility),
+            OptionsMinus14D = optsMinus14 is null ? null : new OptionsSnapshot(optsMinus14.Date, optsMinus14.PutCallRatio, optsMinus14.CallVolume, optsMinus14.PutVolume, optsMinus14.ImpliedVolatility),
             OptionsLast20D = optsBefore.Take(OptionsWindow)
                 .Select(o => new OptionsSnapshot(o.Date, o.PutCallRatio, o.CallVolume, o.PutVolume, o.ImpliedVolatility))
                 .ToList(),
@@ -328,6 +377,13 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
                     si.ChangePercent))
                 .ToList(),
             Prices30D = pricesBefore.Select(p => new DailyPrice(p.Date, p.Close, p.Volume)).ToList(),
+            SpyPrices = spyWindow,
+            SectorPrices = sectorWindow,
+            SectorEtfSymbol = sectorEtfSymbol ?? string.Empty,
+            SpyPriceAtSnapshot = spyAt0,
+            SpyPriceAt28Days = spyAt28,
+            SectorPriceAtSnapshot = sectorAt0,
+            SectorPriceAt28Days = sectorAt28,
             RsRating = rsRating,
             HasDrugPipeline = d.HasDrugPipeline,
         };
@@ -377,7 +433,7 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         return streak;
     }
 
-    private async Task<List<(int Id, string Symbol)>> GetStockIds(CancellationToken cancellationToken)
+    private async Task<List<(int Id, string Symbol, string? SectorEtfSymbol)>> GetStockIds(CancellationToken cancellationToken)
     {
         await using var db = await DbContextFactory.Create(cancellationToken);
 
@@ -386,11 +442,59 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
             .AsNoTracking()
             .Where(s => s.IsActive)
             .Where(s => !s.ProviderAvailabilities.Any(a => !a.IsKnown && a.ProviderName == ProviderName.TipRanks))
-            .Select(s => new { s.Id, s.Symbol })
+            .Select(s => new { s.Id, s.Symbol, SectorName = s.Industry.Sector.Name })
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(x => (x.Id, x.Symbol))
+            .Select(x => (x.Id, x.Symbol, SectorEtfMap.Resolve(x.SectorName)))
             .ToList();
+    }
+
+    /// <summary>
+    /// Loads SPY and all sector-ETF prices over the given date range.
+    /// Prices are keyed by ETF symbol. Missing symbols produce empty lists.
+    /// SPY and the SPDR ETFs must exist as active stocks in <c>StockPrice</c>
+    /// for market/sector-relative features and labels to be populated.
+    /// </summary>
+    private async Task<BenchmarkData> LoadBenchmarkPricesAsync(
+        DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var allSymbols = SectorEtfMap.AllEtfSymbols.Append("SPY").ToHashSet();
+
+        var stocksBySymbol = await db
+            .Stocks.AsNoTracking()
+            .Where(s => allSymbols.Contains(s.Symbol))
+            .Select(s => new { s.Id, s.Symbol })
+            .ToListAsync(cancellationToken);
+
+        if (stocksBySymbol.Count == 0)
+            return new BenchmarkData([], new Dictionary<string, List<DailyPrice>>());
+
+        var ids = stocksBySymbol.Select(s => s.Id).ToList();
+        var rawPrices = await db
+            .Set<Abstractions.Entities.StockPrice>().AsNoTracking()
+            .Where(p => ids.Contains(p.StockId) && p.Date >= from && p.Date <= to)
+            .OrderBy(p => p.Date)
+            .Select(p => new { p.StockId, p.Date, p.Close, p.Volume })
+            .ToListAsync(cancellationToken);
+
+        var byId = rawPrices
+            .GroupBy(p => p.StockId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(p => new DailyPrice(p.Date, p.Close, p.Volume)).ToList());
+
+        var spyId = stocksBySymbol.FirstOrDefault(s => s.Symbol == "SPY")?.Id ?? 0;
+        var spyPrices = spyId > 0 ? byId.GetValueOrDefault(spyId, []) : [];
+
+        var sectorPrices = stocksBySymbol
+            .Where(s => s.Symbol != "SPY")
+            .ToDictionary(
+                s => s.Symbol,
+                s => byId.GetValueOrDefault(s.Id, []));
+
+        return new BenchmarkData(spyPrices, sectorPrices);
     }
 }

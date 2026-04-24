@@ -28,7 +28,7 @@ public static class FeatureBuilder
 
             // ── C: consensus deltas ───────────────────────────────────────────
             AllBuyPctDelta14D = ConsensusBuyPctDelta(row.ConsensusNow, row.ConsensusMinus14D),
-            TopBuyPctDelta14D = ConsensusBuyPctDelta(row.ConsensusTopNow, row.ConsensusMinus14D),
+            TopBuyPctDelta14D = ConsensusBuyPctDelta(row.ConsensusTopNow, row.ConsensusTopMinus14D),
             SmartMoneyDivergence = SmartMoneyDiv(row.ConsensusNow, row.ConsensusTopNow),
 
             // ── D: insider events ─────────────────────────────────────────────
@@ -88,6 +88,44 @@ public static class FeatureBuilder
             SiMomentum = SiMomentumScore(row.ShortInterestHistory),
             SiConsecutiveIncreases = SiConsecutiveIncreasesCount(row.ShortInterestHistory),
             SiSqueezeScore = SiComputeSqueezeScore(row.ShortInterestHistory),
+
+            // ── C expansion: full consensus picture ───────────────────────────
+            AllBuyCount        = row.ConsensusNow is null ? MlMissing.Value : row.ConsensusNow.BuyCount,
+            AllHoldCount       = row.ConsensusNow is null ? MlMissing.Value : row.ConsensusNow.HoldCount,
+            AllSellCount       = row.ConsensusNow is null ? MlMissing.Value : row.ConsensusNow.SellCount,
+            AllHoldPct         = HoldPercent(row.ConsensusNow),
+            AllSellPct         = SellPercent(row.ConsensusNow),
+            AllTotalAnalysts   = TotalAnalysts(row.ConsensusNow),
+            TopBuyCount        = row.ConsensusTopNow is null ? MlMissing.Value : row.ConsensusTopNow.BuyCount,
+            TopHoldCount       = row.ConsensusTopNow is null ? MlMissing.Value : row.ConsensusTopNow.HoldCount,
+            TopSellCount       = row.ConsensusTopNow is null ? MlMissing.Value : row.ConsensusTopNow.SellCount,
+            TopHoldPct         = HoldPercent(row.ConsensusTopNow),
+            TopSellPct         = SellPercent(row.ConsensusTopNow),
+            AllBuyPctDelta7D   = ConsensusBuyPctDelta(row.ConsensusNow, row.ConsensusMinus7D),
+            AllBuyPctDelta28D  = ConsensusBuyPctDelta(row.ConsensusNow, row.ConsensusMinus28D),
+            AllSellPctDelta14D = ConsensusSellPctDelta(row.ConsensusNow, row.ConsensusMinus14D),
+            AllHoldPctDelta14D = ConsensusHoldPctDelta(row.ConsensusNow, row.ConsensusMinus14D),
+            TopBuyPctDelta28D  = ConsensusBuyPctDelta(row.ConsensusTopNow, row.ConsensusTopMinus14D),
+            ConsensusMomentum  = ConsensusAcceleration(row.ConsensusNow, row.ConsensusMinus7D, row.ConsensusMinus28D),
+
+            // ── I expansion: market/sector relative returns ───────────────────
+            ReturnVsMarket7D   = RelativeReturn(row.Prices30D, row.SpyPrices, row.SnapshotDate, 7),
+            ReturnVsMarket14D  = RelativeReturn(row.Prices30D, row.SpyPrices, row.SnapshotDate, 14),
+            ReturnVsMarket28D  = RelativeReturn(row.Prices30D, row.SpyPrices, row.SnapshotDate, 28),
+            ReturnVsSector7D   = RelativeReturn(row.Prices30D, row.SectorPrices, row.SnapshotDate, 7),
+            ReturnVsSector14D  = RelativeReturn(row.Prices30D, row.SectorPrices, row.SnapshotDate, 14),
+            ReturnVsSector28D  = RelativeReturn(row.Prices30D, row.SectorPrices, row.SnapshotDate, 28),
+
+            // ── J: signal momentum ────────────────────────────────────────────
+            BuyScoreMomentum       = BuyScoreAcceleration(row.AnalystEvents, row.SnapshotDate),
+            PtRevisionAcceleration = PtRevisionDelta(row.AnalystEvents, row.SnapshotDate),
+            VolumeSpikeAcceleration = VolumeAcceleration(row.Prices30D, row.SnapshotDate),
+            RankWtdBuyScore28D     = RankWeightedScore(row.AnalystEvents, row.SnapshotDate, 28, isBuy: true),
+            RankWtdSellScore28D    = RankWeightedScore(row.AnalystEvents, row.SnapshotDate, 28, isBuy: false),
+
+            // ── E expansion: 14D options deltas ───────────────────────────────
+            PutCallRatioDelta14D = OptionsDelta(row.Options, row.OptionsMinus14D),
+            IvDelta14D           = IvDelta(row.Options, row.OptionsMinus14D),
 
             // Label assigned later by LabelAssigner
             IsTopQuintileRiser28D = false,
@@ -427,6 +465,94 @@ public static class FeatureBuilder
             adFlow += sign * (double)window[i].Volume;
         }
         return (float)(adFlow / totalVol);
+    }
+
+    // ── C expansion helpers ───────────────────────────────────────────────────
+
+    private static float HoldPercent(ConsensusWindow? w)
+    {
+        var total = (w?.BuyCount ?? 0) + (w?.HoldCount ?? 0) + (w?.SellCount ?? 0);
+        return total > 0 ? (float)(w?.HoldCount ?? 0) / total : MlMissing.Value;
+    }
+
+    private static float SellPercent(ConsensusWindow? w)
+    {
+        var total = (w?.BuyCount ?? 0) + (w?.HoldCount ?? 0) + (w?.SellCount ?? 0);
+        return total > 0 ? (float)(w?.SellCount ?? 0) / total : MlMissing.Value;
+    }
+
+    private static float TotalAnalysts(ConsensusWindow? w)
+        => w is null ? MlMissing.Value : w.BuyCount + w.HoldCount + w.SellCount;
+
+    private static float ConsensusSellPctDelta(ConsensusWindow? now, ConsensusWindow? prior)
+    {
+        var s0 = SellPercent(now);
+        var s1 = SellPercent(prior);
+        return s0 == MlMissing.Value || s1 == MlMissing.Value ? MlMissing.Value : s0 - s1;
+    }
+
+    private static float ConsensusHoldPctDelta(ConsensusWindow? now, ConsensusWindow? prior)
+    {
+        var h0 = HoldPercent(now);
+        var h1 = HoldPercent(prior);
+        return h0 == MlMissing.Value || h1 == MlMissing.Value ? MlMissing.Value : h0 - h1;
+    }
+
+    /// <summary>
+    /// Consensus acceleration: 7D buy-% delta minus ¼ of 28D delta.
+    /// Positive = buy% is rising faster than the background trend.
+    /// </summary>
+    private static float ConsensusAcceleration(
+        ConsensusWindow? now, ConsensusWindow? minus7, ConsensusWindow? minus28)
+    {
+        var d7  = ConsensusBuyPctDelta(now, minus7);
+        var d28 = ConsensusBuyPctDelta(now, minus28);
+        if (d7 == MlMissing.Value || d28 == MlMissing.Value) return MlMissing.Value;
+        return d7 - (d28 / 4f);
+    }
+
+    // ── I expansion helpers ───────────────────────────────────────────────────
+
+    private static float RelativeReturn(
+        IReadOnlyList<DailyPrice> stockPrices,
+        IReadOnlyList<DailyPrice> benchmarkPrices,
+        DateOnly date, int days)
+    {
+        var stockRet = PriceReturn(stockPrices, date, days);
+        var benchRet = PriceReturn(benchmarkPrices, date, days);
+        if (stockRet == MlMissing.Value || benchRet == MlMissing.Value) return MlMissing.Value;
+        return stockRet - benchRet;
+    }
+
+    // ── J helpers ─────────────────────────────────────────────────────────────
+
+    private static float BuyScoreAcceleration(IReadOnlyList<AnalystEvent> events, DateOnly date)
+    {
+        var score7  = RankWeightedScore(events, date, 7,  isBuy: true);
+        var score14 = RankWeightedScore(events, date, 14, isBuy: true);
+        if (score7 == MlMissing.Value || score14 == MlMissing.Value) return MlMissing.Value;
+        if (score14 == 0) return score7 > 0 ? 1f : 0f;
+        return (score7 / score14) - 1f; // positive = this week stronger than 14D baseline
+    }
+
+    private static float PtRevisionDelta(IReadOnlyList<AnalystEvent> events, DateOnly date)
+    {
+        var r7  = WeightedPtRevision(events, date, 7);
+        var r14 = WeightedPtRevision(events, date, 14);
+        if (r7 == MlMissing.Value || r14 == MlMissing.Value) return MlMissing.Value;
+        return r7 - r14; // positive = PT revisions accelerating this week
+    }
+
+    private static float VolumeAcceleration(IReadOnlyList<DailyPrice> prices, DateOnly date)
+    {
+        var recent = prices
+            .Where(p => p.Date <= date && p.Date > date.AddDays(-5))
+            .Select(p => (double)p.Volume).DefaultIfEmpty(0).Average();
+        var prior = prices
+            .Where(p => p.Date <= date.AddDays(-5) && p.Date > date.AddDays(-10))
+            .Select(p => (double)p.Volume).DefaultIfEmpty(0).Average();
+        if (prior <= 0) return MlMissing.Value;
+        return (float)(recent / prior - 1.0); // positive = volume picking up
     }
 
     // ── A helpers: FINRA Short Interest ───────────────────────────────────────

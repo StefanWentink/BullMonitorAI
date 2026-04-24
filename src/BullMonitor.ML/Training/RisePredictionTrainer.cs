@@ -28,81 +28,62 @@ public sealed class RisePredictionTrainer(
         DateOnly? trainingFrom = null,
         DateOnly? trainingTo = null)
     {
-        Logger.LogInformation("[{Model}] Assigning labels to {Count} rows", strategy.ModelName, batch.Count);
-        strategy.AssignLabels(batch);
+        // Filter to rows this strategy applies to before any label assignment.
+        // Strategies such as EarningsCatalyst and SqueezeStrategy intentionally restrict
+        // their scope — passing unrelated rows produces near-zero positive rates and
+        // causes FastTree to throw "All instances skipped due to missing features".
+        var applicable = batch
+            .Where(x => strategy.Applies(x.Raw))
+            .ToList();
 
-        var labeled = batch.Select(x => x.Features).ToList();
+        Logger.LogInformation(
+            "[{Model}] Applicable rows: {Count} of {Total} total",
+            strategy.ModelName, applicable.Count, batch.Count);
+
+        if (applicable.Count < 200)
+        {
+            Logger.LogWarning(
+                "[{Model}] Only {Count} applicable rows — minimum 200 required for reliable training. Skipping.",
+                strategy.ModelName, applicable.Count);
+            return false;
+        }
+
+        Logger.LogInformation("[{Model}] Assigning labels to {Count} rows", strategy.ModelName, applicable.Count);
+        strategy.AssignLabels(applicable);
+
+        var labeled = applicable.Select(x => x.Features).ToList();
         var positives = labeled.Count(f => f.IsTopQuintileRiser28D);
+        var negatives = labeled.Count - positives;
+
         Logger.LogInformation(
             "Label distribution: {Pos} positive ({Pct:P1}), {Neg} negative",
-            positives, (double)positives / labeled.Count, labeled.Count - positives);
+            positives, (double)positives / labeled.Count, negatives);
+
+        if (positives < 50)
+        {
+            Logger.LogWarning(
+                "[{Model}] Only {Pos} positive examples — minimum 50 required. " +
+                "Consider lowering the threshold or extending the training window.",
+                strategy.ModelName, positives);
+            return false;
+        }
+
+        if (negatives < 50)
+        {
+            Logger.LogWarning(
+                "[{Model}] Only {Neg} negative examples — label threshold may be too low.",
+                strategy.ModelName, negatives);
+            return false;
+        }
 
         var mlContext = new MLContext(seed: 42);
         var data = mlContext.Data.LoadFromEnumerable(labeled);
         var split = mlContext.Data.TrainTestSplit(data, testFraction: 0.20, seed: 42);
 
         var opts = Options.Value;
+        var featureColumns = strategy.FeatureColumns ?? FeatureColumns.All;
         var pipeline = mlContext.Transforms
-            .Concatenate("Features",
-                nameof(MlFeatureVector.RankWtdBuyScore7D),
-                nameof(MlFeatureVector.RankWtdSellScore7D),
-                nameof(MlFeatureVector.RankWtdBuyScore14D),
-                nameof(MlFeatureVector.RankWtdSellScore14D),
-                nameof(MlFeatureVector.InitiationCount14D),
-                nameof(MlFeatureVector.TopInitiationCount14D),
-                nameof(MlFeatureVector.ReiterationBuyCount14D),
-                nameof(MlFeatureVector.DowngradeCount14D),
-                nameof(MlFeatureVector.WtdPtRevisionPct14D),
-                nameof(MlFeatureVector.NetUpgradeSentiment14D),
-                nameof(MlFeatureVector.HighConvictionScore14D),
-                nameof(MlFeatureVector.PtRevisionUpCount30D),
-                nameof(MlFeatureVector.AllBuyPctDelta14D),
-                nameof(MlFeatureVector.TopBuyPctDelta14D),
-                nameof(MlFeatureVector.SmartMoneyDivergence),
-                nameof(MlFeatureVector.InformativeBuys30D),
-                nameof(MlFeatureVector.InformativeSells30D),
-                nameof(MlFeatureVector.NetInsiderSentiment30D),
-                nameof(MlFeatureVector.InsiderClusterBuy14D),
-                nameof(MlFeatureVector.InformativeBuys90D),
-                nameof(MlFeatureVector.NetInsiderSentiment90D),
-                nameof(MlFeatureVector.PutCallRatio),
-                nameof(MlFeatureVector.PutCallRatioDelta5D),
-                nameof(MlFeatureVector.ImpliedVolatility),
-                nameof(MlFeatureVector.IvDelta5D),
-                nameof(MlFeatureVector.CallVolumeSpike),
-                nameof(MlFeatureVector.HedgeFundHolderChangePct),
-                nameof(MlFeatureVector.HedgeFundSharesChangePct),
-                nameof(MlFeatureVector.IsHedgeFundAccumulating),
-                nameof(MlFeatureVector.LastEpsSurprisePct),
-                nameof(MlFeatureVector.LastRevSurprisePct),
-                nameof(MlFeatureVector.EpsBeatStreak),
-                nameof(MlFeatureVector.RevBeatStreak),
-                nameof(MlFeatureVector.DaysUntilEarnings),
-                nameof(MlFeatureVector.DaysSinceEarnings),
-                nameof(MlFeatureVector.DividendYield),
-                nameof(MlFeatureVector.DaysToExDate),
-                nameof(MlFeatureVector.Return5D),
-                nameof(MlFeatureVector.Return10D),
-                nameof(MlFeatureVector.Return20D),
-                nameof(MlFeatureVector.VolumeSpike),
-                nameof(MlFeatureVector.PriceVsSma20),
-                nameof(MlFeatureVector.RsRating),
-                nameof(MlFeatureVector.RoleWtdInsiderBuyScore30D),
-                nameof(MlFeatureVector.RoleWtdInsiderSellScore30D),
-                nameof(MlFeatureVector.TotalOptionsVolumeSpike),
-                nameof(MlFeatureVector.HfConsecutiveAccumulation),
-                nameof(MlFeatureVector.AvgEpsSurprisePct3Q),
-                nameof(MlFeatureVector.EarningsBothBeat),
-                nameof(MlFeatureVector.DividendRaiseStreak),
-                nameof(MlFeatureVector.IsSpecialDividend),
-                nameof(MlFeatureVector.Return7D),
-                nameof(MlFeatureVector.Return14D),
-                nameof(MlFeatureVector.AccDistScore),
-                nameof(MlFeatureVector.SiDaysToCover),
-                nameof(MlFeatureVector.SiChangePercent),
-                nameof(MlFeatureVector.SiMomentum),
-                nameof(MlFeatureVector.SiConsecutiveIncreases),
-                nameof(MlFeatureVector.SiSqueezeScore))
+            .Concatenate("Features", featureColumns)
             .Append(mlContext.BinaryClassification.Trainers.FastTree(new FastTreeBinaryTrainer.Options
             {
                 NumberOfTrees = opts.NumberOfTrees,
