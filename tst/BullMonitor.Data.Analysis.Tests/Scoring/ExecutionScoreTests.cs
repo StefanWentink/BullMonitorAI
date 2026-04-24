@@ -47,7 +47,7 @@ public sealed class ExecutionScoreTests
         new()
         {
             NewRating = "buy",
-            RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-daysAgo),
+            Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-daysAgo),
             PreviousPriceTarget = prev,
             PriceTarget = curr,
             AnalystSuccessRate = successRate,
@@ -75,8 +75,8 @@ public sealed class ExecutionScoreTests
         {
             Stock = SomeStock(),
             AnalystRatings = [
-                new() { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-10) },
-                new() { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 120m },
+                new() { NewRating = "buy", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-10) },
+                new() { NewRating = "buy", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 120m },
             ],
         };
 

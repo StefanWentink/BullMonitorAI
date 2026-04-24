@@ -18,17 +18,18 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
     {
         var latest = await Query.First(
             condition: null,
-            orderBy: r => r.SettlementDate,
+            orderBy: r => r.Date,
             descending: true,
             cancellationToken);
 
-        return latest?.SettlementDate;
+        return latest?.Date;
     }
 
     public async Task<bool> HasSettlementDate(int stockId, DateOnly settlementDate, CancellationToken cancellationToken)
-        => await Query.Count(
-            r => r.StockId == stockId && r.SettlementDate == settlementDate,
-            cancellationToken) > 0;
+        => await Query
+            .Count(
+                r => r.StockId == stockId && r.Date == settlementDate,
+                cancellationToken) > 0;
 
     public async Task<List<DateOnly>> HasSettlementDates(
         int stockId,
@@ -36,7 +37,7 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
         CancellationToken cancellationToken)
         => await Query
             .Get(
-                r => r.StockId == stockId && settlementDates.Contains(r.SettlementDate),
-                r => r.SettlementDate,
+                r => r.StockId == stockId && settlementDates.Contains(r.Date),
+                r => r.Date,
                 cancellationToken);
 }

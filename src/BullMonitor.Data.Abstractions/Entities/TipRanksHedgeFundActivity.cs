@@ -1,10 +1,12 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
 /// One row per stock per reporting quarter from TipRanks stock-hedge-funds.
 /// Natural key: StockId + Date.  New quarters are appended; old rows are preserved.
 /// </summary>
-public class TipRanksHedgeFundActivity
+public class TipRanksHedgeFundActivity : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }

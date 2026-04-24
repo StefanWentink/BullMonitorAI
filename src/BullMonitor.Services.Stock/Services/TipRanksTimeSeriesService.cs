@@ -88,7 +88,7 @@ internal sealed class TipRanksTimeSeriesService(
             {
                 StockId = stockId,
                 ExternalId = r.ExternalId,
-                RatingDate = r.Date,
+                Date = r.Date,
                 NewRating = r.NewRating,
                 Action = r.Action.ToString().ToLowerInvariant(),
                 PriceTarget = r.PriceTarget,
@@ -182,7 +182,7 @@ internal sealed class TipRanksTimeSeriesService(
                 StockId = stockId,
                 FiscalYear = r.FiscalYear!.Value,
                 FiscalQuarter = r.FiscalQuarter!.Value,
-                ReportedDate = r.ReportedDate,
+                Date = r.ReportedDate,
                 EpsEstimate = r.EpsEstimate,
                 EpsActual = r.EpsActual,
                 EpsSurprisePercent = Surprise(r.EpsActual, r.EpsEstimate),
@@ -229,7 +229,7 @@ internal sealed class TipRanksTimeSeriesService(
             {
                 StockId = stockId,
                 ExternalId = r.ExternalId,
-                TransactionDate = r.TransactionDate,
+                Date = r.TransactionDate,
                 TransactionType = r.TransactionType,
                 ActionType = r.ActionType,
                 SharesAmount = r.SharesAmount,
@@ -304,7 +304,7 @@ internal sealed class TipRanksTimeSeriesService(
 
         var existing = (await DividendQuery.Get(
             x => x.StockId == stockId,
-            x => x.ExDate,
+            x => x.Date,
             cancellationToken))
             .ToHashSet();
 
@@ -314,7 +314,7 @@ internal sealed class TipRanksTimeSeriesService(
             .Select(r => new TipRanksDividend
             {
                 StockId = stockId,
-                ExDate = r.ExDate,
+                Date = r.ExDate,
                 PayDate = r.PayDate,
                 Amount = r.Amount,
                 Yield = r.Yield,

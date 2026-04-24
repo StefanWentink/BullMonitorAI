@@ -1,15 +1,19 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
 /// One row per dividend payment from TipRanks stock-dividends.
-/// Natural key: StockId + ExDate.  Each ex-dividend date is unique per stock.
+/// Natural key: StockId + ExDate (the ex-dividend date, mapped from <c>ExDate</c>).
+/// Each ex-dividend date is unique per stock.
 /// </summary>
-public class TipRanksDividend
+public class TipRanksDividend : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
 
-    public DateOnly ExDate { get; set; }
+    /// <summary>Ex-dividend date published by TipRanks (unique per stock). Stored in DB as <c>ExDate</c>.</summary>
+    public DateOnly Date { get; set; }
     public DateOnly? PayDate { get; set; }
 
     /// <summary>Dividend amount per share in the stock's native currency.</summary>

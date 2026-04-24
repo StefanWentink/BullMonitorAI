@@ -19,7 +19,7 @@ internal sealed class FinraShortVolumeDailyService(IEntityQuery<FinraShortVolume
         ICollection<DateOnly> tradeDates,
         CancellationToken cancellationToken)
         => await Query.Get(
-            r => r.StockId == stockId && tradeDates.Contains(r.TradeDate),
-            r => r.TradeDate,
+            r => r.StockId == stockId && tradeDates.Contains(r.Date),
+            r => r.Date,
             cancellationToken);
 }

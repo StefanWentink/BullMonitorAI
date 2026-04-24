@@ -1,16 +1,18 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
 /// One Zacks data snapshot per stock per calendar day.
 /// Stored on every sync run; historical rows are never overwritten.
 /// </summary>
-public class ZacksRating
+public class ZacksRating : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
 
-    /// <summary>Calendar date on which this snapshot was synced (unique per stock per day).</summary>
-    public DateOnly SyncDate { get; set; }
+    /// <summary>Calendar date on which this snapshot was synced (unique per stock per day). Stored in DB as <c>SyncDate</c>.</summary>
+    public DateOnly Date { get; set; }
 
     // ── Rank ──────────────────────────────────────────────────────────────────
 

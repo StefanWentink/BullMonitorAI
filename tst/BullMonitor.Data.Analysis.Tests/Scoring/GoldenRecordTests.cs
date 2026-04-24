@@ -293,9 +293,9 @@ public sealed class GoldenRecordTests
             ],
             AnalystRatings =
             [
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
-                new TipRanksAnalystRating { NewRating = "buy", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-30), PriceTarget = 158m, PreviousPriceTarget = 145m },
+                new TipRanksAnalystRating { NewRating = "buy", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-10), PriceTarget = 165m, PreviousPriceTarget = 155m },
+                new TipRanksAnalystRating { NewRating = "buy", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-15), PriceTarget = 160m, PreviousPriceTarget = 150m },
+                new TipRanksAnalystRating { NewRating = "buy", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-30), PriceTarget = 158m, PreviousPriceTarget = 145m },
             ],
         };
 
@@ -375,8 +375,8 @@ public sealed class GoldenRecordTests
             ],
             AnalystRatings =
             [
-                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
-                new TipRanksAnalystRating { NewRating = "sell", RatingDate = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },
+                new TipRanksAnalystRating { NewRating = "sell", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-5),  PriceTarget = 45m, PreviousPriceTarget = 55m },
+                new TipRanksAnalystRating { NewRating = "sell", Date = DateOnly.FromDateTime(DateTime.Today).AddDays(-20), PriceTarget = 48m, PreviousPriceTarget = 60m },
             ],
         };
 }

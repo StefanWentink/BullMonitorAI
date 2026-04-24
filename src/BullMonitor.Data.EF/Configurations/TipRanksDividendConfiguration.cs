@@ -14,9 +14,10 @@ public class TipRanksDividendConfiguration : IEntityTypeConfiguration<TipRanksDi
 
         builder.Property(x => x.Amount).HasPrecision(18, 6);
         builder.Property(x => x.Frequency).HasMaxLength(20);
+        builder.Property(x => x.Date).HasColumnName("ExDate");
 
         builder
-            .HasIndex(x => new { x.StockId, x.ExDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_TipRanksDividend_Unique_Per_Stock_ExDate");
 

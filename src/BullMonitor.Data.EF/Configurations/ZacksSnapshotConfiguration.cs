@@ -34,12 +34,14 @@ public class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating>
         builder.Property(x => x.EpsNextYearEstimate).HasPrecision(18, 4);
         builder.Property(x => x.EpsLatestSurprise).HasPrecision(18, 4);
 
+        builder.Property(x => x.Date).HasColumnName("SyncDate");
+
         builder
-            .HasIndex(x => new { x.StockId, x.SyncDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_ZacksSnapshot_Unique_Per_Stock_Date");
 
-        builder.HasIndex(x => x.SyncDate);
+        builder.HasIndex(x => x.Date);
         builder.HasIndex(x => x.ZacksRank);
     }
 }

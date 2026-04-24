@@ -16,10 +16,11 @@ public class FinraThresholdListConfiguration : IEntityTypeConfiguration<FinraThr
         builder.Property(x => x.RegShoThresholdFlag).HasMaxLength(4);
         builder.Property(x => x.Rule4320Flag).HasMaxLength(4);
         builder.Property(x => x.MarketClassCode).HasMaxLength(10);
+        builder.Property(x => x.Date).HasColumnName("TradeDate");
 
         // One record per stock per daily trade date
         builder
-            .HasIndex(x => new { x.StockId, x.TradeDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_FinraThresholdList_Unique_Per_Stock_Date");
 

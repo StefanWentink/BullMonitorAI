@@ -71,11 +71,11 @@ public sealed class FinraThresholdListImportService(
 
         foreach (var group in grouped)
         {
-            var tradeDates = group.Select(e => e.TradeDate).Distinct().ToList();
+            var tradeDates = group.Select(e => e.Date).Distinct().ToList();
             var existing = await QueryService.HasTradeDates(group.Key, tradeDates, cancellationToken);
             var existingSet = existing.ToHashSet();
 
-            var newEntities = group.Where(e => !existingSet.Contains(e.TradeDate)).ToList();
+            var newEntities = group.Where(e => !existingSet.Contains(e.Date)).ToList();
             skipped += group.Count() - newEntities.Count;
 
             if (newEntities.Count == 0)

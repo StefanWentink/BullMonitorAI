@@ -31,9 +31,11 @@ public class Stock
     public ICollection<TipRanksHedgeFundActivity> HedgeFundActivities { get; set; } = [];
     public ICollection<TipRanksOptionsActivity> OptionsActivities { get; set; } = [];
     public ICollection<TipRanksAnalystRating> AnalystRatings { get; set; } = [];
+    public ICollection<TipRanksDividend> Dividends { get; set; } = [];
     public ICollection<FinraThresholdList> ThresholdListEntries { get; set; } = [];
     public ICollection<FinraShortInterest> ShortInterests { get; set; } = [];
     public ICollection<FinraShortVolumeDaily> ShortVolumeDaily { get; set; } = [];
     public ICollection<TipRanksInsiderTransaction> InsiderTransactions { get; set; } = [];
     public ICollection<TipRanksConsensusSnapshot> ConsensusSnapshots { get; set; } = [];
+    public ICollection<TipRanksDrugPipelineEntry> DrugPipelineEntries { get; set; } = [];
 }

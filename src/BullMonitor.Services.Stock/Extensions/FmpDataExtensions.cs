@@ -9,7 +9,7 @@ internal static class FmpDataExtensions
         new()
         {
             StockId          = stockId,
-            RatingDate       = date,
+            Date             = date,
             BuyCount         = data.Snapshot?.BuyCount ?? 0,
             HoldCount        = data.Snapshot?.HoldCount ?? 0,
             SellCount        = data.Snapshot?.SellCount ?? 0,

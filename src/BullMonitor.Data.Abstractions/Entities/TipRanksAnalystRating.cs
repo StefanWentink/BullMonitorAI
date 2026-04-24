@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// New events are appended on each sync; existing rows are never touched.
 /// Supersedes the aggregate-only buy/hold/sell counts in <see cref="TipRanksRating"/>.
 /// </summary>
-public class TipRanksAnalystRating
+public class TipRanksAnalystRating : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
@@ -14,7 +16,7 @@ public class TipRanksAnalystRating
     /// <summary>TipRanks _id field — unique per rating event; used for deduplication.</summary>
     public string? ExternalId { get; set; }
 
-    public DateOnly RatingDate { get; set; }
+    public DateOnly Date { get; set; }
 
     /// <summary>"buy" | "hold" | "sell".</summary>
     public required string NewRating { get; set; }

@@ -21,7 +21,7 @@ internal static class InferenceRowAdapter
         // Analyst events from StockAnalysisData.AnalystRatings
         var analystEvents = data.AnalystRatings
             .Select(r => new AnalystEvent(
-                r.RatingDate,
+                r.Date,
                 r.NewRating,
                 r.Action,
                 r.PriceTarget,
@@ -40,7 +40,7 @@ internal static class InferenceRowAdapter
         // Insider events
         var insiderEvents = data.InsiderTransactions
             .Select(t => new InsiderEvent(
-                t.TransactionDate,
+                t.Date,
                 t.TransactionType,
                 t.ActionType,
                 t.SharesAmount,
@@ -49,8 +49,8 @@ internal static class InferenceRowAdapter
 
         // Earnings context
         var sortedEarnings = data.EarningsHistory
-            .Where(e => e.ReportedDate.HasValue)
-            .OrderByDescending(e => e.ReportedDate!.Value)
+            .Where(e => e.Date.HasValue)
+            .OrderByDescending(e => e.Date!.Value)
             .ToList();
 
         var lastEarnings  = sortedEarnings.FirstOrDefault();
@@ -63,8 +63,8 @@ internal static class InferenceRowAdapter
             LastRevSurprisePct  = lastEarnings?.RevenueSurprisePercent,
             EpsBeatStreak       = epsBeatStreak,
             RevBeatStreak       = revBeatStreak,
-            LastReportedDate    = lastEarnings?.ReportedDate,
-            NextExpectedDate    = lastEarnings?.ReportedDate?.AddDays(91),
+            LastReportedDate    = lastEarnings?.Date,
+            NextExpectedDate    = lastEarnings?.Date?.AddDays(91),
             AvgEpsSurprisePct3Q = sortedEarnings.Count > 0
                 ? sortedEarnings.Take(3).Average(e => e.EpsSurprisePercent ?? 0)
                 : null,

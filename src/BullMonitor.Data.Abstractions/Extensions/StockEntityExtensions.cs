@@ -11,10 +11,10 @@ public static class StockEntityExtensions
         {
             Stock = stock,
             ZacksRatingHistory = stock.ZacksRatings
-                .OrderByDescending(z => z.SyncDate)
+                .OrderByDescending(z => z.Date)
                 .ToList(),
             TipRanksRatingHistory = stock.TipRanksRatings
-                .OrderByDescending(t => t.RatingDate)
+                .OrderByDescending(t => t.Date)
                 .ToList(),
             LatestPrice = stock.Prices.FirstOrDefault(),
             LatestFmp = stock.FmpRatings.FirstOrDefault(),

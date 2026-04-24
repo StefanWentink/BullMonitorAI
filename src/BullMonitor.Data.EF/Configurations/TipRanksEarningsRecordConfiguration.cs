@@ -14,6 +14,7 @@ public class TipRanksEarningsRecordConfiguration : IEntityTypeConfiguration<TipR
 
         builder.Property(x => x.EpsSurprisePercent).HasPrecision(10, 6);
         builder.Property(x => x.RevenueSurprisePercent).HasPrecision(10, 6);
+        builder.Property(x => x.Date).HasColumnName("ReportedDate");
 
         builder
             .HasIndex(x => new { x.StockId, x.FiscalYear, x.FiscalQuarter })

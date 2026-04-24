@@ -10,7 +10,7 @@ internal static class ZacksDataExtensions
         new()
         {
             StockId                 = stockId,
-            SyncDate                = syncDate,
+            Date                    = syncDate,
             ZacksRank               = data.Snapshot?.ZacksRank,
             ZacksRankText           = data.Snapshot?.ZacksRankText,
             Last                    = data.Snapshot?.Last,

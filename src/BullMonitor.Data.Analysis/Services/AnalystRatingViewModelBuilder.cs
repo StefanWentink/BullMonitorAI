@@ -38,20 +38,20 @@ internal static class AnalystRatingViewModelBuilder
 
         return new AnalystRatingViewModel
         {
-            RatingDate          = r.RatingDate,
-            NewRating           = r.NewRating,
-            Action              = r.Action,
-            PriceTarget         = r.PriceTarget,
+            RatingDate = r.Date,
+            NewRating = r.NewRating,
+            Action = r.Action,
+            PriceTarget = r.PriceTarget,
             PreviousPriceTarget = r.PreviousPriceTarget,
-            RatingScore         = MapRatingScore(r.NewRating),
-            IsPtRaise           = isPtRaise,
-            AnalystFirm         = r.AnalystFirm,
-            AnalystName         = r.AnalystName,
-            AnalystRank         = r.AnalystRank,
-            SuccessRate         = r.AnalystSuccessRate,
-            AvgReturn           = r.AnalystAvgReturn,
-            QualityScore        = qualityScore,
-            QualityWeight       = ComputeWeight(r, today),
+            RatingScore = MapRatingScore(r.NewRating),
+            IsPtRaise = isPtRaise,
+            AnalystFirm = r.AnalystFirm,
+            AnalystName = r.AnalystName,
+            AnalystRank = r.AnalystRank,
+            SuccessRate = r.AnalystSuccessRate,
+            AvgReturn = r.AnalystAvgReturn,
+            QualityScore = qualityScore,
+            QualityWeight = ComputeWeight(r, today),
         };
     }
 
@@ -69,7 +69,7 @@ internal static class AnalystRatingViewModelBuilder
         DateOnly chartStart)
     {
         var withPt = ratings
-            .Where(r => r.PriceTarget != null && r.RatingDate != default)
+            .Where(r => r.PriceTarget != null && r.Date != default)
             .ToList();
 
         if (withPt.Count == 0) return [];
@@ -82,17 +82,17 @@ internal static class AnalystRatingViewModelBuilder
         foreach (var wk in weeks)
         {
             // Mid-week proxy: Wednesday of this week.
-            var wkRef           = wk.AddDays(3);
+            var wkRef = wk.AddDays(3);
             var hardExpiryStart = wkRef.AddDays(-HardExpiryDays);
 
             var ptRatings = withPt
-                .Where(r => r.RatingDate <= wkRef && r.RatingDate >= hardExpiryStart)
+                .Where(r => r.Date <= wkRef && r.Date >= hardExpiryStart)
                 .ToList();
 
             if (ptRatings.Count == 0) continue;
 
-            var simple   = (decimal)(ptRatings.Sum(r => (double)r.PriceTarget!.Value) / ptRatings.Count);
-            var totalW   = ptRatings.Sum(r => ComputeWeight(r, wkRef));
+            var simple = (decimal)(ptRatings.Sum(r => (double)r.PriceTarget!.Value) / ptRatings.Count);
+            var totalW = ptRatings.Sum(r => ComputeWeight(r, wkRef));
             var weighted = totalW > 0
                 ? (decimal)(ptRatings.Sum(r => (double)r.PriceTarget!.Value * ComputeWeight(r, wkRef)) / totalW)
                 : simple;
@@ -113,7 +113,7 @@ internal static class AnalystRatingViewModelBuilder
     {
         if (rating is null) return null;
         var s = rating.ToLowerInvariant().Trim();
-        if (s.Contains("strong buy"))  return 90;
+        if (s.Contains("strong buy")) return 90;
         if (s is "buy" or "outperform" or "overweight") return 70;
         if (s is "hold" or "neutral" or "equal-weight" or "market perform") return 50;
         if (s is "sell" or "underperform" or "underweight") return 25;
@@ -132,9 +132,9 @@ internal static class AnalystRatingViewModelBuilder
 
     private static double ComputeWeight(TipRanksAnalystRating r, DateTime refDateUtc)
     {
-        var ratingDt   = r.RatingDate.ToDateTime(TimeOnly.MinValue);
-        var monthsOld  = Math.Max(0, (refDateUtc - ratingDt).TotalDays / 30.44);
-        var qFactor    = StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) / 100.0;
+        var ratingDt = r.Date.ToDateTime(TimeOnly.MinValue);
+        var monthsOld = Math.Max(0, (refDateUtc - ratingDt).TotalDays / 30.44);
+        var qFactor = StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) / 100.0;
         return qFactor * Math.Exp(-monthsOld / HalfLifeMonths);
     }
 
@@ -146,9 +146,9 @@ internal static class AnalystRatingViewModelBuilder
 
     private static List<DateOnly> EnumerateWeekStarts(DateOnly earliest, DateOnly today)
     {
-        var weeks  = new List<DateOnly>();
+        var weeks = new List<DateOnly>();
         var cursor = SundayOf(earliest);
-        var end    = SundayOf(today);
+        var end = SundayOf(today);
         while (cursor <= end)
         {
             weeks.Add(cursor);

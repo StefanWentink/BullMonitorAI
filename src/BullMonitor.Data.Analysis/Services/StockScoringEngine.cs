@@ -674,14 +674,14 @@ internal static class StockScoringEngine
         double denominator = 0.0;
         int qualifyingCount = 0;
 
-        foreach (var r in ratings.Where(r => r.RatingDate >= hardExpiry))
+        foreach (var r in ratings.Where(r => r.Date >= hardExpiry))
         {
             if (r.PriceTarget is not decimal pt) continue;
 
             // Time decay: windowDays is the 1/e halflife.
             // A revision made exactly windowDays ago carries exp(-1) ≈ 37 % of a fresh one.
             // Revisions inside the window dominate; older ones fade but still contribute.
-            var daysOld = Math.Max(0, today.DayNumber - r.RatingDate.DayNumber);
+            var daysOld = Math.Max(0, today.DayNumber - r.Date.DayNumber);
             var timeDecay = Math.Exp(-(double)daysOld / windowDays);
 
             double quality = ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) / 100.0 * timeDecay;
@@ -817,10 +817,11 @@ internal static class StockScoringEngine
         StockAnalysisOptions options)
     {
         var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-options.TopAnalystPickWindowDays);
-        return ratings.Any(r =>
-            r.RatingDate >= cutoff &&
-            ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= options.TopAnalystQualityThreshold &&
-            IsTopAnalystBuyRating(r.NewRating));
+        return ratings
+            .Any(r =>
+                r.Date >= cutoff &&
+                ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= options.TopAnalystQualityThreshold &&
+                IsTopAnalystBuyRating(r.NewRating));
     }
 
     private static bool IsTopAnalystBuyRating(string? rating)
@@ -1300,7 +1301,7 @@ internal static class StockScoringEngine
                 .Where(x => string.Equals(x.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
                 .Sum(x =>
                 {
-                    var daysOld = Math.Max(0, today.DayNumber - x.TransactionDate.DayNumber);
+                    var daysOld = Math.Max(0, today.DayNumber - x.Date.DayNumber);
                     return (x.SharesAmount ?? 0L)
                            * Math.Exp(-daysOld / halflifeDays)
                            * ActionTypeWeight(x.ActionType, isBuy: true);
@@ -1309,7 +1310,7 @@ internal static class StockScoringEngine
                 .Where(x => string.Equals(x.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
                 .Sum(x =>
                 {
-                    var daysOld = Math.Max(0, today.DayNumber - x.TransactionDate.DayNumber);
+                    var daysOld = Math.Max(0, today.DayNumber - x.Date.DayNumber);
                     return (x.SharesAmount ?? 0L)
                            * Math.Exp(-daysOld / halflifeDays)
                            * ActionTypeWeight(x.ActionType, isBuy: false);

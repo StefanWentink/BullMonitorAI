@@ -17,12 +17,13 @@ public class YahooRatingConfiguration : IEntityTypeConfiguration<YahooRating>
         builder.Property(x => x.HighPriceTarget).HasPrecision(18, 4);
         builder.Property(x => x.LowPriceTarget).HasPrecision(18, 4);
         builder.Property(x => x.LatestClose).HasPrecision(18, 4);
+        builder.Property(x => x.Date).HasColumnName("RatingDate");
 
         builder
-            .HasIndex(x => new { x.StockId, x.RatingDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_YahooRating_Unique_Per_Stock_Date");
 
-        builder.HasIndex(x => x.RatingDate);
+        builder.HasIndex(x => x.Date);
     }
 }

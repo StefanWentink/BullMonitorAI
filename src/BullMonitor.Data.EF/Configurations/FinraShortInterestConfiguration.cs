@@ -20,8 +20,10 @@ public class FinraShortInterestConfiguration : IEntityTypeConfiguration<FinraSho
             .HasMaxLength(10);
 
         // One record per stock per biweekly settlement date
+        builder.Property(x => x.Date).HasColumnName("SettlementDate");
+
         builder
-            .HasIndex(x => new { x.StockId, x.SettlementDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_FinraShortInterest_Unique_Per_Stock_Date");
 

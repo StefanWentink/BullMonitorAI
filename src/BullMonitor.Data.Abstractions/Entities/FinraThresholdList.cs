@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -7,13 +9,13 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// Mandatory broker close-out is triggered within 13 consecutive settlement days.
 /// Rows are append-only; historical records are never overwritten.
 /// </summary>
-public class FinraThresholdList
+public class FinraThresholdList : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
 
     /// <summary>Daily trade date published by FINRA for this threshold record.</summary>
-    public DateOnly TradeDate { get; set; }
+    public DateOnly Date { get; set; }
 
     /// <summary>Calendar date on which BullMonitor synced this record.</summary>
     public DateOnly SyncDate { get; set; }

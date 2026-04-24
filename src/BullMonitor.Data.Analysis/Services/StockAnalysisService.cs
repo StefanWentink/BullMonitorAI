@@ -407,8 +407,8 @@ public sealed class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = data.LatestZacks?.SyncDate,
-            TipRanksDataDate = data.LatestTipRanks?.RatingDate,
+            ZacksDataDate = data.LatestZacks?.Date,
+            TipRanksDataDate = data.LatestTipRanks?.Date,
             PriceDataDate = data.LatestPrice?.Date,
             Scores = scores,
             ScoreVelocity = velocity,
@@ -513,10 +513,10 @@ public sealed class StockAnalysisService(
             AnalystUpsidePercent = upsidePercent,
             AnalystPriceTarget = rawPriceTarget,
             AnalystCount = analystCount,
-            ZacksDataDate = data.LatestZacks?.SyncDate,
-            TipRanksDataDate = data.LatestTipRanks?.RatingDate,
+            ZacksDataDate = data.LatestZacks?.Date,
+            TipRanksDataDate = data.LatestTipRanks?.Date,
             PriceDataDate = data.LatestPrice?.Date,
-            FinraDataDate = data.LatestFinraShortInterest?.SettlementDate,
+            FinraDataDate = data.LatestFinraShortInterest?.Date,
             BuyAdvice = dimensions.ToBuyAdvice(),
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             InvestmentProfile = profile,
@@ -531,7 +531,7 @@ public sealed class StockAnalysisService(
             LatestFmp = data.LatestFmp,
             LatestYahoo = data.LatestYahoo,
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
-            InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.TransactionDate)],
+            InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.Date)],
             AnalystRatings = BuildAnalystRatingViewModels(data.AnalystRatings),
             AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(
                 data.AnalystRatings,
@@ -606,8 +606,8 @@ public sealed class StockAnalysisService(
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         return [.. ratings
-            .Where(r => r.RatingDate != default)
-            .OrderByDescending(r => r.RatingDate)
+            .Where(r => r.Date != default)
+            .OrderByDescending(r => r.Date)
             .Select(r => AnalystRatingViewModelBuilder.ToViewModel(r, today))];
     }
 

@@ -23,5 +23,10 @@ public class TipRanksDrugPipelineEntryConfiguration : IEntityTypeConfiguration<T
             .HasDatabaseName("IX_TipRanksDrugPipelineEntry_Unique_Per_Stock_Name_Stage");
 
         builder.HasIndex(x => x.StockId);
+
+        builder
+            .HasOne(x => x.Stock)
+            .WithMany(s => s.DrugPipelineEntries)
+            .HasForeignKey(x => x.StockId);
     }
 }

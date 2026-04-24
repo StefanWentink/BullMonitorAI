@@ -1,0 +1,12 @@
+{
+  "TrainedUtc": "2026-04-24T16:56:42.86819Z",
+  "TotalRows": 55812,
+  "PositiveRows": 357,
+  "PositiveRatePct": 0.6,
+  "TrainingFrom": "2025-04-01",
+  "TrainingTo": "2026-03-25",
+  "Accuracy": 0.9936,
+  "Auc": 0.7583,
+  "F1Score": 0.0779,
+  "LogLoss": 0.0518
+}

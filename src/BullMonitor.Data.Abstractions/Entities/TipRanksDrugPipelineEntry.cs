@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -5,10 +7,11 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// Natural key: StockId + Name + Stage.
 /// New entries are appended on each sync; existing rows are never modified.
 /// </summary>
-public class TipRanksDrugPipelineEntry
+public class TipRanksDrugPipelineEntry : IStockIdEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
+    public Stock Stock { get; set; } = null!;
 
     /// <summary>Drug / compound name.</summary>
     public string? Name { get; set; }
@@ -28,6 +31,4 @@ public class TipRanksDrugPipelineEntry
     public DateOnly? Date { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    public Stock Stock { get; set; } = null!;
 }

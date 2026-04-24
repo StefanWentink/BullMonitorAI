@@ -176,18 +176,18 @@ internal sealed class StockAnalysisQuery(
         // Fallback: daily TipRanksRating snapshots (typically ≤ 90-day window)
         var rows = await db.TipRanksRatings
             .AsNoTracking()
-            .Where(t => t.StockId == stockId && t.RatingDate >= cutoff)
-            .OrderBy(t => t.RatingDate)
+            .Where(t => t.StockId == stockId && t.Date >= cutoff)
+            .OrderBy(t => t.Date)
             .Select(t => new
             {
-                t.RatingDate,
+                t.Date,
                 Buy = t.AnalystBuyCount ?? 0,
                 Hold = t.AnalystHoldCount ?? 0,
                 Sell = t.AnalystSellCount ?? 0,
             })
             .ToListAsync(cancellationToken);
 
-        return rows.Select(r => (r.RatingDate, r.Buy, r.Hold, r.Sell)).ToList();
+        return rows.Select(r => (r.Date, r.Buy, r.Hold, r.Sell)).ToList();
     }
 
     /// <summary>
@@ -224,23 +224,23 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.StockMarket)
             .Include(s => s.Currency)
             .Include(s => s.ZacksRatings
-                .Where(z => z.SyncDate >= lower && z.SyncDate <= upper)
-                .OrderByDescending(z => z.SyncDate)
+                .Where(z => z.Date >= lower && z.Date <= upper)
+                .OrderByDescending(z => z.Date)
                 .Take(7))
             .Include(s => s.TipRanksRatings
-                .Where(t => t.RatingDate >= lower && t.RatingDate <= upper)
-                .OrderByDescending(t => t.RatingDate)
+                .Where(t => t.Date >= lower && t.Date <= upper)
+                .OrderByDescending(t => t.Date)
                 .Take(7))
             .Include(s => s.Prices
                 .Where(p => p.Date >= lower && p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(1))
             .Include(s => s.FmpRatings
-                .Where(f => f.RatingDate >= lower && f.RatingDate <= upper)
-                .OrderByDescending(f => f.RatingDate)
+                .Where(f => f.Date >= lower && f.Date <= upper)
+                .OrderByDescending(f => f.Date)
                 .Take(1))
             .Include(s => s.YahooRatings
-                .Where(y => y.RatingDate >= lower && y.RatingDate <= upper)
-                .OrderByDescending(y => y.RatingDate)
+                .Where(y => y.Date >= lower && y.Date <= upper)
+                .OrderByDescending(y => y.Date)
                 .Take(1))
             .Include(s => s.EarningsRecords
                 .OrderByDescending(e => e.FiscalYear)
@@ -253,18 +253,18 @@ internal sealed class StockAnalysisQuery(
                 .Where(o => o.Date >= optionsCutoff)
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
-                .Where(ar => ar.RatingDate >= analystCutoff)
-                .OrderByDescending(ar => ar.RatingDate).Take(analystRatingsTake))
+                .Where(ar => ar.Date >= analystCutoff)
+                .OrderByDescending(ar => ar.Date).Take(analystRatingsTake))
             .Include(s => s.ShortInterests
-                .Where(f => f.SettlementDate >= siCutoff)
-                .OrderByDescending(f => f.SettlementDate)
+                .Where(f => f.Date >= siCutoff)
+                .OrderByDescending(f => f.Date)
                 .Take(2))
             .Include(s => s.InsiderTransactions
-                .Where(i => i.TransactionDate >= insiderCutoff)
-                .OrderByDescending(i => i.TransactionDate))
+                .Where(i => i.Date >= insiderCutoff)
+                .OrderByDescending(i => i.Date))
             .Include(s => s.ShortVolumeDaily
-                .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= upper)
-                .OrderByDescending(v => v.TradeDate)
+                .Where(v => v.Date >= svrCutoff && v.Date <= upper)
+                .OrderByDescending(v => v.Date)
                 .Take(30))
             .Include(s => s.ConsensusSnapshots
                 .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= upper)
@@ -294,23 +294,23 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.StockMarket)
             .Include(s => s.Currency)
             .Include(s => s.ZacksRatings
-                .Where(z => z.SyncDate >= since)
-                .OrderBy(z => z.SyncDate)
+                .Where(z => z.Date >= since)
+                .OrderBy(z => z.Date)
                 .Take(1))
             .Include(s => s.TipRanksRatings
-                .Where(t => t.RatingDate >= since)
-                .OrderBy(t => t.RatingDate)
+                .Where(t => t.Date >= since)
+                .OrderBy(t => t.Date)
                 .Take(1))
             .Include(s => s.Prices
                 .Where(p => p.Date >= since)
                 .OrderBy(p => p.Date).Take(1))
             .Include(s => s.FmpRatings
-                .Where(f => f.RatingDate >= since)
-                .OrderBy(f => f.RatingDate)
+                .Where(f => f.Date >= since)
+                .OrderBy(f => f.Date)
                 .Take(1))
             .Include(s => s.YahooRatings
-                .Where(y => y.RatingDate >= since)
-                .OrderBy(y => y.RatingDate)
+                .Where(y => y.Date >= since)
+                .OrderBy(y => y.Date)
                 .Take(1))
             .Include(s => s.EarningsRecords
                 .Where(h => h.FiscalYear <= since.Year && h.FiscalQuarter < quarter)
@@ -324,18 +324,18 @@ internal sealed class StockAnalysisQuery(
                 .Where(o => o.Date >= optionsCutoff && o.Date <= since)
                 .OrderByDescending(o => o.Date))
             .Include(s => s.AnalystRatings
-                .Where(ar => ar.RatingDate >= analystCutoff && ar.RatingDate <= since)
-                .OrderByDescending(ar => ar.RatingDate).Take(50))
+                .Where(ar => ar.Date >= analystCutoff && ar.Date <= since)
+                .OrderByDescending(ar => ar.Date).Take(50))
             .Include(s => s.ShortInterests
-                .Where(f => f.SettlementDate <= since)
-                .OrderByDescending(f => f.SettlementDate)
+                .Where(f => f.Date <= since)
+                .OrderByDescending(f => f.Date)
                 .Take(2))
             .Include(s => s.InsiderTransactions
-                .Where(i => i.TransactionDate >= insiderCutoff && i.TransactionDate <= since)
-                .OrderByDescending(i => i.TransactionDate))
+                .Where(i => i.Date >= insiderCutoff && i.Date <= since)
+                .OrderByDescending(i => i.Date))
             .Include(s => s.ShortVolumeDaily
-                .Where(v => v.TradeDate >= svrCutoff && v.TradeDate <= since)
-                .OrderByDescending(v => v.TradeDate)
+                .Where(v => v.Date >= svrCutoff && v.Date <= since)
+                .OrderByDescending(v => v.Date)
                 .Take(30))
             .Include(s => s.ConsensusSnapshots
                 .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= since)
@@ -361,13 +361,13 @@ internal sealed class StockAnalysisQuery(
                 AvgReturn = g.Max(r => r.AnalystAvgReturn),
                 TotalRatings = g.Count(),
                 RecentBuyCount = g.Count(r =>
-                    r.RatingDate >= recentCutoff &&
+                    r.Date >= recentCutoff &&
                     r.NewRating != null &&
                     (r.NewRating.Contains("buy") || r.NewRating.Contains("Buy") ||
                      r.NewRating == "outperform" || r.NewRating == "Outperform" ||
                      r.NewRating == "overweight" || r.NewRating == "Overweight")),
                 StocksCount = g.Select(r => r.StockId).Distinct().Count(),
-                MostRecentDate = g.Max(r => r.RatingDate),
+                MostRecentDate = g.Max(r => r.Date),
             })
             .ToListAsync(cancellationToken);
 
@@ -386,7 +386,7 @@ internal sealed class StockAnalysisQuery(
         var rows = await db.TipRanksAnalystRatings
             .AsNoTracking()
             .Where(r => r.AnalystName != null
-                     && r.RatingDate >= cutoff
+                     && r.Date >= cutoff
                      && r.NewRating != null
                      && (r.NewRating.Contains("buy") || r.NewRating.Contains("Buy") ||
                          r.NewRating == "outperform" || r.NewRating == "Outperform" ||
@@ -398,7 +398,7 @@ internal sealed class StockAnalysisQuery(
                 Name = r.Stock.Name,
                 r.PriceTarget,
                 r.PreviousPriceTarget,
-                r.RatingDate,
+                RatingDate = r.Date,
                 r.NewRating,
             })
             .ToListAsync(cancellationToken);

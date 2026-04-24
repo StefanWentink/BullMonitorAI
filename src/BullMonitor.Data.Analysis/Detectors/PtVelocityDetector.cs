@@ -11,9 +11,9 @@ namespace BullMonitor.Data.Analysis.Detectors;
 /// </summary>
 public sealed class PtVelocityDetector : ISignalDetector
 {
-    private const double QualityThreshold  = 60.0;
+    private const double QualityThreshold = 60.0;
     private const double VelocityThreshold = 0.04; // 4 % lift
-    private const int    MinRecentRatings  = 2;
+    private const int MinRecentRatings = 2;
 
     public MomentumSignal? Detect(StockAnalysisData data, DateOnly referenceDate)
     {
@@ -21,14 +21,14 @@ public sealed class PtVelocityDetector : ISignalDetector
         var cutoff90d = referenceDate.AddDays(-90);
 
         var recentPts = data.AnalystRatings
-            .Where(r => r.RatingDate >= cutoff30d
+            .Where(r => r.Date >= cutoff30d
                      && r.PriceTarget.HasValue
                      && StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= QualityThreshold)
             .Select(r => (double)r.PriceTarget!.Value)
             .ToList();
 
         var previousPts = data.AnalystRatings
-            .Where(r => r.RatingDate < cutoff30d && r.RatingDate >= cutoff90d
+            .Where(r => r.Date < cutoff30d && r.Date >= cutoff90d
                      && r.PriceTarget.HasValue
                      && StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) >= QualityThreshold)
             .Select(r => (double)r.PriceTarget!.Value)
@@ -37,16 +37,16 @@ public sealed class PtVelocityDetector : ISignalDetector
         if (recentPts.Count < MinRecentRatings || previousPts.Count == 0) return null;
 
         var avgRecent = recentPts.Average();
-        var avgPrev   = previousPts.Average();
+        var avgPrev = previousPts.Average();
         if (avgPrev <= 0) return null;
 
         var velocity = (avgRecent - avgPrev) / avgPrev;
         if (velocity < VelocityThreshold) return null;
 
         return new MomentumSignal(
-            Type:     "PtVelocity",
-            Label:    $"PT Velocity +{velocity:P0}",
-            Detail:   $"Quality analysts raised price targets by {velocity:P1} in the last 30 days vs. prior period.",
+            Type: "PtVelocity",
+            Label: $"PT Velocity +{velocity:P0}",
+            Detail: $"Quality analysts raised price targets by {velocity:P1} in the last 30 days vs. prior period.",
             Strength: Math.Min(velocity * 500.0, 90.0),
             CssClass: "signal--pt-velocity");
     }

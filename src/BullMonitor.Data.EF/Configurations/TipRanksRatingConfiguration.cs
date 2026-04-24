@@ -46,12 +46,14 @@ public class TipRanksRatingConfiguration : IEntityTypeConfiguration<TipRanksRati
         builder.Property(x => x.StatCurrentRatio).HasColumnType("float");
         builder.Property(x => x.StatReturnOnAssets).HasColumnType("float");
 
+        builder.Property(x => x.Date).HasColumnName("RatingDate");
+
         builder
-            .HasIndex(x => new { x.StockId, x.RatingDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_TipRanksRating_Unique_Per_Stock_Date");
 
-        builder.HasIndex(x => x.RatingDate);
+        builder.HasIndex(x => x.Date);
         builder.HasIndex(x => x.SmartScore);
         builder.HasIndex(x => x.AiScore);
     }

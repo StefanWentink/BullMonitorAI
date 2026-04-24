@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -6,13 +8,13 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// at most one row per stock per calendar day.
 /// Rows are append-only; historical records are never overwritten.
 /// </summary>
-public class FinraShortVolumeDaily
+public class FinraShortVolumeDaily : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
 
     /// <summary>Trade date published by FINRA (unique per stock).</summary>
-    public DateOnly TradeDate { get; set; }
+    public DateOnly Date { get; set; }
 
     /// <summary>Calendar date on which BullMonitor synced this record.</summary>
     public DateOnly SyncDate { get; set; }

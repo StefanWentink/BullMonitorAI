@@ -1,16 +1,18 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
 /// One FINRA <c>consolidatedShortInterest</c> record per stock per biweekly settlement date.
 /// Rows are append-only; historical records are never overwritten.
 /// </summary>
-public class FinraShortInterest
+public class FinraShortInterest : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
 
     /// <summary>Biweekly settlement date published by FINRA (unique per stock).</summary>
-    public DateOnly SettlementDate { get; set; }
+    public DateOnly Date { get; set; }
 
     /// <summary>Calendar date on which BullMonitor synced this record.</summary>
     public DateOnly SyncDate { get; set; }

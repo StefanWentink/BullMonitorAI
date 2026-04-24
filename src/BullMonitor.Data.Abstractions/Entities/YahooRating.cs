@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -5,11 +7,12 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// Captures the aggregated buy/hold/sell counts, price targets and latest
 /// close as of the sync date, derived from Yahoo Finance recommendation trend data.
 /// </summary>
-public class YahooRating
+public class YahooRating : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
-    public DateOnly RatingDate { get; set; }
+    /// <summary>Calendar date of this rating snapshot. Stored in DB as <c>RatingDate</c>.</summary>
+    public DateOnly Date { get; set; }
 
     // ── Consensus ──────────────────────────────────────────────────────────────
     public int BuyCount { get; set; }

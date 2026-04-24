@@ -1,3 +1,5 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+
 namespace BullMonitor.Data.Abstractions.Entities;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// New transactions are appended on each sync; existing rows are never touched.
 /// Replaces the aggregate-only counts previously stored in <see cref="TipRanksRating"/>.
 /// </summary>
-public class TipRanksInsiderTransaction
+public class TipRanksInsiderTransaction : IStockDateEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
@@ -13,7 +15,7 @@ public class TipRanksInsiderTransaction
     /// <summary>TipRanks _id for deduplication.  Null for manually back-filled records.</summary>
     public string? ExternalId { get; set; }
 
-    public DateOnly TransactionDate { get; set; }
+    public DateOnly Date { get; set; }
 
     /// <summary>"Buy" | "Sell".</summary>
     public required string TransactionType { get; set; }

@@ -13,6 +13,7 @@ public class TipRanksAnalystRatingConfiguration : IEntityTypeConfiguration<TipRa
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.ExternalId).HasMaxLength(100);
+        builder.Property(x => x.Date).HasColumnName("RatingDate");
         builder.Property(x => x.NewRating).HasMaxLength(10).IsRequired();
         builder.Property(x => x.Action).HasMaxLength(20);
         builder.Property(x => x.PriceTarget).HasPrecision(18, 4);
@@ -26,11 +27,11 @@ public class TipRanksAnalystRatingConfiguration : IEntityTypeConfiguration<TipRa
             .HasIndex(x => x.ExternalId)
             .HasDatabaseName("IX_TipRanksAnalystRating_ExternalId");
 
-        builder.HasIndex(x => new { x.StockId, x.RatingDate });
+        builder.HasIndex(x => new { x.StockId, x.Date });
 
         // Leaderboard query groups by (AnalystName, RatingDate) across all stocks.
         builder
-            .HasIndex(x => new { x.AnalystName, x.RatingDate })
+            .HasIndex(x => new { x.AnalystName, x.Date })
             .HasDatabaseName("IX_TipRanksAnalystRating_AnalystName_RatingDate");
     }
 }

@@ -11,4 +11,8 @@
     <PackageReference Include="NodaTime" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Extensions\Support\" />
+  </ItemGroup>
+
 </Project>

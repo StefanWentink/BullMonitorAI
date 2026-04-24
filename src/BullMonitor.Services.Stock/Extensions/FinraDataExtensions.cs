@@ -9,7 +9,7 @@ internal static class FinraDataExtensions
         new()
         {
             StockId                       = stockId,
-            SettlementDate                = data.SettlementDate,
+            Date                          = data.SettlementDate,
             SyncDate                      = syncDate,
             CurrentShortPositionQuantity  = data.CurrentShortPositionQuantity,
             PreviousShortPositionQuantity = data.PreviousShortPositionQuantity,
@@ -23,7 +23,7 @@ internal static class FinraDataExtensions
         new()
         {
             StockId             = stockId,
-            TradeDate           = data.TradeDate,
+            Date                = data.TradeDate,
             SyncDate            = syncDate,
             RegShoThresholdFlag = data.RegShoThresholdFlag,
             Rule4320Flag        = data.Rule4320Flag,
@@ -35,7 +35,7 @@ internal static class FinraDataExtensions
         new()
         {
             StockId          = stockId,
-            TradeDate        = data.TradeDate,
+            Date             = data.TradeDate,
             SyncDate         = syncDate,
             ShortParQuantity = data.ShortParQuantity,
             TotalParQuantity = data.TotalParQuantity,

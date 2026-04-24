@@ -8,9 +8,9 @@ internal sealed class FmpRatingService(IEntityQuery<FmpRating> query)
 {
     public async Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken)
         => await query.Count(
-            s => s.StockId == stockId && s.RatingDate >= date,
+            s => s.StockId == stockId && s.Date >= date,
             cancellationToken) > 0;
 
     public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
-        => [.. await query.Get(s => s.RatingDate >= date, s => s.StockId, cancellationToken)];
+        => [.. await query.Get(s => s.Date >= date, s => s.StockId, cancellationToken)];
 }

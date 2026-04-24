@@ -19,7 +19,7 @@ internal sealed class FinraShortQueryService(
 
         var shortDailyVolumeTask = ShortDailyVolumeQuery.First(
             r => r.StockId == stockId,
-            r => r.TradeDate,
+            r => r.Date,
             descending: true,
             cancellationToken);
 
@@ -27,6 +27,6 @@ internal sealed class FinraShortQueryService(
 
         return new FinraShortFreshness(
             ShortInterestIsFresh: shortInterestTask.Result > 0,
-            LatestShortVolumeDailyDate: shortDailyVolumeTask.Result?.TradeDate);
+            LatestShortVolumeDailyDate: shortDailyVolumeTask.Result?.Date);
     }
 }

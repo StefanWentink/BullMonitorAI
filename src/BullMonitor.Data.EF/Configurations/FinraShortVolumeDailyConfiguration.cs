@@ -13,10 +13,11 @@ public class FinraShortVolumeDailyConfiguration : IEntityTypeConfiguration<Finra
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.ShortVolumeRatio).HasPrecision(18, 6);
+        builder.Property(x => x.Date).HasColumnName("TradeDate");
 
         // One aggregated row per stock per trade date.
         builder
-            .HasIndex(x => new { x.StockId, x.TradeDate })
+            .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_FinraShortVolumeDaily_Unique_Per_Stock_Date");
 

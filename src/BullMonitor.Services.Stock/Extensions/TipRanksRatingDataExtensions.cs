@@ -9,7 +9,7 @@ internal static class TipRanksRatingDataExtensions
         new()
         {
             StockId = stockId,
-            RatingDate = date,
+            Date = date,
 
             SmartScore = data.SmartScore?.Value,
 
