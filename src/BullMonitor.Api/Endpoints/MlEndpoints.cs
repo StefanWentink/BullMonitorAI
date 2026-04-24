@@ -2,7 +2,9 @@ using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.ML.Contributors;
 using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
+using BullMonitor.ML.Labels;
 using BullMonitor.ML.Queries;
+using BullMonitor.ML.Registry;
 using BullMonitor.ML.Training;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,14 +18,15 @@ internal static class MlEndpoints
 
         group.MapPost("/train", TrainAsync)
             .WithName("MlTrain")
-            .WithSummary("(Re)train the rise-prediction model on the last N months of data.")
-            .WithDescription("""
-                Loads raw training rows, builds feature vectors, assigns cross-sectional
-                labels (top-20% 30-day relative return per date), trains a FastTree binary
-                classifier, and saves the model to disk.
-                Returns 202 Accepted immediately; training runs fire-and-forget.
-                Drug-pipeline stocks are excluded from the general model.
-                """);
+            .WithSummary("(Re)train the general rise-prediction model.");
+
+        group.MapPost("/models/{modelName}/train", TrainModelAsync)
+            .WithName("MlTrainModel")
+            .WithSummary("(Re)train a specific model by name (rise_prediction, explosive_gains, drug_pipeline).");
+
+        group.MapGet("/models", GetModelsAsync)
+            .WithName("MlGetModels")
+            .WithSummary("Lists all registered models with their status and quality assessment.");
 
         group.MapGet("/predict/{ticker}", PredictAsync)
             .WithName("MlPredict")
@@ -43,41 +46,67 @@ internal static class MlEndpoints
     private static IResult TrainAsync(
         RisePredictionTrainer trainer,
         IMlTrainingDataQuery query,
-        IConfiguration configuration,
-        ILogger<RisePredictionTrainer> logger,
-        CancellationToken ct)
+        ILogger<RisePredictionTrainer> logger)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var to = today.AddDays(-30);                             // need 30-day forward window
-        var from = FirstMondayOnOrAfter(today.AddDays(-365));
+        var strategy = new CrossSectionalRiseStrategy(days: 28);
+        var (from, to) = TrainingWindow(strategy);
+        _ = FireTrainingAsync(trainer, query, logger, strategy, from, to);
+        return Results.Accepted("/api/ml/status", new { message = $"Training started: {from} to {to}." });
+    }
 
-        _ = Task.Run(async () =>
+    private static IResult TrainModelAsync(
+        string modelName,
+        [FromServices] RisePredictionTrainer trainer,
+        [FromServices] IMlTrainingDataQuery query,
+        [FromServices] MlModelRegistry registry,
+        [FromServices] ILogger<RisePredictionTrainer> logger)
+    {
+        var strategy = registry.GetStrategy(modelName);
+        if (strategy is null)
+            return Results.NotFound(new { error = $"Unknown model '{modelName}'. Known: {string.Join(", ", MlModelRegistry.AllStrategies.Select(s => s.ModelName))}" });
+
+        var (from, to) = TrainingWindow(strategy);
+
+        _ = FireTrainingAsync(trainer, query, logger, strategy, from, to);
+        return Results.Accepted($"/api/ml/models",
+            new { message = $"Training '{modelName}' started: {from} to {to} ({strategy.TrainingWindowDays}d window)." });
+    }
+
+    private static Task FireTrainingAsync(
+        RisePredictionTrainer trainer,
+        IMlTrainingDataQuery query,
+        ILogger logger,
+        ILabelStrategy strategy,
+        DateOnly from,
+        DateOnly to)
+        => Task.Run(async () =>
         {
             try
             {
-                logger.LogInformation("ML training started: {From} to {To}", from, to);
+                logger.LogInformation("[{Model}] Training started: {From} to {To} ({Days}d window)",
+                    strategy.ModelName, from, to, strategy.TrainingWindowDays);
                 var rows = await query.GetTrainingRowsAsync(from, to, CancellationToken.None);
                 var batch = rows
-                    .Where(r => !r.HasDrugPipeline)
-                    .Where(r => r.Earnings.NextExpectedDate is null
-                             || r.Earnings.NextExpectedDate.Value > r.SnapshotDate.AddDays(28))
+                    .Where(strategy.Applies)
                     .Select(r => (Raw: r, Vec: FeatureBuilder.Build(r, computeLabel: false)))
                     .ToList();
-                LabelAssigner.Assign(batch);
-                var saved = await trainer.TrainAndSaveAsync(batch, CancellationToken.None, from, to);
+
+                var saved = await trainer.TrainAndSaveAsync(
+                    batch, CancellationToken.None, strategy, from, to);
+
                 logger.LogInformation(saved
-                    ? "ML training completed: {Count} rows, model saved"
-                    : "ML training completed: {Count} rows, model below accuracy threshold — not saved",
-                    batch.Count);
+                    ? "[{Model}] Training completed: {Count} rows, model saved"
+                    : "[{Model}] Training completed: {Count} rows, below AUC threshold — not saved",
+                    strategy.ModelName, batch.Count);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "ML training failed");
+                logger.LogError(ex, "[{Model}] Training failed", strategy.ModelName);
             }
-        }, CancellationToken.None);
+        });
 
-        return Results.Accepted("/api/ml/status", new { message = $"Training started: {from} – {to}." });
-    }
+    private static IResult GetModelsAsync([FromServices] MlModelRegistry registry)
+        => Results.Ok(registry.GetAll());
 
     private static async Task<IResult> PredictAsync(
         string ticker,
@@ -118,6 +147,15 @@ internal static class MlEndpoints
         });
     }
 
+
+    private static (DateOnly From, DateOnly To) TrainingWindow(ILabelStrategy strategy)
+    {
+        var today   = DateOnly.FromDateTime(DateTime.UtcNow);
+        var to      = today.AddDays(-30);
+        var fromRaw = FirstMondayOnOrAfter(today.AddDays(-strategy.TrainingWindowDays));
+        var from    = fromRaw > strategy.DataAvailableFrom ? fromRaw : strategy.DataAvailableFrom;
+        return (from, to);
+    }
 
     private static DateOnly FirstMondayOnOrAfter(DateOnly date)
     {

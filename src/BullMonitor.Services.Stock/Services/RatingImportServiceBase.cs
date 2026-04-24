@@ -117,11 +117,15 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
             SyncProgress.Tick(progressKey);
         });
+
         stopwatch.Stop();
+
         Logger.LogInformation(
             "{Provider} sync completed: {Imported} imported, {Skipped} skipped, {Failed} failed in {Elapsed}",
             provider, imported, skipped, failed, stopwatch.Elapsed);
+
         SyncProgress.Finish(progressKey, $"{imported} imported, {skipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
+
         return StockImportResult.Success(imported, skipped, 0, stopwatch.Elapsed);
     }
 
@@ -160,6 +164,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         var lastTradingDay = MinFreshDate;
 
         var request = await BuildRequestAsync(stock.Id, stock.Symbol, cancellationToken);
+
         if (request is null)
         {
             Logger.LogDebug(

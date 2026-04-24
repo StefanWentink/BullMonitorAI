@@ -52,24 +52,24 @@ internal sealed class TipRanksRatingProvider
             // ensures the 7 subtasks are signalled for cancellation if the primary
             // fetch fails, so they stop at their next await rather than completing
             // into a result that will be discarded.
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var ct = cts.Token;
+            using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var linkedToken = cancellationTokenSource.Token;
 
-            var rawTask                    = FetchData(symbol, ct);
-            var fetchInsiderTransactionsTask = FetchInsiderTransactions(symbol, ct);
-            var fetchStatisticsTask          = FetchStatistics(symbol, ct);
-            var fetchTechnicalAnalysisTask   = FetchTechnicalAnalysis(symbol, ct);
-            var fetchEarningsCalendarTask    = FetchEarningsCalendar(symbol, ct);
-            var fetchHedgeFundsTask          = FetchHedgeFunds(symbol, ct);
-            var fetchDividendsTask           = FetchDividends(symbol, ct);
-            var fetchOptionsActivityTask     = FetchOptionsActivity(symbol, ct);
-            var fetchDrugPipelineTask        = FetchDrugPipeline(symbol, ct);
+            var rawTask = FetchData(symbol, linkedToken);
+            var fetchInsiderTransactionsTask = FetchInsiderTransactions(symbol, linkedToken);
+            var fetchStatisticsTask = FetchStatistics(symbol, linkedToken);
+            var fetchTechnicalAnalysisTask = FetchTechnicalAnalysis(symbol, linkedToken);
+            var fetchEarningsCalendarTask = FetchEarningsCalendar(symbol, linkedToken);
+            var fetchHedgeFundsTask = FetchHedgeFunds(symbol, linkedToken);
+            var fetchDividendsTask = FetchDividends(symbol, linkedToken);
+            var fetchOptionsActivityTask = FetchOptionsActivity(symbol, linkedToken);
+            var fetchDrugPipelineTask = FetchDrugPipeline(symbol, linkedToken);
 
             var raw = await rawTask;
 
             if (!raw.IsSuccess)
             {
-                await cts.CancelAsync();
+                await cancellationTokenSource.CancelAsync();
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(raw);
             }
 
@@ -79,7 +79,7 @@ internal sealed class TipRanksRatingProvider
 
             if (snapshot is null)
             {
-                await cts.CancelAsync();
+                await cancellationTokenSource.CancelAsync();
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(symbol, ProviderName, "Failed to map TipRanks snapshot data");
             }
 
@@ -100,11 +100,11 @@ internal sealed class TipRanksRatingProvider
             var (insiderActivity, insiderRecords) = await fetchInsiderTransactionsTask;
             var (shortInterest, statsFundamentals) = await fetchStatisticsTask;
             var extendedTechnical = await fetchTechnicalAnalysisTask;
-            var earningsCalendar  = await fetchEarningsCalendarTask;
+            var earningsCalendar = await fetchEarningsCalendarTask;
             var hedgeFundActivity = await fetchHedgeFundsTask;
-            var dividends         = await fetchDividendsTask;
-            var optionsActivity   = await fetchOptionsActivityTask;
-            var drugPipeline      = await fetchDrugPipelineTask;
+            var dividends = await fetchDividendsTask;
+            var optionsActivity = await fetchOptionsActivityTask;
+            var drugPipeline = await fetchDrugPipelineTask;
 
             // Supplement aianalyst fundamentals with fields only available from stock-statistics
             // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
@@ -243,13 +243,13 @@ internal sealed class TipRanksRatingProvider
 
         ShortInterestData? shortInterest = ratios is null ? null : new ShortInterestData
         {
-            Symbol          = symbol,
-            GrossMargin     = ratios.GrossMargin,
+            Symbol = symbol,
+            GrossMargin = ratios.GrossMargin,
             OperatingMargin = ratios.OperatingMargin,
-            NetMargin       = ratios.NetMargin,
-            DebtToEquity    = ratios.DebtToEquity,
-            CurrentRatio    = ratios.CurrentRatio,
-            ReturnOnAssets  = ratios.ReturnOnAssets,
+            NetMargin = ratios.NetMargin,
+            DebtToEquity = ratios.DebtToEquity,
+            CurrentRatio = ratios.CurrentRatio,
+            ReturnOnAssets = ratios.ReturnOnAssets,
         };
 
         return (shortInterest, fundamentals);

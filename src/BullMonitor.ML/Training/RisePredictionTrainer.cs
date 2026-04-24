@@ -2,6 +2,7 @@ using System.Text.Json;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
+using BullMonitor.ML.Labels;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.ML;
@@ -23,11 +24,12 @@ public sealed class RisePredictionTrainer(
     public async Task<bool> TrainAndSaveAsync(
         IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch,
         CancellationToken cancellationToken,
+        ILabelStrategy strategy,
         DateOnly? trainingFrom = null,
         DateOnly? trainingTo = null)
     {
-        Logger.LogInformation("Assigning cross-sectional labels to {Count} rows", batch.Count);
-        LabelAssigner.Assign(batch);
+        Logger.LogInformation("[{Model}] Assigning labels to {Count} rows", strategy.ModelName, batch.Count);
+        strategy.AssignLabels(batch);
 
         var labeled = batch.Select(x => x.Features).ToList();
         var positives = labeled.Count(f => f.IsTopQuintileRiser28D);
@@ -133,7 +135,9 @@ public sealed class RisePredictionTrainer(
             return false;
         }
 
-        var modelPath = Path.GetFullPath(opts.ModelPath);
+        // Each model lives in its own subfolder: models/{modelName}/model.zip
+        var baseDir = Path.GetDirectoryName(Path.GetFullPath(opts.ModelPath)) ?? "models";
+        var modelPath = Path.Combine(baseDir, strategy.ModelName, "model.zip");
         Directory.CreateDirectory(Path.GetDirectoryName(modelPath)!);
         await Task.Run(() => mlContext.Model.Save(model, data.Schema, modelPath), cancellationToken);
         Logger.LogInformation("Model saved to {Path}", modelPath);

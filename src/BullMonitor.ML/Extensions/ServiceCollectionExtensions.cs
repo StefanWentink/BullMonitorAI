@@ -1,6 +1,7 @@
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Contributors;
+using BullMonitor.ML.Registry;
 using BullMonitor.ML.Training;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,9 @@ public static class ServiceCollectionExtensions
 
         // Trainer: registered as singleton so it can be invoked from a scheduled job
         services.AddSingleton<RisePredictionTrainer>();
+
+        // Registry: discovers all model definitions and their on-disk metrics
+        services.AddSingleton<MlModelRegistry>();
 
         return services;
     }

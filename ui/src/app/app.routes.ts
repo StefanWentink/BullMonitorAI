@@ -22,5 +22,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/stock-detail/stock-detail.component').then(m => m.StockDetailComponent),
   },
+  {
+    path: 'admin/ml',
+    loadComponent: () =>
+      import('./features/ml-admin/ml-admin.component').then(m => m.MlAdminComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];
