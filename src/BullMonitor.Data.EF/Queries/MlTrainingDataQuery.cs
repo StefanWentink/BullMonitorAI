@@ -32,19 +32,22 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
             .Where(s => s.IsActive).Select(s => new { s.Id, s.Symbol })
             .ToListAsync(cancellationToken);
 
-        var tradingDates = await db.Set<Abstractions.Entities.StockPrice>().AsNoTracking()
-            .Where(p => p.Date >= from && p.Date <= to)
-            .Select(p => p.Date).Distinct().OrderBy(d => d)
-            .ToListAsync(cancellationToken);
+        // One snapshot per ISO week per stock — avoids 1M+ rows of repeated identical features.
+        // We snap to Monday so cross-sectional labels are computed on a consistent cadence.
+        var weeklyMondays = Enumerable
+            .Range(0, (to.DayNumber - from.DayNumber) + 1)
+            .Select(i => from.AddDays(i))
+            .Where(d => d.DayOfWeek == DayOfWeek.Monday)
+            .ToList();
 
         var dataFrom = from.AddDays(-(Math.Max(AnalystEventWindow, InsiderEventWindow) + 5));
         var dataTo = to.AddDays(ForwardLabel28D + 5);
-        var rows = new List<MlRawTrainingRow>(stockIds.Count * tradingDates.Count);
+        var rows = new List<MlRawTrainingRow>(stockIds.Count * weeklyMondays.Count);
 
         foreach (var stock in stockIds)
         {
             var data = await LoadAsync(db, stock.Id, dataFrom, dataTo, cancellationToken);
-            foreach (var date in tradingDates)
+            foreach (var date in weeklyMondays)
             {
                 var row = Build(stock.Id, stock.Symbol, date, data, rsRating: null, forward: true);
                 if (row is not null) rows.Add(row);

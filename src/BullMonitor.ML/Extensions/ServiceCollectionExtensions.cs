@@ -16,7 +16,8 @@ public static class ServiceCollectionExtensions
         services.Configure<MlOptions>(configuration.GetSection(MlOptions.SectionName));
 
         // Contributor: weight starts at 0.05 — increase after cross-validation confirms signal
-        services.AddSingleton<IScoreContributor, MlRisePredictionContributor>();
+        services.AddSingleton<MlRisePredictionContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<MlRisePredictionContributor>());
 
         // Trainer: registered as singleton so it can be invoked from a scheduled job
         services.AddSingleton<RisePredictionTrainer>();

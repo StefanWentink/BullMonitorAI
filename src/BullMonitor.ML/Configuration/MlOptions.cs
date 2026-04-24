@@ -8,8 +8,15 @@ public sealed class MlOptions
     public string ModelPath { get; set; } = "models/rise-predictor.zip";
 
     /// <summary>
+    /// Minimum AUC (area under ROC curve) before the model is saved.
+    /// AUC is the correct acceptance metric for imbalanced binary classification.
+    /// 0.5 = random; 0.65 = decent signal; 0.75+ = strong.
+    /// </summary>
+    public double MinAucThreshold { get; set; } = 0.60;
+
+    /// <summary>
     /// Minimum model validation accuracy before the model is loaded for inference.
-    /// If accuracy falls below this threshold, the contributor returns null (graceful degradation).
+    /// Kept for backwards compatibility but MinAucThreshold is the primary gate.
     /// </summary>
     public double MinAccuracyThreshold { get; set; } = 0.55;
 

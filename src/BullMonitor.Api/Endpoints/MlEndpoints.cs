@@ -1,7 +1,10 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.ML.Contributors;
 using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
 using BullMonitor.ML.Queries;
 using BullMonitor.ML.Training;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -20,6 +23,16 @@ internal static class MlEndpoints
                 classifier, and saves the model to disk.
                 Returns 202 Accepted immediately; training runs fire-and-forget.
                 Drug-pipeline stocks are excluded from the general model.
+                """);
+
+        group.MapGet("/predict/{ticker}", PredictAsync)
+            .WithName("MlPredict")
+            .WithSummary("Returns the standalone ML rise-probability for a single ticker.")
+            .WithDescription("""
+                Loads the latest StockAnalysisData for the given ticker, runs it through
+                the trained FastTree model and returns the raw probability, score (0-100),
+                and the feature vector so you can see exactly what the model saw.
+                Returns 404 when the ticker is unknown, 503 when no model is loaded.
                 """);
 
         group.MapGet("/status", StatusAsync)
@@ -66,7 +79,46 @@ internal static class MlEndpoints
         return Results.Accepted("/api/ml/status", new { message = $"Training started: {from} – {to}." });
     }
 
-    // First Monday on or after a given date (snaps the rolling window to a clean week boundary).
+    private static async Task<IResult> PredictAsync(
+        string ticker,
+        [FromServices] MlRisePredictionContributor contributor,
+        [FromServices] IStockAnalysisQuery analysisQuery,
+        CancellationToken ct)
+    {
+        if (!contributor.IsLoaded)
+            return Results.Problem(
+                detail: "No trained model found. POST /api/ml/train first.",
+                statusCode: 503);
+
+        var today  = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cutoff = today.AddDays(-30);
+
+        var data = await analysisQuery.GetWithLatestData(ticker.ToUpperInvariant(), today, cutoff, ct);
+        if (data is null)
+            return Results.NotFound(new { ticker, error = "Ticker not found or no recent data." });
+
+        var result = contributor.Predict(data);
+        if (result is null)
+            return Results.Problem(
+                detail: "Could not build inference row — insufficient data for this ticker.",
+                statusCode: 422);
+
+        var (prediction, features) = result.Value;
+        var score = Math.Round((double)prediction.Probability * 100.0, 2);
+
+        return Results.Ok(new
+        {
+            ticker        = data.Stock.Symbol,
+            name          = data.Stock.Name,
+            snapshotDate  = today,
+            probability   = Math.Round((double)prediction.Probability, 4),
+            score,
+            predictedRise = prediction.IsTopQuintileRiser,
+            features,
+        });
+    }
+
+
     private static DateOnly FirstMondayOnOrAfter(DateOnly date)
     {
         var daysUntilMonday = ((int)DayOfWeek.Monday - (int)date.DayOfWeek + 7) % 7;

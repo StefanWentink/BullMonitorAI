@@ -76,7 +76,7 @@ public class StockDetailResult
     /// Two-level score tree. Each top-level <see cref="ScoreDimension"/> carries the weighted
     /// sub-scores that produced it in <see cref="ScoreDimension.SubScores"/>.
     /// </summary>
-    public IReadOnlyList<ScoreDimension> Scores { get; init; } = [];
+    public IReadOnlyList<ScoreDimension> Scores { get; set; } = [];
 
     // ── Time-series data ───────────────────────────────────────────────────────────
 

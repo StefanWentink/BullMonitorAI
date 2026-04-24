@@ -118,15 +118,18 @@ public sealed class RisePredictionTrainer(
         var predictions = model.Transform(split.TestSet);
         var metrics = mlContext.BinaryClassification.Evaluate(predictions, labelColumnName: "Label");
 
+        // AUC is the primary quality metric for imbalanced binary classification.
+        // Accuracy and F1 are misleading at 20% positive rate with a 0.5 threshold.
         Logger.LogInformation(
-            "Model accuracy: {Acc:P2}  AUC: {Auc:P2}  F1: {F1:P2}",
-            metrics.Accuracy, metrics.AreaUnderRocCurve, metrics.F1Score);
+            "AUC: {Auc:P2}  Accuracy: {Acc:P2}  F1: {F1:P2}  LogLoss: {LogLoss:F4}  " +
+            "(Note: F1 is low by design — model uses probability output, not binary label)",
+            metrics.AreaUnderRocCurve, metrics.Accuracy, metrics.F1Score, metrics.LogLoss);
 
-        if (metrics.Accuracy < opts.MinAccuracyThreshold)
+        if (metrics.AreaUnderRocCurve < opts.MinAucThreshold)
         {
             Logger.LogWarning(
-                "Model accuracy {Acc:P2} below threshold {Min:P2} — model not saved",
-                metrics.Accuracy, opts.MinAccuracyThreshold);
+                "AUC {Auc:P2} below threshold {Min:P2} — model not saved",
+                metrics.AreaUnderRocCurve, opts.MinAucThreshold);
             return false;
         }
 

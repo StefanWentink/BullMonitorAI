@@ -17,6 +17,7 @@ public sealed class StockAnalysisService(
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
     IEnumerable<ISignalDetector> SignalDetectors,
+    IEnumerable<IScoreContributor> Contributors,
     IStockScoringEngine ScoringEngine) : IStockAnalysisService
 {
     public async Task<List<StockSummaryResult>> GetRankedStocks(
@@ -78,7 +79,8 @@ public sealed class StockAnalysisService(
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
-        return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
     }
 
     public async Task<StockDetailResult?> GetStockAnalysis(
@@ -98,7 +100,8 @@ public sealed class StockAnalysisService(
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
-        return MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
     }
 
     public async Task<List<StockRiserResult>> GetRisers(
@@ -412,6 +415,39 @@ public sealed class StockAnalysisService(
             IsAccelerating = accelerating,
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
         };
+    }
+
+    private async Task<StockDetailResult> AppendContributorDimensionsAsync(
+        StockDetailResult detail,
+        StockAnalysisData data,
+        CancellationToken ct)
+    {
+        if (!Contributors.Any()) return detail;
+
+        var extra = new List<ScoreDimension>();
+        var nextOrder = detail.Scores.Count > 0
+            ? detail.Scores.Max(d => d.Order) + 1
+            : 100;
+
+        foreach (var contributor in Contributors)
+        {
+            var result = await contributor.ComputeAsync(data, ct);
+            if (result is null) continue;
+
+            extra.Add(new ScoreDimension(
+                Name:        contributor.Name,
+                Label:       contributor.Name,
+                Description: $"ML contributor: {contributor.Name}. Score 0–100; probability the stock will be a top-quintile 30-day relative performer.",
+                Order:       nextOrder++,
+                Score:       result.Score,
+                Weight:      contributor.Weight,
+                SubScores:   []));
+        }
+
+        if (extra.Count == 0) return detail;
+
+        detail.Scores = [.. detail.Scores, .. extra];
+        return detail;
     }
 
     private StockDetailResult MapToDetail(

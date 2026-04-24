@@ -24,6 +24,26 @@ public sealed class MlRisePredictionContributor(
 
     public string Name   => "MlRisePredictor";
     public double Weight => Options.Value.ScoreWeight;
+    public bool   IsLoaded => _engine is not null;
+
+    /// <summary>
+    /// Returns the raw prediction for an already-built feature vector, or null when no model is loaded.
+    /// </summary>
+    public MlPrediction? Predict(MlFeatureVector features)
+        => _engine?.Predict(features);
+
+    /// <summary>
+    /// Builds the inference row from <paramref name="data"/> and returns the full prediction,
+    /// or null when the model is not loaded or the data is insufficient.
+    /// </summary>
+    public (MlPrediction Prediction, MlFeatureVector Features)? Predict(StockAnalysisData data)
+    {
+        if (_engine is null) return null;
+        var raw = InferenceRowAdapter.FromAnalysisData(data);
+        if (raw is null) return null;
+        var features = FeatureBuilder.Build(raw, computeLabel: false);
+        return (_engine.Predict(features), features);
+    }
 
     public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
     {
