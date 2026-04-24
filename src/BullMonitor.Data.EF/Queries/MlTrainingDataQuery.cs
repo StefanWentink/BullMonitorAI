@@ -86,6 +86,7 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         List<BullMonitor.Data.Abstractions.Entities.TipRanksEarningsRecord> Earnings,
         List<BullMonitor.Data.Abstractions.Entities.TipRanksDividend> Dividends,
         List<BullMonitor.Data.Abstractions.Entities.StockPrice> Prices,
+        List<BullMonitor.Data.Abstractions.Entities.FinraShortInterest> ShortInterests,
         bool HasDrugPipeline);
 
     private static async Task<StockData> LoadAsync(
@@ -129,7 +130,13 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
                 && p.Status != "terminated" && p.Status != "discontinued"
                 && p.Stage != "discontinued", ct);
 
-        return new StockData(analysts, consensus, insiders, options, hf, earnings, dividends, prices, hasDrug);
+        var shortInterests = await db.Set<BullMonitor.Data.Abstractions.Entities.FinraShortInterest>().AsNoTracking()
+            .Where(si => si.StockId == stockId && si.SettlementDate <= to)
+            .OrderByDescending(si => si.SettlementDate)
+            .Take(12) // ~6 months of bi-weekly settlements
+            .ToListAsync(ct);
+
+        return new StockData(analysts, consensus, insiders, options, hf, earnings, dividends, prices, shortInterests, hasDrug);
     }
 
     // ── Per-date row assembly ─────────────────────────────────────────────────
@@ -165,8 +172,6 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         var optsMinus5 = d.Options.LastOrDefault(o => o.Date <= date.AddDays(-5));
 
         var hfBefore = d.HedgeFund.Where(h => h.Date <= date).OrderByDescending(h => h.Date).ToList();
-        var hfNow = hfBefore.FirstOrDefault();
-        var hfPrior = hfBefore.Skip(1).FirstOrDefault();
 
         var earnBefore = d.Earnings.Where(e => e.ReportedDate.HasValue && e.ReportedDate <= date).ToList();
         var lastEarning = earnBefore.FirstOrDefault();
@@ -195,15 +200,16 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
             ConsensusTopNow = cTop is null ? null : new ConsensusWindow(cTop.BuyCount, cTop.HoldCount, cTop.SellCount, true),
             InsiderEvents = d.InsiderTx
                 .Where(t => t.TransactionDate > date.AddDays(-InsiderEventWindow) && t.TransactionDate <= date)
-                .Select(t => new InsiderEvent(t.TransactionDate, t.TransactionType, t.ActionType, t.SharesAmount))
+                .Select(t => new InsiderEvent(t.TransactionDate, t.TransactionType, t.ActionType, t.SharesAmount, t.InsiderRole))
                 .ToList(),
             Options = optsNow is null ? null : new OptionsSnapshot(optsNow.Date, optsNow.PutCallRatio, optsNow.CallVolume, optsNow.PutVolume, optsNow.ImpliedVolatility),
             OptionsMinus5D = optsMinus5 is null ? null : new OptionsSnapshot(optsMinus5.Date, optsMinus5.PutCallRatio, optsMinus5.CallVolume, optsMinus5.PutVolume, optsMinus5.ImpliedVolatility),
             OptionsLast20D = optsBefore.Take(OptionsWindow)
                 .Select(o => new OptionsSnapshot(o.Date, o.PutCallRatio, o.CallVolume, o.PutVolume, o.ImpliedVolatility))
                 .ToList(),
-            HedgeFund = hfNow is null ? null : new HedgeFundSnapshot(hfNow.TotalHolders, hfNow.HoldersChange, hfNow.TotalShares, hfNow.SharesChange),
-            HedgeFundPrior = hfPrior is null ? null : new HedgeFundSnapshot(hfPrior.TotalHolders, hfPrior.HoldersChange, hfPrior.TotalShares, hfPrior.SharesChange),
+            HedgeFundHistory = hfBefore
+                .Select(h => new HedgeFundSnapshot(h.TotalHolders, h.HoldersChange, h.TotalShares, h.SharesChange))
+                .ToList(),
             Earnings = new EarningsContext
             {
                 LastEpsSurprisePct = lastEarning?.EpsSurprisePercent,
@@ -212,12 +218,59 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
                 RevBeatStreak = revBeat,
                 LastReportedDate = lastEarning?.ReportedDate,
                 NextExpectedDate = lastEarning?.ReportedDate?.AddDays(91),
+                AvgEpsSurprisePct3Q = earnBefore.Count > 0
+                    ? earnBefore.Take(3).Average(e => e.EpsSurprisePercent ?? 0)
+                    : null,
+                EarningsBothBeat = lastEarning?.EpsSurprisePercent > 0 && lastEarning?.RevenueSurprisePercent > 0,
             },
-            Dividend = (nextDiv ?? lastDiv) is null ? null
-                : new DividendContext(nextDiv?.Yield ?? lastDiv?.Yield, nextDiv?.ExDate),
+            Dividend = ComputeDividendContext(d.Dividends, nextDiv, lastDiv),
+            ShortInterestHistory = d.ShortInterests
+                .Where(si => si.SettlementDate <= date)
+                .Select(si => new ShortInterestEvent(
+                    si.SettlementDate,
+                    si.CurrentShortPositionQuantity,
+                    si.AverageDailyVolumeQuantity,
+                    si.DaysToCoverQuantity,
+                    si.ChangePercent))
+                .ToList(),
             Prices30D = pricesBefore.Select(p => new DailyPrice(p.Date, p.Close, p.Volume)).ToList(),
             RsRating = rsRating,
             HasDrugPipeline = d.HasDrugPipeline,
+        };
+    }
+
+    private static DividendContext? ComputeDividendContext(
+        List<BullMonitor.Data.Abstractions.Entities.TipRanksDividend> dividends,
+        BullMonitor.Data.Abstractions.Entities.TipRanksDividend? nextDiv,
+        BullMonitor.Data.Abstractions.Entities.TipRanksDividend? lastDiv)
+    {
+        if (nextDiv is null && lastDiv is null) return null;
+
+        var regular = dividends
+            .Where(d => !string.Equals(d.Frequency, "special", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(d => d.ExDate)
+            .ToList();
+
+        var raiseStreak = 0;
+        for (var i = 0; i < regular.Count - 1; i++)
+        {
+            if (regular[i].Amount > regular[i + 1].Amount) raiseStreak++;
+            else break;
+        }
+
+        double? lastRaisePct = null;
+        if (regular.Count >= 2 && regular[1].Amount is { } prev && prev != 0)
+            lastRaisePct = (double)((regular[0].Amount ?? 0m) - prev) / (double)prev;
+
+        var isSpecial = string.Equals(lastDiv?.Frequency, "special", StringComparison.OrdinalIgnoreCase);
+
+        return new DividendContext
+        {
+            Yield = nextDiv?.Yield ?? lastDiv?.Yield,
+            NextExDate = nextDiv?.ExDate,
+            RaiseStreakCount = raiseStreak,
+            LastDividendRaisePct = lastRaisePct,
+            IsSpecialDividend = isSpecial,
         };
     }
 

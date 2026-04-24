@@ -27,9 +27,6 @@ internal sealed class FinraShortQueryService(
 
         return new FinraShortFreshness(
             ShortInterestIsFresh: shortInterestTask.Result > 0,
-            LatestShortVolumeDailyDate: null);
-        //return new FinraShortFreshness(
-        //    ShortInterestIsFresh: shortInterestTask.Result > 0,
-        //    LatestShortVolumeDailyDate: shortDailyVolumeTask.Result?.TradeDate);
+            LatestShortVolumeDailyDate: shortDailyVolumeTask.Result?.TradeDate);
     }
 }

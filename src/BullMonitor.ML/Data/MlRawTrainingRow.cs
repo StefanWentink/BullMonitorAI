@@ -28,8 +28,10 @@ public sealed class MlRawTrainingRow
     public OptionsSnapshot? Options { get; init; }
     public OptionsSnapshot? OptionsMinus5D { get; init; }
     public IReadOnlyList<OptionsSnapshot> OptionsLast20D { get; init; } = [];
-    public HedgeFundSnapshot? HedgeFund { get; init; }
-    public HedgeFundSnapshot? HedgeFundPrior { get; init; }
+    /// <summary>All HF snapshots available up to the snapshot date, most-recent-first. Used for streak and delta computation.</summary>
+    public IReadOnlyList<HedgeFundSnapshot> HedgeFundHistory { get; init; } = [];
+    /// <summary>FINRA consolidated short-interest records, most-recent-first. Available since 2017.</summary>
+    public IReadOnlyList<ShortInterestEvent> ShortInterestHistory { get; init; } = [];
     public EarningsContext Earnings { get; init; } = new();
     public DividendContext? Dividend { get; init; }
     public IReadOnlyList<DailyPrice> Prices30D { get; init; } = [];
@@ -65,7 +67,8 @@ public sealed record InsiderEvent(
     DateOnly TransactionDate,
     string TransactionType,
     string? ActionType,
-    long? SharesAmount);
+    long? SharesAmount,
+    string? InsiderRole);
 
 public sealed record OptionsSnapshot(
     DateOnly Date,
@@ -88,13 +91,33 @@ public sealed class EarningsContext
     public int RevBeatStreak { get; init; }
     public DateOnly? LastReportedDate { get; init; }
     public DateOnly? NextExpectedDate { get; init; }
+    /// <summary>Average EPS surprise % over the last 3 quarters (quality of beat, not just direction).</summary>
+    public double? AvgEpsSurprisePct3Q { get; init; }
+    /// <summary>True when both EPS and revenue beat in the most recent quarter.</summary>
+    public bool EarningsBothBeat { get; init; }
 }
 
-public sealed record DividendContext(
-    double? Yield,
-    DateOnly? NextExDate);
+public sealed class DividendContext
+{
+    public double? Yield { get; init; }
+    public DateOnly? NextExDate { get; init; }
+    /// <summary>Number of consecutive quarterly raises (dividend-aristocrat signal).</summary>
+    public int RaiseStreakCount { get; init; }
+    /// <summary>% change in the most recent dividend vs the prior one. Null when insufficient history.</summary>
+    public double? LastDividendRaisePct { get; init; }
+    /// <summary>True when the most recent dividend record is flagged as a special/one-off payment.</summary>
+    public bool IsSpecialDividend { get; init; }
+}
 
 public sealed record DailyPrice(
     DateOnly Date,
     decimal Close,
     long Volume);
+
+/// <summary>Per-settlement-cycle FINRA consolidated short-interest event (bi-weekly).</summary>
+public sealed record ShortInterestEvent(
+    DateOnly SettlementDate,
+    long? CurrentShortPositionQty,
+    long? AverageDailyVolumeQty,
+    decimal? DaysToCover,
+    decimal? ChangePercent);

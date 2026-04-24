@@ -34,7 +34,7 @@ internal sealed class FinraShortProvider(
     private const string ShortDailyVolumeDataset = "otcMarket/name/regShoDaily";
     private const int ShortInterestBulkPageSize = 5_000;
 
-    private static readonly DateOnly DefaultSiSince = new(2025, 1, 1);
+    private static DateOnly DefaultSiSince => DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-365));
 
     public override ProviderName ProviderName => ProviderName.Finra;
 
@@ -70,7 +70,6 @@ internal sealed class FinraShortProvider(
         var shortVolumeDailyTask = wantShortVolumeDaily
             ? FetchShortVolumeAsync(request.Symbol, shortVolumeDailyCall, cancellationToken)
             : Task.FromResult<IReadOnlyList<FinraShortVolumeDailyData>?>(null);
-
 
         var shortInterestRecords = await shortInterestTask;
         var shortVolumeDailyRecords = await shortVolumeDailyTask;

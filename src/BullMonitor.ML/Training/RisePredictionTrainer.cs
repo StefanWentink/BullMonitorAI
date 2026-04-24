@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
@@ -21,7 +22,9 @@ public sealed class RisePredictionTrainer(
 {
     public async Task<bool> TrainAndSaveAsync(
         IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DateOnly? trainingFrom = null,
+        DateOnly? trainingTo = null)
     {
         Logger.LogInformation("Assigning cross-sectional labels to {Count} rows", batch.Count);
         LabelAssigner.Assign(batch);
@@ -81,7 +84,23 @@ public sealed class RisePredictionTrainer(
                 nameof(MlFeatureVector.Return20D),
                 nameof(MlFeatureVector.VolumeSpike),
                 nameof(MlFeatureVector.PriceVsSma20),
-                nameof(MlFeatureVector.RsRating))
+                nameof(MlFeatureVector.RsRating),
+                nameof(MlFeatureVector.RoleWtdInsiderBuyScore30D),
+                nameof(MlFeatureVector.RoleWtdInsiderSellScore30D),
+                nameof(MlFeatureVector.TotalOptionsVolumeSpike),
+                nameof(MlFeatureVector.HfConsecutiveAccumulation),
+                nameof(MlFeatureVector.AvgEpsSurprisePct3Q),
+                nameof(MlFeatureVector.EarningsBothBeat),
+                nameof(MlFeatureVector.DividendRaiseStreak),
+                nameof(MlFeatureVector.IsSpecialDividend),
+                nameof(MlFeatureVector.Return7D),
+                nameof(MlFeatureVector.Return14D),
+                nameof(MlFeatureVector.AccDistScore),
+                nameof(MlFeatureVector.SiDaysToCover),
+                nameof(MlFeatureVector.SiChangePercent),
+                nameof(MlFeatureVector.SiMomentum),
+                nameof(MlFeatureVector.SiConsecutiveIncreases),
+                nameof(MlFeatureVector.SiSqueezeScore))
             .Append(mlContext.BinaryClassification.Trainers.FastTree(new FastTreeBinaryTrainer.Options
             {
                 NumberOfTrees = opts.NumberOfTrees,
@@ -115,6 +134,27 @@ public sealed class RisePredictionTrainer(
         Directory.CreateDirectory(Path.GetDirectoryName(modelPath)!);
         await Task.Run(() => mlContext.Model.Save(model, data.Schema, modelPath), cancellationToken);
         Logger.LogInformation("Model saved to {Path}", modelPath);
+
+        var sidecar = new MlModelMetrics(
+            TrainedUtc:       DateTime.UtcNow,
+            TotalRows:        labeled.Count,
+            PositiveRows:     positives,
+            PositiveRatePct:  Math.Round((double)positives / labeled.Count * 100, 1),
+            TrainingFrom:     trainingFrom ?? DateOnly.MinValue,
+            TrainingTo:       trainingTo   ?? DateOnly.MaxValue,
+            Accuracy:         Math.Round(metrics.Accuracy,              4),
+            Auc:              Math.Round(metrics.AreaUnderRocCurve,     4),
+            F1Score:          Math.Round(metrics.F1Score,               4),
+            LogLoss:          Math.Round(metrics.LogLoss,               4));
+
+        var sidecarPath = Path.ChangeExtension(modelPath, ".json");
+        await File.WriteAllTextAsync(
+            sidecarPath,
+            JsonSerializer.Serialize(sidecar, new JsonSerializerOptions { WriteIndented = true }),
+            cancellationToken);
+        Logger.LogInformation(
+            "Metrics saved to {Path}  Accuracy={Acc:P2}  AUC={Auc:P2}  F1={F1:P2}",
+            sidecarPath, metrics.Accuracy, metrics.AreaUnderRocCurve, metrics.F1Score);
         return true;
     }
 }

@@ -130,10 +130,82 @@ public sealed class MlFeatureVector
     // ── Label ──────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// True when the stock is in the top 20% of 30-day forward returns across the
+    /// True when the stock is in the top 20% of 28-day forward returns across the
     /// universe on this snapshot date (cross-sectional relative return label).
     /// Populated by <see cref="LabelAssigner"/> — never set manually.
+    /// Rows where earnings fall within the 28-day forward window are excluded from training entirely.
     /// </summary>
     [LoadColumn(43), ColumnName("Label")]
     public bool IsTopQuintileRiser28D { get; set; }
+
+    // ── D additions: role-weighted insider scoring ────────────────────────────
+
+    /// <summary>Sum of (roleWeight × recencyDecay) for informative buys in last 30D.
+    /// CEO/CFO open-market buys carry 3× weight over a Director (1.5×).</summary>
+    [LoadColumn(44)] public float RoleWtdInsiderBuyScore30D { get; set; }
+
+    /// <summary>Sum of (roleWeight × recencyDecay) for informative sells in last 30D.</summary>
+    [LoadColumn(45)] public float RoleWtdInsiderSellScore30D { get; set; }
+
+    // ── E addition: total options volume spike ────────────────────────────────
+
+    /// <summary>(CallVolume + PutVolume) today vs 20D average — unusually high total activity
+    /// signals informed positioning regardless of direction.</summary>
+    [LoadColumn(46)] public float TotalOptionsVolumeSpike { get; set; }
+
+    // ── F addition: hedge-fund accumulation streak ────────────────────────────
+
+    /// <summary>Count of consecutive quarters where both TotalHolders and TotalShares increased.
+    /// Consecutive accumulation indicates a building institutional thesis.</summary>
+    [LoadColumn(47)] public float HfConsecutiveAccumulation { get; set; }
+
+    // ── G additions: earnings quality ─────────────────────────────────────────
+
+    /// <summary>Average EPS surprise % over last 3 quarters. Consistent beater vs lucky one-off.</summary>
+    [LoadColumn(48)] public float AvgEpsSurprisePct3Q { get; set; }
+
+    /// <summary>1f when both EPS and revenue beat in the most recent quarter (quality beat signal).</summary>
+    [LoadColumn(49)] public float EarningsBothBeat { get; set; }
+
+    // ── H additions: dividend raise history ───────────────────────────────────
+
+    /// <summary>Count of consecutive quarterly dividend raises (dividend-aristocrat signal).</summary>
+    [LoadColumn(50)] public float DividendRaiseStreak { get; set; }
+
+    /// <summary>1f when the most recent dividend is a special/one-off payment (cash-flush signal).</summary>
+    [LoadColumn(51)] public float IsSpecialDividend { get; set; }
+
+    // ── I additions: intermediate returns + accumulation/distribution ─────────
+
+    /// <summary>7-day price return. Short-term momentum confirmation.</summary>
+    [LoadColumn(52)] public float Return7D { get; set; }
+
+    /// <summary>14-day price return. Medium-term momentum (between weekly and monthly).</summary>
+    [LoadColumn(53)] public float Return14D { get; set; }
+
+    /// <summary>Volume-weighted accumulation/distribution score over last 20 days.
+    /// +1 = every up-day had full volume; -1 = every down-day had full volume.</summary>
+    [LoadColumn(54)] public float AccDistScore { get; set; }
+
+    // ── A: FINRA Consolidated Short Interest (bi-weekly, available since 2017) ──
+
+    /// <summary>Most recent days-to-cover (short position ÷ avg daily volume).
+    /// High DTC = slow unwind = squeeze risk when combined with a catalyst.</summary>
+    [LoadColumn(55)] public float SiDaysToCover { get; set; }
+
+    /// <summary>% change in short position vs prior settlement cycle.
+    /// Positive = shorts increasing (bearish pressure); negative = shorts covering.</summary>
+    [LoadColumn(56)] public float SiChangePercent { get; set; }
+
+    /// <summary>Sum of sign(ΔSI) over last 3 settlement cycles (range −3 to +3).
+    /// Negative = sustained short building; positive = sustained covering trend.</summary>
+    [LoadColumn(57)] public float SiMomentum { get; set; }
+
+    /// <summary>Count of consecutive settlement cycles with increasing short interest.
+    /// 3+ = strong bearish conviction by short sellers.</summary>
+    [LoadColumn(58)] public float SiConsecutiveIncreases { get; set; }
+
+    /// <summary>DTC × direction multiplier: positive when high DTC + shorts covering (squeeze setup);
+    /// negative when high DTC + shorts adding (trapped longs).</summary>
+    [LoadColumn(59)] public float SiSqueezeScore { get; set; }
 }

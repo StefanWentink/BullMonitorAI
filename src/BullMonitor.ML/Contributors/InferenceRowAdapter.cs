@@ -43,7 +43,8 @@ internal static class InferenceRowAdapter
                 t.TransactionDate,
                 t.TransactionType,
                 t.ActionType,
-                t.SharesAmount))
+                t.SharesAmount,
+                t.InsiderRole))
             .ToList();
 
         // Earnings context
@@ -64,6 +65,10 @@ internal static class InferenceRowAdapter
             RevBeatStreak       = revBeatStreak,
             LastReportedDate    = lastEarnings?.ReportedDate,
             NextExpectedDate    = lastEarnings?.ReportedDate?.AddDays(91),
+            AvgEpsSurprisePct3Q = sortedEarnings.Count > 0
+                ? sortedEarnings.Take(3).Average(e => e.EpsSurprisePercent ?? 0)
+                : null,
+            EarningsBothBeat    = lastEarnings?.EpsSurprisePercent > 0 && lastEarnings?.RevenueSurprisePercent > 0,
         };
 
         // Options flow
@@ -73,9 +78,7 @@ internal static class InferenceRowAdapter
             .Select(o => new OptionsSnapshot(o.Date, o.PutCallRatio, o.CallVolume, o.PutVolume, o.ImpliedVolatility))
             .ToList();
 
-        // Hedge fund trend
-        var hfNow   = data.HedgeFundTrend.Count > 0 ? data.HedgeFundTrend[0] : null;
-        var hfPrior = data.HedgeFundTrend.Count > 1 ? data.HedgeFundTrend[1] : null;
+        // Hedge fund trend — full list for streak computation
 
         return new MlRawTrainingRow
         {
@@ -96,8 +99,10 @@ internal static class InferenceRowAdapter
             OptionsMinus5D  = optionsMinus5 is null ? null
                 : new OptionsSnapshot(optionsMinus5.Date, optionsMinus5.PutCallRatio, optionsMinus5.CallVolume, optionsMinus5.PutVolume, optionsMinus5.ImpliedVolatility),
             OptionsLast20D  = optionsHistory,
-            HedgeFund       = hfNow   is null ? null : new HedgeFundSnapshot(hfNow.TotalHolders,  hfNow.HoldersChange,  hfNow.TotalShares,  hfNow.SharesChange),
-            HedgeFundPrior  = hfPrior is null ? null : new HedgeFundSnapshot(hfPrior.TotalHolders, hfPrior.HoldersChange, hfPrior.TotalShares, hfPrior.SharesChange),
+            HedgeFundHistory = data.HedgeFundTrend
+                .Select(h => new HedgeFundSnapshot(h.TotalHolders, h.HoldersChange, h.TotalShares, h.SharesChange))
+                .ToList(),
+            ShortInterestHistory = [], // not loaded in the analysis path; SI signals will be MlMissing at inference
             Prices30D       = [], // not in analysis path — price momentum features will be MlMissing
             RsRating        = data.RsRating,
             HasDrugPipeline = false, // not loaded in analysis path; excluded stocks are filtered during training

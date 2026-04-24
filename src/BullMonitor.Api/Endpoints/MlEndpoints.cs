@@ -1,3 +1,4 @@
+using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
 using BullMonitor.ML.Queries;
 using BullMonitor.ML.Training;
@@ -45,10 +46,12 @@ internal static class MlEndpoints
                 var rows = await query.GetTrainingRowsAsync(from, to, CancellationToken.None);
                 var batch = rows
                     .Where(r => !r.HasDrugPipeline)
+                    .Where(r => r.Earnings.NextExpectedDate is null
+                             || r.Earnings.NextExpectedDate.Value > r.SnapshotDate.AddDays(28))
                     .Select(r => (Raw: r, Vec: FeatureBuilder.Build(r, computeLabel: false)))
                     .ToList();
                 LabelAssigner.Assign(batch);
-                var saved = await trainer.TrainAndSaveAsync(batch, CancellationToken.None);
+                var saved = await trainer.TrainAndSaveAsync(batch, CancellationToken.None, from, to);
                 logger.LogInformation(saved
                     ? "ML training completed: {Count} rows, model saved"
                     : "ML training completed: {Count} rows, model below accuracy threshold — not saved",
@@ -70,17 +73,31 @@ internal static class MlEndpoints
         return date.AddDays(daysUntilMonday);
     }
 
-    private static IResult StatusAsync(IConfiguration configuration)
+    private static async Task<IResult> StatusAsync(IConfiguration configuration)
     {
-        var modelPath = configuration.GetValue<string>("ML:ModelPath") ?? "models/rise-predictor.zip";
+        var modelPath = Path.GetFullPath(
+            configuration.GetValue<string>("ML:ModelPath") ?? "models/rise-predictor.zip");
         var exists = File.Exists(modelPath);
-        var modified = exists ? File.GetLastWriteTimeUtc(modelPath) : (DateTime?)null;
+
+        MlModelMetrics? metrics = null;
+        var sidecarPath = Path.ChangeExtension(modelPath, ".json");
+        if (File.Exists(sidecarPath))
+        {
+            try
+            {
+                var json = await File.ReadAllTextAsync(sidecarPath);
+                metrics = System.Text.Json.JsonSerializer.Deserialize<MlModelMetrics>(json,
+                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+            catch { /* corrupt sidecar — ignore */ }
+        }
 
         return Results.Ok(new
         {
-            modelExists = exists,
+            modelExists  = exists,
             modelPath,
-            lastTrainedUtc = modified,
+            lastTrainedUtc = metrics?.TrainedUtc,
+            metrics,
         });
     }
 }

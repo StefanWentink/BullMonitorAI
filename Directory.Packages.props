@@ -6,6 +6,7 @@
   <ItemGroup>
     <!-- Aspire -->
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.2.3" />
+    <PackageVersion Include="Aspire.Hosting.NodeJs" Version="9.5.2" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="13.2.3" />
     <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="13.2.3" />
     <!-- OpenTelemetry -->

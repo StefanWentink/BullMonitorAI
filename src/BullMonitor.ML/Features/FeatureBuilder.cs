@@ -38,6 +38,8 @@ public static class FeatureBuilder
             InsiderClusterBuy14D = ClusterBuy(row.InsiderEvents, row.SnapshotDate, 14),
             InformativeBuys90D = InformativeCount(row.InsiderEvents, row.SnapshotDate, 90, "Buy"),
             NetInsiderSentiment90D = NetInsider(row.InsiderEvents, row.SnapshotDate, 90),
+            RoleWtdInsiderBuyScore30D = RoleWeightedInsiderScore(row.InsiderEvents, row.SnapshotDate, 30, "Buy"),
+            RoleWtdInsiderSellScore30D = RoleWeightedInsiderScore(row.InsiderEvents, row.SnapshotDate, 30, "Sell"),
 
             // ── E: options ────────────────────────────────────────────────────
             PutCallRatio = MlMissing.From(row.Options?.PutCallRatio),
@@ -45,11 +47,13 @@ public static class FeatureBuilder
             ImpliedVolatility = MlMissing.From(row.Options?.ImpliedVolatility),
             IvDelta5D = IvDelta(row.Options, row.OptionsMinus5D),
             CallVolumeSpike = CallSpike(row.Options, row.OptionsLast20D),
+            TotalOptionsVolumeSpike = TotalOptionsVolSpike(row.Options, row.OptionsLast20D),
 
             // ── F: hedge funds ────────────────────────────────────────────────
-            HedgeFundHolderChangePct = HfHolderPct(row.HedgeFund, row.HedgeFundPrior),
-            HedgeFundSharesChangePct = HfSharesPct(row.HedgeFund, row.HedgeFundPrior),
-            IsHedgeFundAccumulating = HfAccumulating(row.HedgeFund),
+            HedgeFundHolderChangePct = HfHolderPct(row.HedgeFundHistory),
+            HedgeFundSharesChangePct = HfSharesPct(row.HedgeFundHistory),
+            IsHedgeFundAccumulating = HfAccumulating(row.HedgeFundHistory),
+            HfConsecutiveAccumulation = HfConsecutiveAccumulationCount(row.HedgeFundHistory),
 
             // ── G: earnings ───────────────────────────────────────────────────
             LastEpsSurprisePct = MlMissing.From(row.Earnings.LastEpsSurprisePct),
@@ -58,10 +62,14 @@ public static class FeatureBuilder
             RevBeatStreak = row.Earnings.RevBeatStreak,
             DaysUntilEarnings = DaysUntil(row.Earnings.NextExpectedDate, row.SnapshotDate),
             DaysSinceEarnings = DaysSince(row.Earnings.LastReportedDate, row.SnapshotDate),
+            AvgEpsSurprisePct3Q = MlMissing.From(row.Earnings.AvgEpsSurprisePct3Q),
+            EarningsBothBeat = row.Earnings.EarningsBothBeat ? 1f : 0f,
 
             // ── H: dividend ───────────────────────────────────────────────────
             DividendYield = MlMissing.From(row.Dividend?.Yield),
             DaysToExDate = DaysUntil(row.Dividend?.NextExDate, row.SnapshotDate),
+            DividendRaiseStreak = row.Dividend is null ? MlMissing.Value : row.Dividend.RaiseStreakCount,
+            IsSpecialDividend = row.Dividend is null ? MlMissing.Value : (row.Dividend.IsSpecialDividend ? 1f : 0f),
 
             // ── I: price momentum ─────────────────────────────────────────────
             Return5D = PriceReturn(row.Prices30D, row.SnapshotDate, 5),
@@ -70,6 +78,16 @@ public static class FeatureBuilder
             VolumeSpike = ComputeVolumeSpike(row.Prices30D, row.SnapshotDate),
             PriceVsSma20 = ComputePriceVsSma20(row.Prices30D, row.SnapshotDate),
             RsRating = MlMissing.From(row.RsRating),
+            Return7D = PriceReturn(row.Prices30D, row.SnapshotDate, 7),
+            Return14D = PriceReturn(row.Prices30D, row.SnapshotDate, 14),
+            AccDistScore = ComputeAccDistScore(row.Prices30D, row.SnapshotDate),
+
+            // ── A: FINRA Short Interest (bi-weekly, available since 2017) ──────
+            SiDaysToCover = SiMostRecentFloat(row.ShortInterestHistory, si => (double?)si.DaysToCover),
+            SiChangePercent = SiMostRecentFloat(row.ShortInterestHistory, si => (double?)si.ChangePercent),
+            SiMomentum = SiMomentumScore(row.ShortInterestHistory),
+            SiConsecutiveIncreases = SiConsecutiveIncreasesCount(row.ShortInterestHistory),
+            SiSqueezeScore = SiComputeSqueezeScore(row.ShortInterestHistory),
 
             // Label assigned later by LabelAssigner
             IsTopQuintileRiser28D = false,
@@ -273,22 +291,41 @@ public static class FeatureBuilder
 
     // ── F helpers ─────────────────────────────────────────────────────────────
 
-    private static float HfHolderPct(HedgeFundSnapshot? now, HedgeFundSnapshot? prior)
+    private static float HfHolderPct(IReadOnlyList<HedgeFundSnapshot> history)
     {
+        var now = history.Count > 0 ? history[0] : null;
+        var prior = history.Count > 1 ? history[1] : null;
         if (now?.HoldersChange is null || prior?.TotalHolders is null || prior.TotalHolders == 0)
             return MlMissing.Value;
         return (float)now.HoldersChange.Value / prior.TotalHolders.Value;
     }
 
-    private static float HfSharesPct(HedgeFundSnapshot? now, HedgeFundSnapshot? prior)
+    private static float HfSharesPct(IReadOnlyList<HedgeFundSnapshot> history)
     {
+        var now = history.Count > 0 ? history[0] : null;
+        var prior = history.Count > 1 ? history[1] : null;
         if (now?.SharesChange is null || prior?.TotalShares is null || prior.TotalShares == 0)
             return MlMissing.Value;
         return (float)now.SharesChange.Value / prior.TotalShares.Value;
     }
 
-    private static float HfAccumulating(HedgeFundSnapshot? now)
-        => now?.HoldersChange > 0 && now.SharesChange > 0 ? 1f : 0f;
+    private static float HfAccumulating(IReadOnlyList<HedgeFundSnapshot> history)
+    {
+        var now = history.Count > 0 ? history[0] : null;
+        return now?.HoldersChange > 0 && now.SharesChange > 0 ? 1f : 0f;
+    }
+
+    private static float HfConsecutiveAccumulationCount(IReadOnlyList<HedgeFundSnapshot> history)
+    {
+        if (history.Count == 0) return MlMissing.Value;
+        var streak = 0;
+        foreach (var h in history)
+        {
+            if (h.HoldersChange > 0 && h.SharesChange > 0) streak++;
+            else break;
+        }
+        return streak;
+    }
 
     // ── I helpers ─────────────────────────────────────────────────────────────
 
@@ -324,4 +361,109 @@ public static class FeatureBuilder
 
     private static float DaysSince(DateOnly? target, DateOnly reference)
         => target.HasValue ? reference.DayNumber - target.Value.DayNumber : MlMissing.Value;
+
+    // ── D additional helpers: role-weighted insider scoring ───────────────────
+
+    /// <summary>
+    /// Each informative transaction contributes roleWeight × exp(-daysSince / 45).
+    /// 45-day half-life reflects that insiders plan trades weeks in advance.
+    /// </summary>
+    private static float RoleWeightedInsiderScore(
+        IReadOnlyList<InsiderEvent> events, DateOnly date, int days, string type)
+    {
+        var cutoff = date.AddDays(-days);
+        var relevant = events.Where(e =>
+            e.TransactionDate > cutoff && e.TransactionDate <= date
+            && e.TransactionType.Equals(type, StringComparison.OrdinalIgnoreCase)
+            && e.ActionType?.Contains("informative", StringComparison.OrdinalIgnoreCase) == true).ToList();
+        if (relevant.Count == 0) return MlMissing.Value;
+        return (float)relevant.Sum(e =>
+        {
+            var daysSince = date.DayNumber - e.TransactionDate.DayNumber;
+            var recencyDecay = Math.Exp(-daysSince / 45.0);
+            return InsiderRoleWeight(e.InsiderRole) * recencyDecay;
+        });
+    }
+
+    private static double InsiderRoleWeight(string? role)
+    {
+        var r = role?.ToUpperInvariant() ?? string.Empty;
+        if (r.Contains("CEO") || r.Contains("CHIEF EXECUTIVE")) return 3.0;
+        if (r.Contains("CFO") || r.Contains("CHIEF FINANCIAL")) return 2.5;
+        if (r.Contains("CHIEF")) return 2.0;
+        if (r.Contains("10%") || r.Contains("TEN PERCENT")) return 2.0;
+        if (r.Contains("DIRECTOR")) return 1.5;
+        return 1.0;
+    }
+
+    // ── E additional helper: total options volume ─────────────────────────────
+
+    private static float TotalOptionsVolSpike(OptionsSnapshot? now, IReadOnlyList<OptionsSnapshot> history)
+    {
+        if (now is null) return MlMissing.Value;
+        var nowTotal = (now.CallVolume ?? 0L) + (now.PutVolume ?? 0L);
+        if (nowTotal == 0) return MlMissing.Value;
+        var avgTotal = history.Select(o => (double)((o.CallVolume ?? 0L) + (o.PutVolume ?? 0L)))
+                              .DefaultIfEmpty(0).Average();
+        return avgTotal > 0 ? (float)(nowTotal / avgTotal) : MlMissing.Value;
+    }
+
+    // ── I additional helpers ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// Volume-weighted accumulation/distribution over last 20 trading days.
+    /// Up-days contribute positive volume; down-days negative. Result normalised to [-1, +1].
+    /// </summary>
+    private static float ComputeAccDistScore(IReadOnlyList<DailyPrice> prices, DateOnly date)
+    {
+        var window = prices.Where(p => p.Date <= date).OrderByDescending(p => p.Date).Take(20).ToList();
+        if (window.Count < 5) return MlMissing.Value;
+        var totalVol = window.Sum(p => (double)p.Volume);
+        if (totalVol == 0) return MlMissing.Value;
+        var adFlow = 0.0;
+        for (var i = 0; i < window.Count - 1; i++)
+        {
+            var sign = window[i].Close >= window[i + 1].Close ? 1.0 : -1.0;
+            adFlow += sign * (double)window[i].Volume;
+        }
+        return (float)(adFlow / totalVol);
+    }
+
+    // ── A helpers: FINRA Short Interest ───────────────────────────────────────
+
+    private static float SiMostRecentFloat(
+        IReadOnlyList<ShortInterestEvent> history,
+        Func<ShortInterestEvent, double?> selector)
+        => history.Count > 0 ? MlMissing.From(selector(history[0])) : MlMissing.Value;
+
+    /// <summary>Sum of sign(ΔSI) for last 3 settlement cycles. Range −3 to +3.
+    /// Negative = sustained bearish short-building; positive = sustained covering.</summary>
+    private static float SiMomentumScore(IReadOnlyList<ShortInterestEvent> history)
+    {
+        if (history.Count < 2) return MlMissing.Value;
+        return (float)history.Take(3).Sum(si => Math.Sign((double)(si.ChangePercent ?? 0m)));
+    }
+
+    private static float SiConsecutiveIncreasesCount(IReadOnlyList<ShortInterestEvent> history)
+    {
+        if (history.Count == 0) return MlMissing.Value;
+        var streak = 0;
+        foreach (var si in history)
+        {
+            if (si.ChangePercent > 0) streak++;
+            else break;
+        }
+        return streak;
+    }
+
+    /// <summary>DTC × direction multiplier. Positive = high DTC + shorts covering (squeeze setup);
+    /// negative = high DTC + shorts adding (bearish momentum).</summary>
+    private static float SiComputeSqueezeScore(IReadOnlyList<ShortInterestEvent> history)
+    {
+        if (history.Count == 0) return MlMissing.Value;
+        var most = history[0];
+        if (most.DaysToCover is null) return MlMissing.Value;
+        var direction = most.ChangePercent < 0 ? 1.0 : most.ChangePercent > 0 ? -0.5 : 0.0;
+        return (float)((double)most.DaysToCover.Value * direction);
+    }
 }
