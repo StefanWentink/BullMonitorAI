@@ -14,6 +14,7 @@ public sealed class DatabaseSeederService(
     IEntitySeeder<Sector> sectorSeeder,
     IEntitySeeder<Industry> industrySeeder,
     StockSeeder stockSeeder,
+    BenchmarkSeeder benchmarkSeeder,
     ILogger<DatabaseSeederService> logger) : IDatabaseSeederService
 {
 
@@ -32,6 +33,9 @@ public sealed class DatabaseSeederService(
     public Task SeedStocks(CancellationToken cancellationToken)
         => stockSeeder.Seed(cancellationToken);
 
+    public Task SeedBenchmarks(CancellationToken cancellationToken)
+        => benchmarkSeeder.Seed(cancellationToken);
+
     public async Task SeedAll(CancellationToken cancellationToken)
     {
         logger.LogInformation("Starting full database seed...");
@@ -40,6 +44,7 @@ public sealed class DatabaseSeederService(
         await SeedExchanges(cancellationToken);
         await SeedSectorsAndIndustries(cancellationToken);
         await SeedStocks(cancellationToken);
+        await SeedBenchmarks(cancellationToken);
 
         logger.LogInformation("Full database seed completed successfully!");
     }

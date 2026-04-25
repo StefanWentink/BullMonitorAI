@@ -21,7 +21,7 @@ internal sealed class YahooFinanceProvider
         ILogger<YahooFinanceProvider> logger,
         IOptions<YahooFinanceOptions> options,
         IDateTimeProvider dateTimeProvider,
-        YahooCrumbService crumbService)
+        IYahooCrumbService crumbService)
         : base(httpClientFactory, logger, options, dateTimeProvider, crumbService) { }
 
     public Task<ProviderResult<YahooFinanceData>?> GetSnapshot(

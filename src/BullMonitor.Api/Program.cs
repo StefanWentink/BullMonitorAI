@@ -68,5 +68,6 @@ app.MapReferenceEndpoints();
 app.MapRateEndpoints();
 app.MapMacroEndpoints();
 app.MapMlEndpoints();
+app.MapSeedEndpoints();
 
 await app.RunAsync();

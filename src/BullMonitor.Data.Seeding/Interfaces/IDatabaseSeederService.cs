@@ -9,5 +9,6 @@ public interface IDatabaseSeederService
     Task SeedExchanges(CancellationToken cancellationToken);
     Task SeedSectorsAndIndustries(CancellationToken cancellationToken);
     Task SeedStocks(CancellationToken cancellationToken);
+    Task SeedBenchmarks(CancellationToken cancellationToken);
     Task SeedAll(CancellationToken cancellationToken);
 }

@@ -102,6 +102,39 @@ public sealed class YahooFinanceProviderIntegrationTests(ITestOutputHelper outpu
         consensus!.TotalAnalysts.Should().BeGreaterThan(0);
     }
 
+    // ── Benchmark ETF price history ──────────────────────────────────────────
+    // Verifies that Yahoo Finance returns price history for SPY and every SPDR
+    // sector ETF used by the ML benchmark comparison pipeline.
+    // ETFs have no analyst ratings — only PriceHistory is asserted here.
+
+    [SkippableTheory]
+    [InlineData("SPY")]   // Market benchmark
+    [InlineData("XLK")]   // Technology
+    [InlineData("XLV")]   // Health Care
+    [InlineData("XLF")]   // Financials
+    [InlineData("XLY")]   // Consumer Discretionary
+    [InlineData("XLP")]   // Consumer Staples
+    [InlineData("XLE")]   // Energy
+    [InlineData("XLI")]   // Industrials
+    [InlineData("XLB")]   // Materials
+    [InlineData("XLRE")]  // Real Estate
+    [InlineData("XLU")]   // Utilities
+    [InlineData("XLC")]   // Communication Services
+    public async Task GetSnapshot_BenchmarkEtf_HasPriceHistory(string symbol)
+    {
+        var result = await CreateFixture().Create().GetSnapshot(symbol, CancellationToken.None);
+
+        Skip.If(result is null, "No result returned from Yahoo Finance.");
+        Skip.If(!result.IsSuccess, $"API call did not succeed for {symbol}: {result.ErrorMessage}");
+
+        var prices = result.Result!.PriceHistory;
+        output.WriteLine($"{symbol,-5} PriceHistory: {prices.Count} points  Latest close: {prices.MaxBy(p => p.Date)?.Close}");
+
+        result.IsSuccess.Should().BeTrue();
+        prices.Should().NotBeEmpty(because: $"{symbol} is a liquid ETF — Yahoo Finance should return daily price history");
+        prices.Should().AllSatisfy(p => p.Close.Should().BeGreaterThan(0));
+    }
+
     // ── Raw API Diagnostics ───────────────────────────────────────────────────
 
     [Fact]

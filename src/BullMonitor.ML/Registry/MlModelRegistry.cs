@@ -16,14 +16,37 @@ public sealed class MlModelRegistry(
     IOptions<MlOptions> Options,
     ILogger<MlModelRegistry> Logger)
 {
+    // Fail fast at startup if any two strategies share a ModelName.
+    // Duplicates cause silent model overwrites and wrong strategy lookups.
+    static MlModelRegistry()
+    {
+        var duplicates = AllStrategies
+            .GroupBy(s => s.ModelName)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .ToList();
+
+        if (duplicates.Count > 0)
+            throw new InvalidOperationException(
+                $"Duplicate ModelName(s) in MlModelRegistry.AllStrategies: {string.Join(", ", duplicates)}. " +
+                "Each strategy must have a unique ModelName.");
+    }
     // ── All registered strategies ─────────────────────────────────────────────
-    // Organised into 5 groups. Add new models here.
-    // To determine the final set: train all, compare AUC and positive-rate.
-    // Keep the highest-threshold variant per window — lower thresholds are dominated.
+    // THIS LIST is the single registration point for every model.
+    // A strategy class that is not listed here is invisible to:
+    //   • the training pipeline (TrainEndpoints)
+    //   • the inference pipeline (MlRisePredictionContributor)
+    //   • the Angular admin page
+    // When you add or rename a strategy class, add/update the entry here.
+    // Duplicate ModelName values are caught at startup — see the constructor validation.
     public static readonly IReadOnlyList<ILabelStrategy> AllStrategies =
     [
+        // ── Group 0: General predictors (cross-sectional) ─────────────────────
+        new CrossSectionalTopQuintileStrategy(),          // rise_prediction
+        new ExplosiveGainStrategy(),                      // explosive_gains
+
         // ── Group 1: Market-relative outperformers (beats SPY) ────────────────
-        // Three threshold variants — compare AUC to find the sweet spot.
+        // Requires SPY prices in StockPrice. Skipped gracefully when absent.
         new MarketRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // market_relative_28d_06pct
         new MarketRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // market_relative_28d_08pct
         new MarketRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // market_relative_28d_10pct
@@ -32,6 +55,7 @@ public sealed class MlModelRegistry(
         new MarketRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // market_relative_28d_16pct
 
         // ── Group 2: Sector-relative outperformers (beats own sector ETF) ─────
+        // Requires SPDR ETF prices in StockPrice. Skipped gracefully when absent.
         new SectorRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // sector_relative_28d_06pct
         new SectorRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // sector_relative_28d_08pct
         new SectorRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // sector_relative_28d_10pct
@@ -40,6 +64,7 @@ public sealed class MlModelRegistry(
         new SectorRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // sector_relative_28d_16pct
 
         // ── Group 3: Surge detector — momentum/delta features only ────────────
+        // Requires SPY prices for relative labels.
         new SignalMomentumStrategy(days: 14, threshold: 0.06, minPrice: 5m), // signal_momentum_14d_06pct
         new SignalMomentumStrategy(days: 14, threshold: 0.08, minPrice: 5m), // signal_momentum_14d_08pct
         new SignalMomentumStrategy(days: 14, threshold: 0.10, minPrice: 5m), // signal_momentum_14d_10pct
@@ -60,9 +85,7 @@ public sealed class MlModelRegistry(
         new SqueezeStrategy(threshold: 0.16, minDaysToCover: 3m),                    // squeeze_14d_16pct
         new SqueezeStrategy(threshold: 0.18, minDaysToCover: 3m),                    // squeeze_14d_18pct
 
-        // ── Group 5: Absolute outperformers (kept — validated AUC ≥ 0.76) ────
-        // One variant per window — keeping only the highest-threshold (best AUC) model.
-        // Lower thresholds (_08pct, _12pct, _20pct) are strictly dominated and removed.
+        // ── Group 5: Absolute outperformers (validated AUC ≥ 0.76) ───────────
         new AbsoluteReturnStrategy(days:  7, threshold: 0.10, minPrice: 10m),  // outperformer_7d_10pct
         new AbsoluteReturnStrategy(days:  7, threshold: 0.12, minPrice: 10m),  // outperformer_7d_12pct
         new AbsoluteReturnStrategy(days: 14, threshold: 0.14, minPrice:  8m),  // outperformer_14d_14pct
@@ -73,11 +96,10 @@ public sealed class MlModelRegistry(
         new AbsoluteReturnStrategy(days: 28, threshold: 0.28, minPrice:  5m),  // outperformer_28d_28pct
         new AbsoluteReturnStrategy(days: 28, threshold: 0.30, minPrice:  5m),  // outperformer_28d_30pct
 
-        // ── Group 6: Penny cohorts (specialist — dashboard flag only) ─────────
-        // Only highest-threshold variant per tier (lower are dominated or near-random).
+        // ── Group 6: Penny cohorts (dashboard flag only) ──────────────────────
         new PennyCohortStrategy(minPrice: 0m, maxPrice:  1m, threshold: 5.00), // penny_lt1_500pct
-        new PennyCohortStrategy(minPrice: 0m, maxPrice:  10m, threshold: 2.00), // penny_0to10_200pct
-        new PennyCohortStrategy(minPrice: 1m, maxPrice:  10m, threshold: 2.00), // penny_1to10_200pct
+        new PennyCohortStrategy(minPrice: 0m, maxPrice: 10m, threshold: 2.00), // penny_0to10_200pct
+        new PennyCohortStrategy(minPrice: 1m, maxPrice: 10m, threshold: 2.00), // penny_1to10_200pct
         new PennyCohortStrategy(minPrice: 1m, maxPrice:  5m, threshold: 1.50), // penny_1to5_150pct
         new PennyCohortStrategy(minPrice: 5m, maxPrice: 10m, threshold: 0.50), // penny_5to10_50pct
     ];

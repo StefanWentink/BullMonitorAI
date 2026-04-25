@@ -12,13 +12,13 @@ internal abstract class YahooFinanceProviderBase(
     ILogger logger,
     IOptions<YahooFinanceOptions> options,
     IDateTimeProvider dateTimeProvider,
-    YahooCrumbService crumbService)
+    IYahooCrumbService crumbService)
     : ExternalDataProviderBase<YahooFinanceOptions>(httpClientFactory, options, logger)
 {
     internal const string ClientName = "YahooFinance";
 
     protected readonly IDateTimeProvider DateTimeProvider = dateTimeProvider ?? throw new ArgumentNullException(nameof(dateTimeProvider));
-    protected readonly YahooCrumbService CrumbService = crumbService ?? throw new ArgumentNullException(nameof(crumbService));
+    protected readonly IYahooCrumbService CrumbService = crumbService ?? throw new ArgumentNullException(nameof(crumbService));
 
     public override ProviderName ProviderName => ProviderName.YahooFinance;
 

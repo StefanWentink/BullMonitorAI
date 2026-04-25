@@ -12,7 +12,7 @@ namespace BullMonitor.Mine.YahooFinance.Services;
 /// subsequent API call made through the factory-managed client.
 /// </para>
 /// </summary>
-internal sealed class YahooCrumbService : IDisposable
+internal sealed class YahooCrumbService : IYahooCrumbService, IDisposable
 {
     private const string ConsentUrl = "https://fc.yahoo.com";
     private const string CrumbUrl   = "https://query2.finance.yahoo.com/v1/test/getcrumb";
@@ -29,7 +29,7 @@ internal sealed class YahooCrumbService : IDisposable
     /// Register it via <c>ConfigurePrimaryHttpMessageHandler</c> so handler rotations
     /// do not lose the session cookies.
     /// </summary>
-    internal CookieContainer CookieContainer { get; } = new();
+    public CookieContainer CookieContainer { get; } = new();
 
     internal YahooCrumbService(ILogger<YahooCrumbService> logger, string userAgent)
     {
@@ -52,7 +52,7 @@ internal sealed class YahooCrumbService : IDisposable
     /// Returns a valid crumb, refreshing the session when the cached value has expired.
     /// Returns <see langword="null"/> when the crumb cannot be obtained.
     /// </summary>
-    internal async Task<string?> GetCrumbAsync(CancellationToken cancellationToken)
+    public async Task<string?> GetCrumbAsync(CancellationToken cancellationToken)
     {
         if (_crumb is not null && DateTimeOffset.UtcNow < _crumbExpiry)
             return _crumb;
@@ -76,7 +76,7 @@ internal sealed class YahooCrumbService : IDisposable
     /// Invalidates the cached crumb so the next call to <see cref="GetCrumbAsync"/>
     /// fetches a fresh one. Call this when an API response returns HTTP 401.
     /// </summary>
-    internal void Invalidate()
+    public void Invalidate()
     {
         _crumb       = null;
         _crumbExpiry = DateTimeOffset.MinValue;

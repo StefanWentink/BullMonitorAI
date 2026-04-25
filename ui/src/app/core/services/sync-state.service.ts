@@ -24,9 +24,15 @@ export class SyncStateService {
 
   /** Fire a sync POST and start polling progress. Safe to call from any component. */
   trigger(id: string): void {
-    this.http.post(`${this.base}/sync/${this.pathFor(id)}`, null)
+    const url = this.urlFor(id);
+    this.http.post(url, null)
       .subscribe({ error: () => {} });
     this.startPolling();
+  }
+
+  private urlFor(id: string): string {
+    if (id === 'benchmark-prices') return `${this.base}/seed/benchmarks`;
+    return `${this.base}/sync/${this.pathFor(id)}`;
   }
 
   private pathFor(id: string): string {

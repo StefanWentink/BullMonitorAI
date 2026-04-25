@@ -278,10 +278,11 @@ export class DashboardComponent implements OnInit {
   // ── Sync panel ────────────────────────────────────────────────────────────
 
   readonly syncItems: SyncItem[] = [
-    { id: 'zacks',    label: 'Zacks',    description: 'Ratings & earnings revisions',                                          icon: 'analytics'  },
-    { id: 'tipranks', label: 'TipRanks', description: 'Smart Score & analyst ratings',                                          icon: 'stars'      },
-    { id: 'prices',   label: 'Prices',   description: 'TipRanks first, Yahoo fallback · fetches missing prices up to today per ticker', icon: 'show_chart' },
-    { id: 'finra',    label: 'FINRA',    description: 'Short interest + daily short volume (both datasets per stock)',          icon: 'balance'    },
+    { id: 'zacks',             label: 'Zacks',             description: 'Ratings & earnings revisions',                                                    icon: 'analytics'  },
+    { id: 'tipranks',          label: 'TipRanks',          description: 'Smart Score & analyst ratings',                                                    icon: 'stars'      },
+    { id: 'prices',            label: 'Prices',            description: 'TipRanks first, Yahoo fallback · fetches missing prices up to today per ticker',   icon: 'show_chart' },
+    { id: 'benchmark-prices',  label: 'Benchmark Prices',  description: 'Seeds SPY + sector ETFs (XLK…XLC) then fetches their price history via Yahoo',     icon: 'ssid_chart' },
+    { id: 'finra',             label: 'FINRA',             description: 'Short interest + daily short volume (both datasets per stock)',                     icon: 'balance'    },
   ];
 
   readonly adviceClass = adviceClass;

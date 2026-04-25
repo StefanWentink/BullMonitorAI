@@ -38,6 +38,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IStockListProvider, LocalStockListProvider>();
         services.AddSingleton<StockSeeder>();
 
+        // Benchmark seeder seeds SPY + SPDR sector ETFs so the price-import pipeline
+        // can fetch their history — required by ML Groups 1/2/3.
+        services.AddSingleton<BenchmarkSeeder>();
+
         // Register orchestrator and hosted service
         services.AddSingleton<IDatabaseSeederService, DatabaseSeederService>();
         services.AddHostedService<DatabaseSeedHostedService>();

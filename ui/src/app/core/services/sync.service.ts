@@ -43,4 +43,8 @@ export class SyncService {
   syncFinra(): Observable<void> {
     return this.http.post<void>(`${this.base}/sync/finra`, null);
   }
+
+  seedBenchmarks(): Observable<void> {
+    return this.http.post<void>(`${this.base}/seed/benchmarks`, null);
+  }
 }
