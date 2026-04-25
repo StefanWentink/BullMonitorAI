@@ -42,6 +42,9 @@ public sealed class DatabaseSeedHostedService(
             if (_options.SeedStocks)
                 await seeder.SeedStocks(stoppingToken);
 
+            if (_options.SeedBenchmarks)
+                await seeder.SeedBenchmarks(stoppingToken);
+
             logger.LogInformation("Database seed service completed successfully");
         }
         catch (OperationCanceledException operationCanceledException)
@@ -57,5 +60,6 @@ public sealed class DatabaseSeedOptions
     public bool SeedExchanges { get; set; } = true;
     public bool SeedSectorsAndIndustries { get; set; } = true;
     public bool SeedStocks { get; set; } = true;
+    public bool SeedBenchmarks { get; set; } = true;
     public HashSet<string> ExchangesToSeed { get; set; } = [];
 }

@@ -18,6 +18,6 @@ export class MlAdminService {
   }
 
   trainAll(): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(`${this.base}/ml/train`, {});
+    return this.http.post<{ message: string }>(`${this.base}/ml/models/train-all`, {});
   }
 }

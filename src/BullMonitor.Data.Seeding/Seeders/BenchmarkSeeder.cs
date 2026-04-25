@@ -24,7 +24,7 @@ public sealed class BenchmarkSeeder(
     IEntityQueryService<Industry> industryQuery,
     ILogger<BenchmarkSeeder> logger)
 {
-    private const string MarketCode   = "NYSE";
+    private const string MarketCode = "NYSE";
     private const string CurrencyCode = "USD";
     private const string IndustryCode = "CAP_MARKETS";
 
@@ -52,12 +52,12 @@ public sealed class BenchmarkSeeder(
         }
 
         var benchmarks = BenchmarkSeedData.GetBenchmarks();
-        var toInsert   = new List<Stock>(benchmarks.Count);
+        var toInsert = new List<Stock>(benchmarks.Count);
 
         foreach (var (symbol, name) in benchmarks)
         {
-            var exists = await stockQuery.Single(s => s.Symbol == symbol, cancellationToken);
-            if (exists is not null)
+            var count = await stockQuery.Count(s => s.Symbol == symbol, cancellationToken);
+            if (count > 0)
             {
                 logger.LogDebug("BenchmarkSeeder: {Symbol} already exists — skipping.", symbol);
                 continue;
@@ -65,12 +65,12 @@ public sealed class BenchmarkSeeder(
 
             toInsert.Add(new Stock
             {
-                Symbol        = symbol,
-                Name          = name,
-                CurrencyId    = currency.Id,
+                Symbol = symbol,
+                Name = name,
+                CurrencyId = currency.Id,
                 StockMarketId = market.Id,
-                IndustryId    = industry.Id,
-                IsActive      = true,
+                IndustryId = industry.Id,
+                IsActive = true,
             });
         }
 

@@ -226,7 +226,19 @@ export class MlAdminComponent implements OnInit, OnDestroy {
   }
 
   trainAll(): void {
-    this.models().forEach(m => this.train(m.name));
+    const allNames = this.models().map(m => m.name);
+    allNames.forEach(name => {
+      const current = this.models().find(m => m.name === name);
+      this.trainedAtSnapshot.set(name, current?.metrics?.trainedUtc ?? null);
+    });
+    this.trainingSet.update(() => new Set(allNames));
+
+    this.svc.trainAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.startPolling(),
+        error: () => this.trainingSet.set(new Set()),
+      });
   }
 
   aucClass(auc: number): string {

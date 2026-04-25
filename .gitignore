@@ -389,3 +389,6 @@ solution/Groendus.Emp.Calculations.IntegrationTests/TestData/Snapshots/*
 # Docs
 .structurizr/
 solution/vulnerable.out
+
+# Local machine secrets — never commit
+appsettings.Local.json

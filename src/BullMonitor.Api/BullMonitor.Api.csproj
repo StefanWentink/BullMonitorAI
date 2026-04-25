@@ -42,4 +42,13 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
     </ItemGroup>
 
+    <!-- appsettings.Local.json is a machine-local secret override.
+         It is NOT committed (see .gitignore) but must be copied to the output
+         directory so Aspire can find it when launching the API from bin/.       -->
+    <ItemGroup>
+        <None Update="appsettings.Local.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
 </Project>

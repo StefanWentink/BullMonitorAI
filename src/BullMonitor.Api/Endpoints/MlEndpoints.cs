@@ -24,6 +24,16 @@ internal static class MlEndpoints
             .WithName("MlTrainModel")
             .WithSummary("(Re)train a specific model by name (rise_prediction, explosive_gains, drug_pipeline).");
 
+        group.MapPost("/models/train-all", TrainAllAsync)
+            .WithName("MlTrainAll")
+            .WithSummary("(Re)train every registered model sequentially.")
+            .WithDescription("""
+                Groups models by training window so data is loaded once per unique window
+                rather than once per model — typically 2-3 DB loads instead of 47.
+                Models that fail their AUC or label-balance guards are skipped gracefully.
+                Monitor progress via application logs.
+                """);
+
         group.MapGet("/models", GetModelsAsync)
             .WithName("MlGetModels")
             .WithSummary("Lists all registered models with their status and quality assessment.");
@@ -54,6 +64,60 @@ internal static class MlEndpoints
         return Results.Accepted("/api/ml/status", new { message = $"Training started: {from} to {to}." });
     }
 
+    private static IResult TrainAllAsync(
+        [FromServices] RisePredictionTrainer trainer,
+        [FromServices] IMlTrainingDataQuery query,
+        [FromServices] ILogger<RisePredictionTrainer> logger)
+    {
+        var strategies = MlModelRegistry.AllStrategies;
+
+        _ = Task.Run(async () =>
+        {
+            logger.LogInformation("[TrainAll] Starting — {Count} models", strategies.Count);
+
+            // Group by (from, to) so the expensive DB load runs once per unique window.
+            var windows = strategies
+                .GroupBy(s => TrainingWindow(s))
+                .ToList();
+
+            logger.LogInformation("[TrainAll] {WindowCount} unique training windows", windows.Count);
+
+            var trained = 0;
+            var skipped = 0;
+
+            foreach (var window in windows)
+            {
+                var (from, to) = window.Key;
+                logger.LogInformation(
+                    "[TrainAll] Loading data for window {From} → {To} ({Count} models)",
+                    from, to, window.Count());
+
+                List<MlRawTrainingRow> rows;
+                try
+                {
+                    rows = await query.GetTrainingRowsAsync(from, to, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "[TrainAll] Data load failed for window {From} → {To} — skipping window", from, to);
+                    skipped += window.Count();
+                    continue;
+                }
+
+                foreach (var strategy in window)
+                {
+                    var saved = await FireTrainingAsync(trainer, rows, logger, strategy, from, to);
+                    if (saved) trained++; else skipped++;
+                }
+            }
+
+            logger.LogInformation("[TrainAll] Finished — {Trained} saved, {Skipped} skipped/failed", trained, skipped);
+        });
+
+        return Results.Accepted("/api/ml/models",
+            new { message = $"Training all {strategies.Count} models started. Monitor via application logs." });
+    }
+
     private static IResult TrainModelAsync(
         string modelName,
         [FromServices] RisePredictionTrainer trainer,
@@ -72,7 +136,7 @@ internal static class MlEndpoints
             new { message = $"Training '{modelName}' started: {from} to {to} ({strategy.TrainingWindowDays}d window)." });
     }
 
-    private static Task FireTrainingAsync(
+    private static Task<bool> FireTrainingAsync(
         RisePredictionTrainer trainer,
         IMlTrainingDataQuery query,
         ILogger logger,
@@ -83,27 +147,50 @@ internal static class MlEndpoints
         {
             try
             {
-                logger.LogInformation("[{Model}] Training started: {From} to {To} ({Days}d window)",
-                    strategy.ModelName, from, to, strategy.TrainingWindowDays);
                 var rows = await query.GetTrainingRowsAsync(from, to, CancellationToken.None);
-                var batch = rows
-                    .Where(strategy.Applies)
-                    .Select(r => (Raw: r, Vec: FeatureBuilder.Build(r, computeLabel: false)))
-                    .ToList();
-
-                var saved = await trainer.TrainAndSaveAsync(
-                    batch, CancellationToken.None, strategy, from, to);
-
-                logger.LogInformation(saved
-                    ? "[{Model}] Training completed: {Count} rows, model saved"
-                    : "[{Model}] Training completed: {Count} rows, below AUC threshold — not saved",
-                    strategy.ModelName, batch.Count);
+                return await FireTrainingAsync(trainer, rows, logger, strategy, from, to);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "[{Model}] Training failed", strategy.ModelName);
+                return false;
             }
         });
+
+    private static async Task<bool> FireTrainingAsync(
+        RisePredictionTrainer trainer,
+        List<MlRawTrainingRow> rows,
+        ILogger logger,
+        ILabelStrategy strategy,
+        DateOnly from,
+        DateOnly to)
+    {
+        try
+        {
+            logger.LogInformation("[{Model}] Training started: {From} to {To} ({Days}d window)",
+                strategy.ModelName, from, to, strategy.TrainingWindowDays);
+
+            var batch = rows
+                .Where(strategy.Applies)
+                .Select(r => (Raw: r, Vec: FeatureBuilder.Build(r, computeLabel: false)))
+                .ToList();
+
+            var saved = await trainer.TrainAndSaveAsync(
+                batch, CancellationToken.None, strategy, from, to);
+
+            logger.LogInformation(saved
+                ? "[{Model}] Training completed: {Count} rows, model saved"
+                : "[{Model}] Training completed: {Count} rows, below AUC threshold — not saved",
+                strategy.ModelName, batch.Count);
+
+            return saved;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "[{Model}] Training failed", strategy.ModelName);
+            return false;
+        }
+    }
 
     private static IResult GetModelsAsync([FromServices] MlModelRegistry registry)
         => Results.Ok(registry.GetAll());
