@@ -23,8 +23,8 @@ public sealed class MarketRelativeReturnStrategy(
     public string PositiveLabelDescription =>
         $"Stock returned ≥{threshold:P0} more than SPY over 28 days from the snapshot date.";
 
-    public int TrainingWindowDays => 548; // ~18 months
-    public DateOnly DataAvailableFrom => new(2025, 4, 1);
+    public int TrainingWindowDays => 1825; // 5Y — SPY prices available from 2020; more bull/bear regime coverage
+    public DateOnly DataAvailableFrom => new(2020, 1, 1);
 
     public bool Applies(MlRawTrainingRow row)
         => row.PriceAtSnapshot is not null

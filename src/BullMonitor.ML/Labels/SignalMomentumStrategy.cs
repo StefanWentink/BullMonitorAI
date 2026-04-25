@@ -25,8 +25,8 @@ public sealed class SignalMomentumStrategy(
     public string PositiveLabelDescription =>
         $"Stock beat SPY by ≥{threshold:P0} within {days} days following a detectable momentum shift.";
 
-    public int TrainingWindowDays => 548;
-    public DateOnly DataAvailableFrom => new(2025, 4, 1);
+    public int TrainingWindowDays => 1825; // 5Y — retired; fix kept for re-registration consistency
+    public DateOnly DataAvailableFrom => new(2020, 1, 1);
 
     // Only momentum/delta features — forces the model to learn from changes, not levels.
     public string[]? FeatureColumns => Features.FeatureColumns.Momentum;

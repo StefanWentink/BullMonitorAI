@@ -22,3 +22,24 @@ export interface MlModelDescriptor {
   suggestedAction: string;
   isStale: boolean;
 }
+
+export type TrainingRunStatus = 'Idle' | 'Running' | 'Completed';
+export type ModelTrainingStatus = 'Queued' | 'Training' | 'Saved' | 'Skipped' | 'Failed';
+
+export interface ModelTrainingResult {
+  modelName: string;
+  status: ModelTrainingStatus;
+  startedUtc: string | null;
+  finishedUtc: string | null;
+  reason: string | null;
+  applicableRows: number;
+  positiveRows: number;
+  auc: number | null;
+}
+
+export interface TrainingSessionResponse {
+  runStatus: TrainingRunStatus;
+  startedUtc: string | null;
+  finishedUtc: string | null;
+  results: ModelTrainingResult[];
+}

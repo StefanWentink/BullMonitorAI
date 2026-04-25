@@ -108,6 +108,14 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IOptions<YahooFinanceOptions>>(),
                 sp.GetRequiredService<Common.Interfaces.IDateTimeProvider>(),
                 sp.GetRequiredService<IYahooCrumbService>()));
+
+        services.AddSingleton<IExternalDataProvider<ProviderResult<YahooFinanceBenchmarkData>>>(sp =>
+            new YahooFinanceBenchmarkProvider(
+                sp.GetRequiredService<IHttpClientFactory>(),
+                sp.GetRequiredService<ILogger<YahooFinanceBenchmarkProvider>>(),
+                sp.GetRequiredService<IOptions<YahooFinanceOptions>>(),
+                sp.GetRequiredService<Common.Interfaces.IDateTimeProvider>(),
+                sp.GetRequiredService<IYahooCrumbService>()));
     }
 
     private static AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy(int maxRetryAttempts)

@@ -146,7 +146,11 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
 
         var earnings = await db
             .Set<Abstractions.Entities.TipRanksEarningsRecord>().AsNoTracking()
-            .Where(h => h.Date <= to)
+            // Include future confirmed dates (TipRanks stores upcoming scheduled earnings
+            // as records with a real Date in the future). The +120d window covers the next
+            // two quarters so EarningsCatalystStrategy can find the actual next report date
+            // rather than falling back to the lastDate+91 heuristic.
+            .Where(h => h.Date <= to.AddDays(120))
             .OrderBy(h => h.Date)
             .GroupBy(r => r.StockId)
             .ToDictionaryAsync(g => g.Key, g => g.ToList(), cancellationToken);
@@ -314,6 +318,12 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
 
         var earnBefore = d.Earnings.Where(e => e.Date.HasValue && e.Date <= date).ToList();
         var lastEarning = earnBefore.FirstOrDefault();
+        // Prefer actual confirmed future date over the +91d heuristic.
+        // TipRanks stores upcoming scheduled earnings as records with a real Date > today.
+        var nextConfirmedEarning = d.Earnings
+            .Where(e => e.Date.HasValue && e.Date > date)
+            .OrderBy(e => e.Date)
+            .FirstOrDefault();
         var epsBeat = BeatStreak(earnBefore, e => e.EpsSurprisePercent > 0);
         var revBeat = BeatStreak(earnBefore, e => e.RevenueSurprisePercent > 0);
 
@@ -360,11 +370,12 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
                 EpsBeatStreak = epsBeat,
                 RevBeatStreak = revBeat,
                 LastReportedDate = lastEarning?.Date,
-                NextExpectedDate = lastEarning?.Date?.AddDays(91),
+                NextExpectedDate = nextConfirmedEarning?.Date ?? lastEarning?.Date?.AddDays(91),
                 AvgEpsSurprisePct3Q = earnBefore.Count > 0
                     ? earnBefore.Take(3).Average(e => e.EpsSurprisePercent ?? 0)
                     : null,
                 EarningsBothBeat = lastEarning?.EpsSurprisePercent > 0 && lastEarning?.RevenueSurprisePercent > 0,
+                EpsSurpriseSlopeQ3 = ComputeEpsSurpriseSlope(earnBefore),
             },
             Dividend = ComputeDividendContext(d.Dividends, nextDiv, lastDiv),
             ShortInterestHistory = d.ShortInterests
@@ -431,6 +442,25 @@ internal sealed class MlTrainingDataQuery(IFactory<BullMonitorDbContext> DbConte
         var streak = 0;
         foreach (var e in sorted) { if (predicate(e)) streak++; else break; }
         return streak;
+    }
+
+    /// <summary>
+    /// Linear slope of EPS surprise % over the last 3 quarters (Q_most_recent minus Q_oldest / 2).
+    /// Positive = beat quality improving each quarter.  Null when fewer than 2 data points.
+    /// </summary>
+    private static double? ComputeEpsSurpriseSlope(
+        List<Abstractions.Entities.TipRanksEarningsRecord> sorted)
+    {
+        var pts = sorted
+            .Where(e => e.EpsSurprisePercent.HasValue)
+            .Take(3)
+            .Select(e => e.EpsSurprisePercent!.Value)
+            .ToList();
+
+        return pts.Count < 2
+            ? null
+            // simple slope: (newest − oldest) / (n−1)  — sorted most-recent-first
+            : (pts[0] - pts[pts.Count - 1]) / (pts.Count - 1);
     }
 
     private async Task<List<(int Id, string Symbol, string? SectorEtfSymbol)>> GetStockIds(CancellationToken cancellationToken)

@@ -24,8 +24,8 @@ public sealed class EarningsCatalystStrategy(
     public string PositiveLabelDescription =>
         $"Stock returned ≥{threshold:P0} within 14 days of an expected earnings report.";
 
-    public int TrainingWindowDays => 1095; // 3Y — earnings events are sparse per stock
-    public DateOnly DataAvailableFrom => new(2025, 4, 1);
+    public int TrainingWindowDays => 1825; // 5Y — earnings events are sparse; need full cycles
+    public DateOnly DataAvailableFrom => new(2020, 1, 1);
 
     public string[]? FeatureColumns => Features.FeatureColumns.EarningsCatalyst;
 
@@ -36,7 +36,7 @@ public sealed class EarningsCatalystStrategy(
         var daysUntil = row.Earnings.NextExpectedDate.HasValue
             ? (row.Earnings.NextExpectedDate.Value.DayNumber - row.SnapshotDate.DayNumber)
             : int.MaxValue;
-        return daysUntil is >= 0 and <= 21;
+        return daysUntil >= 0 && daysUntil <= maxDaysUntilEarnings;
     }
 
     public void AssignLabels(IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch)

@@ -26,6 +26,7 @@ namespace BullMonitor.Services.Stock.Services;
 public sealed class StockPriceImportService(
     IExternalDataProvider<ProviderResult<TipRanksPriceData>> tipRanksPriceProvider,
     IExternalDataProvider<ProviderResult<YahooFinanceData>> yahooPriceProvider,
+    IExternalDataProvider<ProviderResult<YahooFinanceBenchmarkData>> benchmarkPriceProvider,
     IOptions<PriceImportOptions> options,
     IStockService stockQuery,
     IEntityRepositoryService<StockPrice> stockPriceRepository,
@@ -154,25 +155,88 @@ public sealed class StockPriceImportService(
                 "{Symbol} unavailable on {Provider}, trying {Fallback}",
                 stock.Symbol, tipRanksPriceProvider.ProviderName, yahooPriceProvider.ProviderName);
 
-            // ── Fallback: Yahoo Finance ────────────────────────────────────────────
-            var yahooAvailability = await availabilityService
-                .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
-
-            var (yahooResult, _) = await FetchAndInsertPrices(
-                stock,
-                latestStored,
-                yahooAvailability,
-                yahooPriceProvider, d => d.PriceHistory,
-                stopwatch,
-                cancellationToken);
-
-            return yahooResult;
+            return await FetchPriceFromYahooAsync(stock, latestStored, cancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error updating price for {Symbol}", stock.Symbol);
             return StockImportResult.Failure(ex.Message);
         }
+    }
+
+    // ── Benchmark-specific (Yahoo-direct) path ────────────────────────────────────
+
+    /// <inheritdoc />
+    public async Task<StockImportResult> UpdateLatestBenchmarkPrice(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var stockIncludingLatestPrice = await stockQuery.GetIncludingLatestPrice(symbol, cancellationToken);
+            if (stockIncludingLatestPrice is null)
+                return StockImportResult.Failure(
+                    $"Benchmark '{symbol}' not found — run POST /api/seed/benchmarks first.");
+
+            var lastTradingDay = dateTimeProvider.MostRecentTradingDay;
+            if (stockIncludingLatestPrice.LatestPrice >= lastTradingDay)
+            {
+                logger.LogDebug("Benchmark {Symbol} already up to date ({Date:yyyy-MM-dd})",
+                    symbol, stockIncludingLatestPrice.LatestPrice);
+                return StockImportResult.Success(0, 1, 0, TimeSpan.Zero);
+            }
+
+            return await FetchBenchmarkPriceFromYahooAsync(
+                stockIncludingLatestPrice.Stock,
+                stockIncludingLatestPrice.LatestPrice,
+                cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error updating benchmark price for {Symbol}", symbol);
+            return StockImportResult.Failure(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Fetches and inserts prices via the Yahoo Finance fallback (regular stocks).
+    /// </summary>
+    private async Task<StockImportResult> FetchPriceFromYahooAsync(
+        StockEntity stock,
+        DateOnly? latestStored,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var yahooAvailability = await availabilityService
+            .GetAvailability(stock.Id, yahooPriceProvider.ProviderName, cancellationToken);
+
+        var (result, _) = await FetchAndInsertPrices(
+            stock, latestStored, yahooAvailability,
+            yahooPriceProvider, d => d.PriceHistory,
+            stopwatch, cancellationToken);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Fetches and inserts prices via the benchmark-specific Yahoo Finance provider.
+    /// Skips the quote-summary endpoint that fails for ETFs.
+    /// </summary>
+    private async Task<StockImportResult> FetchBenchmarkPriceFromYahooAsync(
+        StockEntity stock,
+        DateOnly? latestStored,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var availability = await availabilityService
+            .GetAvailability(stock.Id, benchmarkPriceProvider.ProviderName, cancellationToken);
+
+        var (result, _) = await FetchAndInsertPrices(
+            stock, latestStored, availability,
+            benchmarkPriceProvider, d => d.PriceHistory,
+            stopwatch, cancellationToken);
+
+        return result;
     }
 
     // ── Provider-agnostic fetch helper ────────────────────────────────────────────

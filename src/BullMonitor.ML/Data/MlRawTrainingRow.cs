@@ -113,6 +113,12 @@ public sealed class EarningsContext
     public double? AvgEpsSurprisePct3Q { get; init; }
     /// <summary>True when both EPS and revenue beat in the most recent quarter.</summary>
     public bool EarningsBothBeat { get; init; }
+    /// <summary>
+    /// Linear slope of EPS surprise % over the last 3 quarters.
+    /// Positive = company beating by more each quarter.
+    /// Null when fewer than 2 quarters available.
+    /// </summary>
+    public double? EpsSurpriseSlopeQ3 { get; init; }
 }
 
 public sealed class DividendContext

@@ -274,4 +274,45 @@ public sealed class MlFeatureVector
     [LoadColumn(88)] public float PutCallRatioDelta14D { get; set; }
     /// <summary>Implied volatility change vs 14 days ago. Rising IV = market pricing in movement.</summary>
     [LoadColumn(89)] public float IvDelta14D { get; set; }
+
+    // ── K: Market regime context ───────────────────────────────────────────────
+    // The ABSOLUTE return of the benchmark over recent windows, independent of the stock.
+    // Gives the model regime context: is this a risk-on rally or a bear-market bounce?
+    // Missing when benchmark price history is absent (early training rows before ETF seeding).
+
+    /// <summary>SPY absolute 14-day return. Positive = risk-on; negative = risk-off.</summary>
+    [LoadColumn(90)] public float SpyReturn14D { get; set; }
+
+    /// <summary>SPY absolute 28-day return. Positive = bull trend; negative = bear.</summary>
+    [LoadColumn(91)] public float SpyReturn28D { get; set; }
+
+    /// <summary>Sector ETF absolute 14-day return. Sector hot/cold context independent of the stock.</summary>
+    [LoadColumn(92)] public float SectorReturn14D { get; set; }
+
+    /// <summary>Sector ETF absolute 28-day return.</summary>
+    [LoadColumn(93)] public float SectorReturn28D { get; set; }
+
+    // ── G expansion: earnings quality trajectory ───────────────────────────────
+
+    /// <summary>
+    /// Linear slope of EPS surprise % over the last 3 quarters (Q3 minus Q1 divided by 2).
+    /// Positive = company is beating by more each quarter (improving execution).
+    /// Negative = beat quality deteriorating (one-off vs structural outperformer).
+    /// Missing when fewer than 2 quarters of history are available.
+    /// </summary>
+    [LoadColumn(94)] public float EpsSurpriseSlopeQ3 { get; set; }
+
+    // ── L: Multi-signal confluence ─────────────────────────────────────────────
+
+    /// <summary>
+    /// Count of independently bullish signals firing simultaneously (0–5 scale).
+    /// Each of the following adds 1 when it reads bullish:
+    ///   (1) analyst buy pressure accelerating this week (BuyScoreMomentum &gt; 0)
+    ///   (2) consensus buy% improving vs 14D ago (AllBuyPctDelta14D &gt; 0)
+    ///   (3) options call bias growing (PutCallRatioDelta5D &lt; 0)
+    ///   (4) positive price return vs market last 14D (ReturnVsMarket14D &gt; 0)
+    ///   (5) short interest declining (SiMomentum &lt; 0)
+    /// A count of 4–5 is a strong confluence signal; 0–1 is noise.
+    /// </summary>
+    [LoadColumn(95)] public float BullishConfluenceCount { get; set; }
 }

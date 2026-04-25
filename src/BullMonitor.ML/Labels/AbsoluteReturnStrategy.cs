@@ -26,8 +26,8 @@ public sealed class AbsoluteReturnStrategy(
     public string ModelName =>
         $"outperformer_{Days}d_{(int)Math.Round(Threshold * 100):D2}pct";
 
-    public int      TrainingWindowDays => 365;
-    public DateOnly DataAvailableFrom  => new(2025, 4, 1);
+    public int      TrainingWindowDays => 1825; // 5Y — more history = better generalisation for outperformer tiers
+    public DateOnly DataAvailableFrom  => new(2020, 1, 1);
 
     public string Description =>
         $"Absolute outperformer: stock rose ≥{Threshold:P0} within {Days} trading days. " +

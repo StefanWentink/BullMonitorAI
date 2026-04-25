@@ -1,10 +1,9 @@
-import { Component, inject, signal, computed, DestroyRef, OnInit, OnDestroy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { DecimalPipe, DatePipe, NgClass } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MlAdminService } from '../../core/services/ml-admin.service';
-import { MlModelDescriptor } from '../../core/models/ml-admin.model';
+import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSessionResponse } from '../../core/models/ml-admin.model';
 
 @Component({
   selector: 'bm-ml-admin',
@@ -14,10 +13,42 @@ import { MlModelDescriptor } from '../../core/models/ml-admin.model';
     <div class="ml-admin-page">
       <div class="page-header">
         <h1>ML Model Admin</h1>
-        <button class="btn-retrain-all" (click)="trainAll()" [disabled]="anyTraining()">
-          {{ anyTraining() ? 'Training…' : 'Retrain All' }}
+        <button class="btn-retrain-all" (click)="trainAll()" [disabled]="isTraining()">
+          {{ isTraining() ? 'Training…' : 'Retrain All' }}
         </button>
       </div>
+
+      @if (trainSession(); as session) {
+        <div class="session-panel" [class.session-running]="session.runStatus === 'Running'">
+          <div class="session-header">
+            @if (session.runStatus === 'Running') {
+              <mat-spinner diameter="18" />
+              <span>Training… {{ completedCount(session) }} of {{ session.results.length }} done</span>
+            } @else {
+              <span>{{ sessionSummary(session) }}</span>
+            }
+          </div>
+          <div class="session-rows">
+            @for (r of session.results; track r.modelName) {
+              <div class="session-row">
+                <span class="s-icon">{{ statusIcon(r.status) }}</span>
+                <span class="s-name">{{ r.modelName }}</span>
+                <span class="s-dur">{{ duration(r.startedUtc, r.finishedUtc) }}</span>
+                <span class="s-stats">
+                  @if (r.applicableRows > 0) {
+                    {{ r.applicableRows | number }} rows
+                    @if (r.positiveRows > 0) { · {{ positiveRatePct(r) }}% pos }
+                    @if (r.auc !== null) { · AUC {{ r.auc!.toFixed(3) }} }
+                  }
+                </span>
+                @if (r.reason) {
+                  <span class="s-reason" [matTooltip]="r.reason">{{ truncate(r.reason, 55) }}</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
 
       @if (loading()) {
         <div class="loading-center">
@@ -41,8 +72,8 @@ import { MlModelDescriptor } from '../../core/models/ml-admin.model';
             </div>
             <button class="btn-retrain"
                     (click)="train(model.name)"
-                    [disabled]="trainingSet().has(model.name)">
-              {{ trainingSet().has(model.name) ? 'Training…' : 'Retrain' }}
+                    [disabled]="trainingModels().has(model.name)">
+              {{ trainingModels().has(model.name) ? 'Training…' : 'Retrain' }}
             </button>
           </div>
 
@@ -178,67 +209,63 @@ import { MlModelDescriptor } from '../../core/models/ml-admin.model';
     .auc-good     { background: #80deea; color: #80deea; }
     .auc-strong   { background: #69f0ae; color: #69f0ae; }
     .auc-excellent { background: #b9f6ca; color: #b9f6ca; }
+
+    /* Training session panel */
+    .session-panel {
+      background: #12122a; border: 1px solid #ffffff22; border-radius: 10px;
+      padding: 14px 18px; margin-bottom: 20px;
+    }
+    .session-panel.session-running { border-color: #80deea55; }
+    .session-header { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .session-rows { display: flex; flex-direction: column; gap: 3px; }
+    .session-row { display: flex; align-items: center; gap: 10px; font-size: 12px; padding: 2px 0; }
+    .s-icon { width: 18px; text-align: center; flex-shrink: 0; }
+    .s-name { width: 220px; font-family: monospace; color: #80deea; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .s-dur  { width: 55px; text-align: right; color: #ffffff55; flex-shrink: 0; }
+    .s-stats { width: 200px; color: #ffffff44; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .s-reason { flex: 1; color: #ffd74099; font-size: 11px; cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   `],
 })
 export class MlAdminComponent implements OnInit, OnDestroy {
   private readonly svc = inject(MlAdminService);
-  private readonly destroyRef = inject(DestroyRef);
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
 
-  readonly models      = signal<MlModelDescriptor[]>([]);
-  readonly loading     = signal(true);
-  readonly trainingSet = signal<Set<string>>(new Set());
-  readonly anyTraining = computed(() => this.trainingSet().size > 0);
+  readonly models        = signal<MlModelDescriptor[]>([]);
+  readonly loading       = signal(true);
+  readonly trainSession  = signal<TrainingSessionResponse | null>(null);
+  readonly isTraining    = computed(() => this.trainSession()?.runStatus === 'Running');
+  readonly trainingModels = signal<Set<string>>(new Set());
 
-  /** Snapshot of trainedUtc per model taken when training was kicked off — used to detect completion. */
-  private readonly trainedAtSnapshot = new Map<string, string | null>();
+  ngOnInit(): void {
+    this.loadModels();
+    this.checkExistingSession();
+  }
 
-  ngOnInit(): void { this.loadModels(); }
-
-  ngOnDestroy(): void { this.stopPolling(); }
+  ngOnDestroy(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+  }
 
   loadModels(): void {
     this.loading.set(true);
-    this.svc.getModels()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: models => {
-          this.models.set(models);
-          this.loading.set(false);
-          this.checkTrainingCompleted(models);
-        },
-        error: () => this.loading.set(false),
-      });
-  }
-
-  train(modelName: string): void {
-    // Snapshot current trainedUtc so we can detect when it changes (= training finished)
-    const current = this.models().find(m => m.name === modelName);
-    this.trainedAtSnapshot.set(modelName, current?.metrics?.trainedUtc ?? null);
-
-    this.trainingSet.update(s => new Set([...s, modelName]));
-    this.svc.trainModel(modelName)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.startPolling(),
-        error: () => this.trainingSet.update(s => { const n = new Set(s); n.delete(modelName); return n; }),
-      });
+    this.svc.getModels().subscribe({
+      next: models => { this.models.set(models); this.loading.set(false); },
+      error: () => this.loading.set(false),
+    });
   }
 
   trainAll(): void {
-    const allNames = this.models().map(m => m.name);
-    allNames.forEach(name => {
-      const current = this.models().find(m => m.name === name);
-      this.trainedAtSnapshot.set(name, current?.metrics?.trainedUtc ?? null);
-    });
-    this.trainingSet.update(() => new Set(allNames));
+    this.svc.trainAll().subscribe({ next: () => this.scheduleNextPoll() });
+  }
 
-    this.svc.trainAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.startPolling(),
-        error: () => this.trainingSet.set(new Set()),
-      });
+  train(modelName: string): void {
+    this.trainingModels.update(s => new Set([...s, modelName]));
+    this.svc.trainModel(modelName).subscribe({
+      next: () => setTimeout(() => {
+        this.loadModels();
+        this.trainingModels.update(s => { const n = new Set(s); n.delete(modelName); return n; });
+      }, 60_000),
+      error: () => this.trainingModels.update(s => { const n = new Set(s); n.delete(modelName); return n; }),
+    });
   }
 
   aucClass(auc: number): string {
@@ -250,30 +277,70 @@ export class MlAdminComponent implements OnInit, OnDestroy {
     return 'auc-excellent';
   }
 
-  private startPolling(): void {
-    if (this.pollTimer) return; // already polling
-    // Poll every 15 seconds while any model is training
-    this.pollTimer = setInterval(() => this.loadModels(), 15_000);
-  }
-
-  private stopPolling(): void {
-    if (this.pollTimer) { clearInterval(this.pollTimer); this.pollTimer = null; }
-  }
-
-  private checkTrainingCompleted(models: MlModelDescriptor[]): void {
-    const stillTraining = new Set<string>();
-    for (const name of this.trainingSet()) {
-      const model   = models.find(m => m.name === name);
-      const before  = this.trainedAtSnapshot.get(name) ?? null;
-      const after   = model?.metrics?.trainedUtc ?? null;
-      // Training complete when the timestamp changed (or model now exists)
-      if (after !== null && after !== before) {
-        this.trainedAtSnapshot.delete(name);
-      } else {
-        stillTraining.add(name);
-      }
+  statusIcon(status: ModelTrainingStatus): string {
+    switch (status) {
+      case 'Queued':   return '⏳';
+      case 'Training': return '🔄';
+      case 'Saved':    return '✅';
+      case 'Skipped':  return '⏭️';
+      case 'Failed':   return '❌';
     }
-    this.trainingSet.set(stillTraining);
-    if (stillTraining.size === 0) this.stopPolling();
+  }
+
+  duration(started: string | null, finished: string | null): string {
+    if (!started) return '';
+    const s = new Date(started).getTime();
+    const e = finished ? new Date(finished).getTime() : Date.now();
+    const secs = Math.round((e - s) / 1000);
+    return secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${secs % 60}s`;
+  }
+
+  positiveRatePct(r: ModelTrainingResult): string {
+    if (!r.applicableRows || !r.positiveRows) return '';
+    return ((r.positiveRows / r.applicableRows) * 100).toFixed(1);
+  }
+
+  truncate(s: string, max: number): string {
+    return s.length <= max ? s : s.slice(0, max) + '…';
+  }
+
+  sessionSummary(session: TrainingSessionResponse): string {
+    const saved   = session.results.filter(r => r.status === 'Saved').length;
+    const skipped = session.results.filter(r => r.status === 'Skipped').length;
+    const failed  = session.results.filter(r => r.status === 'Failed').length;
+    return `✅ Completed in ${this.duration(session.startedUtc, session.finishedUtc)} — ${saved} saved, ${skipped} skipped, ${failed} failed`;
+  }
+
+  completedCount(session: TrainingSessionResponse): number {
+    return session.results.filter(r => !['Queued', 'Training'].includes(r.status)).length;
+  }
+
+  private checkExistingSession(): void {
+    this.svc.getTrainStatus().subscribe({
+      next: session => {
+        this.trainSession.set(session);
+        if (session.runStatus === 'Running') this.scheduleNextPoll();
+      },
+    });
+  }
+
+  private scheduleNextPoll(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = setTimeout(() => this.poll(), 5_000);
+  }
+
+  private poll(): void {
+    this.svc.getTrainStatus().subscribe({
+      next: session => {
+        this.trainSession.set(session);
+        if (session.runStatus === 'Running') {
+          this.scheduleNextPoll();
+        } else if (session.runStatus === 'Completed') {
+          this.pollTimer = null;
+          this.loadModels();
+        }
+      },
+      error: () => this.scheduleNextPoll(),
+    });
   }
 }

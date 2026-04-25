@@ -23,14 +23,16 @@ public sealed class SectorRelativeReturnStrategy(
     public string PositiveLabelDescription =>
         $"Stock returned ≥{threshold:P0} more than its sector ETF over 28 days from the snapshot date.";
 
-    public int TrainingWindowDays => 548;
-    public DateOnly DataAvailableFrom => new(2025, 4, 1);
+    public int TrainingWindowDays => 1825; // 5Y — sector ETF prices available from 2020
+    public DateOnly DataAvailableFrom => new(2020, 1, 1);
 
     public bool Applies(MlRawTrainingRow row)
         => row.PriceAtSnapshot is not null
         && row.PriceAtSnapshot.Value >= minPrice
         && row.PriceAt28Days is not null
-        && !string.IsNullOrEmpty(row.SectorEtfSymbol);
+        && !string.IsNullOrEmpty(row.SectorEtfSymbol)
+        && row.SectorPriceAtSnapshot is not null
+        && row.SectorPriceAt28Days is not null;
 
     public void AssignLabels(IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch)
     {

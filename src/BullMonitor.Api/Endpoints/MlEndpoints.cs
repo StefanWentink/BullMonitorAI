@@ -34,6 +34,10 @@ internal static class MlEndpoints
                 Monitor progress via application logs.
                 """);
 
+        group.MapGet("/models/train-status", GetTrainStatusAsync)
+            .WithName("MlGetTrainStatus")
+            .WithSummary("Returns the current (or last) train-all session status.");
+
         group.MapGet("/models", GetModelsAsync)
             .WithName("MlGetModels")
             .WithSummary("Lists all registered models with their status and quality assessment.");
@@ -67,9 +71,13 @@ internal static class MlEndpoints
     private static IResult TrainAllAsync(
         [FromServices] RisePredictionTrainer trainer,
         [FromServices] IMlTrainingDataQuery query,
-        [FromServices] ILogger<RisePredictionTrainer> logger)
+        [FromServices] ILogger<RisePredictionTrainer> logger,
+        [FromServices] MlTrainingSession session)
     {
         var strategies = MlModelRegistry.AllStrategies;
+
+        // Mark all models as Queued immediately so the status endpoint reflects the plan at once.
+        session.Begin(strategies.Select(s => s.ModelName));
 
         _ = Task.Run(async () =>
         {
@@ -100,22 +108,25 @@ internal static class MlEndpoints
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "[TrainAll] Data load failed for window {From} → {To} — skipping window", from, to);
+                    foreach (var s in window)
+                        session.SetFailed(s.ModelName, $"Data load failed: {ex.Message}");
                     skipped += window.Count();
                     continue;
                 }
 
                 foreach (var strategy in window)
                 {
-                    var saved = await FireTrainingAsync(trainer, rows, logger, strategy, from, to);
+                    var saved = await FireTrainingAsync(trainer, rows, logger, strategy, from, to, session);
                     if (saved) trained++; else skipped++;
                 }
             }
 
+            session.Complete();
             logger.LogInformation("[TrainAll] Finished — {Trained} saved, {Skipped} skipped/failed", trained, skipped);
         });
 
         return Results.Accepted("/api/ml/models",
-            new { message = $"Training all {strategies.Count} models started. Monitor via application logs." });
+            new { message = $"Training all {strategies.Count} models started. Poll /api/ml/models/train-status for live progress." });
     }
 
     private static IResult TrainModelAsync(
@@ -163,8 +174,10 @@ internal static class MlEndpoints
         ILogger logger,
         ILabelStrategy strategy,
         DateOnly from,
-        DateOnly to)
+        DateOnly to,
+        MlTrainingSession? session = null)
     {
+        session?.SetTraining(strategy.ModelName);
         try
         {
             logger.LogInformation("[{Model}] Training started: {From} to {To} ({Days}d window)",
@@ -175,18 +188,24 @@ internal static class MlEndpoints
                 .Select(r => (Raw: r, Vec: FeatureBuilder.Build(r, computeLabel: false)))
                 .ToList();
 
-            var saved = await trainer.TrainAndSaveAsync(
+            var result = await trainer.TrainAndSaveAsync(
                 batch, CancellationToken.None, strategy, from, to);
 
-            logger.LogInformation(saved
-                ? "[{Model}] Training completed: {Count} rows, model saved"
-                : "[{Model}] Training completed: {Count} rows, below AUC threshold — not saved",
-                strategy.ModelName, batch.Count);
+            if (result.Saved)
+            {
+                session?.SetSaved(strategy.ModelName, result.ApplicableRows, result.PositiveRows, result.Auc ?? 0);
+                logger.LogInformation("[{Model}] Saved — {Count} rows", strategy.ModelName, batch.Count);
+            }
+            else
+            {
+                session?.SetSkipped(strategy.ModelName, result.SkipReason, result.ApplicableRows, result.PositiveRows, result.Auc);
+            }
 
-            return saved;
+            return result.Saved;
         }
         catch (Exception ex)
         {
+            session?.SetFailed(strategy.ModelName, ex.Message);
             logger.LogError(ex, "[{Model}] Training failed", strategy.ModelName);
             return false;
         }
@@ -194,6 +213,25 @@ internal static class MlEndpoints
 
     private static IResult GetModelsAsync([FromServices] MlModelRegistry registry)
         => Results.Ok(registry.GetAll());
+
+    private static IResult GetTrainStatusAsync([FromServices] MlTrainingSession session)
+        => Results.Ok(new
+        {
+            runStatus   = session.RunStatus.ToString(),
+            startedUtc  = session.StartedUtc,
+            finishedUtc = session.FinishedUtc,
+            results     = session.Results.Select(r => new
+            {
+                modelName      = r.ModelName,
+                status         = r.Status.ToString(),
+                startedUtc     = r.StartedUtc,
+                finishedUtc    = r.FinishedUtc,
+                reason         = r.Reason,
+                applicableRows = r.ApplicableRows,
+                positiveRows   = r.PositiveRows,
+                auc            = r.Auc,
+            }),
+        });
 
     private static async Task<IResult> PredictAsync(
         string ticker,

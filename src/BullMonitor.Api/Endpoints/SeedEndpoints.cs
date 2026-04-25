@@ -1,5 +1,5 @@
 using BullMonitor.Api.Extensions;
-using BullMonitor.Data.Seeding.Interfaces;
+using BullMonitor.Data.Seeding.SeedData;
 using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Services;
 
@@ -13,12 +13,11 @@ internal static class SeedEndpoints
 
         group.MapPost("/benchmarks", SeedBenchmarksAsync)
             .WithName("SeedBenchmarks")
-            .WithSummary("Re-seeds SPY and SPDR sector ETFs and fetches their price history.")
+            .WithSummary("Fetches the latest price history for SPY + SPDR sector ETFs via Yahoo Finance.")
             .WithDescription("""
-                Idempotent — skips symbols that already exist.
-                Benchmarks are also seeded automatically on startup (SeedAll).
-                Use this endpoint to force a re-seed or to immediately trigger a price fetch
-                after a fresh database setup.
+                Fetches prices only — use GET /api/seed/benchmarks to seed the Stock rows first (done automatically on startup).
+                Goes directly to Yahoo Finance — these ETFs are not available on TipRanks.
+                Only the 12 benchmark symbols are synced, not the full stock universe.
                 Poll GET /api/sync/progress (key: seed-benchmarks) to track completion.
                 """);
     }
@@ -30,13 +29,12 @@ internal static class SeedEndpoints
         SyncEndpointHelper.AcceptAsync(
             async (sp, ct) =>
             {
-                var seeder = sp.GetRequiredService<IDatabaseSeederService>();
-                await seeder.SeedBenchmarks(ct);
-
-                // Immediately fetch price history for any newly inserted benchmarks.
-                // SyncAll is idempotent — already-loaded symbols are skipped by date range.
+                // Seeding is handled automatically at startup (SeedAll).
+                // This endpoint only fetches prices for the 12 benchmark symbols
+                // via Yahoo Finance directly — bypassing TipRanks entirely.
                 var priceImport = sp.GetRequiredService<IPriceImportService>();
-                await priceImport.UpdateAllLatestPrices(ct);
+                foreach (var (symbol, _) in BenchmarkSeedData.GetBenchmarks())
+                    await priceImport.UpdateLatestBenchmarkPrice(symbol, ct);
             },
             "seed-benchmarks",
             scopeFactory,

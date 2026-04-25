@@ -28,8 +28,8 @@ public sealed class ExplosiveGainStrategy : ILabelStrategy
     public string ModelName => "explosive_gains";
 
     /// <inheritdoc/>
-    public int      TrainingWindowDays => 1825;
-    public DateOnly DataAvailableFrom  => new(2025, 4, 1);
+    public int      TrainingWindowDays => 1825; // 5Y
+    public DateOnly DataAvailableFrom  => new(2020, 1, 1);
 
     public string Description =>
         "Explosive gain predictor for penny and small-cap stocks (priced below $50). " +

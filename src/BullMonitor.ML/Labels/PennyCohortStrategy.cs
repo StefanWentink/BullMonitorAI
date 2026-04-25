@@ -28,8 +28,8 @@ public sealed class PennyCohortStrategy(
         $"penny_{TierLabel()}_{(int)Math.Round(Threshold * 100)}pct";
 
     /// <summary>5 years — penny stock catalysts are infrequent; we need history depth.</summary>
-    public int      TrainingWindowDays => 1825;
-    public DateOnly DataAvailableFrom  => new(2025, 4, 1);
+    public int      TrainingWindowDays => 1825; // 5Y
+    public DateOnly DataAvailableFrom  => new(2020, 1, 1);
 
     public string Description =>
         $"Penny stock cohort model for ${MinPrice}–${MaxPrice} stocks. " +

@@ -21,7 +21,7 @@ public sealed class RisePredictionTrainer(
     IOptions<MlOptions> Options,
     ILogger<RisePredictionTrainer> Logger)
 {
-    public async Task<bool> TrainAndSaveAsync(
+    public async Task<TrainingResult> TrainAndSaveAsync(
         IReadOnlyList<(MlRawTrainingRow Raw, MlFeatureVector Features)> batch,
         CancellationToken cancellationToken,
         ILabelStrategy strategy,
@@ -45,7 +45,9 @@ public sealed class RisePredictionTrainer(
             Logger.LogWarning(
                 "[{Model}] Only {Count} applicable rows — minimum 200 required for reliable training. Skipping.",
                 strategy.ModelName, applicable.Count);
-            return false;
+            return new TrainingResult(Saved: false,
+                SkipReason: $"Only {applicable.Count} applicable rows (minimum 200 required).",
+                ApplicableRows: applicable.Count);
         }
 
         Logger.LogInformation("[{Model}] Assigning labels to {Count} rows", strategy.ModelName, applicable.Count);
@@ -65,7 +67,9 @@ public sealed class RisePredictionTrainer(
                 "[{Model}] Only {Pos} positive examples — minimum 50 required. " +
                 "Consider lowering the threshold or extending the training window.",
                 strategy.ModelName, positives);
-            return false;
+            return new TrainingResult(Saved: false,
+                SkipReason: $"Only {positives} positive examples (minimum 50 required).",
+                ApplicableRows: applicable.Count, PositiveRows: positives);
         }
 
         if (negatives < 50)
@@ -73,7 +77,9 @@ public sealed class RisePredictionTrainer(
             Logger.LogWarning(
                 "[{Model}] Only {Neg} negative examples — label threshold may be too low.",
                 strategy.ModelName, negatives);
-            return false;
+            return new TrainingResult(Saved: false,
+                SkipReason: $"Only {negatives} negative examples — label threshold may be too low.",
+                ApplicableRows: applicable.Count, PositiveRows: positives);
         }
 
         var mlContext = new MLContext(seed: 42);
@@ -113,7 +119,9 @@ public sealed class RisePredictionTrainer(
             Logger.LogWarning(
                 "AUC {Auc:P2} below threshold {Min:P2} — model not saved",
                 metrics.AreaUnderRocCurve, opts.MinAucThreshold);
-            return false;
+            return new TrainingResult(Saved: false,
+                SkipReason: $"AUC {metrics.AreaUnderRocCurve:P2} below threshold {opts.MinAucThreshold:P2}.",
+                ApplicableRows: labeled.Count, PositiveRows: positives, Auc: metrics.AreaUnderRocCurve);
         }
 
         // Each model lives in its own subfolder: models/{modelName}/model.zip
@@ -143,6 +151,6 @@ public sealed class RisePredictionTrainer(
         Logger.LogInformation(
             "Metrics saved to {Path}  Accuracy={Acc:P2}  AUC={Auc:P2}  F1={F1:P2}",
             sidecarPath, metrics.Accuracy, metrics.AreaUnderRocCurve, metrics.F1Score);
-        return true;
+        return new TrainingResult(Saved: true, ApplicableRows: labeled.Count, PositiveRows: positives, Auc: metrics.AreaUnderRocCurve);
     }
 }

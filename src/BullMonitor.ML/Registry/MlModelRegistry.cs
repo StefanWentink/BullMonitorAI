@@ -41,67 +41,63 @@ public sealed class MlModelRegistry(
     // Duplicate ModelName values are caught at startup — see the constructor validation.
     public static readonly IReadOnlyList<ILabelStrategy> AllStrategies =
     [
-        // ── Group 0: General predictors (cross-sectional) ─────────────────────
-        new CrossSectionalTopQuintileStrategy(),          // rise_prediction
-        new ExplosiveGainStrategy(),                      // explosive_gains
+        // ── Group 0: General cross-sectional ─────────────────────────────────
+        new ExplosiveGainStrategy(),  // explosive_gains (AUC 0.757)
 
-        // ── Group 1: Market-relative outperformers (beats SPY) ────────────────
-        // Requires SPY prices in StockPrice. Skipped gracefully when absent.
-        new MarketRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // market_relative_28d_06pct
-        new MarketRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // market_relative_28d_08pct
-        new MarketRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // market_relative_28d_10pct
-        new MarketRelativeReturnStrategy(threshold: 0.12, minPrice: 10m),  // market_relative_28d_12pct
-        new MarketRelativeReturnStrategy(threshold: 0.14, minPrice: 10m),  // market_relative_28d_14pct
-        new MarketRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // market_relative_28d_16pct
+        // ── Group 1: Outperformer ensemble (beats absolute return threshold) ──
+        // Weights: 7d_12pct 20%, 14d_18pct 30%, 28d_28pct 50%
+        new AbsoluteReturnStrategy(days:  7, threshold: 0.12, minPrice: 10m),  // outperformer_7d_12pct  (AUC 0.838) ← ensemble 20%
+        new AbsoluteReturnStrategy(days: 14, threshold: 0.18, minPrice:  8m),  // outperformer_14d_18pct (AUC 0.826) ← ensemble 30%
+        new AbsoluteReturnStrategy(days: 28, threshold: 0.28, minPrice:  5m),  // outperformer_28d_28pct (AUC 0.822) ← ensemble 50%
 
-        // ── Group 2: Sector-relative outperformers (beats own sector ETF) ─────
-        // Requires SPDR ETF prices in StockPrice. Skipped gracefully when absent.
-        new SectorRelativeReturnStrategy(threshold: 0.06, minPrice: 10m),  // sector_relative_28d_06pct
-        new SectorRelativeReturnStrategy(threshold: 0.08, minPrice: 10m),  // sector_relative_28d_08pct
-        new SectorRelativeReturnStrategy(threshold: 0.10, minPrice: 10m),  // sector_relative_28d_10pct
-        new SectorRelativeReturnStrategy(threshold: 0.12, minPrice: 10m),  // sector_relative_28d_12pct
-        new SectorRelativeReturnStrategy(threshold: 0.14, minPrice: 10m),  // sector_relative_28d_14pct
-        new SectorRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),  // sector_relative_28d_16pct
+        // ── Group 2: Market-relative regime overlay ───────────────────────────
+        new MarketRelativeReturnStrategy(threshold: 0.16, minPrice: 10m),      // market_relative_28d_16pct (AUC 0.775) ← MarketRelativeMlContributor
 
-        // ── Group 3: Surge detector — momentum/delta features only ────────────
-        // Requires SPY prices for relative labels.
-        new SignalMomentumStrategy(days: 14, threshold: 0.06, minPrice: 5m), // signal_momentum_14d_06pct
-        new SignalMomentumStrategy(days: 14, threshold: 0.08, minPrice: 5m), // signal_momentum_14d_08pct
-        new SignalMomentumStrategy(days: 14, threshold: 0.10, minPrice: 5m), // signal_momentum_14d_10pct
-        new SignalMomentumStrategy(days: 14, threshold: 0.12, minPrice: 5m), // signal_momentum_14d_12pct
-        new SignalMomentumStrategy(days: 28, threshold: 0.06, minPrice: 5m), // signal_momentum_28d_06pct
-        new SignalMomentumStrategy(days: 28, threshold: 0.08, minPrice: 5m), // signal_momentum_28d_08pct
-        new SignalMomentumStrategy(days: 28, threshold: 0.10, minPrice: 5m), // signal_momentum_28d_10pct
-        new SignalMomentumStrategy(days: 28, threshold: 0.12, minPrice: 5m), // signal_momentum_28d_12pct
+        // ── Group 3: Penny cohort badges ──────────────────────────────────────
+        // Used as flags/badges only — not in the weighted score.
+        new PennyCohortStrategy(minPrice: 1m, maxPrice: 10m, threshold: 2.00), // penny_1to10_200pct (AUC 0.812) — broad penny breakout
+        new PennyCohortStrategy(minPrice: 5m, maxPrice: 10m, threshold: 0.50), // penny_5to10_50pct  (AUC 0.780) — near-penny conservative flag
 
-        // ── Group 4: Specialist event models ──────────────────────────────────
-        new DrugPipelineStrategy(),                                                    // drug_pipeline
-        new EarningsCatalystStrategy(threshold: 0.06, maxDaysUntilEarnings: 21),      // earnings_catalyst_06pct
-        new EarningsCatalystStrategy(threshold: 0.08, maxDaysUntilEarnings: 21),      // earnings_catalyst_08pct
-        new EarningsCatalystStrategy(threshold: 0.10, maxDaysUntilEarnings: 21),      // earnings_catalyst_10pct
-        new EarningsCatalystStrategy(threshold: 0.12, maxDaysUntilEarnings: 21),      // earnings_catalyst_12pct
-        new SqueezeStrategy(threshold: 0.12, minDaysToCover: 3m),                    // squeeze_14d_12pct
-        new SqueezeStrategy(threshold: 0.14, minDaysToCover: 3m),                    // squeeze_14d_14pct
-        new SqueezeStrategy(threshold: 0.16, minDaysToCover: 3m),                    // squeeze_14d_16pct
-        new SqueezeStrategy(threshold: 0.18, minDaysToCover: 3m),                    // squeeze_14d_18pct
+        // ── Group 4: Short-squeeze detector ──────────────────────────────────
+        new SqueezeStrategy(threshold: 0.18, minDaysToCover: 3m),              // squeeze_14d_18pct (AUC 0.761)
 
-        // ── Group 5: Absolute outperformers (validated AUC ≥ 0.76) ───────────
-        new AbsoluteReturnStrategy(days:  7, threshold: 0.10, minPrice: 10m),  // outperformer_7d_10pct
-        new AbsoluteReturnStrategy(days:  7, threshold: 0.12, minPrice: 10m),  // outperformer_7d_12pct
-        new AbsoluteReturnStrategy(days: 14, threshold: 0.14, minPrice:  8m),  // outperformer_14d_14pct
-        new AbsoluteReturnStrategy(days: 14, threshold: 0.16, minPrice:  8m),  // outperformer_14d_16pct
-        new AbsoluteReturnStrategy(days: 14, threshold: 0.18, minPrice:  8m),  // outperformer_14d_18pct
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.24, minPrice:  5m),  // outperformer_28d_24pct
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.26, minPrice:  5m),  // outperformer_28d_26pct
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.28, minPrice:  5m),  // outperformer_28d_28pct
-        new AbsoluteReturnStrategy(days: 28, threshold: 0.30, minPrice:  5m),  // outperformer_28d_30pct
+        // ── Group 5: Pre-earnings price-momentum ─────────────────────────────
+        // Hypothesis: the N-day price move BEFORE an earnings event predicts the 28d post-event return.
+        // 14-day lookback variants (short pre-earnings momentum window)
+        new EarningsMomentumStrategy(threshold: 0.12, lookbackDays: 14),  // earnings_momentum_14d_12pct
+        new EarningsMomentumStrategy(threshold: 0.14, lookbackDays: 14),  // earnings_momentum_14d_14pct
+        new EarningsMomentumStrategy(threshold: 0.16, lookbackDays: 14),  // earnings_momentum_14d_16pct
+        new EarningsMomentumStrategy(threshold: 0.18, lookbackDays: 14),  // earnings_momentum_14d_18pct
+        new EarningsMomentumStrategy(threshold: 0.20, lookbackDays: 14),  // earnings_momentum_14d_20pct
+        new EarningsMomentumStrategy(threshold: 0.22, lookbackDays: 14),  // earnings_momentum_14d_22pct
+        new EarningsMomentumStrategy(threshold: 0.24, lookbackDays: 14),  // earnings_momentum_14d_24pct
+        // 28-day lookback variants (medium pre-earnings momentum window)
+        new EarningsMomentumStrategy(threshold: 0.12, lookbackDays: 28),  // earnings_momentum_28d_12pct
+        new EarningsMomentumStrategy(threshold: 0.14, lookbackDays: 28),  // earnings_momentum_28d_14pct
+        new EarningsMomentumStrategy(threshold: 0.16, lookbackDays: 28),  // earnings_momentum_28d_16pct
+        new EarningsMomentumStrategy(threshold: 0.18, lookbackDays: 28),  // earnings_momentum_28d_18pct
+        new EarningsMomentumStrategy(threshold: 0.20, lookbackDays: 28),  // earnings_momentum_28d_20pct
+        new EarningsMomentumStrategy(threshold: 0.22, lookbackDays: 28),  // earnings_momentum_28d_22pct
+        new EarningsMomentumStrategy(threshold: 0.24, lookbackDays: 28),  // earnings_momentum_28d_24pct
 
-        // ── Group 6: Penny cohorts (dashboard flag only) ──────────────────────
-        new PennyCohortStrategy(minPrice: 0m, maxPrice:  1m, threshold: 5.00), // penny_lt1_500pct
-        new PennyCohortStrategy(minPrice: 0m, maxPrice: 10m, threshold: 2.00), // penny_0to10_200pct
-        new PennyCohortStrategy(minPrice: 1m, maxPrice: 10m, threshold: 2.00), // penny_1to10_200pct
-        new PennyCohortStrategy(minPrice: 1m, maxPrice:  5m, threshold: 1.50), // penny_1to5_150pct
-        new PennyCohortStrategy(minPrice: 5m, maxPrice: 10m, threshold: 0.50), // penny_5to10_50pct
+        // ── Group 6: Consensus-momentum ───────────────────────────────────────
+        // Hypothesis: a sustained shift in analyst consensus over N days precedes above-average returns.
+        // 14-day shift variants (short analyst sentiment velocity)
+        new ConsensusMomentumStrategy(threshold: 0.12, lookbackDays: 14), // consensus_momentum_14d_12pct
+        new ConsensusMomentumStrategy(threshold: 0.14, lookbackDays: 14), // consensus_momentum_14d_14pct
+        new ConsensusMomentumStrategy(threshold: 0.16, lookbackDays: 14), // consensus_momentum_14d_16pct
+        new ConsensusMomentumStrategy(threshold: 0.18, lookbackDays: 14), // consensus_momentum_14d_18pct
+        new ConsensusMomentumStrategy(threshold: 0.20, lookbackDays: 14), // consensus_momentum_14d_20pct
+        new ConsensusMomentumStrategy(threshold: 0.22, lookbackDays: 14), // consensus_momentum_14d_22pct
+        new ConsensusMomentumStrategy(threshold: 0.24, lookbackDays: 14), // consensus_momentum_14d_24pct
+        // 28-day shift variants (medium analyst sentiment velocity)
+        new ConsensusMomentumStrategy(threshold: 0.12, lookbackDays: 28), // consensus_momentum_28d_12pct
+        new ConsensusMomentumStrategy(threshold: 0.14, lookbackDays: 28), // consensus_momentum_28d_14pct
+        new ConsensusMomentumStrategy(threshold: 0.16, lookbackDays: 28), // consensus_momentum_28d_16pct
+        new ConsensusMomentumStrategy(threshold: 0.18, lookbackDays: 28), // consensus_momentum_28d_18pct
+        new ConsensusMomentumStrategy(threshold: 0.20, lookbackDays: 28), // consensus_momentum_28d_20pct
+        new ConsensusMomentumStrategy(threshold: 0.22, lookbackDays: 28), // consensus_momentum_28d_22pct
+        new ConsensusMomentumStrategy(threshold: 0.24, lookbackDays: 28), // consensus_momentum_28d_24pct
     ];
 
     private static readonly JsonSerializerOptions _jsonOpts =

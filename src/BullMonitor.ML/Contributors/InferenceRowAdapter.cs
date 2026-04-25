@@ -31,10 +31,19 @@ internal static class InferenceRowAdapter
             .ToList();
 
         // Consensus snapshots — all-analyst and top-analyst windows
-        var consensusAll  = data.ConsensusHistory.LastOrDefault(c => !c.IsTopAnalysts);
-        var consensusTop  = data.ConsensusHistory.LastOrDefault(c => c.IsTopAnalysts);
-        var consMinus14   = data.ConsensusHistory
+        var consensusAll    = data.ConsensusHistory.LastOrDefault(c => !c.IsTopAnalysts);
+        var consensusTop    = data.ConsensusHistory.LastOrDefault(c => c.IsTopAnalysts);
+        var consMinus7      = data.ConsensusHistory
+            .Where(c => !c.IsTopAnalysts && c.Date <= today.AddDays(-7))
+            .MaxBy(c => c.Date);
+        var consMinus14     = data.ConsensusHistory
             .Where(c => !c.IsTopAnalysts && c.Date <= today.AddDays(-14))
+            .MaxBy(c => c.Date);
+        var consMinus28     = data.ConsensusHistory
+            .Where(c => !c.IsTopAnalysts && c.Date <= today.AddDays(-28))
+            .MaxBy(c => c.Date);
+        var consTopMinus14  = data.ConsensusHistory
+            .Where(c => c.IsTopAnalysts && c.Date <= today.AddDays(-14))
             .MaxBy(c => c.Date);
 
         // Insider events
@@ -69,11 +78,16 @@ internal static class InferenceRowAdapter
                 ? sortedEarnings.Take(3).Average(e => e.EpsSurprisePercent ?? 0)
                 : null,
             EarningsBothBeat    = lastEarnings?.EpsSurprisePercent > 0 && lastEarnings?.RevenueSurprisePercent > 0,
+            EpsSurpriseSlopeQ3  = sortedEarnings.Count >= 2
+                ? (sortedEarnings[0].EpsSurprisePercent - sortedEarnings[Math.Min(2, sortedEarnings.Count - 1)].EpsSurprisePercent)
+                  / Math.Min(2, sortedEarnings.Count - 1)
+                : null,
         };
 
         // Options flow
-        var optionsNow    = data.OptionsFlow.Count > 0 ? data.OptionsFlow[0] : null;
-        var optionsMinus5 = data.OptionsFlow.Count > 5 ? data.OptionsFlow[5] : null;
+        var optionsNow     = data.OptionsFlow.Count > 0  ? data.OptionsFlow[0]  : null;
+        var optionsMinus5  = data.OptionsFlow.Count > 5  ? data.OptionsFlow[5]  : null;
+        var optionsMinus14 = data.OptionsFlow.Count > 14 ? data.OptionsFlow[14] : null;
         var optionsHistory = data.OptionsFlow
             .Select(o => new OptionsSnapshot(o.Date, o.PutCallRatio, o.CallVolume, o.PutVolume, o.ImpliedVolatility))
             .ToList();
@@ -86,26 +100,36 @@ internal static class InferenceRowAdapter
             Symbol          = data.Stock.Symbol,
             SnapshotDate    = today,
             AnalystEvents   = analystEvents,
-            ConsensusNow    = consensusAll is null ? null
+            ConsensusNow      = consensusAll is null ? null
                 : new ConsensusWindow(consensusAll.BuyCount, consensusAll.HoldCount, consensusAll.SellCount, false),
+            ConsensusMinus7D  = consMinus7 is null ? null
+                : new ConsensusWindow(consMinus7.BuyCount, consMinus7.HoldCount, consMinus7.SellCount, false),
             ConsensusMinus14D = consMinus14 is null ? null
                 : new ConsensusWindow(consMinus14.BuyCount, consMinus14.HoldCount, consMinus14.SellCount, false),
-            ConsensusTopNow = consensusTop is null ? null
+            ConsensusMinus28D = consMinus28 is null ? null
+                : new ConsensusWindow(consMinus28.BuyCount, consMinus28.HoldCount, consMinus28.SellCount, false),
+            ConsensusTopNow   = consensusTop is null ? null
                 : new ConsensusWindow(consensusTop.BuyCount, consensusTop.HoldCount, consensusTop.SellCount, true),
-            InsiderEvents   = insiderEvents,
-            Earnings        = earnings,
-            Options         = optionsNow is null ? null
+            ConsensusTopMinus14D = consTopMinus14 is null ? null
+                : new ConsensusWindow(consTopMinus14.BuyCount, consTopMinus14.HoldCount, consTopMinus14.SellCount, true),
+            InsiderEvents     = insiderEvents,
+            Earnings          = earnings,
+            Options           = optionsNow is null ? null
                 : new OptionsSnapshot(optionsNow.Date, optionsNow.PutCallRatio, optionsNow.CallVolume, optionsNow.PutVolume, optionsNow.ImpliedVolatility),
-            OptionsMinus5D  = optionsMinus5 is null ? null
+            OptionsMinus5D    = optionsMinus5 is null ? null
                 : new OptionsSnapshot(optionsMinus5.Date, optionsMinus5.PutCallRatio, optionsMinus5.CallVolume, optionsMinus5.PutVolume, optionsMinus5.ImpliedVolatility),
-            OptionsLast20D  = optionsHistory,
-            HedgeFundHistory = data.HedgeFundTrend
+            OptionsMinus14D   = optionsMinus14 is null ? null
+                : new OptionsSnapshot(optionsMinus14.Date, optionsMinus14.PutCallRatio, optionsMinus14.CallVolume, optionsMinus14.PutVolume, optionsMinus14.ImpliedVolatility),
+            OptionsLast20D    = optionsHistory,
+            HedgeFundHistory  = data.HedgeFundTrend
                 .Select(h => new HedgeFundSnapshot(h.TotalHolders, h.HoldersChange, h.TotalShares, h.SharesChange))
                 .ToList(),
-            ShortInterestHistory = [], // not loaded in the analysis path; SI signals will be MlMissing at inference
-            Prices30D       = [], // not in analysis path — price momentum features will be MlMissing
-            RsRating        = data.RsRating,
-            HasDrugPipeline = false, // not loaded in analysis path; excluded stocks are filtered during training
+            ShortInterestHistory = [], // not loaded in the analysis path; SI signals → MlMissing at inference
+            Prices30D         = [], // not in analysis path; price momentum features → MlMissing at inference
+            SpyPrices         = [], // not in analysis path; SpyReturn14D/28D → MlMissing at inference
+            SectorPrices      = [], // not in analysis path; SectorReturn14D/28D → MlMissing at inference
+            RsRating          = data.RsRating,
+            HasDrugPipeline   = false,
         };
     }
 }

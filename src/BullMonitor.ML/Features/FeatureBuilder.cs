@@ -127,6 +127,19 @@ public static class FeatureBuilder
             PutCallRatioDelta14D = OptionsDelta(row.Options, row.OptionsMinus14D),
             IvDelta14D           = IvDelta(row.Options, row.OptionsMinus14D),
 
+            // ── K: market/sector regime context ───────────────────────────────
+            // Absolute benchmark returns — gives the model bull/bear market context.
+            SpyReturn14D    = BenchmarkReturn(row.SpyPrices,    row.SnapshotDate, 14),
+            SpyReturn28D    = BenchmarkReturn(row.SpyPrices,    row.SnapshotDate, 28),
+            SectorReturn14D = BenchmarkReturn(row.SectorPrices, row.SnapshotDate, 14),
+            SectorReturn28D = BenchmarkReturn(row.SectorPrices, row.SnapshotDate, 28),
+
+            // ── G expansion: EPS surprise trajectory ──────────────────────────
+            EpsSurpriseSlopeQ3 = MlMissing.From(row.Earnings.EpsSurpriseSlopeQ3),
+
+            // ── L: multi-signal confluence ─────────────────────────────────────
+            BullishConfluenceCount = ComputeBullishConfluence(row),
+
             // Label assigned later by LabelAssigner
             IsTopQuintileRiser28D = false,
         };
@@ -591,5 +604,57 @@ public static class FeatureBuilder
         if (most.DaysToCover is null) return MlMissing.Value;
         var direction = most.ChangePercent < 0 ? 1.0 : most.ChangePercent > 0 ? -0.5 : 0.0;
         return (float)((double)most.DaysToCover.Value * direction);
+    }
+
+    // ── K: benchmark absolute return ─────────────────────────────────────────
+
+    /// <summary>
+    /// Absolute return of a benchmark price series over <paramref name="days"/> before <paramref name="date"/>.
+    /// Returns <see cref="MlMissing.Value"/> when the benchmark has no price data for the window.
+    /// </summary>
+    private static float BenchmarkReturn(IReadOnlyList<DailyPrice> prices, DateOnly date, int days)
+    {
+        if (prices.Count == 0) return MlMissing.Value;
+
+        var end   = prices.Where(p => p.Date <= date)            .OrderByDescending(p => p.Date).FirstOrDefault();
+        var start = prices.Where(p => p.Date <= date.AddDays(-days)).OrderByDescending(p => p.Date).FirstOrDefault();
+
+        if (end is null || start is null || start.Close == 0) return MlMissing.Value;
+        return (float)((double)(end.Close - start.Close) / (double)start.Close);
+    }
+
+    // ── L: multi-signal confluence ────────────────────────────────────────────
+
+    /// <summary>
+    /// Counts how many of the 5 independent bullish signals are firing simultaneously.
+    /// Uses already-computed raw inputs to avoid re-aggregating events.
+    /// </summary>
+    private static float ComputeBullishConfluence(MlRawTrainingRow row)
+    {
+        var count = 0;
+
+        // (1) Analyst buy pressure accelerating this week
+        var buyNow  = RankWeightedScore(row.AnalystEvents, row.SnapshotDate, 7,  isBuy: true);
+        var buyPrev = RankWeightedScore(row.AnalystEvents, row.SnapshotDate, 14, isBuy: true);
+        if (buyNow != MlMissing.Value && buyPrev != MlMissing.Value && buyPrev > 0 && buyNow > buyPrev)
+            count++;
+
+        // (2) Consensus buy% improving vs 14D ago
+        var cDelta = ConsensusBuyPctDelta(row.ConsensusNow, row.ConsensusMinus14D);
+        if (cDelta != MlMissing.Value && cDelta > 0) count++;
+
+        // (3) Options call bias growing (PCR falling)
+        var pcrDelta = OptionsDelta(row.Options, row.OptionsMinus5D);
+        if (pcrDelta != MlMissing.Value && pcrDelta < 0) count++;
+
+        // (4) Positive price return vs market last 14D
+        var retVsMarket = RelativeReturn(row.Prices30D, row.SpyPrices, row.SnapshotDate, 14);
+        if (retVsMarket != MlMissing.Value && retVsMarket > 0) count++;
+
+        // (5) Short interest declining
+        if (row.ShortInterestHistory.Count > 0 && row.ShortInterestHistory[0].ChangePercent < 0)
+            count++;
+
+        return count;
     }
 }

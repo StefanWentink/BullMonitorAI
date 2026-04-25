@@ -26,6 +26,24 @@ public sealed class MlOptions
     /// </summary>
     public double ScoreWeight { get; set; } = 0.05;
 
+    /// <summary>
+    /// Weight of the outperformer ensemble contributor dimension.
+    /// Combines 28d/14d/7d outperformer models into a single forward-return probability signal.
+    /// </summary>
+    public double OutperformerWeight { get; set; } = 0.12;
+
+    /// <summary>
+    /// Weight of the market-relative regime overlay contributor.
+    /// Uses market_relative_28d_16pct as a low-weight regime filter.
+    /// </summary>
+    public double MarketRelativeWeight { get; set; } = 0.05;
+
+    /// <summary>
+    /// Minimum AUC a loaded model must have in its sidecar metrics before it is used for
+    /// inference. Models with AUC below this threshold are skipped gracefully.
+    /// </summary>
+    public double InferenceMinAuc { get; set; } = 0.72;
+
     /// <summary>Number of training months to include when retraining. Default: 18 months.</summary>
     public int TrainingMonths { get; set; } = 18;
 

@@ -15,8 +15,8 @@ namespace BullMonitor.ML.Labels;
 public sealed class CrossSectionalRiseStrategy(int days, decimal minPrice = 10m) : ILabelStrategy
 {
     public string   ModelName          => $"rise_{days}d";
-    public int      TrainingWindowDays  => 365;
-    public DateOnly DataAvailableFrom   => new(2025, 4, 1);
+    public int      TrainingWindowDays  => 1825; // 5Y — retired; fix kept for re-registration consistency
+    public DateOnly DataAvailableFrom   => new(2020, 1, 1);
 
     public string Description =>
         $"Cross-sectional top-20% relative performer over {days} days. " +

@@ -10,8 +10,8 @@ namespace BullMonitor.ML.Labels;
 public sealed class CrossSectionalTopQuintileStrategy : ILabelStrategy
 {
     public string   ModelName         => "rise_prediction";
-    public int      TrainingWindowDays => 365;
-    public DateOnly DataAvailableFrom  => new(2025, 4, 1);
+    public int      TrainingWindowDays => 1825; // 5Y — retired; fix kept for re-registration consistency
+    public DateOnly DataAvailableFrom  => new(2020, 1, 1);
 
     public string Description =>
         "General rise predictor. Positive = top-20% 28-day relative return vs the full universe on the same date. " +
