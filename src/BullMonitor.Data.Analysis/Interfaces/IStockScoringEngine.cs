@@ -42,6 +42,8 @@ public interface IStockScoringEngine
         double? momentumScore,
         double? convictionScore,
         double? velocity,
+        double? relativeReturn7d,
+        double? expectedUpsidePercent,
         IReadOnlyList<StockPrice> recentPrices,
         StockAnalysisOptions options);
 }

@@ -1149,6 +1149,46 @@
       </div>
     }
 
+    <!-- ── Drug Pipeline ─────────────────────────────────────────────── -->
+    @if (hasDrugPipeline()) {
+      <div class="accordion-panel" (click)="togglePanel('drugPipeline')">
+        <h2 class="section-title">Drug Pipeline</h2>
+        <mat-icon class="toggle-icon">{{ isPanelOpen('drugPipeline') ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </div>
+      @if (isPanelOpen('drugPipeline')) {
+        <div class="drug-pipeline-table-wrapper">
+          <table class="drug-pipeline-table">
+            <thead>
+              <tr>
+                <th>Drug / Compound</th>
+                <th>Indication</th>
+                <th>Stage</th>
+                <th>Status</th>
+                <th>Study</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of drugPipeline(); track entry.name + entry.stage) {
+                <tr [class]="'pipeline-row pipeline-stage-' + entry.stage.toLowerCase()">
+                  <td>{{ entry.name ?? '–' }}</td>
+                  <td>{{ entry.condition ?? '–' }}</td>
+                  <td>
+                    <span class="pipeline-stage-badge pipeline-stage-badge--{{ entry.stage.toLowerCase() }}">
+                      {{ stageLabelOf(entry.stage) }}
+                    </span>
+                  </td>
+                  <td>{{ entry.status ?? '–' }}</td>
+                  <td class="pipeline-study">{{ entry.studyName ?? '–' }}</td>
+                  <td>{{ entry.date ? (entry.date | date:'MMM yyyy') : '–' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
   </div>
     }
   </div>

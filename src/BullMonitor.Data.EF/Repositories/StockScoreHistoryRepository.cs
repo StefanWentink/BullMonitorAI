@@ -71,4 +71,30 @@ internal sealed class StockScoreHistoryRepository(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Dictionary<int, StockScoreHistory>> GetClosestPastPerStockAsync(
+        DateOnly latestAllowed,
+        int searchWindowDays,
+        CancellationToken cancellationToken)
+    {
+        var earliest = latestAllowed.AddDays(-searchWindowDays);
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        // For each stock, the most recent snapshot in [earliest, latestAllowed].
+        // Two-step: aggregate max date, then join to get full row — EF Core pattern.
+        var maxDates = db.Set<StockScoreHistory>()
+            .Where(h => h.SnapshotDate >= earliest && h.SnapshotDate <= latestAllowed)
+            .GroupBy(h => h.StockId)
+            .Select(g => new { StockId = g.Key, MaxDate = g.Max(h => h.SnapshotDate) });
+
+        var rows = await db.Set<StockScoreHistory>()
+            .Join(maxDates,
+                h => new { h.StockId, Date = h.SnapshotDate },
+                m => new { m.StockId, Date = m.MaxDate },
+                (h, _) => h)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(h => h.StockId);
+    }
 }

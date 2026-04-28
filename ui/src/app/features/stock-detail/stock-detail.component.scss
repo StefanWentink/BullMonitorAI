@@ -913,3 +913,43 @@
   border-bottom: 1px solid #ffffff08;
   &:last-child { border-bottom: none; }
 }
+
+// ── Drug Pipeline table ───────────────────────────────────────────────────────
+.drug-pipeline-table-wrapper {
+  overflow-x: auto;
+  padding: 0 0 12px;
+}
+.drug-pipeline-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  th {
+    text-align: left;
+    color: #78909c;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-bottom: 1px solid #ffffff18;
+    white-space: nowrap;
+  }
+  td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #ffffff08;
+    vertical-align: middle;
+    &:first-child { font-weight: 500; color: #eceff1; }
+  }
+  tr:last-child td { border-bottom: none; }
+  .pipeline-study { color: #78909c; font-size: 0.76rem; max-width: 200px; }
+}
+.pipeline-stage-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  &--approved       { background: rgba(102,187,106,.18); color: #66bb6a; }
+  &--phase3         { background: rgba(66,165,245,.18);  color: #42a5f5; }
+  &--phase2         { background: rgba(255,183,77,.18);  color: #ffb74d; }
+  &--phase1         { background: rgba(255,183,77,.10);  color: #ffd54f; }
+  &--preclinical    { background: rgba(255,255,255,.08); color: #b0bec5; }
+  &--discontinued   { background: rgba(239,83,80,.12);   color: #ef5350; }
+}

@@ -356,4 +356,26 @@ public class StockAnalysisOptions
     /// triggers the "ConvictionDeclining" sell condition.  Default: 5.0.
     /// </summary>
     public double SellConvictionDropThreshold { get; set; } = 5.0;
+
+    /// <summary>
+    /// 7-day return of the stock minus the 7-day return of SPY (percentage points) at or below
+    /// which the "RelativeUnderperformance7d" sell condition fires.
+    /// Example: stock −3 %, SPY +3 % → relative return −6 pp → fires at default −5.
+    /// Default: −5.0 (stock underperformed the market by 5 or more percentage points in a week).
+    /// </summary>
+    public double SellRelativeUnderperformancePct { get; set; } = -5.0;
+
+    /// <summary>
+    /// Expected analyst upside fraction at or below which the "Upside Exhausted" sell
+    /// condition fires.  A negative value means the stock has risen above the consensus
+    /// price target (e.g., −0.03 = stock is 3 % above target).  Default: −0.03.
+    /// </summary>
+    public double SellUpsideExhaustedThreshold { get; set; } = -0.03;
+
+    /// <summary>
+    /// Percentage (0–100) by which the current price must be below its 50-day simple
+    /// moving average to trigger the "Below50dMA" sell condition.
+    /// Requires at least 50 prices in the recent history.  Default: 7.0.
+    /// </summary>
+    public double SellBelowMa50ThresholdPct { get; set; } = 7.0;
 }

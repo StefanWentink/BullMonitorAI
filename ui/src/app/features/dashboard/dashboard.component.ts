@@ -22,7 +22,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry } from '../../core/models/stock-summary.model';
+import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry, MlLeaderboardEntry } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -120,6 +120,10 @@ export class DashboardComponent implements OnInit {
   readonly momentumWatchLoading = signal(false);
   readonly momentumWatchLoaded  = signal(false);
 
+  readonly mlLeaderboard        = signal<MlLeaderboardEntry[]>([]);
+  readonly mlLeaderboardLoading = signal(false);
+  readonly mlLeaderboardLoaded  = signal(false);
+
   readonly hoveredDot = signal<MatrixDot | null>(null);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
@@ -133,6 +137,10 @@ export class DashboardComponent implements OnInit {
 
   readonly top25 = computed(() =>
     this.allStocks().slice(0, 25)
+  );
+
+  readonly top50 = computed(() =>
+    this.mlLeaderboard()
   );
 
   readonly diamonds = computed(() =>
@@ -536,6 +544,10 @@ export class DashboardComponent implements OnInit {
       this.risersLoaded.set(true);
       this.loadRisers();
     }
+    if (index === 5 && !this.mlLeaderboardLoaded()) {
+      this.mlLeaderboardLoaded.set(true);
+      this.loadMlLeaderboard();
+    }
   }
 
   onDotEnter(dot: MatrixDot): void { this.hoveredDot.set(dot); }
@@ -560,6 +572,16 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: data => { this.momentumWatch.set(data); this.momentumWatchLoading.set(false); },
         error: ()   => { this.momentumWatchLoading.set(false); },
+      });
+  }
+
+  private loadMlLeaderboard(): void {
+    this.mlLeaderboardLoading.set(true);
+    this.svc.getMlLeaderboard(50)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.mlLeaderboard.set(data); this.mlLeaderboardLoading.set(false); },
+        error: ()  => { this.mlLeaderboardLoading.set(false); },
       });
   }
 

@@ -26,4 +26,14 @@ public interface IStockScoreHistoryRepository
     /// limited to the most recent <paramref name="days"/> calendar days.
     /// </summary>
     Task<List<StockScoreHistory>> GetForStockAsync(int stockId, int days, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// For each stock, returns the most recent snapshot on or before <paramref name="latestAllowed"/>,
+    /// searching back up to <paramref name="searchWindowDays"/> additional days.
+    /// Used by the rising-scores signal so that a gap on exactly day −14 falls back to −15, −16, etc.
+    /// </summary>
+    Task<Dictionary<int, StockScoreHistory>> GetClosestPastPerStockAsync(
+        DateOnly latestAllowed,
+        int searchWindowDays,
+        CancellationToken cancellationToken);
 }

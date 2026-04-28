@@ -31,5 +31,6 @@ public static class StockEntityExtensions
                 .Where(s => !s.IsTopAnalysts)
                 .OrderBy(s => s.Date)
                 .ToList(),
+            DrugPipeline = stock.DrugPipelineEntries.ToList(),
         };
 }

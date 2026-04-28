@@ -280,6 +280,7 @@ export class MlAdminComponent implements OnInit, OnDestroy {
   statusIcon(status: ModelTrainingStatus): string {
     switch (status) {
       case 'Queued':   return '⏳';
+      case 'Loading':   return '⌛';
       case 'Training': return '🔄';
       case 'Saved':    return '✅';
       case 'Skipped':  return '⏭️';

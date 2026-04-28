@@ -46,21 +46,25 @@ public sealed class YahooRatingImportService(
         DateOnly date,
         CancellationToken cancellationToken)
     {
+        // Insert real OHLCV chart history first so the proper data takes precedence
+        // over the flat RegularMarketPrice snapshot in LatestPrice.
+        foreach (var price in data.PriceHistory)
+        {
+            var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
+            if (existing is null)
+                await StockPriceRepository.Insert(price.ToEntity(stockId), cancellationToken);
+        }
+
+        // Only fall back to LatestPrice (intraday meta snapshot) if today's chart bar
+        // is not yet available — e.g. during a live trading session.
         if (data.LatestPrice is not null)
         {
             var existing = await StockPriceQuery.GetForStockOnDate(stockId, date, cancellationToken);
             if (existing is null)
             {
                 await StockPriceRepository.Insert(data.LatestPrice.ToEntity(stockId), cancellationToken);
-                Logger.LogDebug("Saved Yahoo Finance price for stock {StockId}: {Price}", stockId, data.LatestPrice.Close);
+                Logger.LogDebug("Saved Yahoo Finance fallback price for stock {StockId}: {Price}", stockId, data.LatestPrice.Close);
             }
-        }
-
-        foreach (var price in data.PriceHistory)
-        {
-            var existing = await StockPriceQuery.GetForStockOnDate(stockId, price.Date, cancellationToken);
-            if (existing is null)
-                await StockPriceRepository.Insert(price.ToEntity(stockId), cancellationToken);
         }
     }
 }

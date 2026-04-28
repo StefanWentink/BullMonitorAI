@@ -32,11 +32,15 @@ public sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
 
-        var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var historyTask    = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var history7dTask  = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7),  searchWindowDays: 4, cancellationToken);
+        var history28dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
+        await Task.WhenAll(historyTask, history7dTask, history28dTask);
+
         var threshold = Options.Value.AcceleratingVelocityThreshold;
 
         return rawData
-            .Select(d => MapToSummary(d, history, threshold))
+            .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result))
             .OrderByDescending(r => r.Scores.OverallScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
@@ -78,8 +82,10 @@ public sealed class StockAnalysisService(
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
-        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
-        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
+        var spyPrices    = await PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
+        var relativeReturn7d = ComputeRelativeReturn7d(recentPrices, spyPrices);
+        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices, relativeReturn7d);
         return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
     }
 
@@ -99,8 +105,10 @@ public sealed class StockAnalysisService(
         var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var threshold = Options.Value.AcceleratingVelocityThreshold;
         var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
-        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 35, cancellationToken);
-        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices);
+        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
+        var spyPrices    = await PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
+        var relativeReturn7d = ComputeRelativeReturn7d(recentPrices, spyPrices);
+        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices, relativeReturn7d);
         return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
     }
 
@@ -111,16 +119,18 @@ public sealed class StockAnalysisService(
         CancellationToken cancellationToken)
     {
         var (currentDate, _) = ResolveDates(referenceDate);
-        var pastDate = currentDate.AddDays(-lookbackDays);
+        var latestAllowedPastDate = currentDate.AddDays(-lookbackDays);
 
-        // Run both scoring passes in parallel — each creates its own DbContext.
+        // Current scores + closest past snapshot run in parallel.
+        // Past lookup uses StockScoreHistory: finds the best available snapshot
+        // on or before the cutoff, falling back up to 14 extra days if the exact
+        // date has no snapshot (weekend, missed run, etc.).
         var currentTask = GetRankedStocks(referenceDate, cancellationToken);
-        var pastTask = GetRankedStocks(pastDate, cancellationToken);
-        await Task.WhenAll(currentTask, pastTask);
+        var pastTask    = ScoreHistory.GetClosestPastPerStockAsync(
+            latestAllowedPastDate, searchWindowDays: 14, cancellationToken);
 
-        var pastLookup = pastTask.Result
-            .Where(r => r.TipRanksDataDate != null && r.Scores.OverallScore != null)
-            .ToDictionary(r => r.StockId);
+        await Task.WhenAll(currentTask, pastTask);
+        var pastLookup = pastTask.Result;
 
         return currentTask.Result
             .Where(r => r.TipRanksDataDate != null
@@ -129,23 +139,27 @@ public sealed class StockAnalysisService(
             .Select(c =>
             {
                 if (!pastLookup.TryGetValue(c.StockId, out var p)) return null;
-                var delta = c.Scores.OverallScore!.Value - p.Scores.OverallScore!.Value;
+                if (p.OverallScore is null) return null;
+                var delta = c.Scores.OverallScore!.Value - p.OverallScore.Value;
                 if (delta <= 0) return null;
                 return new StockRiserResult
                 {
-                    StockId = c.StockId,
-                    Symbol = c.Symbol,
-                    Name = c.Name,
-                    Sector = c.Sector,
-                    Exchange = c.Exchange,
-                    CurrentPrice = c.CurrentPrice,
-                    CurrentScore = Math.Round(c.Scores.OverallScore!.Value, 1),
-                    PastScore = Math.Round(p.Scores.OverallScore!.Value, 1),
-                    ScoreDelta = Math.Round(delta, 1),
-                    RankScore = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
+                    StockId       = c.StockId,
+                    Symbol        = c.Symbol,
+                    Name          = c.Name,
+                    Sector        = c.Sector,
+                    Exchange      = c.Exchange,
+                    CurrentPrice  = c.CurrentPrice,
+                    CurrentScore  = Math.Round(c.Scores.OverallScore!.Value, 1),
+                    PastScore     = Math.Round(p.OverallScore.Value, 1),
+                    ScoreDelta    = Math.Round(delta, 1),
+                    RankScore     = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
                     CurrentAdvice = c.Scores.BuyAdvice,
-                    PastAdvice = p.Scores.BuyAdvice,
-                    PastDate = pastDate,
+                    // Derive past advice from the persisted score (BuyAdvice not stored in history).
+                    PastAdvice    = p.OverallScore.Value >= 65 ? "Buy"
+                                  : p.OverallScore.Value >= 50 ? "Hold"
+                                  : "Sell",
+                    PastDate      = p.SnapshotDate,   // actual snapshot date — 14d, 15d, 16d, etc.
                 };
             })
             .OfType<StockRiserResult>()
@@ -361,10 +375,58 @@ public sealed class StockAnalysisService(
             .ToList();
     }
 
+    public async Task<List<MlLeaderboardEntry>> GetMlLeaderboard(
+        int topN,
+        CancellationToken cancellationToken)
+    {
+        var contributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
+        if (contributor is null)
+            return [];
+
+        var (date, stalenessCutoff) = ResolveDates(null);
+        var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+        if (rawData.Count == 0)
+            return [];
+
+        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        foreach (var d in rawData)
+            if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
+                d.RsRating = rs;
+
+        var entries = new List<MlLeaderboardEntry>(rawData.Count);
+        foreach (var data in rawData)
+        {
+            var mlResult = await contributor.ComputeAsync(data, cancellationToken);
+            if (mlResult is null) continue;
+
+            var (dimensions, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, Options.Value);
+            var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+            var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
+
+            entries.Add(new MlLeaderboardEntry(
+                StockId:      data.Stock.Id,
+                Symbol:       data.Stock.Symbol,
+                Name:         data.Stock.Name,
+                Sector:       data.Stock.Industry.Sector.Name,
+                Exchange:     data.Stock.StockMarket.Code,
+                CurrentPrice: currentPrice,
+                OverallScore: overallScore,
+                MlScore:      Math.Round(mlResult.Score, 1),
+                BuyAdvice:    overallScore is >= 65 ? "Buy" : overallScore is >= 50 ? "Hold" : "Sell"));
+        }
+
+        return entries
+            .OrderByDescending(e => e.MlScore)
+            .Take(Math.Clamp(topN, 5, 200))
+            .ToList();
+    }
+
     private StockSummaryResult MapToSummary(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
-        double velocityThreshold)
+        double velocityThreshold,
+        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory>? history7d = null,
+        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory>? history28d = null)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, _, analystCount, daysUntilEarnings, profile, epsBeatStreak, _, compounderScore, catalystScore, momentumProfileScore) = ScoringEngine.Compute(data, Options.Value);
@@ -380,6 +442,8 @@ public sealed class StockAnalysisService(
         var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
         var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
+        var velocity7d  = history7d  is null ? null : ComputeVelocity(stock.Id, overallScore, history7d,  7);
+        var velocity28d = history28d is null ? null : ComputeVelocity(stock.Id, overallScore, history28d, 28);
 
         var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore,
             upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value,
@@ -412,6 +476,8 @@ public sealed class StockAnalysisService(
             PriceDataDate = data.LatestPrice?.Date,
             Scores = scores,
             ScoreVelocity = velocity,
+            ScoreVelocity7d  = velocity7d,
+            ScoreVelocity28d = velocity28d,
             IsAccelerating = accelerating,
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
         };
@@ -434,6 +500,18 @@ public sealed class StockAnalysisService(
             var result = await contributor.ComputeAsync(data, ct);
             if (result is null) continue;
 
+            var subOrder = 0;
+            var subDimensions = result.SubScores?
+                .Select(s => new ScoreDimension(
+                    Name:        s.Name,
+                    Label:       s.Label,
+                    Description: $"{s.Label} sub-score: probability 0–100.",
+                    Order:       subOrder++,
+                    Score:       s.Score,
+                    Weight:      s.Weight,
+                    SubScores:   []))
+                .ToList() ?? [];
+
             extra.Add(new ScoreDimension(
                 Name:        contributor.Name,
                 Label:       contributor.Name,
@@ -441,7 +519,7 @@ public sealed class StockAnalysisService(
                 Order:       nextOrder++,
                 Score:       result.Score,
                 Weight:      contributor.Weight,
-                SubScores:   []));
+                SubScores:   subDimensions));
         }
 
         if (extra.Count == 0) return detail;
@@ -450,12 +528,30 @@ public sealed class StockAnalysisService(
         return detail;
     }
 
+    /// <summary>
+    /// Returns stock 7-day return minus SPY 7-day return (percentage points), or null
+    /// when either series has fewer than 7 entries or a zero base price.
+    /// Both lists are expected most-recent-first.
+    /// </summary>
+    private static double? ComputeRelativeReturn7d(
+        List<Data.Abstractions.Entities.StockPrice> stockPrices,
+        List<Data.Abstractions.Entities.StockPrice> spyPrices)
+    {
+        if (stockPrices.Count < 7 || spyPrices.Count < 7) return null;
+        if (stockPrices[6].Close == 0 || spyPrices[6].Close == 0) return null;
+
+        var stockReturn = (double)((stockPrices[0].Close - stockPrices[6].Close) / stockPrices[6].Close) * 100.0;
+        var spyReturn   = (double)((spyPrices[0].Close  - spyPrices[6].Close)  / spyPrices[6].Close)  * 100.0;
+        return Math.Round(stockReturn - spyReturn, 2);
+    }
+
     private StockDetailResult MapToDetail(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold,
         List<(DateOnly Date, int Buy, int Hold, int Sell)> rawConsensusHistory,
-        List<Data.Abstractions.Entities.StockPrice> recentPrices)
+        List<Data.Abstractions.Entities.StockPrice> recentPrices,
+        double? relativeReturn7d)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore) = ScoringEngine.Compute(data, Options.Value);
@@ -492,9 +588,13 @@ public sealed class StockAnalysisService(
         }
 
         var momentumScore = dimensions.FirstOrDefault(d => d.Name == "Momentum")?.Score;
-        var convictionScore = dimensions.FirstOrDefault(d => d.Name == "Analyst Conviction")?.Score;
+        var convictionScore = dimensions.FirstOrDefault(d => d.Name == "AnalystConviction")?.Score;
         var sellAnalysis = ScoringEngine.ComputeSellAnalysis(
-            overallScore, momentumScore, convictionScore, velocity, recentPrices, Options.Value);
+            overallScore, momentumScore, convictionScore, velocity,
+            relativeReturn7d: relativeReturn7d,
+            expectedUpsidePercent: expectedUpsidePercentage,
+            recentPrices: recentPrices,
+            options: Options.Value);
 
         return new StockDetailResult
         {
@@ -537,6 +637,7 @@ public sealed class StockAnalysisService(
                 data.AnalystRatings,
                 DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90)),
             SellAnalysis = sellAnalysis,
+            DrugPipeline = data.DrugPipeline,
             StockInsights = ScoringEngine.ComputeInsights(
                 dimensions,
                 meta: new StockAnalysisMeta   // lightweight projection — only what ComputeInsights needs

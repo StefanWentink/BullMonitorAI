@@ -2,7 +2,7 @@ namespace BullMonitor.ML.Training;
 
 public enum TrainingRunStatus { Idle, Running, Completed }
 
-public enum ModelTrainingStatus { Queued, Training, Saved, Skipped, Failed }
+public enum ModelTrainingStatus { Queued, Loading, Training, Saved, Skipped, Failed }
 
 /// <summary>Outcome of a single model's training run.</summary>
 public sealed record TrainingResult(
@@ -53,6 +53,9 @@ public sealed class MlTrainingSession
                 new ModelTrainingResult(n, ModelTrainingStatus.Queued, null, null, null))];
         }
     }
+
+    public void SetLoading(string name)
+        => Mutate(name, r => r with { Status = ModelTrainingStatus.Loading });
 
     public void SetTraining(string name)
         => Mutate(name, r => r with { Status = ModelTrainingStatus.Training, StartedUtc = DateTime.UtcNow });

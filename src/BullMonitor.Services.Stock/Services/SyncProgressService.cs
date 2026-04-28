@@ -19,7 +19,9 @@ public sealed class SyncProgressService
         _state.AddOrUpdate(
             key,
             _ => new SyncProviderState(IsRunning: true, Completed: 1, Total: 0, Message: null, StartedAt: DateTime.UtcNow),
-            (_, p) => p with { Completed = p.Completed + 1 });
+            (_, p) => p is { IsRunning: true } && (p.Total == 0 || p.Completed < p.Total)
+                ? p with { Completed = p.Completed + 1 }
+                : p);
 
     public void Finish(string key, string message) =>
         _state.AddOrUpdate(

@@ -16,14 +16,21 @@ public static class ServiceCollectionExtensions
     {
         services.Configure<MlOptions>(configuration.GetSection(MlOptions.SectionName));
 
-        // Outperformer ensemble: 28d/14d/7d models weighted 50/30/20.
-        // Returns null gracefully when untrained — engine re-normalises remaining dimensions.
-        services.AddSingleton<OutperformerMlContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<OutperformerMlContributor>());
+        // Combined forward-momentum leaf: Outperformer (50%) + MarketRelative (20%) + ConsensusMomentum (30%).
+        // 10 underlying models, AUC 0.76–0.84. Replaces three separate contributors.
+        // Requires ≥2 models loaded; returns null gracefully otherwise.
+        services.AddSingleton<MlForwardMomentumContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<MlForwardMomentumContributor>());
 
-        // Market-relative regime overlay: market_relative_28d_16pct at low weight (0.05).
-        services.AddSingleton<MarketRelativeMlContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<MarketRelativeMlContributor>());
+        // Explosive-gains ensemble: 2 models (AUC 0.782–0.798). Price-gated at $50 — returns null
+        // for large-cap stocks; engine re-normalises automatically. Weight 0.08.
+        services.AddSingleton<ExplosiveGainsMlContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<ExplosiveGainsMlContributor>());
+
+        // Penny-cohort ensemble: 3 price-tier models (AUC 0.783–0.826). Each engine fires only
+        // for stocks in its trained price range ($1–$10, $3–$8, $8–$20). Weight 0.08.
+        services.AddSingleton<PennyCohortMlContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<PennyCohortMlContributor>());
 
         // Legacy single-model contributor kept for backwards-compat until
         // the outperformer ensemble proves out in production.

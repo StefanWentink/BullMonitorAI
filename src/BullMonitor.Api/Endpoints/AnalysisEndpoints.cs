@@ -63,6 +63,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/momentum-watch", GetMomentumWatchAsync)
             .WithName("GetMomentumWatch")
             .WithSummary("Returns stocks with strong upward momentum signals: SmartScore lift, Zacks rank improvement, PT velocity from quality analysts, analyst consensus shift, EPS beat streak, short-squeeze setup. Ordered by composite MomentumScore descending.");
+
+        group.MapGet("/ml-leaderboard", GetMlLeaderboardAsync)
+            .WithName("GetMlLeaderboard")
+            .WithSummary("Returns the top-N stocks ranked by MlForwardMomentum score — the composite probability (Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%) that each stock will be a top-quintile 28-day relative performer. Returns empty when no trained models are on disk.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -213,4 +217,10 @@ internal static class AnalysisEndpoints
         CancellationToken cancellationToken,
         int topN = 50)
         => Results.Ok(await sender.Send(new GetMomentumWatchQuery(Math.Clamp(topN, 5, 100)), cancellationToken));
+
+    private static async Task<IResult> GetMlLeaderboardAsync(
+        ISender sender,
+        CancellationToken cancellationToken,
+        int topN = 50)
+        => Results.Ok(await sender.Send(new GetMlLeaderboardQuery(topN), cancellationToken));
 }

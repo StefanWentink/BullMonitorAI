@@ -39,6 +39,34 @@ public sealed class MlOptions
     public double MarketRelativeWeight { get; set; } = 0.05;
 
     /// <summary>
+    /// Weight of the consensus-momentum ensemble contributor.
+    /// Uses the six best consensus-momentum models (18/20/22% × 14d/28d, AUC 0.76–0.77).
+    /// Keep low — this supplements AnalystConviction rather than replacing it.
+    /// </summary>
+    public double ConsensusMomentumWeight { get; set; } = 0.05;
+
+    /// <summary>
+    /// Combined forward-momentum leaf: Outperformer ensemble + MarketRelative + ConsensusMomentum.
+    /// Replaces three separate contributors with a single well-calibrated forward-return score.
+    /// Ten underlying models; AUC range 0.76–0.84.
+    /// </summary>
+    public double MlForwardMomentumWeight { get; set; } = 0.15;
+
+    /// <summary>
+    /// Weight of the explosive-gains ensemble contributor.
+    /// Fires only for stocks priced below $50. Returns null (re-normalises) for larger stocks.
+    /// Uses two-model ensemble: primary AUC 0.798 (pos% 0.6) + backstop AUC 0.782 (pos% 1.1).
+    /// </summary>
+    public double ExplosiveGainsWeight { get; set; } = 0.08;
+
+    /// <summary>
+    /// Weight of the penny-cohort badge contributor.
+    /// Fires only for stocks priced $1–$20. Each engine is gated to its trained price tier.
+    /// Best model: penny_8to20_50pct (AUC 0.826). Returns null for stocks above $20.
+    /// </summary>
+    public double PennyCohortWeight { get; set; } = 0.08;
+
+    /// <summary>
     /// Minimum AUC a loaded model must have in its sidecar metrics before it is used for
     /// inference. Models with AUC below this threshold are skipped gracefully.
     /// </summary>

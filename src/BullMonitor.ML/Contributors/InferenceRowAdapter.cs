@@ -130,6 +130,7 @@ internal static class InferenceRowAdapter
             SectorPrices      = [], // not in analysis path; SectorReturn14D/28D → MlMissing at inference
             RsRating          = data.RsRating,
             HasDrugPipeline   = false,
+            PriceAtSnapshot   = data.LatestPrice?.Close,
         };
     }
 }

@@ -29,7 +29,7 @@ export class InsiderTransactionChartComponent {
     // Group by ISO week
     const weekMap = new Map<string, { buy: number; sell: number; names: string[] }>();
     for (const tx of txs) {
-      const d = new Date(tx.transactionDate);
+      const d = new Date(tx.date);
       const dow = d.getDay() === 0 ? 6 : d.getDay() - 1;
       const mon = new Date(d); mon.setDate(d.getDate() - dow);
       const key = mon.toISOString().slice(0, 10);
@@ -37,7 +37,7 @@ export class InsiderTransactionChartComponent {
       const w = weekMap.get(key)!;
       const shares = tx.sharesAmount ?? 0;
       const isBuy  = /^(buy|Buy|acquisition|autoBuy)$/.test(tx.transactionType);
-      if (isBuy) w.buy += Math.max(shares, 1);   // count at minimum 1 so zero-share buys are visible
+      if (isBuy) w.buy += Math.max(shares, 1);
       else       w.sell += Math.max(shares, 1);
       if (tx.insiderName && !w.names.includes(tx.insiderName)) w.names.push(tx.insiderName);
     }

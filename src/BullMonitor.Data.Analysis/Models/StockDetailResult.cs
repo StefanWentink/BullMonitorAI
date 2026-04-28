@@ -139,4 +139,12 @@ public class StockDetailResult
     /// so the frontend only needs to filter by <c>Type</c> and render <c>Text</c> / <c>Detail</c>.
     /// </summary>
     public IReadOnlyList<StockInsightItem> StockInsights { get; init; } = [];
+
+    // ── Drug pipeline ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Drug pipeline entries from TipRanks.  Non-empty only for healthcare/biotech stocks.
+    /// Ordered by stage then compound name.
+    /// </summary>
+    public IReadOnlyList<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
 }

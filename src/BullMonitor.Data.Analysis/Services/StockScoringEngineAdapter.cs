@@ -48,7 +48,9 @@ internal sealed class StockScoringEngineAdapter : IStockScoringEngine
         double? momentumScore,
         double? convictionScore,
         double? velocity,
+        double? relativeReturn7d,
+        double? expectedUpsidePercent,
         IReadOnlyList<StockPrice> recentPrices,
         StockAnalysisOptions options)
-        => StockScoringEngine.ComputeSellAnalysis(overallScore, momentumScore, convictionScore, velocity, recentPrices, options);
+        => StockScoringEngine.ComputeSellAnalysis(overallScore, momentumScore, convictionScore, velocity, relativeReturn7d, expectedUpsidePercent, recentPrices, options);
 }

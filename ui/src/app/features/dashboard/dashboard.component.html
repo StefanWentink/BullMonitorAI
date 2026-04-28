@@ -269,6 +269,29 @@
                     }
                   </div>
 
+                  <div class="cmd-rise-row" matTooltip="Overall score change over 7 and 28 days">
+                    <span class="cmd-rise-label">Rise</span>
+                    <span class="cmd-rise-val"
+                          [class.rise-up]="(card.stock.scoreVelocity7d ?? 0) > 0"
+                          [class.rise-down]="(card.stock.scoreVelocity7d ?? 0) < 0"
+                          matTooltip="vs 7 days ago">
+                      {{ card.stock.scoreVelocity7d != null
+                          ? ((card.stock.scoreVelocity7d > 0 ? '+' : '') + (card.stock.scoreVelocity7d | number:'1.1-1'))
+                          : '–' }}
+                      <span class="cmd-rise-window">7d</span>
+                    </span>
+                    <span class="cmd-rise-sep">/</span>
+                    <span class="cmd-rise-val"
+                          [class.rise-up]="(card.stock.scoreVelocity28d ?? 0) > 0"
+                          [class.rise-down]="(card.stock.scoreVelocity28d ?? 0) < 0"
+                          matTooltip="vs 28 days ago">
+                      {{ card.stock.scoreVelocity28d != null
+                          ? ((card.stock.scoreVelocity28d > 0 ? '+' : '') + (card.stock.scoreVelocity28d | number:'1.1-1'))
+                          : '–' }}
+                      <span class="cmd-rise-window">28d</span>
+                    </span>
+                  </div>
+
                   <div class="cmd-footer">
                     <div class="cmd-chips">
                       @if (card.stock.scores.investmentProfile.isDiamond) {
@@ -582,7 +605,10 @@
                     <span class="signal-icon signal-icon--riser">▲</span>
                     <span class="signal-symbol">{{ r.symbol }}</span>
                     <span class="signal-name">{{ r.name }}</span>
-                    <span class="signal-detail signal-detail--riser">+{{ r.scoreDelta | number:'1.1-1' }} pts</span>
+                    <span class="signal-detail signal-detail--riser"
+                          [matTooltip]="'Score was ' + (r.pastScore | number:'1.0-1') + ' on ' + (r.pastDate | date:'dd MMM')">
+                      +{{ r.scoreDelta | number:'1.1-1' }} pts ({{ r.pastDate | date:'dd MMM' }})
+                    </span>
                     <bm-score-badge [value]="r.currentScore" tooltip="Current Overall Score" />
                   </div>
                 }
@@ -669,8 +695,7 @@
         </mat-tab>
 
         <!-- Feature 2: Analyst Leaderboard tab -->
-        <mat-tab label="Analyst Leaderboard">
-          @if (leaderboardLoading()) {
+        <mat-tab label="Analyst Leaderboard">          @if (leaderboardLoading()) {
             <div class="signals-loading"><mat-spinner diameter="32" /></div>
           } @else {
             <div class="leaderboard-wrap">
@@ -803,6 +828,63 @@
                   }
                   @if (leaderboard().length === 0) {
                     <tr><td colspan="8" class="signal-empty">No analyst data — sync TipRanks ratings first.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </mat-tab>
+
+        <!-- ── ML Top 50 tab ──────────────────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">psychology</mat-icon>
+            ML Top 50
+          </ng-template>
+
+          @if (mlLeaderboardLoading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (mlLeaderboard().length === 0 && mlLeaderboardLoaded()) {
+            <p class="empty-msg">No ML models loaded — run a training cycle first.</p>
+          } @else if (!mlLeaderboardLoaded()) {
+            <p class="empty-msg">Switch to this tab to load ML scores.</p>
+          } @else {
+            <div class="top50-wrap">
+              <table class="top50-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">#</th>
+                    <th>Symbol</th>
+                    <th>Name</th>
+                    <th>Sector</th>
+                    <th class="num-col">Price</th>
+                    <th class="num-col" matTooltip="MlForwardMomentum: Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%">ML Score</th>
+                    <th class="num-col" matTooltip="Composite analyst + fundamental overall score">Score</th>
+                    <th class="num-col">Advice</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of mlLeaderboard(); track s.symbol; let i = $index) {
+                    <tr class="top50-row" (click)="navigate(s.symbol)">
+                      <td class="num-col rank-col">{{ i + 1 }}</td>
+                      <td class="symbol-col">{{ s.symbol }}</td>
+                      <td class="name-col">{{ s.name }}</td>
+                      <td class="sector-col">{{ s.sector }}</td>
+                      <td class="num-col">
+                        {{ s.currentPrice != null ? (s.currentPrice | number:'1.2-2') : '—' }}
+                      </td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="s.mlScore" tooltip="ML Forward Momentum Score" />
+                      </td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="s.overallScore" tooltip="Overall Score" />
+                      </td>
+                      <td class="num-col">
+                        <span class="advice-chip" [class]="adviceClass(s.buyAdvice)">
+                          {{ s.buyAdvice }}
+                        </span>
+                      </td>
+                    </tr>
                   }
                 </tbody>
               </table>

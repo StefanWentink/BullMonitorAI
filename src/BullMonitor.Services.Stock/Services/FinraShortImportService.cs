@@ -74,7 +74,9 @@ public sealed class FinraShortImportService(
         if (allSiRecords.Count > 0)
         {
             var stocks = await StockQuery.GetAllActive(cancellationToken);
-            var symbolMap = stocks.ToDictionary(s => s.Symbol, s => s.Id, StringComparer.OrdinalIgnoreCase);
+            var symbolMap = stocks
+                .DistinctBy(s => s.Symbol, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(s => s.Symbol, s => s.Id, StringComparer.OrdinalIgnoreCase);
 
             var matched = allSiRecords
                 .Where(r => symbolMap.ContainsKey(r.Symbol))

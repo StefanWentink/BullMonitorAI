@@ -54,4 +54,14 @@ public interface IStockAnalysisService
     /// </summary>
     /// <param name="topN">Maximum number of analysts to return. Default: 25.</param>
     Task<List<AnalystLeaderboardEntry>> GetAnalystLeaderboard(int topN, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns up to <paramref name="topN"/> active stocks ranked by the
+    /// <c>MlForwardMomentum</c> contributor score descending — the composite probability
+    /// (Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%) that each stock
+    /// will be a top-quintile 28-day relative performer.
+    /// Returns an empty list when the contributor is not loaded (no trained models on disk).
+    /// </summary>
+    /// <param name="topN">Maximum entries to return. Clamped to 5–200.</param>
+    Task<List<MlLeaderboardEntry>> GetMlLeaderboard(int topN, CancellationToken cancellationToken);
 }

@@ -210,6 +210,16 @@ export interface AnalystPtSeriesPoint {
   qualityWeightedPt: number;
 }
 
+/** One drug pipeline entry from TipRanks for healthcare/biotech stocks. */
+export interface DrugPipelineEntry {
+  name: string | null;
+  condition: string | null;
+  stage: string;
+  status: string | null;
+  studyName: string | null;
+  date: string | null;
+}
+
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
 export interface StockDetail {
   stockId: number;
@@ -247,6 +257,8 @@ export interface StockDetail {
   sellAnalysis: SellAnalysis | null;
   /** Pre-evaluated strength and warning signals — no threshold logic needed in the frontend. */
   stockInsights: StockInsightItem[];
+  /** Drug pipeline entries from TipRanks. Non-empty only for healthcare/biotech stocks. */
+  drugPipeline: DrugPipelineEntry[];
 }
 
 export interface ConsensusHistoryPoint {
@@ -257,7 +269,7 @@ export interface ConsensusHistoryPoint {
 }
 
 export interface InsiderTransactionPoint {
-  transactionDate: string;
+  date: string;
   transactionType: string;
   sharesAmount: number | null;
   insiderName: string | null;

@@ -1763,9 +1763,11 @@ internal static class StockScoringEngine
     /// <param name="momentumScore">Current momentum dimension score (0–100).</param>
     /// <param name="convictionScore">Current analyst-conviction dimension score (0–100).</param>
     /// <param name="velocity">Overall score velocity (Δpoints over last N days). Negative = deteriorating.</param>
+    /// <param name="relativeReturn7d">Stock 7d return minus SPY 7d return (percentage points). Null when benchmark prices are unavailable.</param>
+    /// <param name="expectedUpsidePercent">Analyst consensus upside as a fraction (e.g. −0.05 = 5 % above target). Null when unavailable.</param>
     /// <param name="recentPrices">
     /// Recent closing prices ordered <b>descending</b> (index 0 = latest).
-    /// At least 7 entries are needed for the 7-day condition; 30 for the 30-day condition.
+    /// At least 7 entries needed for the 7-day condition; 50 for the 50-day MA condition.
     /// </param>
     /// <param name="options">Scoring options carrying all thresholds.</param>
     internal static SellAnalysis ComputeSellAnalysis(
@@ -1773,10 +1775,12 @@ internal static class StockScoringEngine
         double? momentumScore,
         double? convictionScore,
         double? velocity,
+        double? relativeReturn7d,
+        double? expectedUpsidePercent,
         IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices,
         StockAnalysisOptions options)
     {
-        var conditions = new List<SellCondition>(5);
+        var conditions = new List<SellCondition>(7);
 
         // ── 1. Thesis collapsed — overall score below the hard floor ─────────────
         {
@@ -1804,21 +1808,57 @@ internal static class StockScoringEngine
                     : "Score velocity unavailable"));
         }
 
-        // ── 3. Momentum AND conviction both collapsing simultaneously ────────────
+        // ── 3. 7-day return vs SPY — recent market-relative underperformance ─────
         {
-            const double momentumFloor = 42.0;
-            const double convictionFloor = 45.0;
-            var isMet = momentumScore.HasValue && convictionScore.HasValue
-                        && momentumScore.Value <= momentumFloor
-                        && convictionScore.Value <= convictionFloor;
+            var threshold = options.SellRelativeUnderperformancePct;
+            var isMet = relativeReturn7d.HasValue && relativeReturn7d.Value <= threshold;
             conditions.Add(new SellCondition(
-                "MomentumAndConvictionCollapsed",
-                $"Momentum (≤{momentumFloor:F0}) and analyst conviction (≤{convictionFloor:F0}) have both deteriorated — no near-term catalyst.",
+                "RelativeUnderperformance7d",
+                $"Stock underperformed the market (SPY) by {Math.Abs(threshold):F0}+ percentage points over the last 7 trading days.",
                 isMet,
-                $"Momentum {(momentumScore.HasValue ? momentumScore.Value.ToString("F1") : "n/a")} | Conviction {(convictionScore.HasValue ? convictionScore.Value.ToString("F1") : "n/a")}"));
+                relativeReturn7d.HasValue
+                    ? $"Relative return {relativeReturn7d.Value:+0.0;-0.0} pp vs ≤{threshold:F0} pp threshold"
+                    : "SPY benchmark prices unavailable"));
         }
 
-        // ── 4. Sharp 7-day price drop ─────────────────────────────────────────────
+        // ── 4. Analyst upside exhausted — stock has risen above consensus target ─
+        {
+            var threshold = options.SellUpsideExhaustedThreshold;
+            var isMet = expectedUpsidePercent.HasValue && expectedUpsidePercent.Value <= threshold;
+            var pctStr = expectedUpsidePercent.HasValue ? $"{expectedUpsidePercent.Value * 100:+0.0;-0.0}%" : "n/a";
+            conditions.Add(new SellCondition(
+                "UpsideExhausted",
+                "Stock has risen above the analyst consensus price target — the bull thesis is fully priced in.",
+                isMet,
+                expectedUpsidePercent.HasValue
+                    ? $"Expected upside {pctStr} vs ≤{threshold * 100:F0}% threshold"
+                    : "Upside data unavailable"));
+        }
+
+        // ── 5. Below 50-day moving average by meaningful margin ───────────────────
+        {
+            var thresholdPct = options.SellBelowMa50ThresholdPct / 100.0;
+            bool isMet = false;
+            string detail;
+            if (recentPrices.Count >= 50 && recentPrices[0].Close > 0)
+            {
+                var ma50 = (double)recentPrices.Take(50).Average(p => p.Close);
+                var deviation = ((double)recentPrices[0].Close - ma50) / ma50;
+                isMet = deviation <= -thresholdPct;
+                detail = $"{deviation * 100:+0.0;-0.0}% vs 50d MA vs ≤−{options.SellBelowMa50ThresholdPct:F0}% threshold";
+            }
+            else
+            {
+                detail = "Insufficient price history (need ≥50 days)";
+            }
+            conditions.Add(new SellCondition(
+                "Below50dMA",
+                $"Price is more than {options.SellBelowMa50ThresholdPct:F0}% below its 50-day moving average — intermediate uptrend has broken down.",
+                isMet,
+                detail));
+        }
+
+        // ── 6. Sharp 7-day price drop ─────────────────────────────────────────────
         {
             var threshold = options.SellPriceDrop7dThresholdPct / 100.0;
             bool isMet = false;
@@ -1827,7 +1867,7 @@ internal static class StockScoringEngine
             {
                 var drop = (double)((recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close);
                 isMet = drop <= -threshold;
-                detail = $"{drop * 100:+0.0;-0.0} % (7d) vs ≤−{options.SellPriceDrop7dThresholdPct:F0} % threshold";
+                detail = $"{drop * 100:+0.0;-0.0}% (7d) vs ≤−{options.SellPriceDrop7dThresholdPct:F0}% threshold";
             }
             else
             {
@@ -1835,12 +1875,12 @@ internal static class StockScoringEngine
             }
             conditions.Add(new SellCondition(
                 "PriceDropSharp7d",
-                $"Price dropped more than {options.SellPriceDrop7dThresholdPct:F0} % over the last 7 trading days.",
+                $"Price dropped more than {options.SellPriceDrop7dThresholdPct:F0}% over the last 7 trading days.",
                 isMet,
                 detail));
         }
 
-        // ── 5. Consecutive down-days ──────────────────────────────────────────────
+        // ── 7. Consecutive down-days ──────────────────────────────────────────────
         {
             var triggerCount = options.SellConsecutiveDownDaysTrigger;
             var consecutiveDown = 0;

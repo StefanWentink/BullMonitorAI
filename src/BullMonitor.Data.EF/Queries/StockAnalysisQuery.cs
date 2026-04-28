@@ -269,7 +269,10 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ConsensusSnapshots
                 .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= upper)
                 .OrderByDescending(c => c.Date)
-                .Take(8));
+                .Take(8))
+            .Include(s => s.DrugPipelineEntries
+                .OrderBy(d => d.Stage)
+                .ThenBy(d => d.Name));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(

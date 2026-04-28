@@ -53,8 +53,12 @@ export interface StockSummary {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   scores: StockScores;
-  /** OverallScore delta vs. last persisted snapshot.  Null when no baseline exists. */
+  /** OverallScore delta vs last persisted snapshot.  Null when no baseline exists. */
   scoreVelocity: number | null;
+  /** OverallScore delta vs the closest snapshot on or before 7 days ago. */
+  scoreVelocity7d: number | null;
+  /** OverallScore delta vs the closest snapshot on or before 28 days ago. */
+  scoreVelocity28d: number | null;
   /** True when scoreVelocity exceeds the configured threshold. */
   isAccelerating: boolean;
   /** True when at least one top-rated analyst has a buy rating within the last 90 days. */
@@ -128,4 +132,18 @@ export interface MomentumWatchEntry {
   scoreVelocity: number | null;
   momentumScore: number;
   signals: MomentumSignal[];
+}
+
+/** One row from GET /api/analysis/ml-leaderboard */
+export interface MlLeaderboardEntry {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  exchange: string;
+  currentPrice: number | null;
+  overallScore: number | null;
+  /** Composite MlForwardMomentum score 0–100 (Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%). */
+  mlScore: number;
+  buyAdvice: string;
 }

@@ -60,6 +60,12 @@ public class StockSummaryResult
     /// <summary>OverallScore delta since the last persisted snapshot.  Null when no baseline exists.</summary>
     public double? ScoreVelocity { get; init; }
 
+    /// <summary>OverallScore delta vs. the closest snapshot on or before 7 days ago. Null when no baseline exists.</summary>
+    public double? ScoreVelocity7d { get; init; }
+
+    /// <summary>OverallScore delta vs. the closest snapshot on or before 28 days ago. Null when no baseline exists.</summary>
+    public double? ScoreVelocity28d { get; init; }
+
     /// <summary>True when ScoreVelocity exceeds the configured threshold — the 🔥 rising-star signal.</summary>
     public bool IsAccelerating { get; init; }
 

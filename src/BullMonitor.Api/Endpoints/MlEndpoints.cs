@@ -100,6 +100,9 @@ internal static class MlEndpoints
                     "[TrainAll] Loading data for window {From} → {To} ({Count} models)",
                     from, to, window.Count());
 
+                foreach (var s in window)
+                    session.SetLoading(s.ModelName);
+
                 List<MlRawTrainingRow> rows;
                 try
                 {

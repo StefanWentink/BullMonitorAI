@@ -4,17 +4,11 @@ namespace BullMonitor.ML.Labels;
 
 /// <summary>
 /// Absolute tier-based return label for small-cap and penny stocks.
+/// Thresholds are configurable so multiple variants can be trained and compared by AUC.
 ///
 /// The threshold is intentionally HIGHER for cheaper stocks because they carry
 /// much larger daily volatility — a 30% move on a $1 stock is routine noise,
-/// whereas on an $8 stock it signals genuine momentum. The tiers are calibrated
-/// against typical daily-volatility ranges per price bucket:
-///
-///   &lt; $1   → 500%  (daily vol ~15-25%, so 30% can happen in 2 days)
-///   &lt; $5   → 150%  (daily vol ~5-15%)
-///   &lt; $10  →  75%  (daily vol ~3-8%)
-///   &lt; $20  →  40%  (daily vol ~2-5%)
-///   &lt; $50  →  20%  (daily vol ~1-3%)
+/// whereas on an $8 stock it signals genuine momentum.
 ///
 /// Capped at $50: stocks above $50 are mid-large caps where "explosive"
 /// percentage moves are rare and the <see cref="AbsoluteReturnStrategy"/>
@@ -25,20 +19,38 @@ public sealed class ExplosiveGainStrategy : ILabelStrategy
     /// <summary>Stocks at or above this price at snapshot are excluded entirely.</summary>
     public decimal MaxPriceFilter { get; init; } = 50m;
 
-    public string ModelName => "explosive_gains";
+    // Tier thresholds — fraction (e.g. 5.00 = 500%). Property names map to price < $1/$5/$10/$20/$50.
+    public double Tier1Threshold  { get; init; } = 5.00;   // < $1   default 500%
+    public double Tier5Threshold  { get; init; } = 1.50;   // < $5   default 150%
+    public double Tier10Threshold { get; init; } = 0.75;   // < $10  default  75%
+    public double Tier20Threshold { get; init; } = 0.40;   // < $20  default  40%
+    public double Tier50Threshold { get; init; } = 0.20;   // < $50  default  20%
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Model name encodes all five tier thresholds so every variant produces a unique file.
+    /// Format: explosive_gains_t1{x}_t5{x}_t10{x}_t20{x}_t50{x}  (values in whole percent)
+    /// </summary>
+    public string ModelName =>
+        $"explosive_gains" +
+        $"_t1{(int)(Tier1Threshold  * 100)}" +
+        $"_t5{(int)(Tier5Threshold  * 100)}" +
+        $"_t10{(int)(Tier10Threshold * 100)}" +
+        $"_t20{(int)(Tier20Threshold * 100)}" +
+        $"_t50{(int)(Tier50Threshold * 100)}";
+
     public int      TrainingWindowDays => 1825; // 5Y
     public DateOnly DataAvailableFrom  => new(2020, 1, 1);
 
     public string Description =>
-        "Explosive gain predictor for penny and small-cap stocks (priced below $50). " +
-        "Thresholds scale UP for cheaper stocks to filter out normal volatility noise: " +
-        "<$1→500%, <$5→150%, <$10→75%, <$20→40%, <$50→20%. " +
-        "Positive label = stock hit its tier threshold within 28 days.";
+        $"Explosive gain predictor for penny/small-cap stocks (below ${MaxPriceFilter}). " +
+        $"Tiers: <$1→{Tier1Threshold * 100:F0}%, <$5→{Tier5Threshold * 100:F0}%, " +
+        $"<$10→{Tier10Threshold * 100:F0}%, <$20→{Tier20Threshold * 100:F0}%, <$50→{Tier50Threshold * 100:F0}%. " +
+        "Positive label = stock hit tier threshold within 28 days.";
 
     public string PositiveLabelDescription =>
-        "Stock hit tier threshold in 28 days: <$1→500%, <$5→150%, <$10→75%, <$20→40%, <$50→20%.";
+        $"Hit tier threshold in 28d: " +
+        $"<$1→{Tier1Threshold * 100:F0}%, <$5→{Tier5Threshold * 100:F0}%, " +
+        $"<$10→{Tier10Threshold * 100:F0}%, <$20→{Tier20Threshold * 100:F0}%, <$50→{Tier50Threshold * 100:F0}%.";
 
     public bool Applies(MlRawTrainingRow row)
         => row.PriceAtSnapshot.HasValue
@@ -63,26 +75,22 @@ public sealed class ExplosiveGainStrategy : ILabelStrategy
         }
     }
 
-    /// <summary>
-    /// Thresholds scale inversely with price — cheaper stocks need larger % moves
-    /// to stand out above their normal daily volatility noise floor.
-    /// </summary>
-    private static bool IsExplosive(decimal price, double returnPct) => price switch
+    private bool IsExplosive(decimal price, double returnPct) => price switch
     {
-        < 1m  => returnPct >= 5.00,   // 500% — daily vol ~20%; 30% can happen in 2 days
-        < 5m  => returnPct >= 1.50,   // 150% — daily vol ~10%
-        < 10m => returnPct >= 0.75,   //  75% — daily vol ~5%
-        < 20m => returnPct >= 0.40,   //  40% — daily vol ~3%
-        _     => returnPct >= 0.20,   //  20% — daily vol ~2%
+        < 1m  => returnPct >= Tier1Threshold,
+        < 5m  => returnPct >= Tier5Threshold,
+        < 10m => returnPct >= Tier10Threshold,
+        < 20m => returnPct >= Tier20Threshold,
+        _     => returnPct >= Tier50Threshold,
     };
 
-    /// <summary>Returns the threshold for a given price — used by the admin UI.</summary>
-    public static double ThresholdFor(decimal price) => price switch
+    /// <summary>Returns the applicable threshold for a given price — used by the admin UI.</summary>
+    public double ThresholdFor(decimal price) => price switch
     {
-        < 1m  => 5.00,
-        < 5m  => 1.50,
-        < 10m => 0.75,
-        < 20m => 0.40,
-        _     => 0.20,
+        < 1m  => Tier1Threshold,
+        < 5m  => Tier5Threshold,
+        < 10m => Tier10Threshold,
+        < 20m => Tier20Threshold,
+        _     => Tier50Threshold,
     };
 }

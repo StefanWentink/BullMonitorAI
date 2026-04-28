@@ -15,6 +15,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableModule } from '@angular/material/table';
+import { MatExpansionModule } from '@angular/material/expansion';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
@@ -58,6 +59,7 @@ import { AnalystRating, AnalystPtSeriesPoint } from '../../core/models/stock-det
     AnalystConsensusChartComponent,
     InsiderTransactionChartComponent,
     AnalystPtChartComponent,
+    MatExpansionModule,
   ],
   templateUrl: './stock-detail.component.html',
   styleUrl: './stock-detail.component.scss',
@@ -253,6 +255,19 @@ export class StockDetailComponent implements OnInit {
   // ── Strengths & Warnings ─────────────────────────────────────────────────
   readonly strengthPoints = computed(() => this.stock()?.stockInsights.filter(i => i.type === 'strength') ?? []);
   readonly warningPoints  = computed(() => this.stock()?.stockInsights.filter(i => i.type === 'warning') ?? []);
+
+  readonly drugPipeline = computed(() => this.stock()?.drugPipeline ?? []);
+  readonly hasDrugPipeline = computed(() => this.drugPipeline().length > 0);
+
+  /** Human-readable stage label for display in the pipeline table. */
+  stageLabelOf(stage: string): string {
+    const map: Record<string, string> = {
+      phase1: 'Phase 1', phase2: 'Phase 2', phase3: 'Phase 3',
+      approved: 'Approved', discontinued: 'Discontinued',
+      preclinical: 'Pre-clinical',
+    };
+    return map[stage.toLowerCase()] ?? stage;
+  }
 
   // ── Paired dimension bars (sorted by sub-score count for balanced layout) ─
   readonly pairedDimensions = computed<[ScoreDimension, ScoreDimension | null][]>(() => {

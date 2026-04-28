@@ -24,7 +24,7 @@ export interface MlModelDescriptor {
 }
 
 export type TrainingRunStatus = 'Idle' | 'Running' | 'Completed';
-export type ModelTrainingStatus = 'Queued' | 'Training' | 'Saved' | 'Skipped' | 'Failed';
+export type ModelTrainingStatus = 'Queued' | 'Loading' | 'Training' | 'Saved' | 'Skipped' | 'Failed';
 
 export interface ModelTrainingResult {
   modelName: string;

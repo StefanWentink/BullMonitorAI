@@ -24,4 +24,12 @@ internal sealed class StockPriceService(IEntityQuery<StockPrice> query) : IStock
             descending: true,
             maxCount,
             cancellationToken);
+
+    public Task<List<StockPrice>> GetRecentBySymbol(string symbol, int maxCount, CancellationToken cancellationToken)
+        => query.Get(
+            p => p.Stock.Symbol == symbol,
+            p => p.Date,
+            descending: true,
+            maxCount,
+            cancellationToken);
 }

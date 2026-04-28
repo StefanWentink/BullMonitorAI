@@ -101,5 +101,11 @@ public record StockAnalysisData
     /// cross-stock ranking context is unavailable.
     /// </summary>
     public double? RsRating { get; set; }
+
+    /// <summary>
+    /// Drug pipeline entries from TipRanks.  Populated only for single-stock detail queries
+    /// (not in ranking/batch queries).  Empty list for non-healthcare stocks.
+    /// </summary>
+    public IReadOnlyList<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
 }
 

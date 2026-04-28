@@ -194,25 +194,34 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
         if (entity is not null)
         {
-            try
+            // Guard against concurrent sync runs: skip if a record for today was already
+            // inserted by a parallel invocation that started before this one finished.
+            if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, today, cancellationToken))
             {
-                await RatingRepository.Insert(entity, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex,
-                    "Score sync failed for {Provider} {Symbol} — will retry on next run",
+                Logger.LogDebug(
+                    "{Provider} rating for {Symbol} already exists for today — skipping duplicate insert",
                     ExternalDataProvider.ProviderName, stock.Symbol);
-
-                if (!(await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken)))
-                {
-                    throw;
-                }
             }
+            else
+            {
+                try
+                {
+                    await RatingRepository.Insert(entity, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    // Last-resort catch: a concurrent sync may have inserted between our check and insert.
+                    // Swallow silently if a fresh record now exists; otherwise re-throw.
+                    if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, lastTradingDay, cancellationToken))
+                        Logger.LogDebug(ex, "Duplicate insert race for {Provider} {Symbol} — already handled", ExternalDataProvider.ProviderName, stock.Symbol);
+                    else
+                        throw;
+                }
 
-            Logger.LogDebug(
-                "Saved {ProviderName} rating for {Symbol}",
-                ExternalDataProvider.ProviderName.ToString(), stock.Symbol);
+                Logger.LogDebug(
+                    "Saved {ProviderName} rating for {Symbol}",
+                    ExternalDataProvider.ProviderName.ToString(), stock.Symbol);
+            }
         }
 
         try
