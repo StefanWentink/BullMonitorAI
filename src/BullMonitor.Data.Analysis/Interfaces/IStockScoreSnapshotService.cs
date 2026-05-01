@@ -10,7 +10,7 @@ public interface IStockScoreSnapshotService
     /// Computes today's scores for every active stock and upserts them into
     /// the score-history table.  Idempotent — safe to re-run on the same calendar day.
     /// </summary>
-    Task SnapshotAsync(CancellationToken cancellationToken);
+    Task SnapshotAsync(CancellationToken cancellationToken, IProgress<(int Completed, int Total)>? progress = null);
 
     /// <summary>
     /// Recomputes scores for every active stock for each calendar day in
@@ -23,5 +23,6 @@ public interface IStockScoreSnapshotService
     /// </summary>
     /// <param name="from">First date to recompute (inclusive).</param>
     /// <param name="to">Last date to recompute (inclusive).  Defaults to today.</param>
-    Task BackfillAsync(DateOnly from, DateOnly? to, CancellationToken cancellationToken);
+    /// <param name="progress">Optional progress reporter — reports (completed weeks, total weeks).</param>
+    Task BackfillAsync(DateOnly from, DateOnly? to, CancellationToken cancellationToken, IProgress<(int Completed, int Total)>? progress = null);
 }

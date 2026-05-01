@@ -60,6 +60,10 @@ internal sealed class ZacksQuoteEntryDto
     [JsonPropertyName("confirmed_reporting_date")]
     public string? ConfirmedReportingDate { get; set; }
 
+    /// <summary>Expected (unconfirmed) next earnings date as a Unix timestamp string.</summary>
+    [JsonPropertyName("expected_reporting_date")]
+    public string? ExpectedReportingDate { get; set; }
+
     [JsonPropertyName("exchange")]
     public string? Exchange { get; set; }
 

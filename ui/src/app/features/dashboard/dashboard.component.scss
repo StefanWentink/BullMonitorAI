@@ -1563,3 +1563,62 @@ mat-divider { opacity: 0.3; }
 .velocity-down { color: #ef5350; font-weight: 600; }
 .velocity-na   { color: rgba(255,255,255,0.25); }
 
+
+// ── Conviction Pick stat card ───────────────────────────────────────────────
+.stat-card--conviction-pick {
+  &.clickable { cursor: pointer; }
+
+  .sc-accent--conviction { background: linear-gradient(135deg, #ffd740 0%, #ff6f00 100%); }
+
+  .sc-badge--conviction { background: rgba(255, 215, 64, 0.18); color: #ffd740; }
+  .sc-badge--ml         { background: rgba(0, 188, 212, 0.18);  color: #80deea; margin-left: 4px; font-size: 0.65rem; }
+
+  .conviction-name    { font-size: 0.78rem; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .conviction-profile { font-size: 0.7rem;  color: #ffd740; margin: 2px 0 4px; font-style: italic; }
+  .conviction-upside  { font-size: 0.7rem;  color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+
+  .conviction-reasons {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 130px;
+    overflow-y: auto;
+
+    li {
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.75);
+      padding-left: 12px;
+      position: relative;
+
+      &::before {
+        content: '✦';
+        position: absolute;
+        left: 0;
+        color: #ffd740;
+        font-size: 0.55rem;
+        top: 2px;
+      }
+    }
+  }
+}
+
+// ── Portfolio sell signals ──────────────────────────────────────────────────
+.sell-alert-badge {
+  display: inline-block;
+  margin-left: 8px;
+  background: rgba(244, 67, 54, 0.2);
+  color: #ef9a9a;
+  border: 1px solid rgba(244, 67, 54, 0.4);
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: default;
+  vertical-align: middle;
+}
+
+.sell-flag  { color: #ef5350; font-size: 16px; vertical-align: middle; }
+.hold-flag  { color: #66bb6a; font-size: 16px; vertical-align: middle; }

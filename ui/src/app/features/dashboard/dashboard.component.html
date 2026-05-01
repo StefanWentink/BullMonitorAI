@@ -3,26 +3,39 @@
   <!-- ── Stat cards ──────────────────────────────────────────────────────── -->
   <div class="stat-row">
 
-    <!-- Best Pick -->
-    <mat-card class="stat-card stat-card--best-pick" (click)="bestPick() && navigate(bestPick()!.symbol)" style="cursor:pointer">
-      <div class="sc-accent"></div>
+    <!-- Conviction Pick -->
+    <mat-card class="stat-card stat-card--conviction-pick"
+              [class.clickable]="convictionPick()"
+              (click)="convictionPick() && navigate(convictionPick()!.symbol)">
+      <div class="sc-accent sc-accent--conviction"></div>
       <div class="sc-header">
-        <mat-icon class="sc-icon">trending_up</mat-icon>
-        <span class="sc-title">Best Pick</span>
-        @if (loading()) { <mat-spinner class="sc-spinner" diameter="14" /> }
+        <mat-icon class="sc-icon">workspace_premium</mat-icon>
+        <span class="sc-title">Best Bet — 3 Month</span>
+        @if (convictionPickLoading()) { <mat-spinner class="sc-spinner" diameter="14" /> }
       </div>
       <div class="sc-body">
-        @if (bestPick()) {
+        @if (convictionPick(); as pick) {
           <div class="sc-value-row">
-            <span class="sc-primary">{{ bestPick()!.symbol }}</span>
-            <span class="sc-badge">{{ bestPick()!.scores.overallScore | number:'1.0-0' }}</span>
+            <span class="sc-primary">{{ pick.symbol }}</span>
+            <span class="sc-badge sc-badge--conviction">{{ pick.overallScore | number:'1.0-0' }}</span>
+            @if (pick.mlScore > 0) {
+              <span class="sc-badge sc-badge--ml" matTooltip="ML forward-momentum score">ML {{ pick.mlScore | number:'1.0-0' }}</span>
+            }
           </div>
-          <div class="sc-detail" [class]="'advice-' + adviceClass(bestPick()!.scores.buyAdvice)">
-            {{ bestPick()!.scores.buyAdvice }}
-          </div>
-          <div class="sc-sub">{{ bestPick()!.name }}</div>
-        } @else {
-          <span class="sc-empty">–</span>
+          <div class="sc-sub conviction-name">{{ pick.name }}</div>
+          <div class="conviction-profile">{{ pick.investmentProfile }}</div>
+          @if (pick.analystUpsidePercent != null) {
+            <div class="conviction-upside">
+              {{ pick.analystCount }} analysts · {{ pick.analystUpsidePercent * 100 | number:'1.0-0' }}% upside to ${{ pick.priceTarget | number:'1.0-0' }}
+            </div>
+          }
+          <ul class="conviction-reasons">
+            @for (reason of pick.reasons; track $index) {
+              <li>{{ reason }}</li>
+            }
+          </ul>
+        } @else if (!convictionPickLoading()) {
+          <span class="sc-empty">No qualifying pick — run a score snapshot first.</span>
         }
       </div>
     </mat-card>
@@ -119,18 +132,34 @@
     <mat-card class="panel portfolio-panel">
       <mat-card-header>
         <mat-icon mat-card-avatar>account_balance_wallet</mat-icon>
-        <mat-card-title>My Portfolio</mat-card-title>
+        <mat-card-title>My Portfolio
+          @if (sellAlertCount() > 0) {
+            <span class="sell-alert-badge" matTooltip="{{ sellAlertCount() }} position(s) may need review — score fell below threshold or advice is Sell">
+              ⚠ {{ sellAlertCount() }}
+            </span>
+          }
+        </mat-card-title>
         <mat-card-subtitle>Owned positions · current value in EUR</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
         @if (portfolioLoading()) {
           <div class="centered"><mat-spinner diameter="40" /></div>
-        } @else if (ownedPositions().length === 0) {
+        } @else if (ownedWithScores().length === 0) {
           <div class="no-data">No positions held yet. Buy some stocks from the detail page.</div>
         } @else {
           <div class="portfolio-table-wrapper">
-          <table mat-table [dataSource]="ownedPositions()" class="portfolio-table">
+          <table mat-table [dataSource]="ownedWithScores()" class="portfolio-table">
 
+            <ng-container matColumnDef="sell">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let row">
+                @if (row.shouldSell) {
+                  <mat-icon class="sell-flag" matTooltip="Score or advice signals a sell review — open detail page for full analysis">warning</mat-icon>
+                } @else if (row.stock) {
+                  <mat-icon class="hold-flag" matTooltip="No sell conditions triggered">check_circle</mat-icon>
+                }
+              </td>
+            </ng-container>
             <ng-container matColumnDef="symbol">
               <th mat-header-cell *matHeaderCellDef>Symbol</th>
               <td mat-cell *matCellDef="let row" class="symbol-cell">{{ row.symbol }}</td>
@@ -961,6 +990,20 @@
                   </span>
                 }
               </div>
+              @let scoringProgress = syncProgress('scoring');
+              @if (recalcLoading() && scoringProgress && scoringProgress.total > 0) {
+                <div class="sync-progress">
+                  <mat-progress-bar mode="determinate"
+                    [value]="(scoringProgress.completed / scoringProgress.total) * 100" />
+                  <span class="sync-progress-text">
+                    {{ scoringProgress.completed }} / {{ scoringProgress.total }} weeks
+                  </span>
+                </div>
+              } @else if (recalcLoading()) {
+                <div class="sync-progress">
+                  <mat-progress-bar mode="indeterminate" />
+                </div>
+              }
               <div class="recalc-btn-row">
                 <button mat-stroked-button class="recalc-btn"
                         [disabled]="recalcLoading()" (click)="recalc('week')"

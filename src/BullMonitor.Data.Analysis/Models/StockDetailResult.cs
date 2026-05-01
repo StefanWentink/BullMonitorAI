@@ -5,6 +5,9 @@ namespace BullMonitor.Data.Analysis.Models;
 /// <summary>Weekly analyst consensus snapshot for the consensus trend chart.</summary>
 public record ConsensusHistoryPoint(DateOnly WeekStart, int BuyCount, int HoldCount, int SellCount);
 
+/// <summary>Single data point for Zacks rank / SmartScore historical charts.</summary>
+public record RatingHistoryPoint(DateOnly Date, double? Value);
+
 /// <summary>
 /// Full analysis result used for single-stock detail views.
 /// Scores are represented as a self-describing <see cref="ScoreDimension"/> tree so the
@@ -121,6 +124,12 @@ public class StockDetailResult
     /// so the chart only needs to map dates to SVG coordinates.
     /// </summary>
     public IReadOnlyList<AnalystPtSeriesPoint> AnalystPtSeries { get; init; } = [];
+
+    /// <summary>Zacks rank history (1 = Strong Buy, 5 = Strong Sell), oldest-first, up to 6 months back.</summary>
+    public IReadOnlyList<RatingHistoryPoint> ZacksRankHistory { get; init; } = [];
+
+    /// <summary>TipRanks SmartScore history (1–10, higher is better), oldest-first, up to 6 months back.</summary>
+    public IReadOnlyList<RatingHistoryPoint> SmartScoreHistory { get; init; } = [];
 
     // ── Sell analysis ──────────────────────────────────────────────────────────────
 

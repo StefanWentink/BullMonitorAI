@@ -54,7 +54,17 @@ public class ZacksRating : IStockDateEntity
 
     // ── Events ────────────────────────────────────────────────────────────────
 
+    /// <summary>Confirmed next earnings reporting date. Falls back to expected date when no confirmed date available.</summary>
     public DateOnly? NextEarningsDate { get; set; }
+
+    /// <summary>Next ex-dividend date — from the Zacks sungard feed.</summary>
+    public DateOnly? ExDividendDate { get; set; }
+
+    /// <summary>Per-share quarterly dividend amount in USD.</summary>
+    public decimal? DividendPerShare { get; set; }
+
+    /// <summary>Dividend payment frequency per year (4 = quarterly, 2 = semi-annual, 1 = annual).</summary>
+    public int? DividendFrequency { get; set; }
 
     // ── After hours ───────────────────────────────────────────────────────────
 

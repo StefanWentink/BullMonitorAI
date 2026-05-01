@@ -26,6 +26,9 @@ internal static class ZacksDataExtensions
             FiftyTwoWeekLow         = data.Snapshot?.FiftyTwoWeekLow,
             Volatility              = data.Snapshot?.Volatility,
             NextEarningsDate        = data.Snapshot?.NextEarningsDate,
+            ExDividendDate          = data.Snapshot?.ExDividendDate,
+            DividendPerShare        = data.Snapshot?.DividendPerShare,
+            DividendFrequency       = data.Snapshot?.DividendFrequency,
             AfterHoursPrice         = data.Snapshot?.AfterHoursPrice,
             AfterHoursChangePercent = data.Snapshot?.AfterHoursChangePercent,
 

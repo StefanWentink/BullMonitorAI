@@ -57,7 +57,8 @@ internal sealed class StockAnalysisQuery(
             .Where(stock => stock.Symbol == symbol);
 
         var stock = await BuildIntervalQuery(query, lower, upper,
-                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200)
+                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200,
+                ratingHistoryLower: upper.AddDays(-180), zacksTake: 180, tipRanksTake: 180)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData() ??
@@ -79,7 +80,8 @@ internal sealed class StockAnalysisQuery(
             .Where(stock => stock.Id == stockId);
 
         var stock = await BuildIntervalQuery(query, lower, upper,
-                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200)
+                analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200,
+                ratingHistoryLower: upper.AddDays(-180), zacksTake: 180, tipRanksTake: 180)
             .FirstOrDefaultAsync(cancellationToken);
 
         return stock?.ToStockAnalysisData();
@@ -202,7 +204,10 @@ internal sealed class StockAnalysisQuery(
         DateOnly lower,
         DateOnly upper,
         DateOnly? analystCutoffOverride = null,
-        int analystRatingsTake = 50)
+        int analystRatingsTake = 50,
+        DateOnly? ratingHistoryLower = null,
+        int zacksTake = 7,
+        int tipRanksTake = 7)
     {
         // Time-series date cutoffs derived from the reference-date upper boundary.
         // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
@@ -216,6 +221,8 @@ internal sealed class StockAnalysisQuery(
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
         var consensusCutoff = upper.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
+        // Rating history lower bound: for detail views this is extended to load chart-friendly history
+        var ratingLower = ratingHistoryLower ?? lower;
 
         return query
             .Where(s => s.IsActive)
@@ -224,13 +231,13 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.StockMarket)
             .Include(s => s.Currency)
             .Include(s => s.ZacksRatings
-                .Where(z => z.Date >= lower && z.Date <= upper)
+                .Where(z => z.Date >= ratingLower && z.Date <= upper)
                 .OrderByDescending(z => z.Date)
-                .Take(7))
+                .Take(zacksTake))
             .Include(s => s.TipRanksRatings
-                .Where(t => t.Date >= lower && t.Date <= upper)
+                .Where(t => t.Date >= ratingLower && t.Date <= upper)
                 .OrderByDescending(t => t.Date)
-                .Take(7))
+                .Take(tipRanksTake))
             .Include(s => s.Prices
                 .Where(p => p.Date >= lower && p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(1))

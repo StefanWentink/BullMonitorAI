@@ -64,4 +64,12 @@ public interface IStockAnalysisService
     /// </summary>
     /// <param name="topN">Maximum entries to return. Clamped to 5–200.</param>
     Task<List<MlLeaderboardEntry>> GetMlLeaderboard(int topN, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the single highest-conviction stock recommendation for the next 3 months.
+    /// Scored by combining OverallScore, ML forward momentum and analyst conviction.
+    /// Only Diamond and Catalyst-profile stocks with sufficient quality are considered.
+    /// Returns null when no qualifying stock exists.
+    /// </summary>
+    Task<ConvictionPickResult?> GetConvictionPick(CancellationToken cancellationToken);
 }

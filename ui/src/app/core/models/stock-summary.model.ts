@@ -147,3 +147,22 @@ export interface MlLeaderboardEntry {
   mlScore: number;
   buyAdvice: string;
 }
+
+/** Returned by GET /api/analysis/conviction-pick */
+export interface ConvictionPickResult {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  exchange: string;
+  currentPrice: number | null;
+  priceTarget: number | null;
+  analystUpsidePercent: number | null;
+  analystCount: number;
+  overallScore: number;
+  mlScore: number;
+  convictionScore: number;
+  buyAdvice: string;
+  investmentProfile: string;
+  reasons: string[];
+}

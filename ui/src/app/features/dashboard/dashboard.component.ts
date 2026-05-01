@@ -1,5 +1,5 @@
 import {
-  Component, inject, signal, computed, OnInit, DestroyRef
+  Component, inject, signal, computed, effect, OnInit, DestroyRef
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -22,7 +22,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry, MlLeaderboardEntry } from '../../core/models/stock-summary.model';
+import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult } from '../../core/models/stock-summary.model';
 import { PortfolioSummary } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -124,6 +124,29 @@ export class DashboardComponent implements OnInit {
   readonly mlLeaderboardLoading = signal(false);
   readonly mlLeaderboardLoaded  = signal(false);
 
+  readonly convictionPick        = signal<ConvictionPickResult | null>(null);
+  readonly convictionPickLoading = signal(false);
+
+  /** Portfolio positions enriched with live score data from allStocks. */
+  readonly ownedWithScores = computed(() => {
+    const map = this.stockMap();
+    return (this.portfolioSummary()?.positions.filter(p => p.netShares > 0) ?? [])
+      .map(p => ({
+        ...p,
+        stock: map.get(p.symbol) ?? null,
+        shouldSell: (() => {
+          const s = map.get(p.symbol);
+          if (!s) return false;
+          const advice = s.scores.buyAdvice?.toLowerCase() ?? '';
+          return advice === 'sell' || advice === 'strong sell'
+              || (s.scores.overallScore != null && s.scores.overallScore < 40)
+              || (s.scoreVelocity28d != null && s.scoreVelocity28d < -5);
+        })(),
+      }));
+  });
+
+  readonly sellAlertCount = computed(() => this.ownedWithScores().filter(p => p.shouldSell).length);
+
   readonly hoveredDot = signal<MatrixDot | null>(null);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
@@ -131,7 +154,7 @@ export class DashboardComponent implements OnInit {
   readonly ownedPositions    = computed(() =>
     this.portfolioSummary()?.positions.filter(p => p.netShares > 0) ?? []
   );
-  readonly portfolioColumns  = ['symbol', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
+  readonly portfolioColumns  = ['sell', 'symbol', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
 
   // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
 
@@ -298,7 +321,23 @@ export class DashboardComponent implements OnInit {
   readonly recalcLoading = signal(false);
   readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
 
-  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  constructor() {
+    effect(() => {
+      const scoring = this.syncStateSvc.state()['scoring'];
+      if (!scoring) return;
+      if (scoring.isRunning) {
+        this.recalcLoading.set(true);
+        this.recalcMessage.set(null);
+      } else if (scoring.message?.toLowerCase().startsWith('error')) {
+        this.recalcLoading.set(false);
+        this.recalcMessage.set({ text: scoring.message, isError: true });
+      } else if (scoring.message) {
+        this.recalcLoading.set(false);
+        this.recalcMessage.set({ text: scoring.message, isError: false });
+        this.loadStocks();
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadStocks();
@@ -306,6 +345,17 @@ export class DashboardComponent implements OnInit {
     this.loadMacro();
     this.loadStats();
     this.loadLeaderboard();
+    this.loadConvictionPick();
+  }
+
+  private loadConvictionPick(): void {
+    this.convictionPickLoading.set(true);
+    this.svc.getConvictionPick()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: pick => { this.convictionPick.set(pick); this.convictionPickLoading.set(false); },
+        error: ()  => { this.convictionPickLoading.set(false); },
+      });
   }
 
   private loadStocks(): void {
@@ -438,9 +488,8 @@ export class DashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.recalcLoading.set(false);
-          this.recalcMessage.set({ text: `Scores recalculated from ${from} to ${to}.`, isError: false });
-          this.loadStocks();
+          // 202 Accepted — backend is running in background; start polling the "scoring" key
+          this.syncStateSvc.poll();
         },
         error: () => {
           this.recalcLoading.set(false);

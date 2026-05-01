@@ -111,6 +111,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<long?>("CurrentShortPositionQuantity")
                         .HasColumnType("bigint");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("SettlementDate");
+
                     b.Property<decimal?>("DaysToCoverQuantity")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -122,9 +126,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<long?>("PreviousShortPositionQuantity")
                         .HasColumnType("bigint");
 
-                    b.Property<DateOnly>("SettlementDate")
-                        .HasColumnType("date");
-
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
@@ -133,7 +134,7 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StockId", "SettlementDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_FinraShortInterest_Unique_Per_Stock_Date");
 
@@ -147,6 +148,10 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("TradeDate");
 
                     b.Property<decimal>("ShortParQuantity")
                         .HasColumnType("decimal(18,2)");
@@ -164,12 +169,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<decimal>("TotalParQuantity")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateOnly>("TradeDate")
-                        .HasColumnType("date");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("StockId", "TradeDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_FinraShortVolumeDaily_Unique_Per_Stock_Date");
 
@@ -183,6 +185,10 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("TradeDate");
 
                     b.Property<string>("MarketClassCode")
                         .HasMaxLength(10)
@@ -206,12 +212,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)");
 
-                    b.Property<DateOnly>("TradeDate")
-                        .HasColumnType("date");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("StockId", "TradeDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_FinraThresholdList_Unique_Per_Stock_Date");
 
@@ -240,6 +243,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("RatingDate");
+
                     b.Property<decimal?>("HighPriceTarget")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -255,9 +262,6 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<DateOnly>("RatingDate")
-                        .HasColumnType("date");
-
                     b.Property<int>("RatingEventCount")
                         .HasColumnType("int");
 
@@ -269,9 +273,9 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RatingDate");
+                    b.HasIndex("Date");
 
-                    b.HasIndex("StockId", "RatingDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_FmpRating_Unique_Per_Stock_Date");
 
@@ -724,6 +728,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("RatingDate");
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -749,9 +757,6 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<DateOnly>("RatingDate")
-                        .HasColumnType("date");
-
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
@@ -760,10 +765,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.HasIndex("ExternalId")
                         .HasDatabaseName("IX_TipRanksAnalystRating_ExternalId");
 
-                    b.HasIndex("AnalystName", "RatingDate")
+                    b.HasIndex("AnalystName", "Date")
                         .HasDatabaseName("IX_TipRanksAnalystRating_AnalystName_RatingDate");
 
-                    b.HasIndex("StockId", "RatingDate");
+                    b.HasIndex("StockId", "Date");
 
                     b.ToTable("TipRanksAnalystRatings", (string)null);
                 });
@@ -827,8 +832,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateOnly>("ExDate")
-                        .HasColumnType("date");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("ExDate");
 
                     b.Property<string>("Frequency")
                         .HasMaxLength(20)
@@ -847,7 +853,7 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasIndex("StockId");
 
-                    b.HasIndex("StockId", "ExDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_TipRanksDividend_Unique_Per_Stock_ExDate");
 
@@ -913,6 +919,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly?>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("ReportedDate");
+
                     b.Property<double?>("EpsActual")
                         .HasColumnType("float");
 
@@ -928,9 +938,6 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<int>("FiscalYear")
                         .HasColumnType("int");
-
-                    b.Property<DateOnly?>("ReportedDate")
-                        .HasColumnType("date");
 
                     b.Property<double?>("RevenueActual")
                         .HasColumnType("float");
@@ -1010,6 +1017,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("TransactionDate");
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -1028,9 +1039,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("TransactionDate")
-                        .HasColumnType("date");
-
                     b.Property<string>("TransactionType")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1041,7 +1049,7 @@ namespace BullMonitor.Data.EF.Migrations
                     b.HasIndex("ExternalId")
                         .HasDatabaseName("IX_TipRanksInsiderTransaction_ExternalId");
 
-                    b.HasIndex("StockId", "TransactionDate")
+                    b.HasIndex("StockId", "Date")
                         .HasDatabaseName("IX_TipRanksInsiderTransactions_StockId_TransactionDate");
 
                     b.ToTable("TipRanksInsiderTransactions", (string)null);
@@ -1183,6 +1191,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("RatingDate");
+
                     b.Property<long?>("EnterpriseValue")
                         .HasColumnType("bigint");
 
@@ -1253,9 +1265,6 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<double?>("PriceToSales")
                         .HasColumnType("float");
-
-                    b.Property<DateOnly>("RatingDate")
-                        .HasColumnType("date");
 
                     b.Property<double?>("ReturnOnEquity")
                         .HasColumnType("float");
@@ -1347,11 +1356,11 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasIndex("AiScore");
 
-                    b.HasIndex("RatingDate");
+                    b.HasIndex("Date");
 
                     b.HasIndex("SmartScore");
 
-                    b.HasIndex("StockId", "RatingDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_TipRanksRating_Unique_Per_Stock_Date");
 
@@ -1380,6 +1389,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("RatingDate");
+
                     b.Property<decimal?>("HighPriceTarget")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -1395,9 +1408,6 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
-                    b.Property<DateOnly>("RatingDate")
-                        .HasColumnType("date");
-
                     b.Property<int>("RatingEventCount")
                         .HasColumnType("int");
 
@@ -1409,9 +1419,9 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RatingDate");
+                    b.HasIndex("Date");
 
-                    b.HasIndex("StockId", "RatingDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_YahooRating_Unique_Per_Stock_Date");
 
@@ -1445,6 +1455,16 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("SyncDate");
+
+                    b.Property<int?>("DividendFrequency")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("DividendPerShare")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal?>("DividendYield")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -1460,6 +1480,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<decimal?>("EpsNextYearEstimate")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateOnly?>("ExDividendDate")
+                        .HasColumnType("date");
 
                     b.Property<decimal?>("FiftyTwoWeekHigh")
                         .HasPrecision(18, 4)
@@ -1491,9 +1514,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("SyncDate")
-                        .HasColumnType("date");
-
                     b.Property<decimal?>("TrailingEps")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -1514,11 +1534,11 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SyncDate");
+                    b.HasIndex("Date");
 
                     b.HasIndex("ZacksRank");
 
-                    b.HasIndex("StockId", "SyncDate")
+                    b.HasIndex("StockId", "Date")
                         .IsUnique()
                         .HasDatabaseName("IX_ZacksSnapshot_Unique_Per_Stock_Date");
 
@@ -1687,7 +1707,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksDividend", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("Dividends")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1698,7 +1718,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksDrugPipelineEntry", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("DrugPipelineEntries")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1805,6 +1825,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("AnalystRatings");
 
                     b.Navigation("ConsensusSnapshots");
+
+                    b.Navigation("Dividends");
+
+                    b.Navigation("DrugPipelineEntries");
 
                     b.Navigation("EarningsRecords");
 

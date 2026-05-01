@@ -210,6 +210,12 @@ export interface AnalystPtSeriesPoint {
   qualityWeightedPt: number;
 }
 
+/** Single data point for Zacks rank / SmartScore historical charts. */
+export interface RatingHistoryPoint {
+  date: string;
+  value: number | null;
+}
+
 /** One drug pipeline entry from TipRanks for healthcare/biotech stocks. */
 export interface DrugPipelineEntry {
   name: string | null;
@@ -254,6 +260,8 @@ export interface StockDetail {
   insiderTransactions: InsiderTransactionPoint[];
   analystRatings: AnalystRating[];
   analystPtSeries: AnalystPtSeriesPoint[];
+  zacksRankHistory: RatingHistoryPoint[];
+  smartScoreHistory: RatingHistoryPoint[];
   sellAnalysis: SellAnalysis | null;
   /** Pre-evaluated strength and warning signals — no threshold logic needed in the frontend. */
   stockInsights: StockInsightItem[];

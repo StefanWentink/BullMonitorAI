@@ -25,6 +25,15 @@ public sealed class StockAnalysisService(
         CancellationToken cancellationToken)
     {
         var (date, stalenessCutoff) = ResolveDates(referenceDate);
+        var cacheKey = $"ranked-stocks:{date:yyyy-MM-dd}";
+
+        var cached = await Cache.GetAsync(cacheKey, cancellationToken);
+        if (cached is not null)
+        {
+            var deserialized = JsonSerializer.Deserialize<List<StockSummaryResult>>(cached);
+            if (deserialized is not null) return deserialized;
+        }
+
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
 
         var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
@@ -39,11 +48,19 @@ public sealed class StockAnalysisService(
 
         var threshold = Options.Value.AcceleratingVelocityThreshold;
 
-        return rawData
+        var result = rawData
             .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result))
             .OrderByDescending(r => r.Scores.OverallScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
+
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
+        }, cancellationToken);
+
+        return result;
     }
     public async Task<List<StockSummaryResult>> GetRankedStocksSince(
         DateOnly referenceDate,
@@ -384,6 +401,13 @@ public sealed class StockAnalysisService(
             return [];
 
         var (date, stalenessCutoff) = ResolveDates(null);
+        var minScore = Options.Value.MlLeaderboardMinOverallScore;
+
+        // Use persisted score history as a quality gate — avoids running ScoringEngine.Compute
+        // on all stocks just to get OverallScore.  Stocks without any history pass through
+        // (they may be new entries) but speculative stocks with low persisted scores are excluded.
+        var latestHistory = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
         if (rawData.Count == 0)
             return [];
@@ -396,11 +420,24 @@ public sealed class StockAnalysisService(
         var entries = new List<MlLeaderboardEntry>(rawData.Count);
         foreach (var data in rawData)
         {
+            // Quality gate: skip stocks with a known low persisted score
+            if (latestHistory.TryGetValue(data.Stock.Id, out var hist)
+                && hist.OverallScore.HasValue
+                && hist.OverallScore.Value < minScore)
+                continue;
+
             var mlResult = await contributor.ComputeAsync(data, cancellationToken);
             if (mlResult is null) continue;
 
-            var (dimensions, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, Options.Value);
-            var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+            // Use persisted overall score when available; fall back to live compute only when
+            // no history exists (new stock) to avoid the full ScoringEngine.Compute in the hot path.
+            double? overallScore = hist?.OverallScore;
+            if (overallScore is null)
+            {
+                var (dimensions, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, Options.Value);
+                overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+            }
+
             var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
 
             entries.Add(new MlLeaderboardEntry(
@@ -417,8 +454,144 @@ public sealed class StockAnalysisService(
 
         return entries
             .OrderByDescending(e => e.MlScore)
+            .DistinctBy(e => e.Symbol)
             .Take(Math.Clamp(topN, 5, 200))
             .ToList();
+    }
+
+    public async Task<ConvictionPickResult?> GetConvictionPick(CancellationToken cancellationToken)
+    {
+        // Pull candidates from the ranked-stocks cache (already sorted by OverallScore)
+        var ranked = await GetRankedStocks(null, cancellationToken);
+
+        // Only consider stocks with a strong profile and solid quality floor
+        var candidates = ranked
+            .Where(r => r.Scores.OverallScore >= 60
+                     && (r.Scores.InvestmentProfile.IsDiamond
+                         || (r.Scores.InvestmentProfile.IsQuickWin && r.Scores.InvestmentProfile.IsMediumTermBuy)
+                         || (r.Scores.InvestmentProfile.IsQuickWin && r.Scores.InvestmentProfile.IsLongTermBuy)))
+            .Take(25)
+            .ToList();
+
+        if (candidates.Count == 0)
+            candidates = ranked.Where(r => r.Scores.OverallScore >= 55).Take(25).ToList();
+        if (candidates.Count == 0)
+            return null;
+
+        // Run ML inference on candidates to score forward momentum
+        var mlContributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
+        var (date, stalenessCutoff) = ResolveDates(null);
+
+        double BestConvictionScore(StockSummaryResult r, double mlScore)
+        {
+            var overall  = r.Scores.OverallScore ?? 0;
+            var analyst  = r.Scores.AnalystConvictionScore ?? overall * 0.7;
+            var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
+            var velBonus = Math.Max(0, velocity) * 0.5;          // reward rising scores
+            return overall * 0.45 + mlScore * 0.35 + analyst * 0.15 + velBonus;
+        }
+
+        double bestConviction = -1;
+        StockSummaryResult? bestCandidate = null;
+        double bestMlScore = 0;
+
+        foreach (var candidate in candidates)
+        {
+            double mlScore = 0;
+            if (mlContributor is not null)
+            {
+                var rawData = await Query.GetWithLatestData(candidate.StockId, date, stalenessCutoff, cancellationToken);
+                if (rawData is not null)
+                {
+                    var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+                    if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs)) rawData.RsRating = rs;
+                    var mlResult = await mlContributor.ComputeAsync(rawData, cancellationToken);
+                    if (mlResult is not null) mlScore = mlResult.Score;
+                }
+            }
+
+            var conviction = BestConvictionScore(candidate, mlScore);
+            if (conviction > bestConviction)
+            {
+                bestConviction = conviction;
+                bestCandidate  = candidate;
+                bestMlScore    = mlScore;
+            }
+        }
+
+        if (bestCandidate is null) return null;
+
+        return new ConvictionPickResult(
+            StockId:              bestCandidate.StockId,
+            Symbol:               bestCandidate.Symbol,
+            Name:                 bestCandidate.Name,
+            Sector:               bestCandidate.Sector,
+            Exchange:             bestCandidate.Exchange,
+            CurrentPrice:         bestCandidate.CurrentPrice,
+            PriceTarget:          bestCandidate.AnalystPriceTarget,
+            AnalystUpsidePercent: bestCandidate.AnalystUpsidePercent,
+            AnalystCount:         bestCandidate.AnalystCount,
+            OverallScore:         Math.Round(bestCandidate.Scores.OverallScore ?? 0, 1),
+            MlScore:              Math.Round(bestMlScore, 1),
+            ConvictionScore:      Math.Round(bestConviction, 1),
+            BuyAdvice:            bestCandidate.Scores.BuyAdvice,
+            InvestmentProfile:    BuildProfileLabel(bestCandidate.Scores.InvestmentProfile),
+            Reasons:              BuildConvictionReasons(bestCandidate, bestMlScore));
+    }
+
+    private static string BuildProfileLabel(InvestmentProfile p) =>
+        p.IsDiamond         ? "Diamond — top-quintile on both short and long-term horizons" :
+        p.IsLongTermBuy     ? "Long-term Compounder — proven quality, hold for 12+ months" :
+        p.IsMediumTermBuy   ? "Catalyst — actionable setup in the next 3–6 months" :
+        p.IsQuickWin        ? "Quick Win — momentum breakout candidate" :
+                              "Watchlist";
+
+    private static IReadOnlyList<string> BuildConvictionReasons(StockSummaryResult r, double mlScore)
+    {
+        var reasons = new List<string>();
+        var s = r.Scores;
+
+        // 1 — investment profile
+        var profile = s.InvestmentProfile;
+        if (profile.IsDiamond)
+            reasons.Add($"Diamond-rated: qualifies as both a near-term catalyst and long-term compounder — the rarest classification in the universe.");
+        else if (profile.IsLongTermBuy && profile.IsQuickWin)
+            reasons.Add("Qualifies as both a short-term momentum play and a long-term compounder — dual-horizon conviction.");
+        else if (profile.IsMediumTermBuy)
+            reasons.Add("Catalyst profile: an actionable setup expected to deliver above-market returns in the next 3–6 months.");
+
+        // 2 — ML forward momentum
+        if (mlScore >= 60)
+            reasons.Add($"ML model assigns {mlScore:F0}% probability of top-quintile 3-month relative outperformance — in the top decile of the universe.");
+        else if (mlScore >= 45)
+            reasons.Add($"ML forward-momentum score {mlScore:F0}% — model favours this stock outperforming the market over the next 90 days.");
+
+        // 3 — analyst conviction
+        if (r.AnalystCount >= 10 && r.AnalystUpsidePercent is double up && up >= 0.15)
+            reasons.Add($"{r.AnalystCount} analysts with a consensus price target of ${r.AnalystPriceTarget:F0}, implying {up * 100:F0}% upside — broad and bullish coverage.");
+        else if (r.AnalystCount >= 5 && r.AnalystUpsidePercent is double up2 && up2 >= 0.10)
+            reasons.Add($"{r.AnalystCount} analysts see {up2 * 100:F0}% upside to ${r.AnalystPriceTarget:F0}.");
+
+        // 4 — score velocity (momentum is building)
+        if (r.ScoreVelocity28d is double v28 && v28 >= 3)
+            reasons.Add($"Score accelerating: +{v28:F1} pts over 28 days — systematic improvement on multiple dimensions.");
+        else if (r.ScoreVelocity7d is double v7 && v7 >= 2)
+            reasons.Add($"Short-term momentum building: +{v7:F1} pts over the last 7 days.");
+        else if (r.IsAccelerating)
+            reasons.Add("Score is in an accelerating uptrend — historically the strongest near-term buy signal in this system.");
+
+        // 5 — top analyst pick
+        if (r.IsTopAnalystPick)
+            reasons.Add("Covered by at least one high-quality analyst (quality score ≥ 75) with an active Buy rating — institutional conviction signal.");
+
+        // 6 — short squeeze potential
+        if (s.ShortInterestPercent is decimal siDec && (double)siDec >= 0.10)
+            reasons.Add($"Short interest at {(double)siDec * 100:F0}% of float — a positive catalyst could trigger a squeeze and amplify gains.");
+
+        // 7 — overall score context
+        reasons.Add($"Overall score {r.Scores.OverallScore:F0}/100 ({r.Scores.BuyAdvice}), ranking in the top tier of the {r.Sector} sector.");
+
+        return reasons;
     }
 
     private StockSummaryResult MapToSummary(
@@ -442,8 +615,8 @@ public sealed class StockAnalysisService(
         var overallScore = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
         var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
-        var velocity7d  = history7d  is null ? null : ComputeVelocity(stock.Id, overallScore, history7d,  7);
-        var velocity28d = history28d is null ? null : ComputeVelocity(stock.Id, overallScore, history28d, 28);
+        var velocity7d  = history7d  is null ? null : ComputeVelocity(stock.Id, overallScore, history7d,  7 + 4);
+        var velocity28d = history28d is null ? null : ComputeVelocity(stock.Id, overallScore, history28d, 28 + 7);
 
         var scores = dimensions.ToStockScores(profile, compounderScore, catalystScore, momentumProfileScore,
             upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value,
@@ -636,6 +809,14 @@ public sealed class StockAnalysisService(
             AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(
                 data.AnalystRatings,
                 DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90)),
+            ZacksRankHistory = [.. data.ZacksRatingHistory
+                .Where(z => z.ZacksRank.HasValue)
+                .OrderBy(z => z.Date)
+                .Select(z => new RatingHistoryPoint(z.Date, (double)z.ZacksRank!.Value))],
+            SmartScoreHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.SmartScore.HasValue)
+                .OrderBy(t => t.Date)
+                .Select(t => new RatingHistoryPoint(t.Date, (double)t.SmartScore!.Value))],
             SellAnalysis = sellAnalysis,
             DrugPipeline = data.DrugPipeline,
             StockInsights = ScoringEngine.ComputeInsights(

@@ -1,8 +1,11 @@
 using BullMonitor.Api.Contracts;
+using BullMonitor.Api.Extensions;
 using BullMonitor.Application.Queries;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
+using BullMonitor.Services.Stock.Services;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -67,6 +70,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/ml-leaderboard", GetMlLeaderboardAsync)
             .WithName("GetMlLeaderboard")
             .WithSummary("Returns the top-N stocks ranked by MlForwardMomentum score — the composite probability (Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%) that each stock will be a top-quintile 28-day relative performer. Returns empty when no trained models are on disk.");
+
+        group.MapGet("/conviction-pick", GetConvictionPickAsync)
+            .WithName("GetConvictionPick")
+            .WithSummary("Returns the single highest-conviction stock recommendation for the next 3 months, scored by combining OverallScore, ML forward momentum and analyst conviction. Includes human-readable reasoning bullets explaining why this is the best bet.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -167,12 +174,25 @@ internal static class AnalysisEndpoints
         return Results.Ok(points);
     }
 
-    private static async Task<IResult> SnapshotScoresAsync(
-        IStockScoreSnapshotService snapshotService,
-        CancellationToken cancellationToken)
+    private static IResult SnapshotScoresAsync(
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime)
     {
-        await snapshotService.SnapshotAsync(cancellationToken);
-        return Results.Ok(new { snapshotDate = DateOnly.FromDateTime(DateTime.UtcNow) });
+        const string key = "scoring";
+        progressService.Update(key, 0, 1);
+        return SyncEndpointHelper.AcceptAsync(
+            async (sp, ct) =>
+            {
+                var svc = sp.GetRequiredService<IStockScoreSnapshotService>();
+                var progress = new Progress<(int Completed, int Total)>(
+                    p => progressService.Update(key, p.Completed, p.Total));
+                await svc.SnapshotAsync(ct, progress);
+                var cache = sp.GetRequiredService<IDistributedCache>();
+                await cache.RemoveAsync($"ranked-stocks:{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}", ct);
+                progressService.Finish(key, $"Snapshot complete \u2014 {DateOnly.FromDateTime(DateTime.UtcNow)}");
+            },
+            key, scopeFactory, progressService, lifetime);
     }
 
     private static async Task<IResult> GetDiamondStocksAsync(
@@ -189,21 +209,34 @@ internal static class AnalysisEndpoints
         return Results.Ok(diamonds);
     }
 
-    private static async Task<IResult> BackfillScoresAsync(
+    private static IResult BackfillScoresAsync(
         DateOnly? from,
         DateOnly? to,
-        IStockScoreSnapshotService snapshotService,
-        CancellationToken cancellationToken)
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime)
     {
+        const string key = "scoring";
         var minimumDate = new DateOnly(2025, 1, 1);
         var startDate = from is null || from < minimumDate ? minimumDate : from.Value;
+        var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
         if (to.HasValue && to.Value < startDate)
             return Results.BadRequest(new { error = "'to' must be on or after 'from'." });
 
-        var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        await snapshotService.BackfillAsync(startDate, end, cancellationToken);
-        return Results.Ok(new { startDate, to = end });
+        progressService.Update(key, 0, 0);
+        return SyncEndpointHelper.AcceptAsync(
+            async (sp, ct) =>
+            {
+                var svc = sp.GetRequiredService<IStockScoreSnapshotService>();
+                var progress = new Progress<(int Completed, int Total)>(
+                    p => progressService.Update(key, p.Completed, p.Total));
+                await svc.BackfillAsync(startDate, end, ct, progress);
+                var cache = sp.GetRequiredService<IDistributedCache>();
+                await cache.RemoveAsync($"ranked-stocks:{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}", ct);
+                progressService.Finish(key, $"Backfill complete — {startDate} to {end}");
+            },
+            key, scopeFactory, progressService, lifetime);
     }
 
     private static async Task<IResult> GetAnalystLeaderboardAsync(
@@ -223,4 +256,14 @@ internal static class AnalysisEndpoints
         CancellationToken cancellationToken,
         int topN = 50)
         => Results.Ok(await sender.Send(new GetMlLeaderboardQuery(topN), cancellationToken));
+
+    private static async Task<IResult> GetConvictionPickAsync(
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetConvictionPickQuery(), cancellationToken);
+        return result is null
+            ? Results.NotFound(new { error = "No qualifying conviction pick found — ensure score snapshots are up to date." })
+            : Results.Ok(result);
+    }
 }

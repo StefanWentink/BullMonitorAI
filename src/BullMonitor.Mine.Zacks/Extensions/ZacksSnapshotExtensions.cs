@@ -30,7 +30,11 @@ internal static class ZacksSnapshotExtensions
             FiftyTwoWeekHigh        = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.YearHigh),
             FiftyTwoWeekLow         = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.YearLow),
             Volatility              = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.Volatility),
-            NextEarningsDate        = ZacksParsingHelper.ParseDate(dto.ConfirmedReportingDate),
+            NextEarningsDate        = ZacksParsingHelper.ParseDate(dto.ConfirmedReportingDate)
+                                      ?? ParseUnixDate(dto.ExpectedReportingDate),
+            ExDividendDate          = ZacksParsingHelper.ParseDate(dto.Source?.Sungard?.DividendDate),
+            DividendPerShare        = ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.Dividend),
+            DividendFrequency       = int.TryParse(dto.Source?.Sungard?.DividendFrequency, out var freq) && freq > 0 ? freq : null,
             AfterHoursPrice         = ZacksParsingHelper.ParseDecimal(dto.Source?.Bats?.AfterHoursPrice),
             AfterHoursChangePercent = ZacksParsingHelper.ParseDecimal(dto.AfterHoursPercentNetChange),
         };
@@ -42,5 +46,16 @@ internal static class ZacksSnapshotExtensions
         if (cap.ValueKind == JsonValueKind.Number && cap.TryGetDecimal(out var num)) return num;
         if (cap.ValueKind == JsonValueKind.String) return ZacksParsingHelper.ParseDecimal(cap.GetString());
         return ZacksParsingHelper.ParseDecimal(dto.Source?.Sungard?.MarketCap);
+    }
+
+    /// <summary>
+    /// Converts a Unix epoch timestamp string (e.g. "1777507200") to a <see cref="DateOnly"/>.
+    /// Returns null when the string is absent, non-numeric, or resolves to a date in the past.
+    /// </summary>
+    private static DateOnly? ParseUnixDate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !long.TryParse(value, out var ts) || ts <= 0) return null;
+        var date = DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(ts).UtcDateTime);
+        return date >= DateOnly.FromDateTime(DateTime.UtcNow) ? date : null;
     }
 }

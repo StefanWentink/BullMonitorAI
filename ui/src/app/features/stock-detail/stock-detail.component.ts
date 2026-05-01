@@ -40,7 +40,8 @@ import { ScoreHistoryChartComponent } from '../../shared/components/score-histor
 import { AnalystConsensusChartComponent } from '../../shared/components/analyst-consensus-chart/analyst-consensus-chart.component';
 import { InsiderTransactionChartComponent } from '../../shared/components/insider-transaction-chart/insider-transaction-chart.component';
 import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-chart/analyst-pt-chart.component';
-import { AnalystRating, AnalystPtSeriesPoint } from '../../core/models/stock-detail.model';
+import { AnalystRating, AnalystPtSeriesPoint, RatingHistoryPoint } from '../../core/models/stock-detail.model';
+import { RatingTrendChartComponent } from '../../shared/components/rating-trend-chart/rating-trend-chart.component';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -59,6 +60,7 @@ import { AnalystRating, AnalystPtSeriesPoint } from '../../core/models/stock-det
     AnalystConsensusChartComponent,
     InsiderTransactionChartComponent,
     AnalystPtChartComponent,
+    RatingTrendChartComponent,
     MatExpansionModule,
   ],
   templateUrl: './stock-detail.component.html',
@@ -169,6 +171,8 @@ export class StockDetailComponent implements OnInit {
   readonly insiderTransactions  = computed<InsiderTransactionPoint[]>(() => this.stock()?.insiderTransactions ?? []);
   readonly analystRatings       = computed<AnalystRating[]>(() => this.stock()?.analystRatings ?? []);
   readonly analystPtSeries      = computed<AnalystPtSeriesPoint[]>(() => this.stock()?.analystPtSeries ?? []);
+  readonly zacksRankHistory     = computed<RatingHistoryPoint[]>(() => this.stock()?.zacksRankHistory ?? []);
+  readonly smartScoreHistory    = computed<RatingHistoryPoint[]>(() => this.stock()?.smartScoreHistory ?? []);
 
   /**
    * Quality-weighted analyst PT for each trading day in priceHistory.
@@ -208,6 +212,22 @@ export class StockDetailComponent implements OnInit {
       })
       .filter((p): p is PtSeriesPoint => p !== null);
   });
+  /** Latest quality-weighted analyst PT from the backend-computed weekly series. */
+  readonly weightedPt = computed<number | null>(() => {
+    const series = this.analystPtSeries();
+    if (series.length === 0) return null;
+    const latest = series[series.length - 1];
+    return latest.qualityWeightedPt > 0 ? latest.qualityWeightedPt : null;
+  });
+
+  /** Weighted upside % relative to current price. */
+  readonly weightedPtUpside = computed<number | null>(() => {
+    const pt = this.weightedPt();
+    const price = this.stock()?.currentPrice;
+    if (pt == null || !price || price <= 0) return null;
+    return (pt - price) / price;
+  });
+
   readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
   readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
   readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);

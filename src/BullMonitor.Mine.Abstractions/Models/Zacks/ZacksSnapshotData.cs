@@ -42,8 +42,17 @@ public sealed class ZacksSnapshotData
 
     // ── Events ────────────────────────────────────────────────────────────────
 
-    /// <summary>Confirmed next earnings reporting date.</summary>
+    /// <summary>Confirmed next earnings reporting date. Falls back to expected date when no confirmed date is available.</summary>
     public DateOnly? NextEarningsDate { get; init; }
+
+    /// <summary>Next ex-dividend date. Null when no dividend is scheduled or data is unavailable.</summary>
+    public DateOnly? ExDividendDate { get; init; }
+
+    /// <summary>Per-share quarterly dividend amount in USD.</summary>
+    public decimal? DividendPerShare { get; init; }
+
+    /// <summary>Dividend payment frequency per year (e.g. 4 = quarterly, 2 = semi-annual, 1 = annual).</summary>
+    public int? DividendFrequency { get; init; }
 
     // ── After hours ───────────────────────────────────────────────────────────
 

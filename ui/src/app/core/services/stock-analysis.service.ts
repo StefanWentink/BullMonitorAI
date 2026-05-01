@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { StockSummary, StockRiser, MomentumWatchEntry, MlLeaderboardEntry } from '../models/stock-summary.model';
+import { StockSummary, StockRiser, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult } from '../models/stock-summary.model';
 import { IndustryOption, SectorOption, ScoreHistoryPoint, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
 import { MacroRegime } from '../models/macro.model';
@@ -71,6 +71,11 @@ export class StockAnalysisService {
     const params = new HttpParams().set('topN', topN.toString());
     return this.http.get<MlLeaderboardEntry[]>(`${this.base}/analysis/ml-leaderboard`, { params })
       .pipe(catchError(() => of([])));
+  }
+
+  getConvictionPick(): Observable<ConvictionPickResult | null> {
+    return this.http.get<ConvictionPickResult>(`${this.base}/analysis/conviction-pick`)
+      .pipe(catchError(() => of(null)));
   }
 
   recalculateScores(from: string, to: string): Observable<void> {

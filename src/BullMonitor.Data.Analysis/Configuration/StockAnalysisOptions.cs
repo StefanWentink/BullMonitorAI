@@ -19,6 +19,22 @@ public class StockAnalysisOptions
     /// </summary>
     public int RsCacheDurationMinutes { get; set; } = 480;
 
+    /// <summary>
+    /// How long (in minutes) to cache the full ranked-stocks list (GET /api/analysis).
+    /// Scoring all active stocks is expensive (~60 s for 7k+ stocks); caching the result
+    /// prevents repeated full-universe scoring on every dashboard page load.
+    /// Default: 20 minutes.
+    /// </summary>
+    public int RankedStocksCacheDurationMinutes { get; set; } = 20;
+
+    /// <summary>
+    /// Minimum persisted OverallScore a stock must have (from the most recent score-history snapshot)
+    /// to be included in the ML leaderboard.  Prevents highly speculative, low-quality stocks
+    /// (e.g. Bitcoin miners with SmartScore 1 / Zacks Rank 4) from dominating the ML ranking.
+    /// Default: 40.0.
+    /// </summary>
+    public double MlLeaderboardMinOverallScore { get; set; } = 40.0;
+
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
     // Momentum and Growth lead: both are the strongest empirically validated return predictors.
     // Execution now included: EPS beat streaks and PT revision velocity are high-quality signals.

@@ -99,6 +99,19 @@
                 <small>{{ s.meta.expectedUpsidePercentage != null ? '(' + (s.meta.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
               </span>
             </div>
+            @if (weightedPt() != null) {
+            <div class="metric"
+                 matTooltip="Quality × time-decay weighted consensus — each analyst's PT is weighted by their historical success rate, average return, and how recently they updated their target"
+                 matTooltipPosition="above">
+              <span class="metric-label">Wtd. Target</span>
+              <span class="metric-value"
+                    [class.positive]="(weightedPtUpside() ?? 0) > 0"
+                    [class.negative]="(weightedPtUpside() ?? 0) < 0">
+                {{ '$' + (weightedPt()! | number:'1.2-2') }}
+                <small>{{ weightedPtUpside() != null ? '(' + (weightedPtUpside()! | percent:'1.1-1') + ')' : '' }}</small>
+              </span>
+            </div>
+            }
             <div class="metric"
                  matTooltip="Annual dividend yield. Sweet spot 2–6%; above 8% may signal financial stress. Source: Zacks preferred, TipRanks fallback."
                  matTooltipPosition="above">
@@ -983,6 +996,32 @@
           <div class="chart-panel-header">Analyst Consensus History</div>
           <p class="chart-subtitle">Weekly analyst Buy / Hold / Sell counts (up to 2 years)</p>
           <bm-analyst-consensus-chart [points]="consensusHistory()" />
+        </div>
+      }
+      @if (zacksRankHistory().length > 1 || smartScoreHistory().length > 1) {
+        <div class="provider-chart-panel rating-history-row">
+          @if (zacksRankHistory().length > 1) {
+            <div class="rating-history-panel">
+              <div class="chart-panel-header">Zacks Rank History</div>
+              <p class="chart-subtitle">1 = Strong Buy · 5 = Strong Sell (lower is better, up to 6 months)</p>
+              <bm-rating-trend-chart
+                [points]="zacksRankHistory()"
+                [minVal]="1"
+                [maxVal]="5"
+                [invertColors]="true" />
+            </div>
+          }
+          @if (smartScoreHistory().length > 1) {
+            <div class="rating-history-panel">
+              <div class="chart-panel-header">TipRanks SmartScore History</div>
+              <p class="chart-subtitle">1–10 composite score (higher is better, up to 6 months)</p>
+              <bm-rating-trend-chart
+                [points]="smartScoreHistory()"
+                [minVal]="1"
+                [maxVal]="10"
+                [invertColors]="false" />
+            </div>
+          }
         </div>
       }
     </div>

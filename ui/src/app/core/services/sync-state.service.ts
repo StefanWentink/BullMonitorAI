@@ -30,6 +30,11 @@ export class SyncStateService {
     this.startPolling();
   }
 
+  /** Start polling without firing a POST — use when the POST is done externally. */
+  poll(): void {
+    this.startPolling();
+  }
+
   private urlFor(id: string): string {
     if (id === 'benchmark-prices') return `${this.base}/seed/benchmarks`;
     return `${this.base}/sync/${this.pathFor(id)}`;

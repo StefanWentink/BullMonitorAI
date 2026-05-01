@@ -20,25 +20,40 @@ public sealed class StockScoreSnapshotService(
     ILogger<StockScoreSnapshotService> Logger)
     : IStockScoreSnapshotService
 {
-    public Task SnapshotAsync(CancellationToken cancellationToken) =>
-        SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken);
+    public async Task SnapshotAsync(CancellationToken cancellationToken, IProgress<(int Completed, int Total)>? progress = null)
+    {
+        progress?.Report((0, 1));
+        await SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken);
+        progress?.Report((1, 1));
+    }
 
     public async Task BackfillAsync(
         DateOnly from,
         DateOnly? to,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IProgress<(int Completed, int Total)>? progress = null)
     {
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var current = from.ToDayOfWeek(DayOfWeek.Monday);
-        var total = new List<int>();
+        var rows = new List<int>();
+
+        // Pre-compute total weeks so we can report accurate progress
+        var totalWeeks = 0;
+        var counter = current;
+        while (counter <= end) { totalWeeks++; counter = counter.AddDays(7); }
+
+        progress?.Report((0, totalWeeks));
 
         Logger.LogInformation(
-            "Score backfill starting: {From} → {To}", from, end);
+            "Score backfill starting: {From} → {To} ({Weeks} weeks)", from, end, totalWeeks);
 
+        var completed = 0;
         while (current <= end)
         {
             var count = await SnapshotDateSinceAsync(current, cancellationToken);
-            total.Add(count);
+            rows.Add(count);
+            completed++;
+            progress?.Report((completed, totalWeeks));
 
             Logger.LogDebug(
                 "Backfill {Date}: {Count} stocks snapshotted", current, count);
@@ -48,7 +63,7 @@ public sealed class StockScoreSnapshotService(
 
         Logger.LogInformation(
             "Score backfill complete: {Weeks} weeks, {Total} rows upserted",
-            total.Count(), total.Sum());
+            rows.Count, rows.Sum());
     }
 
     // ── Private ───────────────────────────────────────────────────────────────────
