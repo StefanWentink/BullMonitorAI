@@ -313,7 +313,9 @@ export class DashboardComponent implements OnInit {
     { id: 'tipranks',          label: 'TipRanks',          description: 'Smart Score & analyst ratings',                                                    icon: 'stars'      },
     { id: 'prices',            label: 'Prices',            description: 'TipRanks first, Yahoo fallback · fetches missing prices up to today per ticker',   icon: 'show_chart' },
     { id: 'benchmark-prices',  label: 'Benchmark Prices',  description: 'Seeds SPY + sector ETFs (XLK…XLC) and fetches their price history via Yahoo Finance',     icon: 'ssid_chart' },
-    { id: 'finra',             label: 'FINRA',             description: 'Short interest + daily short volume (both datasets per stock)',                     icon: 'balance'    },
+    { id: 'finra',             label: 'FINRA',             description: 'Short interest + daily short volume (both datasets per stock)',                     icon: 'balance'         },
+    { id: 'edgar',             label: 'EDGAR',             description: 'SEC fundamental time-series (XBRL) — revenue, EPS, assets, equity and more',         icon: 'account_balance' },
+    { id: 'finviz',            label: 'Finviz',            description: 'Technical snapshot: RSI, SMA, short interest, performance, analyst consensus',        icon: 'candlestick_chart' },
   ];
 
   readonly adviceClass = adviceClass;

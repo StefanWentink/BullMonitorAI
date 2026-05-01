@@ -62,6 +62,69 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("Currencies", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.EdgarFundamental", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Cik")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Concept")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("SyncDate");
+
+                    b.Property<string>("FiscalPeriod")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<int?>("FiscalYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Form")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("StockId", "Concept", "PeriodEnd");
+
+                    b.HasIndex("StockId", "Concept", "PeriodEnd", "Form")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EdgarFundamental_Unique_Per_Fact");
+
+                    b.ToTable("EdgarFundamentals", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.ExchangeRateHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -219,6 +282,235 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasDatabaseName("IX_FinraThresholdList_Unique_Per_Stock_Date");
 
                     b.ToTable("FinraThresholdList", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinvizSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<double?>("AnalystRecommendation")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("AnalystTargetPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("Atr14")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<long?>("AverageVolume")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("Beta")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ChangePercent")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CurrentRatio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("SyncDate");
+
+                    b.Property<decimal?>("DebtToEquity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("DividendYieldTtm")
+                        .HasColumnType("float");
+
+                    b.Property<string>("EarningsDate")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<double?>("EpsNext5YearGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsNextYearGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsPast5YearGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsQoqGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsSurprisePercent")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsThisYearGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EpsYoyTtmGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("FiftyTwoWeekHigh")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("FiftyTwoWeekHighDistance")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("FiftyTwoWeekLow")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("FiftyTwoWeekLowDistance")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("ForwardPeRatio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("GrossMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("InsiderOwnership")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("InsiderTransaction")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("InstitutionalOwnership")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("LtDebtToEquity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("MarketCap")
+                        .HasPrecision(28, 4)
+                        .HasColumnType("decimal(28,4)");
+
+                    b.Property<double?>("OperatingMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PayoutRatio")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("PeRatio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("PegRatio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("Perf3Year")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Perf5Year")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfHalfYear")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfMonth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfQuarter")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfWeek")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfYear")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PerfYtd")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("PriceToBook")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("PriceToSales")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("ProfitMargin")
+                        .HasColumnType("float");
+
+                    b.Property<decimal?>("QuickRatio")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double?>("RelativeVolume")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnAssets")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnEquity")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnInvestedCapital")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Rsi14")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SalesQoqGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SalesSurprisePercent")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SalesYoyTtmGrowth")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ShortFloat")
+                        .HasColumnType("float");
+
+                    b.Property<long?>("ShortInterest")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("ShortRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Sma200Distance")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Sma20Distance")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Sma50Distance")
+                        .HasColumnType("float");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("Volume")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalystRecommendation");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("Rsi14");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FinvizSnapshot_Unique_Per_Stock_Date");
+
+                    b.ToTable("FinvizSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FmpRating", b =>
@@ -1545,6 +1837,17 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("ZacksSnapshots", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.EdgarFundamental", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinraShortInterest", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
@@ -1571,6 +1874,17 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("ThresholdListEntries")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinvizSnapshot", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

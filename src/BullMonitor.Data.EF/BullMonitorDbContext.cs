@@ -32,6 +32,8 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<FinraShortInterest> FinraShortInterests => Set<FinraShortInterest>();
     public DbSet<FinraShortVolumeDaily> FinraShortVolumeDaily => Set<FinraShortVolumeDaily>();
     public DbSet<FinraThresholdList> FinraThresholdLists => Set<FinraThresholdList>();
+    public DbSet<EdgarFundamental> EdgarFundamentals => Set<EdgarFundamental>();
+    public DbSet<FinvizSnapshot> FinvizSnapshots => Set<FinvizSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

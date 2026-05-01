@@ -1,5 +1,7 @@
+using BullMonitor.Mine.Edgar;
 using BullMonitor.Mine.FinancialModelingPrep;
 using BullMonitor.Mine.Finra;
+using BullMonitor.Mine.Finviz;
 using BullMonitor.Mine.Fred;
 using BullMonitor.Mine.TipRanks;
 using BullMonitor.Mine.YahooFinance;
@@ -19,6 +21,8 @@ internal static class MiningServiceCollectionExtensions
         services.AddTipRanksProviders(configuration);
         services.AddFredProvider(configuration);
         services.AddFinraProviders(configuration);
+        services.AddEdgarProviders(configuration);
+        services.AddFinvizProviders(configuration);
 
         return services;
     }

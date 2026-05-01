@@ -54,6 +54,22 @@ internal static class SyncEndpoints
             .WithName("SyncFinra")
             .WithSummary("Fire-and-forget: downloads FINRA consolidatedShortInterest and regShoDaily for every active stock. Only datasets that are stale per stock are fetched.");
 
+        group.MapPost("/edgar", SyncEdgarAllAsync)
+            .WithName("SyncEdgarAll")
+            .WithSummary("Fire-and-forget: sync EDGAR XBRL fundamentals for all active stocks.");
+
+        group.MapPost("/edgar/{symbol}", SyncEdgarBySymbolAsync)
+            .WithName("SyncEdgarBySymbol")
+            .WithSummary("Sync EDGAR XBRL fundamentals for a specific stock symbol.");
+
+        group.MapPost("/finviz", SyncFinvizAllAsync)
+            .WithName("SyncFinvizAll")
+            .WithSummary("Fire-and-forget: sync today's Finviz snapshot for all active stocks.");
+
+        group.MapPost("/finviz/{symbol}", SyncFinvizBySymbolAsync)
+            .WithName("SyncFinvizBySymbol")
+            .WithSummary("Sync today's Finviz snapshot for a specific stock symbol.");
+
         group.MapPost("/finra/threshold", SyncFinraThresholdAsync)
             .WithName("SyncFinraThreshold")
             .WithSummary("Downloads all new FINRA thresholdList entries since the last stored trade date and matches them against the active stock universe.");
@@ -141,6 +157,36 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptCommand(new SyncSectorIndustryAllCommand(), "sector-industry", scopeFactory, progressService, lifetime);
+
+    private static IResult SyncEdgarAllAsync(
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptCommand(new SyncEdgarAllCommand(), "edgar", scopeFactory, progressService, lifetime);
+
+    private static async Task<IResult> SyncEdgarBySymbolAsync(
+        string symbol,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new SyncEdgarBySymbolCommand(symbol), cancellationToken);
+        return result.ToApiResult();
+    }
+
+    private static IResult SyncFinvizAllAsync(
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptCommand(new SyncFinvizAllCommand(), "finviz", scopeFactory, progressService, lifetime);
+
+    private static async Task<IResult> SyncFinvizBySymbolAsync(
+        string symbol,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new SyncFinvizBySymbolCommand(symbol), cancellationToken);
+        return result.ToApiResult();
+    }
 
     private static IResult SyncFinraAsync(
         IServiceScopeFactory scopeFactory,

@@ -38,6 +38,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMacroImportService, MacroImportService>();
         services.AddSingleton<IExchangeRateImportService, ExchangeRateImportService>();
         services.AddSingleton<ISectorIndustrySyncService, SectorIndustrySyncService>();
+        services.AddSingleton<IEdgarFundamentalsImportService, EdgarFundamentalsImportService>();
+        services.AddSingleton<IFinvizSnapshotImportService, FinvizSnapshotImportService>();
 
         services.AddHttpClient();
 

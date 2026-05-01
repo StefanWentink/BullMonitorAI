@@ -10,7 +10,9 @@
     <Project Path="src/BullMonitor.Data.EF/BullMonitor.Data.EF.csproj" Id="023abe27-ae6b-446a-9569-b7488fcb403f" />
     <Project Path="src/BullMonitor.Data.Seeding/BullMonitor.Data.Seeding.csproj" />
     <Project Path="src/BullMonitor.Mine.Abstractions/BullMonitor.Mine.Abstractions.csproj" />`n    <Project Path="src/BullMonitor.Mine.Finra/BullMonitor.Mine.Finra.csproj" />
+    <Project Path="src/BullMonitor.Mine.Edgar/BullMonitor.Mine.Edgar.csproj" />
     <Project Path="src/BullMonitor.Mine.FinancialModelingPrep/BullMonitor.Mine.FinancialModelingPrep.csproj" />
+    <Project Path="src/BullMonitor.Mine.Finviz/BullMonitor.Mine.Finviz.csproj" />
     <Project Path="src/BullMonitor.Mine.Fred/BullMonitor.Mine.Fred.csproj" />
     <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />
     <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
@@ -20,6 +22,7 @@
   </Folder>
   <Folder Name="/tst/">
     <Project Path="tst/BullMonitor.Data.Analysis.Tests/BullMonitor.Data.Analysis.Tests.csproj" />
+    <Project Path="tst/BullMonitor.Mine.ExternalSources.Tests/BullMonitor.Mine.ExternalSources.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.FinancialModelingPrep.Tests/BullMonitor.Mine.FinancialModelingPrep.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.Finra.Tests/BullMonitor.Mine.Finra.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.TipRanks.Tests/BullMonitor.Mine.TipRanks.Tests.csproj" />

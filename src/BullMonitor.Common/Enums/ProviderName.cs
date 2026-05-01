@@ -12,5 +12,7 @@ public enum ProviderName
     ZacksRank = 3,
     Fmp = 4,
     Finra = 5,
-    FinraShortVolume = 6
+    FinraShortVolume = 6,
+    Edgar = 7,
+    Finviz = 8
 }
