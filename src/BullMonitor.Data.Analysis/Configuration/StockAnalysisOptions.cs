@@ -37,19 +37,17 @@ public class StockAnalysisOptions
 
     // ── OverallScore weights — must collectively sum to 1.0 ───────────────────────
     // Momentum and Growth lead: both are the strongest empirically validated return predictors.
-    // Execution now included: EPS beat streaks and PT revision velocity are high-quality signals.
-    // ShortPressure now a scored dimension: replaces the former ApplyShortInterestModifier post-hoc mutation.
-    // Sentiment and AiInsight reduced: soft / supporting signals; valid but lower standalone predictive power.
+    // AiInsight removed (Phase 1): news/blogger signals too noisy; 0.03 redistributed to
+    // Momentum (+0.01), Growth (+0.01), AnalystConviction (+0.01).
 
-    public double MomentumWeight { get; set; } = 0.22;
-    public double GrowthWeight { get; set; } = 0.20;
-    public double AnalystConvictionWeight { get; set; } = 0.16;
+    public double MomentumWeight { get; set; } = 0.23;
+    public double GrowthWeight { get; set; } = 0.21;
+    public double AnalystConvictionWeight { get; set; } = 0.17;
     public double FundamentalWeight { get; set; } = 0.14;
     public double ExecutionWeight { get; set; } = 0.10;
     public double ShortPressureWeight { get; set; } = 0.05;
     public double SentimentWeight { get; set; } = 0.06;
     public double InsiderActivityWeight { get; set; } = 0.04;
-    public double AiInsightWeight { get; set; } = 0.03;
 
     // ── Analyst conviction tuning ─────────────────────────────────────────────────
 
@@ -195,9 +193,6 @@ public class StockAnalysisOptions
 
     /// <summary>Minimum TipRanks SmartScore to satisfy the quality anchor for long-term. Default: 5.</summary>
     public int LongTermMinSmartScore { get; set; } = 5;
-
-    /// <summary>Minimum AiInsight score as an alternative quality anchor for long-term. Default: 55.</summary>
-    public double LongTermMinAiInsightScore { get; set; } = 55.0;
 
     /// <summary>
     /// Minimum consecutive EPS beat streak to qualify as a long-term buy.

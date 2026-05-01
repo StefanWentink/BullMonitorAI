@@ -1,0 +1,87 @@
+namespace BullMonitor.Data.Abstractions.Models;
+
+/// <summary>
+/// Pre-computed fundamental metrics derived from raw <see cref="Entities.EdgarFundamental"/> rows.
+/// Computed by <c>EdgarMetricsService</c> in <c>BullMonitor.Data.EF</c> and cached on
+/// <see cref="StockAnalysisData"/> — no raw EF entities reach the analysis layer.
+///
+/// All margin/ratio fields are decimal fractions (e.g. 0.35 = 35%).
+/// Null means insufficient EDGAR data to compute the metric reliably.
+/// </summary>
+public record EdgarMetrics
+{
+    // ── Profitability ─────────────────────────────────────────────────────────────
+
+    /// <summary>Gross profit / revenue, latest annual 10-K filing.</summary>
+    public double? GrossMarginLatest { get; init; }
+
+    /// <summary>Net income / revenue, latest annual 10-K filing.</summary>
+    public double? NetMarginLatest { get; init; }
+
+    /// <summary>
+    /// Return on equity (net income TTM / stockholders' equity).
+    /// Stored as a fraction (0.25 = 25%).
+    /// </summary>
+    public double? RoeTtm { get; init; }
+
+    // ── Cash flow quality ─────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Free cash flow margin: (operating cash flow − capex) / revenue, latest annual.
+    /// Null when capex or OCF not available in EDGAR filings.
+    /// </summary>
+    public double? FcfMarginLatest { get; init; }
+
+    /// <summary>
+    /// Earnings quality ratio: operating cash flow / net income, latest annual.
+    /// > 1.0 = cash-backed earnings (Sloan 1996 accruals signal).
+    /// &lt; 0.7 = accruals risk — earnings may not be collectable.
+    /// </summary>
+    public double? OcfNiRatio { get; init; }
+
+    /// <summary>
+    /// OLS slope of FCF margin over the last 8 quarterly periods (oldest → newest).
+    /// Positive = FCF margin improving; negative = deteriorating.
+    /// Null when fewer than 4 quarters available.
+    /// </summary>
+    public double? FcfMarginSlope8Q { get; init; }
+
+    // ── Growth (actual filed, not estimates) ──────────────────────────────────────
+
+    /// <summary>
+    /// 5-year revenue compound annual growth rate: ((R_t / R_{t-5})^(1/5)) − 1.
+    /// Null when fewer than 5 annual filings available.
+    /// </summary>
+    public double? RevenueCagr5Y { get; init; }
+
+    /// <summary>
+    /// 5-year EPS diluted compound annual growth rate.
+    /// Null when fewer than 5 annual EPS filings available.
+    /// </summary>
+    public double? EpsCagr5Y { get; init; }
+
+    // ── Balance sheet health ──────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Year-over-year change in net debt (long-term debt − cash and equivalents).
+    /// Expressed as a fraction of prior-year net debt.
+    /// Negative = net debt decreasing = improving.
+    /// Null when debt or cash data unavailable.
+    /// </summary>
+    public double? DebtTrend { get; init; }
+
+    /// <summary>
+    /// Research and development expense / revenue, latest annual.
+    /// Positive signal for technology and pharmaceutical moat investment.
+    /// Null for companies that do not file R&D separately.
+    /// </summary>
+    public double? RdToRevenue { get; init; }
+
+    /// <summary>
+    /// Piotroski F-score (0–9): profitability + leverage + efficiency checklist.
+    /// Computed from available EDGAR concepts.
+    /// Higher = stronger balance sheet improvement signal.
+    /// Null when fewer than 3 of the 9 components can be computed.
+    /// </summary>
+    public int? PiotroskiScore { get; init; }
+}

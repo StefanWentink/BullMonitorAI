@@ -14,19 +14,26 @@ Detailed technical reference files are in `.github/skills/`. **Always read the r
 | `angular19.md` | Signals, standalone components, Material, SCSS conventions |
 | `aspire.md` | Aspire AppHost, ServiceDefaults, Redis, SyncWorker, migration steps |
 | `ml-dotnet.md` | IScoreContributor injection point, ML.NET, PredictionEnginePool |
+| `scoring-engine.md` | **Factor Ring spec** — 4 pillars + 4 bridges, all leaf definitions, curves, EdgarMetrics, research backing |
+| `forward-momentum.md` | **ForwardMomentumScore** — 7 change-signal leaves, convergence premium, ConvictionScore blend |
+| `score-history.md` | **StockScoreHistory** entity, velocity computation, ConvictionPick extension |
+| `portfolio-intelligence.md` | **Portfolio layer** — PortfolioPosition, thesis thresholds, replacement candidates |
 
 ---
 
-## Roadmap — 5 Phases
+## Roadmap — 6 Phases
 Always remind the user which phase is next when a phase is completed.
+Full detail in `ROADMAP.md` at the repository root.
 
 | Phase | Goal | Key deliverables |
 |---|---|---|
-| **1 — Tests** | Full scoring coverage before any weight changes | Test classes for all 8 dimensions + WeightedScore + golden-record |
-| **2 — Scoring excellence** | Diamond-quality stock selection | EPS beat streak, PT revision velocity, diamond qualifier endpoint |
-| **3 — Clean Architecture** | Application layer, thin endpoints | `BullMonitor.Application`, MediatR handlers, domain events, dead code removed |
-| **4 — Aspire** | Distributed services, observability | AppHost, ServiceDefaults, SyncWorker BackgroundService, Redis cache |
-| **5 — ML / Data width** | Learning signals, broader data | IScoreContributor ML model, institutional 13F, sector normalisation |
+| **0 — Research Foundation** | Agree on scoring philosophy before coding | Empirical backing per leaf; two-score architecture; forward-momentum spec finalised |
+| **1 — Clean Foundation** | Remove noise, make engine injectable | Remove FMP/Yahoo from scoring; add DataCoverage; extend StockAnalysisData with Finviz+EDGAR |
+| **2 — Factor Ring Engine** | Rebuild scoring with 4 pillars + 4 bridges + ForwardMomentumScore | New ScoringCurves; EdgarMetricsService; ring aggregation; ForwardMomentumScore; ConvictionScore blend; UseRingEngine flag |
+| **3 — Score History** | Give the engine temporal memory | StockScoreHistory entity; daily snapshot service; ScoreVelocity; leaf 5 of ForwardMomentumScore unlocked |
+| **4 — Portfolio Intelligence** | Answer Q2 (sell/replace) | PortfolioPosition; thesis thresholds; replacement candidates; portfolio health endpoints |
+| **5 — ML Integration** | Let data teach the engine | IScoreContributor; feature vectors from history; forward-return training; anomaly detection |
+| **6 — Frontend Elevation** | Make answers visible and actionable | Factor Ring radar; score sparklines; ConvictionPick card (Q1); Portfolio Actions panel (Q2) |
 
 ---
 

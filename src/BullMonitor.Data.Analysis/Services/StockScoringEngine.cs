@@ -21,8 +21,6 @@ internal static class StockScoringEngine
         var z = data.LatestZacks;
         var tr = data.LatestTipRanks;
         var p = data.LatestPrice;
-        var f = data.LatestFmp;
-        var y = data.LatestYahoo;
 
         // ── Short Volume Ratio signals — computed first; shared by ShortPressure and profile classification ──
         var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
@@ -31,12 +29,11 @@ internal static class StockScoringEngine
 
         // ── Snapshot dimensions ─────────────────────────────────────────────────
         var consensusDrift = ComputeConsensusDrift(data.ConsensusHistory);
-        var analystConviction = ComputeAnalystConvictionDimension(tr, f, y, consensusDrift, options);
+        var analystConviction = ComputeAnalystConvictionDimension(tr, consensusDrift, options);
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
         var fundamental = ComputeFundamentalDimension(z, tr, p, options);
         var income = ComputeIncomeDimension(z, tr, options);
         var sentiment = ComputeSentimentDimension(tr, options);
-        var aiInsight = ComputeAiInsightDimension(tr, options);
         var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
         var shortPressure = ComputeShortPressureDimension(
             tr?.ShortInterestPercent,
@@ -64,10 +61,10 @@ internal static class StockScoringEngine
             hedgeFundScore, optionsSentimentScore, epsDispersionMultiplier,
             epsSurpriseAcceleration, revenueSurpriseAcceleration, options);
 
-        // ── Overall — all 9 scored dimensions, linear pipeline, no post-hoc mutation ────────
+        // ── Overall — all 8 scored dimensions, linear pipeline, no post-hoc mutation ────────
         var overall = ComputeOverallDimension(
             analystConviction, momentum, fundamental, growth,
-            sentiment, aiInsight, insiderActivity, execution, shortPressure, options);
+            sentiment, insiderActivity, execution, shortPressure, options);
 
         // Earnings risk penalty — quadratic taper across the configured window.
         int? daysUntilEarnings = null;
@@ -90,12 +87,12 @@ internal static class StockScoringEngine
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
         var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
         var profile = ClassifyInvestmentProfile(
-            analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, overall,
+            analystConviction, momentum, fundamental, growth, sentiment, insiderActivity, overall,
             shortPressure, epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating,
             finraDaysToCover, svrTrend, svrAcceleration, options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
-            ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, aiInsight, execution);
+            ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, execution);
 
         // §6 Beta modifier: low-beta compounders get a quality premium; high-beta momentum
         // plays get a catalyst premium.  ±5 pt nudge — meaningful but not decisive alone.
@@ -109,7 +106,7 @@ internal static class StockScoringEngine
 
         List<ScoreDimension> dimensions =
         [
-            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, aiInsight, insiderActivity, shortPressure, income, execution }
+            .. new ScoreDimension?[] { overall, analystConviction, momentum, fundamental, growth, sentiment, insiderActivity, shortPressure, income, execution }
                .OfType<ScoreDimension>()
         ];
 
@@ -132,7 +129,7 @@ internal static class StockScoringEngine
     //     (45 %) shifts it to reward breadth and penalise sell-heavy distributions.
 
     private static ScoreDimension? ComputeAnalystConvictionDimension(
-        TipRanksRating? t, FmpRating? f, YahooRating? y,
+        TipRanksRating? t,
         double? consensusDrift,
         StockAnalysisOptions options)
     {
@@ -146,28 +143,22 @@ internal static class StockScoringEngine
             t?.AnalystSellCount,
             options);
 
-        // Wall Street (FMP + Yahoo): same asymmetric formula, averaged when both present
-        var wsValues = new List<double>(2);
-        if (f is not null) { var r = AsymmetricBuyRatio(f.BuyCount, f.HoldCount, f.SellCount, options); if (r.HasValue) wsValues.Add(r.Value); }
-        if (y is not null) { var r = AsymmetricBuyRatio(y.BuyCount, y.HoldCount, y.SellCount, options); if (r.HasValue) wsValues.Add(r.Value); }
-        double? wallStreetScore = wsValues.Count > 0 ? wsValues.Average() : null;
-
         // Consensus drift: buy-ratio change over ~90 days — improving consensus is more
         // actionable than a static reading; declining consensus is an early exit signal.
         double? driftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) : null;
 
         ScoreDimension[] leaves =
         [
-            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",             0, tipRanksScore,    0.28),
-            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",                       1, tipRanksConsensus, 0.37),
-            Leaf("WallStreet",     "Averaged FMP and Yahoo asymmetric analyst ratios",                           2, wallStreetScore,  0.15),
-            Leaf("ConsensusDrift", "90-day buy-ratio trend: improving consensus is more actionable than static",  3, driftScore,       0.20),
+            Leaf("ConsensusLabel", "TipRanks calibrated consensus label (Strong Buy … Strong Sell)",            0, tipRanksScore,    0.30),
+            Leaf("AnalystRatio",   "Asymmetric buy/hold/sell ratio with coverage discount",                      1, tipRanksConsensus, 0.45),
+            Leaf("ConsensusDrift", "90-day buy-ratio trend: improving consensus is more actionable than static", 2, driftScore,       0.25),
         ];
 
         var score = WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("AnalystConviction", "Conviction",
-                "Analyst buy/hold/sell conviction: TipRanks calibrated label (28 %), asymmetric ratio (37 %), FMP/Yahoo Wall Street (15 %), and 90-day consensus drift trend (20 %). Sells penalised 2×; thin coverage discounted via √(n/12); improving consensus rewarded.",
+                "Analyst buy/hold/sell conviction: TipRanks calibrated label (30 %), asymmetric ratio (45 %) and 90-day consensus drift trend (25 %). " +
+                "FMP/Yahoo removed — TipRanks is the authoritative source. Sells penalised 2×; thin coverage discounted via √(n/12); improving consensus rewarded.",
                 1, score, options.AnalystConvictionWeight, leaves)
             : null;
     }
@@ -1117,7 +1108,6 @@ internal static class StockScoringEngine
         ScoreDimension? fundamental,
         ScoreDimension? growth,
         ScoreDimension? sentiment,
-        ScoreDimension? aiInsight,
         ScoreDimension? insiderActivity,
         ScoreDimension? overall,
         ScoreDimension? shortPressure,
@@ -1132,13 +1122,12 @@ internal static class StockScoringEngine
         StockAnalysisOptions options)
     {
         // ── Long-term ("Buy and forget") ──────────────────────────────────────────
-        // Strong fundamentals + consistent execution + analyst conviction + low contention.
-        // EPS beat streak check is skipped when no earnings data is available yet.
+        // Strong fundamentals + consistent execution + analyst conviction + SmartScore anchor.
         var longTerm =
             fundamental?.Score >= options.LongTermMinFundamentalScore &&
             growth?.Score >= options.LongTermMinGrowthScore &&
             analystConviction?.Score >= options.LongTermMinConvictionScore &&
-            (tipRanks?.SmartScore >= options.LongTermMinSmartScore || aiInsight?.Score >= options.LongTermMinAiInsightScore) &&
+            tipRanks?.SmartScore >= options.LongTermMinSmartScore &&
             (!epsBeatStreak.HasValue || epsBeatStreak.Value >= options.LongTermMinEpsBeatStreak);
 
         // ── Medium-term ("6 months to 3 years") ──────────────────────────────────
@@ -1200,37 +1189,6 @@ internal static class StockScoringEngine
             return $"Price momentum has broken down ({momentum?.Score:F0}/100) and analyst conviction is weak ({analystConviction?.Score:F0}/100). Consider trimming or exiting.";
 
         return null;
-    }
-
-    // ── AI Insight ────────────────────────────────────────────────────────────────
-    // Sources: TipRanks AiScore (0.40) + AiFinancial / AiTechnical / AiValuation (0.20 each)
-    //          + AiEarningsCallScore (0.15) — AI sentiment analysis of the earnings call transcript.
-
-    private static ScoreDimension? ComputeAiInsightDimension(TipRanksRating? t, StockAnalysisOptions options)
-    {
-        if (t is null) return null;
-
-        double? aiScore = t.AiScore is int ai ? ai / 100.0 : null;
-        double? aiFinancial = t.AiFinancialScore is int aif ? aif / 100.0 : null;
-        double? aiTechnical = t.AiTechnicalScore is int ait ? ait / 100.0 : null;
-        double? aiValuation = t.AiValuationScore is int aiv ? aiv / 100.0 : null;
-        double? aiEarningsCall = t.AiEarningsCallScore is int aiec ? aiec / 100.0 : null;
-
-        ScoreDimension[] leaves =
-        [
-            Leaf("AiScore",        "TipRanks AI composite score 0–100 primary anchor",                                0, aiScore,        0.40),
-            Leaf("AiFinancial",    "TipRanks AI financial health and earnings quality assessment",                     1, aiFinancial,    0.20),
-            Leaf("AiTechnical",    "TipRanks AI price chart and momentum signal assessment",                           2, aiTechnical,    0.20),
-            Leaf("AiValuation",    "TipRanks AI valuation vs peers and growth prospects assessment",                   3, aiValuation,    0.20),
-            Leaf("AiEarningsCall", "TipRanks AI sentiment analysis of the latest earnings call transcript",            4, aiEarningsCall, 0.15),
-        ];
-
-        var score = WeightedDimensionScore(leaves);
-        return score.HasValue
-            ? new ScoreDimension("AiInsight", "AI Insight",
-                "TipRanks AI-derived composite: overall AI score (40 %) plus financial health, technical chart, valuation and earnings call sentiment sub-scores.",
-                6, score, options.AiInsightWeight, leaves)
-            : null;
     }
 
     // ── Insider Activity ──────────────────────────────────────────────────────────
@@ -1491,13 +1449,11 @@ internal static class StockScoringEngine
         ScoreDimension? fundamental,
         ScoreDimension? growth,
         ScoreDimension? sentiment,
-        ScoreDimension? aiInsight,
         ScoreDimension? execution) => (
             // Compounder: quality + growth story for long-term holders.
-            // Execution (10 %) and options-flow inside Sentiment both update frequently,
-            // giving the score genuine daily/weekly movement rather than only quarterly jumps.
-            ProfileScore((fundamental?.Score, 0.25), (growth?.Score, 0.25), (conviction?.Score, 0.20),
-                         (aiInsight?.Score, 0.15), (execution?.Score, 0.10), (sentiment?.Score, 0.05)),
+            // aiInsight removed; its 0.15 weight redistributed to fundamental (+0.10) and execution (+0.05).
+            ProfileScore((fundamental?.Score, 0.35), (growth?.Score, 0.25), (conviction?.Score, 0.20),
+                         (execution?.Score, 0.15), (sentiment?.Score, 0.05)),
             // Catalyst: analyst + growth + momentum + execution for medium-term plays.
             ProfileScore((conviction?.Score, 0.30), (growth?.Score, 0.25), (momentum?.Score, 0.20),
                          (execution?.Score, 0.15), (sentiment?.Score, 0.10)),
@@ -1537,7 +1493,6 @@ internal static class StockScoringEngine
         ScoreDimension? fundamental,
         ScoreDimension? growth,
         ScoreDimension? sentiment,
-        ScoreDimension? aiInsight,
         ScoreDimension? insiderActivity,
         ScoreDimension? execution,
         ScoreDimension? shortPressure,
@@ -1556,7 +1511,6 @@ internal static class StockScoringEngine
             new("Sentiment",         "Sentiment",        "", 5, sentiment?.Score,          options.SentimentWeight,         []),
             new("ShortPressure",     "Short Pressure",   "", 6, shortPressure?.Score,      options.ShortPressureWeight,     []),
             new("InsiderActivity",   "Insider Activity", "", 7, insiderActivity?.Score,    options.InsiderActivityWeight,   []),
-            new("AiInsight",         "AI Insight",       "", 8, aiInsight?.Score,          options.AiInsightWeight,         []),
         ];
 
         var rawScore = GeometricMeanDimensionScore(contributors);
@@ -1565,8 +1519,8 @@ internal static class StockScoringEngine
             ? new ScoreDimension(
                 "Overall",
                 "Overall",
-                "Weighted geometric mean of 9 dimensions: Momentum (22 %), Growth (20 %), Conviction (16 %), " +
-                "Fundamental (14 %), Execution (10 %), Sentiment (6 %), Short Pressure (5 %), Insider Activity (4 %), AI Insight (3 %). " +
+                "Weighted geometric mean of 8 dimensions: Momentum (23 %), Growth (21 %), Conviction (17 %), " +
+                "Fundamental (14 %), Execution (10 %), Sentiment (6 %), Short Pressure (5 %), Insider Activity (4 %). " +
                 "Any broken dimension drags the composite down more aggressively than a plain weighted average.",
                 0, score, 0, [])
             : null;

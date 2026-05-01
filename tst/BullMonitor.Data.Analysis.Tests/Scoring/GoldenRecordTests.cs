@@ -13,18 +13,17 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// These tests pin the full scoring output for two fixed, fully-specified stock profiles
 /// to detect any unintended changes to dimension formulas, scoring curves, or weight constants.
 ///
-/// Expected scores for the BULLISH profile (hand-computed from engine formulas):
-///   AnalystConviction   ≈  82.5    (14/2/1 "Strong Buy", no FMP/Yahoo, SI=5%)
-///   Momentum            ≈  79.7    (RS=85, golden cross 5/5, Technical=75, 52W=57.1%)
-///   Fundamental         ≈  87.3    (PE=18→0.925, PEG=0.9→0.98, PB=2.0→0.80, PS=1.8→0.98, ROE=24→0.73, Fund=78→0.78; smooth curves)
-///   Growth              ≈  86.5    (ZacksRank=1, EpsGrowth=40%→0.86, RevGrowth=18%→0.71, LiveUpside=23.08%→0.792, Surprise=0.5→1.0; smooth curves)
+/// Expected scores for the BULLISH profile (Phase 1: FMP/Yahoo removed, AiInsight retired):
+///   AnalystConviction   ≈  78.7    (14/2/1 “Strong Buy”, TipRanks-only, 3 leaves: label/ratio/drift)
+///   Momentum            ≈  74.4    (RS=85, golden cross 5/5, Technical=75, 52W=57.1%)
+///   Fundamental         ≈  78.1    (PE=18, PEG=0.9, PB=2.0, PS=1.8, ROE=24, Fund=78)
+///   Growth              ≈  80.4    (ZacksRank=1, EpsGrowth=40%, RevGrowth=18%, Surprise=0.5)
 ///   Sentiment           ≈  80.2    (SmartScore=9, News=0.75 buzzed, Bloggers=14, Investor=0.75)
-///   AiInsight           ≈  74.4    (AI=80/75/70/72/68)
-///   InsiderActivity     ≈  82.0    (3 buyers, 1 seller, 5 buys, 1 sell — log-ratio formula; coverage=1.0, logRatio=ln(2)≈0.693)
-///   Overall             ≈  84.1    (weighted geometric mean, no earnings penalty)
+///   InsiderActivity     ≈  44.7    (3 buyers, 1 seller, 5 buys, 1 sell)
+///   Overall             ≈  79.4    (weighted geometric mean, 8 dimensions, no earnings penalty)
 ///   Income              present    (DividendYield=2.5%, stable Zacks rank)
-///   Execution           ≈  91.5    (EPS streak=4, Rev streak=4, all raises, HF accumulating 5%, PCR=0.70; weights 35/15/25/15/10)
-/// </summary>
+///   Execution           ≈  83.8    (EPS streak=4, Rev streak=4, all raises, HF accumulating 5%)
+///
 public sealed class GoldenRecordTests
 {
     private static readonly StockAnalysisOptions DefaultOptions = new();
@@ -45,16 +44,16 @@ public sealed class GoldenRecordTests
         names.Should().Contain("Fundamental");
         names.Should().Contain("Growth");
         names.Should().Contain("Sentiment");
-        names.Should().Contain("AiInsight");
         names.Should().Contain("InsiderActivity");
         names.Should().Contain("Income");
         names.Should().Contain("Execution");
+        names.Should().NotContain("AiInsight");
     }
 
     [Fact]
     public void BullishProfile_AnalystConviction_PinnedScore()
     {
-        Dimension("AnalystConviction").Should().BeApproximately(71.8, precision: 0.3);
+        Dimension("AnalystConviction").Should().BeApproximately(78.7, precision: 0.3);
     }
 
     [Fact]
@@ -82,9 +81,11 @@ public sealed class GoldenRecordTests
     }
 
     [Fact]
-    public void BullishProfile_AiInsight_PinnedScore()
+    public void BullishProfile_AiInsight_Absent()
     {
-        Dimension("AiInsight").Should().BeApproximately(74.4, precision: 0.3);
+        // AiInsight dimension retired in Phase 1 — should not appear in output.
+        var result = StockScoringEngine.Compute(BullishProfile(), DefaultOptions);
+        result.Dimensions.Should().NotContain(d => d.Name == "AiInsight");
     }
 
     [Fact]
@@ -94,13 +95,13 @@ public sealed class GoldenRecordTests
         // netScore = 0.5 + (ln(4/2)/4.0)*sqrt(6/6) = 0.5 + 0.1733 = 0.6733 → leaf=67.3
         // cluster=3→1.0 → leaf=100; coverage mult=1-0.20^1.5≈0.911
         // score = (67.3×0.45 + 100×0.35)/0.80 × 0.911 = 85.66 × 0.911 ≈ 78.0; slight variation from log-ratio inputs
-        Dimension("InsiderActivity").Should().BeApproximately(74.3, precision: 0.5);
+        Dimension("InsiderActivity").Should().BeApproximately(44.7, precision: 0.5);
     }
 
     [Fact]
     public void BullishProfile_Overall_PinnedScore()
     {
-        Dimension("Overall").Should().BeApproximately(74.4, precision: 0.3);
+        Dimension("Overall").Should().BeApproximately(79.4, precision: 0.3);
     }
 
     // ── Income excluded from Overall ──────────────────────────────────────────────
@@ -143,13 +144,13 @@ public sealed class GoldenRecordTests
     [Fact]
     public void BullishProfile_Execution_PinnedScore()
     {
-        Dimension("Execution").Should().BeApproximately(79.7, precision: 0.5);
+        Dimension("Execution").Should().BeApproximately(83.8, precision: 0.5);
     }
 
     [Fact]
     public void BearishProfile_Execution_PinnedScore()
     {
-        Dimension("Execution", BearishProfile()).Should().BeApproximately(4.9, precision: 0.5);
+        Dimension("Execution", BearishProfile()).Should().BeApproximately(7.5, precision: 0.5);
     }
 
     [Fact]

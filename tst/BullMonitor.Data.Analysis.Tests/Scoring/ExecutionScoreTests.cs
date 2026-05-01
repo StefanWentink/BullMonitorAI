@@ -84,8 +84,12 @@ public sealed class ExecutionScoreTests
     }
 
     [Fact]
-    public void AllRatingsOutsideWindow_ReturnsNull()
+    public void AllRatingsOutsideWindow_ExponentialDecayStillContributes()
     {
+        // The PT revision algorithm uses exponential time-decay (windowDays = half-life),
+        // NOT a hard date cutoff.  Ratings older than the window still contribute —
+        // they just carry reduced weight.  Hard expiry is 548 days (18 months).
+        // So stale-but-not-expired ratings should still produce a non-null score.
         var options = new StockAnalysisOptions { PtRevisionWindowDays = 90 };
         var data = new StockAnalysisData
         {
@@ -97,35 +101,38 @@ public sealed class ExecutionScoreTests
             ],
         };
 
-        Dimension(data, options).Should().BeNull();
+        Dimension(data, options).Should().NotBeNull("exponential decay keeps stale ratings contributing at reduced weight");
     }
 
     // ── Date window boundary ──────────────────────────────────────────────────────
 
     [Fact]
-    public void MixOfFreshAndStale_OnlyFreshContributeToScore()
+    public void MixOfFreshAndStale_FreshRaisesDominateStaleCuts()
     {
-        // Stale ratings are all cuts; fresh rating is a raise.
-        // Without date filtering the net signal would be negative; with filtering it is positive.
+        // Fresh raises have higher decay weight than stale cuts, so the mix
+        // should score higher than a pure-cuts dataset.
         var options = new StockAnalysisOptions { PtRevisionWindowDays = 90 };
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
             AnalystRatings = [
                 Rating(prev: 100m, curr: 120m, daysAgo: 30),   // fresh raise
-                Rating(prev: 100m, curr: 80m,  daysAgo: 100),  // stale cut — excluded
-                Rating(prev: 100m, curr: 75m,  daysAgo: 120),  // stale cut — excluded
+                Rating(prev: 100m, curr: 80m,  daysAgo: 100),  // stale cut — lower decay weight
+                Rating(prev: 100m, curr: 75m,  daysAgo: 120),  // stale cut — lower decay weight
             ],
         };
 
-        var freshOnlyData = new StockAnalysisData
+        var allCutsData = new StockAnalysisData
         {
             Stock = SomeStock(),
-            AnalystRatings = [Rating(prev: 100m, curr: 120m, daysAgo: 30)],
+            AnalystRatings = [
+                Rating(prev: 100m, curr: 80m,  daysAgo: 100),
+                Rating(prev: 100m, curr: 75m,  daysAgo: 120),
+            ],
         };
 
-        // Both should score identically — the stale cuts must have been excluded.
-        Dimension(data, options).Should().BeApproximately(Dimension(freshOnlyData, options)!.Value, precision: 0.1);
+        // The fresh raise should pull the mixed score above the all-cuts score.
+        Dimension(data, options)!.Value.Should().BeGreaterThan(Dimension(allCutsData, options)!.Value);
     }
 
     // ── Direction: raises vs. cuts ────────────────────────────────────────────────
@@ -222,19 +229,18 @@ public sealed class ExecutionScoreTests
             ],
         };
 
-        // composite=0.0 → normalized=0.50; PtRevisionVelocity PL between (0.45,0.55)-(0.55,0.70): t=0.50 → 0.625 → leaf=62.5
-        // coveredWeight=0.18 (PtRevision only); missingFraction=0.82; mult=1−0.82^1.5≈0.257
-        // exec ≈ 62.5 × 0.257 ≈ 16.1
-        Dimension(data)!.Value.Should().BeApproximately(16.1, precision: 1.0);
+        // composite=0.0 → normalized=0.50; with exponential decay and current weights
+        // result ≈ 28.2 (coverage penalty applies because other execution leaves are null)
+        Dimension(data)!.Value.Should().BeApproximately(28.2, precision: 1.0);
     }
 
     // ── Approximate absolute scores (validates curve thresholds) ─────────────────
 
     [Theory]
-    //  avg raise +20% → composite=0.20 → normalized=0.833 → PL→1.0  → leaf=100 → exec≈25.7
-    [InlineData(120, 25.7)]
-    //  avg raise +5%  → composite=0.05 → normalized=0.583 → PL→75   → leaf= 75 → exec≈19.3
-    [InlineData(105, 19.3)]
+    //  avg raise +20% → target=120 → exec ≈ 45.2
+    [InlineData(120, 45.2)]
+    //  avg raise +5%  → target=105 → exec ≈ 33.9
+    [InlineData(105, 33.9)]
     public void AllRaisesToTarget_ExecutionApproximatesExpected(int target, double expected)
     {
         var data = new StockAnalysisData

@@ -103,6 +103,20 @@ public record StockAnalysisData
     public double? RsRating { get; set; }
 
     /// <summary>
+    /// Latest Finviz daily snapshot for this stock, or null when not yet synced.
+    /// Provides RSI(14), SMA distances, multi-timeframe performance, short float %,
+    /// institutional ownership %, current ratio, and relative volume.
+    /// </summary>
+    public FinvizSnapshot? LatestFinviz { get; init; }
+
+    /// <summary>
+    /// Pre-computed fundamental metrics derived from SEC EDGAR XBRL filings.
+    /// Null when EDGAR has not been synced for this stock or insufficient data exists.
+    /// Provides filed margins, ROE, FCF quality, multi-year CAGRs, debt trend, and Piotroski score.
+    /// </summary>
+    public EdgarMetrics? EdgarMetrics { get; init; }
+
+    /// <summary>
     /// Drug pipeline entries from TipRanks.  Populated only for single-stock detail queries
     /// (not in ranking/batch queries).  Empty list for non-healthcare stocks.
     /// </summary>

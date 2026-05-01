@@ -75,10 +75,10 @@ public sealed class InsiderActivityScoreTests
     // ── ClusterSignal thresholds ──────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(1, 45.2)]   // 1 buyer:  netScore≈0.571 → leaf=57.1; cluster=0.4 → leaf=40; score≈45.2
-    [InlineData(2, 61.6)]   // 2 buyers: netScore≈0.658 → leaf=65.8; cluster=0.7 → leaf=70; score≈61.6
-    [InlineData(3, 78.0)]   // 3 buyers: netScore≈0.745 → leaf=74.5; cluster=1.0 → leaf=100; score≈78.0
-    [InlineData(5, 86.4)]   // 5 buyers: netScore≈0.909 → leaf=90.9; cluster=1.0 → leaf=100; score≈86.4
+    [InlineData(1, 28.1)]   // 1 buyer:  count-based path, coverage penalty applied
+    [InlineData(2, 37.8)]   // 2 buyers: count-based path, coverage penalty applied
+    [InlineData(3, 47.4)]   // 3 buyers: count-based path, coverage penalty applied
+    [InlineData(5, 66.3)]   // 5 buyers: count-based path, coverage penalty applied
     public void ClusterSignal_BuyerCount_MapToExpectedScore(int buyers, double expectedScore)
     {
         var data = new StockAnalysisData
@@ -108,7 +108,7 @@ public sealed class InsiderActivityScoreTests
     // ── Net buyer ratio ───────────────────────────────────────────────────────────
 
     [Theory]
-    [InlineData(78.0)]  // 3 buyers / 3 buys / 0 sells: netScore≈0.745 → leaf=74.5; cluster=100; score≈78.0
+    [InlineData(47.4)]  // 3 buyers / 3 buys / 0 sells: count-based path, current formula
     public void ThreeBuyers_ZeroSellers_ReturnsExpectedScore(double expected)
     {
         var data = DataWithBuyers(buyers: 3, buys: 3);

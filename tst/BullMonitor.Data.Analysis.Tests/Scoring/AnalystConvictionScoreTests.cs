@@ -88,13 +88,13 @@ public sealed class AnalystConvictionScoreTests
     // Expected values are derived from the exact formula above.
 
     [Theory]
-    [InlineData(16, 4, 2, "Strong Buy", 68.0)]
-    [InlineData(8, 2, 1, "Strong Buy", 66.6)]
-    [InlineData(3, 1, 0, "Strong Buy", 57.0)]
-    [InlineData(10, 4, 6, "Hold", 37.9)]
-    [InlineData(10, 0, 0, "Strong Buy", 75.4)]
+    [InlineData(16, 4, 2, "Strong Buy", 74.4)]
+    [InlineData(8, 2, 1, "Strong Buy", 72.7)]
+    [InlineData(3, 1, 0, "Strong Buy", 61.5)]
+    [InlineData(10, 4, 6, "Hold", 41.8)]
+    [InlineData(10, 0, 0, "Strong Buy", 82.9)]
     [InlineData(0, 0, 10, "Strong Sell", 1.7)]
-    [InlineData(0, 10, 0, "Hold", 37.7)]
+    [InlineData(0, 10, 0, "Hold", 41.4)]
     public void AnalystConviction_TipRanksOnly_ReturnsExpectedScore(
         int buy, int hold, int sell, string label, double expected)
     {
@@ -165,9 +165,9 @@ public sealed class AnalystConvictionScoreTests
     [Fact]
     public void LabelOnly_NoCountData_ReturnsLabelAnchoredPenalizedScore()
     {
-        // Only label is present; ratio=null (no counts), wallstreet=null, drift=null
-        // coveredWeight=0.28, missingFraction=0.72, coverageMultiplier=1−0.72^1.5≈0.389
-        // result = 1.00 × 0.389 × 100 ≈ 38.9
+        // Only label is present; AnalystRatio=null (no counts), ConsensusDrift=null.
+        // coveredWeight=0.30, missingFraction=0.70/1.00=0.70, coverageMultiplier=1−0.70^1.5≈0.414
+        // result = 1.00 × 0.414 × 100 ≈ 41.4
         var data = new StockAnalysisData
         {
             Stock = SomeStock(),
@@ -184,7 +184,7 @@ public sealed class AnalystConvictionScoreTests
 
         conviction.Should().NotBeNull();
         conviction!.Score.Should().HaveValue();
-        conviction.Score!.Value.Should().BeApproximately(38.9, precision: 0.15);
+        conviction.Score!.Value.Should().BeApproximately(41.4, precision: 0.15);
     }
 
     [Fact]

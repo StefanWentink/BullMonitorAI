@@ -32,4 +32,16 @@ public record ScoreDimension(
     int Order,
     double? Score,
     double Weight,
-    IReadOnlyList<ScoreDimension> SubScores);
+    IReadOnlyList<ScoreDimension> SubScores)
+{
+    /// <summary>
+    /// Data coverage percentage (0–100): fraction of leaves that contributed a non-null score.
+    /// Leaf nodes (empty SubScores): 100 when Score is non-null, 0 when null.
+    /// Parent nodes: percentage of SubScores with a non-null Score.
+    /// A score of 68 / 45% coverage is meaningfully different from 68 / 92% coverage.
+    /// </summary>
+    public double Coverage =>
+        SubScores.Count == 0
+            ? (Score.HasValue ? 100.0 : 0.0)
+            : Math.Round(SubScores.Count(l => l.Score.HasValue) * 100.0 / SubScores.Count, 1);
+}
