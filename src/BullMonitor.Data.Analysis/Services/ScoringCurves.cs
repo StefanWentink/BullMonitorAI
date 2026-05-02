@@ -9,6 +9,35 @@ internal static class ScoringCurves
     /// <summary>Maps machine-friendly leaf names to human-readable display labels.</summary>
     internal static readonly Dictionary<string, string> LeafLabels = new()
     {
+        // ── Ring engine leaf labels ───────────────────────────────────────────────
+        ["Rsi"]                      = "RSI (14)",
+        ["MultiFrameReturn"]         = "Multi-Frame Return",
+        ["SmaAlignment"]             = "SMA Alignment",
+        ["RelativeVolume"]           = "Relative Volume",
+        ["InstitutionalOwnership"]   = "Institutional Ownership",
+        ["RevenueCagr5Y"]            = "Revenue CAGR (5Y)",
+        ["EpsCagr5Y"]                = "EPS CAGR (5Y)",
+        ["NetMargin"]                = "Net Margin",
+        ["FcfMargin"]                = "FCF Margin",
+        ["DebtTrend"]                = "Debt Trend",
+        ["CurrentRatio"]             = "Current Ratio",
+        ["EarningsQuality"]          = "Earnings Quality",
+        ["FcfTrend"]                 = "FCF Trend",
+        ["RdIntensity"]              = "R&D Intensity",
+        ["PiotroskiSignal"]          = "Piotroski F-Score",
+        ["52WHighProximity"]         = "52W High Proximity",
+        ["FundamentalScore"]         = "Fundamental Score",
+        ["ZacksRevision"]            = "Zacks Revision",
+        ["InvestorFlow"]             = "Investor Flow",
+        ["ShortInterest"]            = "Short Interest",
+        ["ZacksRankImprovement"]     = "Zacks Rank Improvement",
+        ["PtRevisionBurst14D"]       = "PT Revision Burst (14D)",
+        ["ConsensusDrift90D"]        = "Consensus Drift (90D)",
+        ["TechnicalBreakout"]        = "Technical Breakout",
+        ["ScoreVelocity20D"]         = "Score Velocity (20D)",
+        ["InvestorFlowAcceleration"] = "Investor Flow Acceleration",
+        ["SmartScoreChange"]         = "SmartScore Change",
+        // ── Legacy leaf labels ────────────────────────────────────────────────────
         ["ConsensusLabel"]        = "Consensus Label",
         ["AnalystRatio"]          = "Analyst Ratio",
         ["WallStreet"]            = "Wall Street",
@@ -564,4 +593,200 @@ internal static class ScoringCurves
             (10.0, 0.30),
             (14.0, 0.15),
             (20.0, 0.05));  // extreme commitment — shorts require many days to unwind
+
+    // ── Factor Ring curves ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// RSI(14) scoring curve for the Momentum pillar.
+    /// Sweet zone 40–65: sustained momentum without being overbought.
+    /// Overbought above 75: linear penalty to 0.10 at 90+.
+    /// Below 30: oversold recovery signal (0.30) — not a buy, but not penalised as a trend stock.
+    /// </summary>
+    internal static double Rsi(double rsi) =>
+        PiecewiseLinear(rsi,
+            (20,  0.10),  // extreme oversold — likely distressed
+            (30,  0.30),  // oversold recovery signal
+            (40,  0.65),  // entering sweet zone
+            (50,  0.82),
+            (60,  1.00),  // peak momentum zone
+            (65,  0.95),  // high end of sweet zone
+            (70,  0.80),
+            (75,  0.60),  // approaching overbought
+            (80,  0.30),  // overbought penalty
+            (90,  0.10)); // extreme overbought
+
+    /// <summary>
+    /// Free cash flow margin (FCF / Revenue) scoring curve for the Quality pillar.
+    /// Negative FCF = 0. Rewards companies that convert revenue to real cash.
+    /// Mirrors <see cref="NetMargin"/> — FCF is considered equally important.
+    /// </summary>
+    internal static double FcfMargin(double pct) =>
+        pct < 0 ? 0.0 : PiecewiseLinear(pct,
+            (0.00, 0.05),
+            (0.05, 0.30),
+            (0.10, 0.55),
+            (0.15, 0.75),
+            (0.20, 0.90),
+            (0.30, 1.00));
+
+    /// <summary>
+    /// Earnings quality (OCF / Net Income) scoring curve for the Compounding Quality bridge.
+    /// Based on Sloan (1996) accruals anomaly: high accruals → underperformance.
+    /// &lt; 0.70 = accruals risk / working capital deterioration → 0.00.
+    /// Peak at 1.10–1.30 = cash-backed earnings.
+    /// &gt; 2.00 = may signal depressed earnings base.
+    /// </summary>
+    internal static double EarningsQuality(double ratio) =>
+        ratio < 0.70 ? 0.0 : PiecewiseLinear(ratio,
+            (0.70, 0.00),
+            (0.90, 0.40),
+            (1.00, 0.60),
+            (1.10, 0.85),
+            (1.20, 1.00),
+            (1.50, 0.95),
+            (2.00, 0.80),
+            (3.00, 0.60));
+
+    /// <summary>
+    /// Debt trend (YoY change in net debt) scoring curve for the Quality pillar.
+    /// Inverted: decreasing debt = better balance sheet = higher score.
+    /// +30% debt accumulation = 0.0; −10% debt reduction = 0.90.
+    /// </summary>
+    internal static double DebtTrend(double pctChange) =>
+        PiecewiseLinear(pctChange,
+            (-0.20, 1.00),  // significant debt reduction
+            (-0.10, 0.90),
+            (-0.05, 0.80),
+            ( 0.00, 0.65),  // flat
+            ( 0.05, 0.50),
+            ( 0.10, 0.35),
+            ( 0.20, 0.18),
+            ( 0.30, 0.00)); // heavy debt accumulation
+
+    /// <summary>
+    /// Current ratio (current assets / current liabilities) scoring curve for the Quality pillar.
+    /// Liquidity sweet spot 1.5–2.5: healthy buffer without excessive idle cash.
+    /// &lt; 0.80 = distressed liquidity. &gt; 4.0 = capital inefficiency.
+    /// </summary>
+    internal static double CurrentRatio(double ratio) =>
+        PiecewiseLinear(ratio,
+            (0.00, 0.00),
+            (0.80, 0.10),
+            (1.00, 0.50),
+            (1.50, 0.90),
+            (2.00, 1.00),
+            (2.50, 1.00),
+            (3.00, 0.85),
+            (4.00, 0.70),
+            (6.00, 0.55));  // excessive cash = capital inefficiency
+
+    /// <summary>
+    /// Institutional ownership scoring curve for the Conviction pillar.
+    /// Input is a decimal fraction (e.g. 0.55 = 55 %).
+    /// O'Neil sweet spot 40–70 %: strong sponsorship without forced-selling risk.
+    /// &lt; 10 % = undiscovered or avoided. &gt; 85 % = forced selling risk when funds rebalance.
+    /// </summary>
+    internal static double InstitutionalOwnership(double pct) =>
+        PiecewiseLinear(pct,
+            (0.00, 0.20),
+            (0.10, 0.30),
+            (0.25, 0.65),
+            (0.40, 0.90),
+            (0.55, 1.00),
+            (0.70, 1.00),
+            (0.80, 0.80),
+            (0.85, 0.60),  // forced-selling risk from institutional crowding
+            (1.00, 0.40));
+
+    /// <summary>
+    /// 5-year revenue CAGR scoring curve for the Growth pillar.
+    /// Uses the same piecewise-linear family as <see cref="RevenueGrowth"/> — the EDGAR
+    /// 5-year filed CAGR is the authoritative long-term version of the same signal.
+    /// </summary>
+    internal static double RevenueCagr(double cagr) => RevenueGrowth(cagr);
+
+    /// <summary>
+    /// Relative volume scoring curve for the Momentum pillar.
+    /// &lt; 0.5 = light activity. 1.0 = average. ≥ 2.5 = breakout-level volume (CAN SLIM confirmation).
+    /// </summary>
+    internal static double RelativeVolume(double relVol) =>
+        PiecewiseLinear(relVol,
+            (0.00, 0.10),
+            (0.50, 0.20),
+            (1.00, 0.50),
+            (1.50, 0.70),
+            (2.00, 0.85),
+            (2.50, 1.00),
+            (4.00, 1.00));
+
+    /// <summary>
+    /// Piotroski F-Score (0–9) scoring curve for the Value Catalyst bridge.
+    /// Linear: score / 9 → [0, 1]. Score ≥ 7 = strong balance sheet improvement.
+    /// Based on Piotroski (2000): the 9-point F-score predicts value stock returns.
+    /// </summary>
+    internal static double Piotroski(int score) =>
+        Math.Clamp(score / 9.0, 0.0, 1.0);
+
+    /// <summary>
+    /// 52-week high proximity scoring curve for the Value Catalyst bridge.
+    /// Input is <c>FiftyTwoWeekHighDistance</c> — a fraction ≤ 0 (e.g. -0.078 = 7.8 % below high).
+    /// Near or above the 52-week high = O'Neil CAN SLIM breakout territory.
+    /// </summary>
+    internal static double FiftyTwoWeekHighProximity(double distance) =>
+        PiecewiseLinear(distance,
+            (-0.50, 0.05),  // far below 52W high
+            (-0.30, 0.20),
+            (-0.15, 0.45),
+            (-0.10, 0.60),
+            (-0.05, 0.80),
+            (-0.02, 0.92),
+            ( 0.00, 1.00),  // at 52W high = breakout
+            ( 0.05, 1.00)); // above 52W high — confirmed breakout
+
+    /// <summary>
+    /// FCF margin trend (OLS slope of FCF margin over 8 quarters) for the Compounding Quality bridge.
+    /// Centred at 0.50 (flat FCF margin). Positive slope = improving cash generation.
+    /// </summary>
+    internal static double FcfTrend(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.05, 0.05),  // sharply deteriorating FCF margin
+            (-0.02, 0.20),
+            (-0.01, 0.35),
+            ( 0.00, 0.50),  // flat FCF margin
+            ( 0.01, 0.65),
+            ( 0.02, 0.80),
+            ( 0.05, 1.00)); // strongly improving FCF margin
+
+    /// <summary>
+    /// R&amp;D intensity (R&amp;D / Revenue) scoring curve for the Compounding Quality bridge.
+    /// Positive for tech/pharma moat building. Peak at 15–20 % — sustained innovation investment.
+    /// 0 % = no R&amp;D (neutral-ish at 0.20 — not penalised for non-R&amp;D industries).
+    /// &gt; 40 % may signal excessive burn without commercialisation.
+    /// </summary>
+    internal static double RdIntensity(double rdToRevenue) =>
+        rdToRevenue < 0 ? 0.20 : PiecewiseLinear(rdToRevenue,
+            (0.00, 0.20),  // no R&D — industry-agnostic neutral
+            (0.03, 0.45),
+            (0.07, 0.70),
+            (0.10, 0.85),
+            (0.15, 0.95),
+            (0.20, 1.00),
+            (0.30, 0.90),
+            (0.50, 0.65)); // excessive R&D burn
+
+    /// <summary>
+    /// Score velocity (OLS slope of OverallScore over 20 trading days) scoring curve.
+    /// Input is score points per calendar day (e.g. +0.2 = +0.2 pts/day).
+    /// Neutral at 0 (0.50), strongly rising at ≥ +0.3/day, strongly falling at ≤ −0.3/day.
+    /// Based on Jegadeesh &amp; Titman (1993) momentum persistence: trend continuation over 2–12 weeks.
+    /// </summary>
+    internal static double ScoreVelocity20D(double slopePerDay) =>
+        PiecewiseLinear(slopePerDay,
+            (-0.50, 0.00),
+            (-0.30, 0.10),
+            (-0.10, 0.30),
+            ( 0.00, 0.50),
+            ( 0.10, 0.70),
+            ( 0.30, 0.90),
+            ( 0.50, 1.00));
 }

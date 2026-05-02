@@ -27,6 +27,9 @@ internal sealed class StockScoringEngineAdapter : IStockScoringEngine
             double? MomentumProfileScore) Compute(StockAnalysisData data, StockAnalysisOptions options)
         => StockScoringEngine.Compute(data, options);
 
+    public RingScoreResult ComputeRing(StockAnalysisData data, StockAnalysisOptions options)
+        => FactorRingEngine.Compute(data, options);
+
     public bool ComputeIsTopAnalystPick(IReadOnlyList<TipRanksAnalystRating> ratings, StockAnalysisOptions options)
         => StockScoringEngine.ComputeIsTopAnalystPick(ratings, options);
 

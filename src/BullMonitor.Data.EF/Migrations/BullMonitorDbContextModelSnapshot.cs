@@ -905,6 +905,21 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("CompounderScore")
                         .HasColumnType("float");
 
+                    b.Property<double?>("CompoundingQualityScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ConvictionScore")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("DataCoverage")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EstimateEngineScore")
+                        .HasColumnType("float");
+
                     b.Property<double?>("FundamentalScore")
                         .HasColumnType("float");
 
@@ -920,13 +935,30 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("OverallScore")
                         .HasColumnType("float");
 
+                    b.Property<double?>("QualityScore")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("Rank")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("SmartMoneyScore")
+                        .HasColumnType("float");
+
                     b.Property<DateOnly>("SnapshotDate")
                         .HasColumnType("date");
 
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UniverseSize")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("ValueCatalystScore")
+                        .HasColumnType("float");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OverallScore");
 
                     b.HasIndex("SnapshotDate");
 
@@ -949,6 +981,12 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("EntryOverallScore")
+                        .HasColumnType("float");
+
+                    b.Property<int?>("EntryRank")
+                        .HasColumnType("int");
 
                     b.Property<string>("Note")
                         .HasMaxLength(500)

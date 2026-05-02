@@ -30,5 +30,19 @@ public class StockTransaction : AuditableEntity
     /// <summary>Optional note — broker reference, strategy label, etc.</summary>
     public string? Note { get; set; }
 
+    /// <summary>
+    /// OverallScore from <c>StockScoreHistory</c> on or just before the transaction date.
+    /// Captured at registration time from the nearest history snapshot.
+    /// Null when no score history exists for this stock at the time of the transaction.
+    /// Used by <c>PortfolioIntelligenceService</c> to compute <c>ScoreDelta</c>.
+    /// </summary>
+    public double? EntryOverallScore { get; set; }
+
+    /// <summary>
+    /// Universe rank from <c>StockScoreHistory</c> on or just before the transaction date.
+    /// Null when no rank history exists at time of transaction.
+    /// </summary>
+    public int? EntryRank { get; set; }
+
     public Stock Stock { get; set; } = null!;
 }

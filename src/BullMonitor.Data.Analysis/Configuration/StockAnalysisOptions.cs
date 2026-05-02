@@ -389,4 +389,114 @@ public class StockAnalysisOptions
     /// Requires at least 50 prices in the recent history.  Default: 7.0.
     /// </summary>
     public double SellBelowMa50ThresholdPct { get; set; } = 7.0;
+
+    // ── Factor Ring — UseRingEngine flag ──────────────────────────────────────────
+
+    /// <summary>
+    /// When <see langword="true"/>, the Factor Ring engine (4 pillars + 4 bridges +
+    /// ForwardMomentumScore) runs via <c>IStockScoringEngine.ComputeRing()</c>.
+    /// The legacy 9-dimension engine continues to run unchanged regardless of this flag.
+    /// Default: <see langword="false"/> during the Phase 2 transition period.
+    /// </summary>
+    public bool UseRingEngine { get; set; } = false;
+
+    // ── Factor Ring — node relative weights ──────────────────────────────────────
+    // Pillars carry weight 2.0; bridges carry weight 1.25 (spec: scoring-engine.md).
+    // These are RELATIVE weights passed to WeightedDimensionScore — not fractions summing to 1.
+
+    /// <summary>Relative weight of the Momentum pillar in the Overall Ring Score. Default: 2.0.</summary>
+    public double MomentumPillarRelativeWeight { get; set; } = 2.0;
+
+    /// <summary>Relative weight of the Smart Money bridge (M ↔ C). Default: 1.25.</summary>
+    public double SmartMoneyBridgeRelativeWeight { get; set; } = 1.25;
+
+    /// <summary>Relative weight of the Conviction pillar. Default: 2.0.</summary>
+    public double ConvictionPillarRelativeWeight { get; set; } = 2.0;
+
+    /// <summary>Relative weight of the Estimate Engine bridge (C ↔ G). Default: 1.25.</summary>
+    public double EstimateEngineBridgeRelativeWeight { get; set; } = 1.25;
+
+    /// <summary>Relative weight of the Growth pillar. Default: 2.0.</summary>
+    public double GrowthPillarRelativeWeight { get; set; } = 2.0;
+
+    /// <summary>Relative weight of the Compounding Quality bridge (G ↔ Q). Default: 1.25.</summary>
+    public double CompoundingQualityBridgeRelativeWeight { get; set; } = 1.25;
+
+    /// <summary>Relative weight of the Quality pillar. Default: 2.0.</summary>
+    public double QualityPillarRelativeWeight { get; set; } = 2.0;
+
+    /// <summary>Relative weight of the Value Catalyst bridge (Q ↔ M). Default: 1.25.</summary>
+    public double ValueCatalystBridgeRelativeWeight { get; set; } = 1.25;
+
+    // ── ConvictionScore blend ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Weight of OverallRingScore in the ConvictionScore blend.
+    /// ConvictionScore = ring × ConvictionRingWeight + forward × ConvictionForwardWeight.
+    /// Default: 0.40 — deliberately less than forward weight; alpha is in unpriced momentum.
+    /// </summary>
+    public double ConvictionRingWeight { get; set; } = 0.40;
+
+    /// <summary>
+    /// Weight of ForwardMomentumScore in the ConvictionScore blend.
+    /// Default: 0.60 — you are not buying the best stock; you are buying the one not yet priced.
+    /// </summary>
+    public double ConvictionForwardWeight { get; set; } = 0.60;
+
+    // ── Portfolio Intelligence — Exit thresholds (any 2 = Exit) ──────────────────
+
+    /// <summary>Score fell this many points from entry → exit signal. Default: −15.</summary>
+    public double ExitScoreDeltaThreshold { get; set; } = -15.0;
+
+    /// <summary>Universe rank worsened by this many positions since entry → exit signal. Default: 60.</summary>
+    public int ExitRankDeltaThreshold { get; set; } = 60;
+
+    /// <summary>Zacks rank at or above this value → exit signal. Default: 4.</summary>
+    public int ExitZacksRankThreshold { get; set; } = 4;
+
+    /// <summary>Momentum pillar below this score → exit signal. Default: 40.</summary>
+    public double ExitMomentumBreakThreshold { get; set; } = 40.0;
+
+    /// <summary>Conviction pillar below this score → exit signal. Default: 35.</summary>
+    public double ExitConvictionBreakThreshold { get; set; } = 35.0;
+
+    // ── Portfolio Intelligence — Watch thresholds (any 1 = Watch) ────────────────
+
+    /// <summary>Score fell this many points from entry → watch signal. Default: −8.</summary>
+    public double WatchScoreDeltaThreshold { get; set; } = -8.0;
+
+    /// <summary>Universe rank worsened by this many positions since entry → watch signal. Default: 30.</summary>
+    public int WatchRankDeltaThreshold { get; set; } = 30;
+
+    /// <summary>OLS slope more negative than this (pts/day) → watch signal. Default: −0.3.</summary>
+    public double WatchScoreTrendThreshold { get; set; } = -0.3;
+
+    // ── Portfolio Intelligence — Replacement filtering ────────────────────────────
+
+    /// <summary>
+    /// Minimum score improvement over the exited position for a replacement to qualify.
+    /// Default: 8.0 — prevents recommending a marginally better stock.
+    /// </summary>
+    public double ReplacementMinScoreImprovement { get; set; } = 8.0;
+
+    /// <summary>
+    /// Score-point penalty applied to replacements to represent transaction friction.
+    /// Prevents recommending switches that don't justify the cost.  Default: 3.0.
+    /// </summary>
+    public double TransactionCostPenalty { get; set; } = 3.0;
+
+    // ── Anomaly detection thresholds ──────────────────────────────────────────────
+
+    /// <summary>
+    /// SrCnn anomaly score (0–100) at or above which a <b>watch</b> signal is added
+    /// when the score trend is also negative.  Default: 70.
+    /// </summary>
+    public double AnomalyWatchThreshold { get; set; } = 70.0;
+
+    /// <summary>
+    /// SrCnn anomaly score (0–100) at or above which an <b>exit</b> signal is added
+    /// regardless of trend direction.  Represents an extreme deviation from historical
+    /// behaviour that warrants immediate attention.  Default: 90.
+    /// </summary>
+    public double AnomalyExitThreshold { get; set; } = 90.0;
 }

@@ -175,7 +175,7 @@ internal static class StockScoringEngine
     /// Returns <c>null</c> when any input is null or total is zero.
     /// </para>
     /// </summary>
-    private static double? AsymmetricBuyRatio(int? buy, int? hold, int? sell, StockAnalysisOptions options)
+    internal static double? AsymmetricBuyRatio(int? buy, int? hold, int? sell, StockAnalysisOptions options)
     {
         if (buy is null || hold is null || sell is null) return null;
         var total = buy.Value + hold.Value + sell.Value;
@@ -538,7 +538,7 @@ internal static class StockScoringEngine
     /// Normalises a portfolio flow fraction (e.g. 0.02 = +2 %) to a 0–1 score.
     /// Maps [−5 %, +5 %] linearly: −5 % → 0.0, neutral → 0.5, +5 % → 1.0.
     /// </summary>
-    private static double NormaliseInvestorFlow(double change) =>
+    internal static double NormaliseInvestorFlow(double change) =>
         Math.Clamp((change + 0.05) / 0.10, 0.0, 1.0);
 
     // ── Execution signals ─────────────────────────────────────────────────────────
@@ -548,7 +548,7 @@ internal static class StockScoringEngine
     /// Counts consecutive quarters where <c>EpsSurprisePercent &gt; 0</c>, walking
     /// most-recent-first.  Returns null when no earnings history is available.
     /// </summary>
-    private static int? ComputeEpsBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
+    internal static int? ComputeEpsBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
     {
         if (records.Count == 0) return null;
         var streak = 0;
@@ -566,7 +566,7 @@ internal static class StockScoringEngine
     /// Counts consecutive quarters where <c>RevenueSurprisePercent &gt; 0</c>, walking
     /// most-recent-first.  Returns null when no revenue surprise data is available.
     /// </summary>
-    private static int? ComputeRevenueBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
+    internal static int? ComputeRevenueBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
     {
         if (records.Count == 0) return null;
         if (!records.Any(r => r.RevenueSurprisePercent.HasValue)) return null;
@@ -617,7 +617,7 @@ internal static class StockScoringEngine
     /// where 0.5 = net neutral, &gt;0.5 = net raises, &lt;0.5 = net cuts.
     /// Returns null when no qualifying revisions exist in the window.
     /// </summary>
-    private static double? ComputePtRevisionScore(
+    internal static double? ComputePtRevisionScore(
         IReadOnlyList<TipRanksAnalystRating> ratings,
         StockAnalysisOptions options) =>
         ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionWindowDays, minRevisions: 1, options);
@@ -628,7 +628,7 @@ internal static class StockScoringEngine
     /// 90-day velocity signal but anchored to the immediate post-earnings reaction window where
     /// rapid consensus shifts carry the highest predictive power.
     /// </summary>
-    private static double? ComputePtRevisionBurst(
+    internal static double? ComputePtRevisionBurst(
         IReadOnlyList<TipRanksAnalystRating> ratings,
         StockAnalysisOptions options) =>
         ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionBurstWindowDays, minRevisions: 2, options);
@@ -744,7 +744,7 @@ internal static class StockScoringEngine
     /// Requires same-quarter data from the prior year for each recent quarter.
     /// Returns null when fewer than 3 YoY comparisons can be computed.
     /// </summary>
-    private static double? ComputeEpsGrowthAcceleration(IReadOnlyList<TipRanksEarningsRecord> records)
+    internal static double? ComputeEpsGrowthAcceleration(IReadOnlyList<TipRanksEarningsRecord> records)
     {
         var byKey = records.ToDictionary(r => (r.FiscalYear, r.FiscalQuarter));
         var growthRates = new List<double>();
@@ -769,7 +769,7 @@ internal static class StockScoringEngine
     /// Positive delta = consensus is strengthening; negative = analysts are downgrading.
     /// Returns null when fewer than 5 snapshots are available (can't distinguish trend from noise).
     /// </summary>
-    private static double? ComputeConsensusDrift(IReadOnlyList<TipRanksConsensusSnapshot> history)
+    internal static double? ComputeConsensusDrift(IReadOnlyList<TipRanksConsensusSnapshot> history)
     {
         if (history.Count < 5) return null;
 
@@ -880,7 +880,7 @@ internal static class StockScoringEngine
     /// filing dominates while multi-quarter consistency raises or lowers the final signal.
     /// Returns null when no entry with share-change data is available.
     /// </summary>
-    private static double? ComputeHedgeFundScore(IReadOnlyList<TipRanksHedgeFundActivity> trend)
+    internal static double? ComputeHedgeFundScore(IReadOnlyList<TipRanksHedgeFundActivity> trend)
     {
         double weightedScore = 0.0;
         double totalWeight = 0.0;
@@ -916,7 +916,7 @@ internal static class StockScoringEngine
     /// — smart money frequently positions via calls in the days before a catalyst.
     /// </para>
     /// </summary>
-    private static double? ComputeOptionsSentimentScore(IReadOnlyList<TipRanksOptionsActivity> flow)
+    internal static double? ComputeOptionsSentimentScore(IReadOnlyList<TipRanksOptionsActivity> flow)
     {
         var ratios = flow
             .Where(o => o.PutCallRatio.HasValue)
@@ -971,7 +971,7 @@ internal static class StockScoringEngine
     /// most-recent-first list loaded from <c>FinraShortVolumeDaily</c>.
     /// Returns (null, null) when fewer than 5 records are available.
     /// </summary>
-    private static (double? Svr5, double? Svr20) ComputeSvrAverages(
+    internal static (double? Svr5, double? Svr20) ComputeSvrAverages(
         IReadOnlyList<Data.Abstractions.Entities.FinraShortVolumeDaily> records)
     {
         if (records.Count < 5) return (null, null);
@@ -1210,7 +1210,7 @@ internal static class StockScoringEngine
     //     thin data (1–2 transactions) stays close to the neutral 50 rather than
     //     swinging the score on a single event.
 
-    private static ScoreDimension? ComputeInsiderActivityDimension(
+    internal static ScoreDimension? ComputeInsiderActivityDimension(
         TipRanksRating? t,
         IReadOnlyList<Data.Abstractions.Entities.TipRanksInsiderTransaction> transactions,
         Data.Abstractions.Entities.StockPrice? latestPrice,
@@ -1543,7 +1543,7 @@ internal static class StockScoringEngine
     // ── Core helpers ──────────────────────────────────────────────────────────────
 
     /// <summary>Creates a leaf <see cref="ScoreDimension"/> with Score on the 0–100 scale.</summary>
-    private static ScoreDimension Leaf(string name, string description, int order, double? value01, double weight) =>
+    internal static ScoreDimension Leaf(string name, string description, int order, double? value01, double weight) =>
         new(name, ScoringCurves.LeafLabels.GetValueOrDefault(name, name), description, order,
             value01.HasValue ? Math.Round(value01.Value * 100.0, 1) : (double?)null,
             weight, []);
@@ -1553,7 +1553,7 @@ internal static class StockScoringEngine
     /// applying a non-linear coverage penalty: <c>1 − (missingFraction)^1.5</c>.
     /// Returns null when no node has a value.
     /// </summary>
-    private static double? WeightedDimensionScore(IReadOnlyList<ScoreDimension> nodes)
+    internal static double? WeightedDimensionScore(IReadOnlyList<ScoreDimension> nodes)
     {
         var totalDeclaredWeight = 0.0;
         var coveredWeight = 0.0;
@@ -1586,7 +1586,7 @@ internal static class StockScoringEngine
     /// Scores below 1.0 are clamped to 1.0 before log-transformation to avoid <c>ln(0)</c>.
     /// Returns <see langword="null"/> when no node has a value.
     /// </summary>
-    private static double? GeometricMeanDimensionScore(IReadOnlyList<ScoreDimension> nodes)
+    internal static double? GeometricMeanDimensionScore(IReadOnlyList<ScoreDimension> nodes)
     {
         var totalDeclaredWeight = 0.0;
         var coveredWeight = 0.0;

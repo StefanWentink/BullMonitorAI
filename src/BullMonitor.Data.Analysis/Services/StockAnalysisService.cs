@@ -41,10 +41,16 @@ public sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
 
-        var historyTask    = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var history7dTask  = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7),  searchWindowDays: 4, cancellationToken);
-        var history28dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
-        await Task.WhenAll(historyTask, history7dTask, history28dTask);
+        var historyTask       = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var history7dTask     = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7),  searchWindowDays: 4, cancellationToken);
+        var history28dTask    = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
+        var velocityWindowTask = ScoreHistory.GetRecentWindowAllAsync(days: 20, cancellationToken);
+        await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
+
+        var velocities = ScoreVelocityCalculator.Compute(velocityWindowTask.Result);
+        foreach (var d in rawData)
+            if (velocities.TryGetValue(d.Stock.Id, out var vel))
+                d.ScoreVelocity = vel;
 
         var threshold = Options.Value.AcceleratingVelocityThreshold;
 
@@ -53,6 +59,9 @@ public sealed class StockAnalysisService(
             .OrderByDescending(r => r.Scores.OverallScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
+
+        for (var i = 0; i < result.Count; i++)
+            result[i].Rank = i + 1;
 
         var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
         await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions

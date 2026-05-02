@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Contributors;
@@ -36,8 +37,21 @@ public static class ServiceCollectionExtensions
         // the outperformer ensemble proves out in production.
         services.AddSingleton<MlRisePredictionContributor>();
 
+        // Ring-outcome contributor: trained on Factor Ring pillar/bridge scores + EDGAR/Finviz.
+        // Answers: "does the current ring profile predict a higher score in 60 days?"
+        // Inactive until models/ring-outcome.zip is produced by RingOutcomeTrainer.
+        services.AddSingleton<RingOutcomeScoreContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<RingOutcomeScoreContributor>());
+
+        // Score-anomaly contributor: SrCnn on StockScoreHistory time series.
+        // Returns null when fewer than 30 history snapshots exist.
+        // High anomaly + falling trend → watch signal in PortfolioIntelligenceService.
+        services.AddSingleton<ScoreAnomalyContributor>();
+        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<ScoreAnomalyContributor>());
+
         // Trainer: registered as singleton so it can be invoked from a scheduled job
         services.AddSingleton<RisePredictionTrainer>();
+        services.AddSingleton<RingOutcomeTrainer>();
 
         // Training session: tracks live train-all progress — polled by GET /api/ml/models/train-status
         services.AddSingleton<MlTrainingSession>();

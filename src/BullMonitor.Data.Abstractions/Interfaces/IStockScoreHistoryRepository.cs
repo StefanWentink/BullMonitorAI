@@ -36,4 +36,10 @@ public interface IStockScoreHistoryRepository
         DateOnly latestAllowed,
         int searchWindowDays,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns all snapshots for all stocks within the last <paramref name="days"/> calendar days,
+    /// ordered by <c>SnapshotDate</c> ascending.  Used for OLS-based score-velocity computation.
+    /// </summary>
+    Task<IReadOnlyList<StockScoreHistory>> GetRecentWindowAllAsync(int days, CancellationToken cancellationToken);
 }

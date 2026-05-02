@@ -25,6 +25,15 @@ public interface IStockScoringEngine
      double? CatalystScore,
      double? MomentumProfileScore) Compute(StockAnalysisData data, StockAnalysisOptions options);
 
+    /// <summary>
+    /// Runs the Factor Ring engine (4 pillars + 4 bridges + ForwardMomentumScore).
+    /// Returns a <see cref="RingScoreResult"/> with all ring nodes, forward momentum,
+    /// and the blended ConvictionScore (ring × 0.40 + forward × 0.60).
+    /// Safe to call regardless of <see cref="StockAnalysisOptions.UseRingEngine"/> —
+    /// the flag is advisory; callers decide whether to consume the result.
+    /// </summary>
+    RingScoreResult ComputeRing(StockAnalysisData data, StockAnalysisOptions options);
+
     bool ComputeIsTopAnalystPick(IReadOnlyList<TipRanksAnalystRating> ratings, StockAnalysisOptions options);
 
     double ComputeAnalystQualityScore(double? successRate, double? avgReturn);

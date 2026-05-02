@@ -55,6 +55,12 @@ public class StockSummaryResult
     /// </summary>
     public StockScores Scores { get; init; } = new();
 
+    /// <summary>
+    /// 1-based ordinal rank in the scored active-stock universe (1 = highest OverallScore).
+    /// Set by <c>StockAnalysisService.GetRankedStocks</c> after ordering; null for non-ranked queries.
+    /// </summary>
+    public int? Rank { get; set; }
+
     // ── Score velocity ──────────────────────────────────────────────────────────────
 
     /// <summary>OverallScore delta since the last persisted snapshot.  Null when no baseline exists.</summary>

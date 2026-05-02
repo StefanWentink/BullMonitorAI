@@ -97,4 +97,18 @@ internal sealed class StockScoreHistoryRepository(
 
         return rows.ToDictionary(h => h.StockId);
     }
+
+    public async Task<IReadOnlyList<StockScoreHistory>> GetRecentWindowAllAsync(
+        int days,
+        CancellationToken cancellationToken)
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-days);
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        return await db.Set<StockScoreHistory>()
+            .Where(h => h.SnapshotDate >= cutoff)
+            .OrderBy(h => h.SnapshotDate)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
 }

@@ -16,6 +16,7 @@ public class StockScoreHistoryConfiguration : IEntityTypeConfiguration<StockScor
             .IsUnique();
 
         builder.HasIndex(x => x.SnapshotDate);
+        builder.HasIndex(x => x.OverallScore);
 
         builder
             .HasOne(x => x.Stock)

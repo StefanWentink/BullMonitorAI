@@ -103,6 +103,14 @@ public record StockAnalysisData
     public double? RsRating { get; set; }
 
     /// <summary>
+    /// OLS-based score velocity derived from the last 20 trading-day history snapshots.
+    /// Populated by <c>StockAnalysisService</c> before the ring engine is invoked.
+    /// Null when insufficient history exists (stock is new or snapshot service has not run yet).
+    /// Consumed by the <c>ScoreVelocity20D</c> leaf in <c>FactorRingEngine</c>.
+    /// </summary>
+    public ScoreVelocity? ScoreVelocity { get; set; }
+
+    /// <summary>
     /// Latest Finviz daily snapshot for this stock, or null when not yet synced.
     /// Provides RSI(14), SMA distances, multi-timeframe performance, short float %,
     /// institutional ownership %, current ratio, and relative volume.

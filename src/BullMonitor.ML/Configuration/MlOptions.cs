@@ -86,4 +86,37 @@ public sealed class MlOptions
 
     /// <summary>Learning rate.</summary>
     public double LearningRate { get; set; } = 0.1;
+
+    // ── Phase 5 additions ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Path to the trained ring-outcome model .zip file, relative to content root.
+    /// Trained offline using Factor Ring pillar/bridge scores + EDGAR/Finviz features.
+    /// </summary>
+    public string RingOutcomeModelPath { get; set; } = "models/ring-outcome.zip";
+
+    /// <summary>
+    /// Weight of the ring-outcome contributor in the overall scoring blend.
+    /// Returns null when the model file is absent — engine re-normalises.
+    /// </summary>
+    public double RingOutcomeWeight { get; set; } = 0.10;
+
+    /// <summary>
+    /// Number of historical score snapshots to include in the anomaly-detection window.
+    /// Minimum 30 days needed for SrCnn to produce reliable results.
+    /// </summary>
+    public int AnomalyWindowDays { get; set; } = 90;
+
+    /// <summary>
+    /// Weight of the score-anomaly contributor in the overall scoring blend.
+    /// High anomaly score (stock deviating from its own history) counts as a caution signal;
+    /// keep low so it supplements rather than dominates the engine.
+    /// </summary>
+    public double AnomalyWeight { get; set; } = 0.05;
+
+    /// <summary>
+    /// SrCnn anomaly detection sensitivity (0.0–1.0).
+    /// Higher values detect more anomalies; lower values only flag extreme deviations.
+    /// </summary>
+    public double AnomalySensitivity { get; set; } = 0.35;
 }

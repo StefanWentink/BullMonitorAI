@@ -1,7 +1,7 @@
 using BullMonitor.Api.Contracts;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
-using BullMonitor.Data.Abstractions.Services;
+using BullMonitor.Data.Analysis.Interfaces;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -26,6 +26,46 @@ internal static class PortfolioEndpoints
         group.MapDelete("/{id:long}", DeleteTransactionAsync)
             .WithName("DeleteTransaction")
             .WithSummary("Remove a transaction by id.");
+
+        // ── Phase 4 — Portfolio Intelligence ─────────────────────────────────────
+        group.MapGet("/health", GetPositionHealthAsync)
+            .WithName("GetPortfolioHealth")
+            .WithSummary("All positions with thesis-integrity status (Intact / Watch / Exit), sorted by urgency.");
+
+        group.MapGet("/health/{symbol}", GetPositionDetailAsync)
+            .WithName("GetPositionDetail")
+            .WithSummary("Single position with full pillar breakdown and all exit/watch signals.");
+
+        group.MapGet("/actions", GetPortfolioActionsAsync)
+            .WithName("GetPortfolioActions")
+            .WithSummary("Actionable list: Exit and Watch positions paired with replacement candidates.");
+    }
+
+    private static async Task<IResult> GetPositionHealthAsync(
+        IPortfolioIntelligenceService portfolioService,
+        CancellationToken cancellationToken)
+    {
+        var positions = await portfolioService.GetPositionHealthAsync(cancellationToken);
+        return Results.Ok(positions);
+    }
+
+    private static async Task<IResult> GetPositionDetailAsync(
+        string symbol,
+        IPortfolioIntelligenceService portfolioService,
+        CancellationToken cancellationToken)
+    {
+        var position = await portfolioService.GetPositionAsync(symbol, cancellationToken);
+        return position is null
+            ? Results.NotFound(new { error = $"No open position found for '{symbol}'" })
+            : Results.Ok(position);
+    }
+
+    private static async Task<IResult> GetPortfolioActionsAsync(
+        IPortfolioIntelligenceService portfolioService,
+        CancellationToken cancellationToken)
+    {
+        var actions = await portfolioService.GetPortfolioActionsAsync(cancellationToken);
+        return Results.Ok(actions);
     }
 
     private static async Task<IResult> GetPortfolioSummaryAsync(
@@ -140,6 +180,7 @@ internal static class PortfolioEndpoints
         RegisterTransactionRequest req,
         IEntityQueryService<Stock> stockQuery,
         IEntityRepositoryService<StockTransaction> transactionRepo,
+        IStockScoreHistoryRepository scoreHistory,
         CancellationToken cancellationToken)
     {
         var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
@@ -153,6 +194,21 @@ internal static class PortfolioEndpoints
         if (req.PricePerShare <= 0)
             return Results.BadRequest(new { error = "PricePerShare must be greater than zero." });
 
+        // For buy transactions, capture entry score from history (gracefully null when unavailable)
+        double? entryOverallScore = null;
+        int? entryRank = null;
+        if (req.Quantity > 0)
+        {
+            var txnDate = DateOnly.FromDateTime((req.TransactionDate ?? DateTime.UtcNow).ToUniversalTime());
+            var entryHistory = await scoreHistory.GetClosestPastPerStockAsync(
+                txnDate, searchWindowDays: 7, cancellationToken);
+            if (entryHistory.TryGetValue(stockId, out var snap))
+            {
+                entryOverallScore = snap.OverallScore;
+                entryRank = snap.Rank;
+            }
+        }
+
         var entity = new StockTransaction
         {
             StockId = stock.Id,
@@ -161,6 +217,8 @@ internal static class PortfolioEndpoints
             TransactionDate = (req.TransactionDate ?? DateTime.UtcNow).ToUniversalTime(),
             UsdEurRate = req.UsdEurRate,
             Note = req.Note,
+            EntryOverallScore = entryOverallScore,
+            EntryRank = entryRank,
         };
 
         var created = await transactionRepo.Insert(entity, cancellationToken);

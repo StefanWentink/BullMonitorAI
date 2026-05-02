@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BullMonitor.Data.Analysis\BullMonitor.Data.Analysis.csproj" />
+    <ProjectReference Include="..\..\src\BullMonitor.ML\BullMonitor.ML.csproj" />
   </ItemGroup>
 
 </Project>
