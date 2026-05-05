@@ -66,7 +66,11 @@ internal static class StockScoringEngine
             analystConviction, momentum, fundamental, growth,
             sentiment, insiderActivity, execution, shortPressure, options);
 
-        // Earnings risk penalty — quadratic taper across the configured window.
+        // Earnings risk penalty — quadratic taper across the configured window, discounted by
+        // the EPS beat streak.  Consistent beaters (streak ≥ EarningsRiskMinBeatStreak) face no
+        // penalty: for them an imminent earnings date is a catalyst, not a risk event.
+        // Formula: beatFactor = max(0, 1 − streak × (1 / minBeatStreak))
+        //   0 beats → full penalty   1 beat → 75 %   2 → 50 %   3 → 25 %   4+ → 0 %
         int? daysUntilEarnings = null;
         if (z?.NextEarningsDate is DateOnly earningsDate)
         {
@@ -76,9 +80,10 @@ internal static class StockScoringEngine
 
         if (daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && overall is not null)
         {
-            var window = (double)options.EarningsRiskWindowDays;
-            var fraction = (window - due) / window;                    // 1.0 on eve, ~0 at window edge
-            var penalty = options.EarningsMaxPenaltyPct * fraction * fraction;  // quadratic
+            var window      = (double)options.EarningsRiskWindowDays;
+            var fraction    = (window - due) / window;                  // 1.0 on eve, ~0 at window edge
+            var beatFactor  = Math.Max(0.0, 1.0 - (epsBeatStreak ?? 0) * (1.0 / options.EarningsRiskMinBeatStreak));
+            var penalty     = options.EarningsMaxPenaltyPct * fraction * fraction * beatFactor;
             overall = overall with { Score = Math.Round(overall.Score!.Value * (1.0 - penalty), 1) };
         }
 
@@ -111,6 +116,85 @@ internal static class StockScoringEngine
         ];
 
         return (dimensions, rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak, compounderScore, catalystScore, momentumProfileScore);
+    }
+
+    /// <summary>
+    /// Lightweight metadata extraction for the ring-engine path in
+    /// <see cref="BullMonitor.Data.Analysis.Services.StockAnalysisService.MapToSummary"/>.
+    /// Avoids running the full legacy dimension scoring; uses ring pillar/bridge dimensions
+    /// to classify the investment profile so a single <see cref="FactorRingEngine.Compute"/>
+    /// call suffices for the ranked-list hot path.
+    /// </summary>
+    internal static (decimal? RawPriceTarget,
+                     decimal? ExpectedPrice,
+                     int      AnalystCount,
+                     int?     DaysUntilEarnings,
+                     InvestmentProfile InvestmentProfile,
+                     int?     EpsBeatStreak,
+                     int?     RevenueBeatStreak,
+                     double?  InsiderActivityScore,
+                     double?  ShortPressureScore)
+        ComputeMeta(this StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options)
+    {
+        var z  = data.LatestZacks;
+        var tr = data.LatestTipRanks;
+
+        int? daysUntilEarnings = null;
+        if (z?.NextEarningsDate is DateOnly earningsDate)
+        {
+            var daysRaw = earningsDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+            if (daysRaw >= 0) daysUntilEarnings = daysRaw;
+        }
+
+        var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
+        var epsBeatStreak     = ComputeEpsBeatStreak(data.EarningsHistory);
+        var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
+        var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
+        var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
+
+        var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
+        double? svrTrend        = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
+        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
+
+        // Compute insider activity and short pressure for the ring path.
+        // These are not ring pillars but are needed for correct profile classification
+        // (IsSqueezeSetup, IsMediumTermBuy) and to populate StockScores columns.
+        var insiderDim = ComputeInsiderActivityDimension(
+            tr, data.InsiderTransactions, data.LatestPrice, options);
+        var shortPressureDim = ComputeShortPressureDimension(
+            shortInterestPercent:         tr?.ShortInterestPercent,
+            previousShortInterestPercent: data.PreviousTipRanks?.ShortInterestPercent,
+            finraChangePercent:           data.LatestFinraShortInterest?.ChangePercent,
+            finraDaysToCover:             finraDaysToCover,
+            svrTrend:                     svrTrend,
+            svr5:                         svr5,
+            options:                      options);
+
+        // Map ring dimensions to the profile classifier's legacy-named parameters.
+        // The ring pillar scores are on the same 0–100 scale so the configured thresholds remain meaningful.
+        ScoreDimension? D(string name) => ring.RingDimensions.FirstOrDefault(d => d.Name == name);
+
+        var profile = ClassifyInvestmentProfile(
+            analystConviction:     D("ConvictionPillar"),
+            momentum:              D("MomentumPillar"),
+            fundamental:           D("QualityPillar"),
+            growth:                D("GrowthPillar"),
+            sentiment:             D("SmartMoneyBridge"),
+            insiderActivity:       insiderDim,
+            overall:               ring.OverallRingScore,
+            shortPressure:         shortPressureDim,
+            epsBeatStreak:         epsBeatStreak,
+            hedgeFundAccumulating: hedgeFundAccumulating,
+            daysUntilEarnings:     daysUntilEarnings,
+            tipRanks:              tr,
+            rsRating:              data.RsRating,
+            finraDaysToCover:      finraDaysToCover,
+            svrTrend:              svrTrend,
+            svrAcceleration:       svrAcceleration,
+            options:               options);
+
+        return (rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak,
+                insiderDim?.Score, shortPressureDim?.Score);
     }
 
     // ── Analyst Conviction ────────────────────────────────────────────────────────
@@ -993,7 +1077,7 @@ internal static class StockScoringEngine
     //          ShortInterestTrend(0.20) — SI delta between TipRanks snapshots.
     //          DaysToCover       (0.10) — FINRA days-to-cover; low = easy exit.
 
-    private static ScoreDimension? ComputeShortPressureDimension(
+    internal static ScoreDimension? ComputeShortPressureDimension(
         decimal? shortInterestPercent,
         decimal? previousShortInterestPercent,
         decimal? finraChangePercent,
@@ -1141,8 +1225,11 @@ internal static class StockScoringEngine
 
         // ── Quick Win ("beat the market in 3 months") ────────────────────────────
         // Technical breakout confirmed by top-quartile RS, analyst backing and crowd
-        // sentiment — but blocked when an earnings binary event is imminent.
-        var inEarningsRisk = daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays;
+        // sentiment.  Earnings risk is only a blocker for stocks without a proven beat
+        // track record — consistent beaters (streak ≥ EarningsRiskMinBeatStreak) are NOT
+        // blocked: for them the pre-earnings window IS the momentum setup.
+        var isProvenBeater  = epsBeatStreak >= options.EarningsRiskMinBeatStreak;
+        var inEarningsRisk  = daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && !isProvenBeater;
         var quickWin =
             !inEarningsRisk &&
             momentum?.Score >= options.QuickWinMinMomentumScore &&
@@ -1626,43 +1713,164 @@ internal static class StockScoringEngine
         double? shortInterestPercent,
         SellAnalysis? sellAnalysis)
     {
-        var items = new List<StockInsightItem>(12);
+        var items = new List<StockInsightItem>(16);
 
         double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
 
-        var overall = Score("Overall");
-        var conviction = Score("AnalystConviction");
-        var fundamental = Score("Fundamental");
-        var growth = Score("Growth");
-        var momentum = Score("Momentum");
-        var insider = Score("InsiderActivity");
+        // ── Ring sub-node resolution (ring engine) vs legacy pillars ──────────────
+        // Foundation sub-nodes
+        var profitability    = Score("ProfitabilityPower");
+        var balanceSheet     = Score("BalanceSheetFortress");
+        var compoundGrowth   = Score("CompoundingGrowth");
+        var capitalEff       = Score("CapitalEfficiency");
+        var valuation        = Score("ValuationFloor");
+
+        // Opportunity sub-nodes
+        var priceMomentum    = Score("PriceMomentum");
+        var earningsCatalyst = Score("EarningsCatalyst");
+        var smartMoney       = Score("SmartMoneyFlow");
+        var breakout         = Score("BreakoutSignals");
+
+        // Legacy pillar fallbacks (used when ring sub-nodes are absent)
+        var legacyFundamental = Score("Fundamental");
+        var legacyGrowth      = Score("Growth");
+        var legacyMomentum    = Score("Momentum");
+        var legacyConviction  = Score("AnalystConviction") ?? Score("ConvictionPillar");
+        var legacyInsider     = Score("InsiderActivity");
+
         var upside = meta.ExpectedUpsidePercentage ?? 0;
-        var rs = meta.RsRating;
+        var rs     = meta.RsRating;
         var epsBeat = meta.EpsBeatStreak ?? 0;
+        var revBeat = meta.RevenueBeatStreak ?? 0;
 
-        // ── Strengths ─────────────────────────────────────────────────────────────
-        if ((overall ?? 0) >= 70) items.Add(new("strength", $"Strong overall composite ({overall:F1})", null));
-        if ((conviction ?? 0) >= 70) items.Add(new("strength", $"High analyst conviction ({conviction:F1})", "Broad buy consensus with strong price target"));
-        if ((fundamental ?? 0) >= 70) items.Add(new("strength", $"Solid fundamentals ({fundamental:F1})", "Favorable P/E, ROE and balance sheet metrics"));
-        if ((growth ?? 0) >= 65) items.Add(new("strength", $"Positive growth trajectory ({growth:F1})", "Revenue and EPS growth on track"));
-        if ((momentum ?? 0) >= 70) items.Add(new("strength", $"Strong price momentum ({momentum:F1})", "Technical trend and 12-month return above peers"));
-        if (epsBeat >= 3) items.Add(new("strength", $"EPS beat streak: {epsBeat} consecutive quarters", "Consistent earnings delivery above analyst estimates"));
-        if (upside >= 0.15) items.Add(new("strength", $"{upside * 100:F1}% expected upside to consensus target", null));
-        if ((rs ?? 0) >= 80) items.Add(new("strength", $"RS Rating {rs:F0} — top-quintile price performer", null));
-        if ((insider ?? 0) >= 60) items.Add(new("strength", $"Net insider buying (score {insider:F1})", "Multiple insiders acquiring shares in the last 90 days"));
-        if ((meta.RevenueBeatStreak ?? 0) >= 2)
-            items.Add(new("strength", $"Revenue beat streak: {meta.RevenueBeatStreak} quarters", null));
+        // ── FOUNDATION — "Is this business worth owning?" ─────────────────────────
 
-        // ── Warnings from sell analysis ───────────────────────────────────────────
+        if (profitability is not null)
+        {
+            if (profitability >= 75)
+                items.Add(new("foundation", $"High profitability ({profitability:F1}) — strong margins, ROE and free cash flow",
+                    "Novy-Marx 2013: gross profitability is the single most reliable long-term return predictor."));
+            else if (profitability <= 30)
+                items.Add(new("risk", $"Weak profitability ({profitability:F1}) — margins and capital returns below benchmark",
+                    "Low ROE or negative FCF suggests the business is not yet earning its cost of capital."));
+        }
+        else if ((legacyFundamental ?? 0) >= 70)
+        {
+            items.Add(new("foundation", $"Solid fundamentals ({legacyFundamental:F1})", "Favorable P/E, ROE and balance sheet metrics."));
+        }
+
+        if (balanceSheet is not null)
+        {
+            if (balanceSheet >= 75)
+                items.Add(new("foundation", $"Fortress balance sheet ({balanceSheet:F1}) — low leverage and high Piotroski health score",
+                    "Piotroski F-Score, debt trend and interest coverage all above threshold."));
+            else if (balanceSheet <= 30)
+                items.Add(new("risk", $"Balance sheet under stress ({balanceSheet:F1}) — leverage or liquidity concerns flagged",
+                    "Piotroski score is low or debt trend is worsening. Review debt-to-equity and current ratio."));
+        }
+
+        if (compoundGrowth is not null)
+        {
+            if (compoundGrowth >= 70)
+                items.Add(new("foundation", $"Strong compounding growth ({compoundGrowth:F1}) — revenue and EPS growing at above-market CAGR",
+                    "Multi-year CAGR backed by an expanding gross margin suggests a widening moat."));
+            else if (compoundGrowth <= 30)
+                items.Add(new("risk", $"Weak historical growth ({compoundGrowth:F1}) — compounding thesis is not yet established",
+                    "Revenue or EPS CAGR is below benchmark; the business has not demonstrated sustained reinvestment returns."));
+        }
+        else if ((legacyGrowth ?? 0) >= 65)
+        {
+            items.Add(new("foundation", $"Positive growth trajectory ({legacyGrowth:F1})", "Revenue and EPS growth on track."));
+        }
+
+        if (capitalEff is not null && capitalEff >= 68)
+            items.Add(new("foundation", $"Capital deployed efficiently ({capitalEff:F1}) — strong earnings quality and reasonable PEG",
+                "High OCF/NI ratio means earnings are real, not accounting artefacts (Sloan accruals anomaly)."));
+
+        if (valuation is not null)
+        {
+            if (valuation >= 68)
+                items.Add(new("foundation", $"Valuation is reasonable ({valuation:F1}) — no premium compression risk at current levels",
+                    "P/E, TipRanks fundamental score and institutional ownership all suggest fair or attractive pricing."));
+            else if (valuation <= 28)
+                items.Add(new("risk", $"Valuation looks stretched ({valuation:F1}) — multiple expansion is already priced in",
+                    "P/E is elevated relative to growth; a miss or guidance cut could compress the multiple sharply."));
+        }
+
+        // ── OPPORTUNITY — "Is NOW the right time to buy?" ─────────────────────────
+
+        if (priceMomentum is not null)
+        {
+            if (priceMomentum >= 75)
+                items.Add(new("opportunity", $"Strong price momentum ({priceMomentum:F1}) — high RS Rating with SMAs aligned upward",
+                    "Jegadeesh & Titman 1993: top-decile momentum stocks outperform by 1–1.5% per month over the next 3–12 months."));
+            else if (priceMomentum <= 30)
+                items.Add(new("risk", $"Price momentum is deteriorating ({priceMomentum:F1}) — below key moving averages",
+                    "RS Rating and SMA alignment are weak; the stock is losing ground relative to the broader market."));
+        }
+        else
+        {
+            if ((legacyMomentum ?? 0) >= 70)
+                items.Add(new("opportunity", $"Strong price momentum ({legacyMomentum:F1})", "Technical trend and 12-month return above peers."));
+            if ((rs ?? 0) >= 80)
+                items.Add(new("opportunity", $"RS Rating {rs:F0} — top-quintile 12-month price performer", null));
+        }
+
+        if (earningsCatalyst is not null)
+        {
+            if (earningsCatalyst >= 70)
+                items.Add(new("opportunity", $"Earnings engine firing ({earningsCatalyst:F1}) — beat streak building and estimates revised upward",
+                    "Bernard & Thomas 1989: post-earnings drift (PEAD) is strongest when beats are consecutive and analysts are upgrading."));
+        }
+        else
+        {
+            if (epsBeat >= 3)
+                items.Add(new("opportunity", $"EPS beat streak: {epsBeat} consecutive quarters",
+                    "Consistent earnings delivery above analyst estimates — the strongest single earnings-quality signal."));
+            if (revBeat >= 2)
+                items.Add(new("opportunity", $"Revenue beat streak: {revBeat} quarters", null));
+        }
+
+        if (smartMoney is not null)
+        {
+            if (smartMoney >= 70)
+                items.Add(new("opportunity", $"Smart money is accumulating ({smartMoney:F1}) — insider buying and institutional inflows are both positive",
+                    "Lakonishok & Lee 2001: cluster insider buying is the strongest insider signal; hedge fund accumulation adds conviction."));
+            else if (smartMoney <= 28)
+                items.Add(new("risk", $"Smart money flow is absent ({smartMoney:F1}) — no institutional accumulation signal",
+                    "Neither insiders nor hedge funds are buying. Low flow can precede distribution."));
+        }
+        else if ((legacyInsider ?? 0) >= 60)
+        {
+            items.Add(new("opportunity", $"Net insider buying (score {legacyInsider:F1})",
+                "Multiple insiders acquiring shares in the last 90 days."));
+        }
+
+        if (breakout is not null && breakout >= 70)
+            items.Add(new("opportunity", $"Breakout conditions forming ({breakout:F1}) — near 52-week high with improving sentiment and estimate revisions",
+                "O'Neil CAN SLIM: stocks that break out to 52-week highs with above-average volume have the highest odds of sustained runs."));
+
+        if (legacyConviction is not null && earningsCatalyst is null) // avoid double-emitting in ring mode
+        {
+            if ((legacyConviction ?? 0) >= 70)
+                items.Add(new("opportunity", $"High analyst conviction ({legacyConviction:F1})", "Broad buy consensus with strong price target."));
+        }
+
+        if (upside >= 0.15 && priceMomentum is null) // only emit in legacy mode; ring mode covers via BreakoutSignals
+            items.Add(new("opportunity", $"{upside * 100:F1}% expected upside to consensus target", null));
+
+        // ── RISK — sell-analysis conditions + structural warnings ─────────────────
+
         foreach (var c in (sellAnalysis?.Conditions ?? []).Where(c => c.IsMet))
-            items.Add(new("warning", c.Description, c.Detail));
+            items.Add(new("risk", c.Description, c.Detail));
 
-        // ── Additional risk warnings ──────────────────────────────────────────────
         if ((shortInterestPercent ?? 0) >= 0.20)
-            items.Add(new("warning", $"High short interest: {(shortInterestPercent ?? 0) * 100:F1}% of float", "Conviction score penalised; potential squeeze risk"));
-        if ((overall ?? 100) < 40) items.Add(new("warning", $"Weak overall composite ({overall:F1})", null));
-        if ((conviction ?? 100) < 40) items.Add(new("warning", $"Weak analyst conviction ({conviction:F1})", null));
-        if (upside < -0.05) items.Add(new("warning", $"Negative expected upside ({upside * 100:F1}%)", "Consensus target is below current price"));
+            items.Add(new("risk", $"High short interest: {(shortInterestPercent ?? 0) * 100:F1}% of float",
+                "Conviction score is penalised. Elevated squeeze potential but also indicates strong bearish conviction."));
+        if (upside < -0.05)
+            items.Add(new("risk", $"Negative expected upside ({upside * 100:F1}%)", "Analyst consensus price target is below the current price."));
+        if ((legacyConviction ?? 100) < 40 && (legacyConviction ?? 100) > 0)
+            items.Add(new("risk", $"Weak analyst conviction ({legacyConviction:F1})", null));
 
         return items;
     }

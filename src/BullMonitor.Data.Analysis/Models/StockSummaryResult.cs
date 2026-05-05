@@ -44,6 +44,8 @@ public class StockSummaryResult
     public DateOnly? ZacksDataDate { get; init; }
     public DateOnly? TipRanksDataDate { get; init; }
     public DateOnly? PriceDataDate { get; init; }
+    public DateOnly? EdgarDataDate { get; init; }
+    public DateOnly? FinvizDataDate { get; init; }
 
     // ── Computed scores ────────────────────────────────────────────────────────────
 

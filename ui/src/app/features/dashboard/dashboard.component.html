@@ -17,13 +17,51 @@
         @if (convictionPick(); as pick) {
           <div class="sc-value-row">
             <span class="sc-primary">{{ pick.symbol }}</span>
-            <span class="sc-badge sc-badge--conviction">{{ pick.overallScore | number:'1.0-0' }}</span>
+            <span class="sc-badge sc-badge--conviction"
+                  [matTooltip]="pick.adjustedConvictionScore != null ? 'Adjusted Conviction: ' + (pick.adjustedConvictionScore | number:'1.0-1') : 'Overall score'">
+              {{ (pick.adjustedConvictionScore ?? pick.overallScore) | number:'1.0-0' }}
+            </span>
             @if (pick.mlScore > 0) {
               <span class="sc-badge sc-badge--ml" matTooltip="ML forward-momentum score">ML {{ pick.mlScore | number:'1.0-0' }}</span>
             }
           </div>
           <div class="sc-sub conviction-name">{{ pick.name }}</div>
           <div class="conviction-profile">{{ pick.investmentProfile }}</div>
+
+          <!-- Foundation / Opportunity mini-scores -->
+          @if (pick.foundationScore != null || pick.opportunityScore != null) {
+            <div class="conviction-score-pair">
+              @if (pick.foundationScore != null) {
+                <span class="conviction-score-badge conviction-score-badge--foundation"
+                      matTooltip="Foundation Score: business quality floor (Quality + CompoundingQuality + Growth)">
+                  🏛 {{ pick.foundationScore | number:'1.0-0' }}
+                </span>
+              }
+              @if (pick.opportunityScore != null) {
+                <span class="conviction-score-badge conviction-score-badge--opportunity"
+                      matTooltip="Opportunity Score: is now the right moment? (Momentum + SmartMoney + Conviction + EstimateEngine + ValueCatalyst + ForwardMomentum)">
+                  ⚡ {{ pick.opportunityScore | number:'1.0-0' }}
+                </span>
+              }
+            </div>
+          }
+
+          <!-- Conviction modifier chips -->
+          @if (pick.convictionModifiers.length > 0) {
+            <div class="conviction-modifiers">
+              @for (mod of pick.convictionModifiers; track mod.key) {
+                <span class="modifier-chip"
+                      [class.modifier-chip--bonus]="mod.isBonus"
+                      [class.modifier-chip--malus]="mod.isMalus"
+                      [matTooltip]="mod.tooltip"
+                      matTooltipPosition="above">
+                  {{ mod.icon }} {{ mod.label }}
+                  <span class="modifier-pts">{{ mod.points > 0 ? '+' : '' }}{{ mod.points }}</span>
+                </span>
+              }
+            </div>
+          }
+
           @if (pick.analystUpsidePercent != null) {
             <div class="conviction-upside">
               {{ pick.analystCount }} analysts · {{ pick.analystUpsidePercent * 100 | number:'1.0-0' }}% upside to ${{ pick.priceTarget | number:'1.0-0' }}
@@ -322,6 +360,38 @@
                   </div>
 
                   <div class="cmd-footer">
+                    <!-- Foundation / Opportunity mini-badges -->
+                    @if (card.stock.scores.foundationScore != null || card.stock.scores.opportunityScore != null) {
+                      <div class="cmd-ring-scores">
+                        @if (card.stock.scores.foundationScore != null) {
+                          <span class="cmd-ring-badge cmd-ring-badge--foundation"
+                                matTooltip="Foundation: business quality (profitability, growth, balance sheet)">
+                            🏛 {{ card.stock.scores.foundationScore | number:'1.0-0' }}
+                          </span>
+                        }
+                        @if (card.stock.scores.opportunityScore != null) {
+                          <span class="cmd-ring-badge cmd-ring-badge--opportunity"
+                                matTooltip="Opportunity: is now the right moment? (momentum, analysts, estimates, flow)">
+                            ⚡ {{ card.stock.scores.opportunityScore | number:'1.0-0' }}
+                          </span>
+                        }
+                      </div>
+                    }
+                    <!-- Conviction modifier chips -->
+                    @if ((card.stock.scores.convictionModifiers?.length ?? 0) > 0) {
+                      <div class="cmd-modifiers">
+                        @for (mod of card.stock.scores.convictionModifiers ?? []; track mod.key) {
+                          <span class="cmd-modifier"
+                                [class.cmd-modifier--bonus]="mod.isBonus"
+                                [class.cmd-modifier--malus]="mod.isMalus"
+                                [matTooltip]="mod.tooltip"
+                                matTooltipPosition="above">
+                            {{ mod.icon }} {{ mod.label }}
+                          </span>
+                        }
+                      </div>
+                    }
+                    <div class="cmd-footer-row">
                     <div class="cmd-chips">
                       @if (card.stock.scores.investmentProfile.isDiamond) {
                         <span class="cmd-chip cmd-chip--diamond">💎 Diamond</span>
@@ -342,7 +412,8 @@
                     <span class="cmd-advice" [class]="'advice-' + adviceClass(card.stock.scores.buyAdvice)">
                       {{ card.stock.scores.buyAdvice }}
                     </span>
-                  </div>
+                    </div><!-- cmd-footer-row -->
+                  </div><!-- cmd-footer -->
 
                 </div>
               }
@@ -947,11 +1018,13 @@
                   @if (status === 'syncing' && progress) {
                     <div class="sync-progress">
                       <mat-progress-bar
-                        mode="determinate"
+                        [mode]="progress.total > 0 ? 'determinate' : 'indeterminate'"
                         [value]="progress.total > 0 ? (progress.completed / progress.total) * 100 : 0" />
-                      <span class="sync-progress-text">
-                        {{ progress.completed }} / {{ progress.total }} stocks
-                      </span>
+                      @if (progress.total > 0) {
+                        <span class="sync-progress-text">
+                          {{ progress.completed }} / {{ progress.total }} stocks
+                        </span>
+                      }
                     </div>
                   } @else if (progress?.message) {
                     <div class="sync-msg"

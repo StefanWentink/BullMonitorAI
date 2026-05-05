@@ -26,7 +26,21 @@ public interface IStockScoringEngine
      double? MomentumProfileScore) Compute(StockAnalysisData data, StockAnalysisOptions options);
 
     /// <summary>
-    /// Runs the Factor Ring engine (4 pillars + 4 bridges + ForwardMomentumScore).
+    /// Lightweight metadata path for the ring-engine ranked-list hot path.
+    /// Extracts price targets, analyst counts, dates, EPS streaks, and investment profile
+    /// from ring pillar scores — no full legacy dimension scoring required.
+    /// </summary>
+    (decimal? RawPriceTarget,
+     decimal? ExpectedPrice,
+     int      AnalystCount,
+     int?     DaysUntilEarnings,
+     InvestmentProfile InvestmentProfile,
+     int?     EpsBeatStreak,
+     int?     RevenueBeatStreak,
+     double?  InsiderActivityScore,
+     double?  ShortPressureScore) ComputeMeta(StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options);
+
+    /// <summary>
     /// Returns a <see cref="RingScoreResult"/> with all ring nodes, forward momentum,
     /// and the blended ConvictionScore (ring × 0.40 + forward × 0.60).
     /// Safe to call regardless of <see cref="StockAnalysisOptions.UseRingEngine"/> —

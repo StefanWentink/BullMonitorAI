@@ -20,11 +20,11 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, ConvictionModifier } from '../../core/models/stock-detail.model';
 import { StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem, PtSeriesPoint } from '../../shared/components/price-chart/price-chart.component';
-import { ScoreRadarComponent } from '../../shared/components/score-radar/score-radar.component';
+import { RingRadarComponent } from '../../shared/components/ring-radar/ring-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
 import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -52,8 +52,8 @@ import { RatingTrendChartComponent } from '../../shared/components/rating-trend-
     MatProgressSpinnerModule, MatDividerModule,
     MatChipsModule, MatProgressBarModule, MatTableModule,
     DetailRowComponent, PriceChartComponent,
-    ScoreRadarComponent, DimensionBarsComponent, StockInsightsComponent,
-    ScoreBadgeComponent,
+    DimensionBarsComponent, StockInsightsComponent,
+    ScoreBadgeComponent, RingRadarComponent,
     MatFormFieldModule, MatSelectModule,
     EpsChartComponent,
     ScoreHistoryChartComponent,
@@ -125,32 +125,52 @@ export class StockDetailComponent implements OnInit {
   readonly scoreBarItems = computed<ScoreBarItem[]>(() => {
     const s = this.stock();
     if (!s) return [];
-    const dim = (name: string) => s.scores.find(d => d.name === name)?.score ?? null;
+    const overall = this.overallScore();
+    const overallLabel = s.scores.find(d => d.weight === 0)?.label ?? 'Overall';
     return [
-      { label: 'Overall',     value: dim('Overall')           },
-      { label: 'Conviction',  value: dim('AnalystConviction') },
-      { label: 'Momentum',    value: dim('Momentum')          },
-      { label: 'Fundamental', value: dim('Fundamental')       },
-      { label: 'Growth',      value: dim('Growth')            },
-      { label: 'Sentiment',   value: dim('Sentiment')         },
-      { label: 'AI Insight',  value: dim('AiInsight')         },
-      { label: 'Insider',     value: dim('InsiderActivity')   },
-      { label: 'Income',      value: dim('Income')            },
+      { label: overallLabel, value: overall },
+      ...this.scoreDimensions().map(d => ({ label: d.label, value: d.score })),
     ];
   });
 
-  readonly overallScore    = computed(() => this.stock()?.scores.find(d => d.name === 'Overall')?.score ?? null);
-  readonly compounderScore = computed(() => this.stock()?.meta?.compounderScore ?? null);
-  readonly catalystScore   = computed(() => this.stock()?.meta?.catalystScore   ?? null);
-  readonly momentumProfileScore = computed(() => this.stock()?.meta?.momentumProfileScore ?? null);
+  readonly overallScore = computed<number | null>(() =>
+    this.stock()?.scores.find(d => d.weight === 0)?.score ?? null
+  );
+  readonly foundationScore     = computed(() => this.stock()?.meta?.foundationScore     ?? null);
+  readonly opportunityScore    = computed(() => this.stock()?.meta?.opportunityScore    ?? null);
+  readonly adjustedConvictionScore = computed(() => this.stock()?.meta?.adjustedConvictionScore ?? null);
+  readonly convictionModifiers = computed(() => this.stock()?.meta?.convictionModifiers ?? []);
 
-  /** Dimensions excluding Overall, sorted by display order — fed to radar + bar components. */
+  /** Dimensions excluding the overall/aggregate node, sorted by display order — fed to radar + bar components. */
   readonly scoreDimensions = computed(() =>
     (this.stock()?.scores ?? [])
-      .filter(d => d.name !== 'Overall')
+      .filter(d => d.weight > 0
+        && !StockDetailComponent.FOUNDATION_NAMES.has(d.name)
+        && !StockDetailComponent.OPPORTUNITY_NAMES.has(d.name))
       .sort((a, b) => a.order - b.order)
   );
-  readonly rsRating     = computed(() => this.stock()?.meta?.rsRating ?? null);
+
+  private static readonly FOUNDATION_NAMES = new Set([
+    'ProfitabilityPower', 'BalanceSheetFortress', 'CompoundingGrowth',
+    'CapitalEfficiency', 'ValuationFloor',
+  ]);
+  private static readonly OPPORTUNITY_NAMES = new Set([
+    'PriceMomentum', 'EarningsCatalyst', 'SmartMoneyFlow',
+    'AnalystConviction', 'BreakoutSignals',
+  ]);
+
+  readonly foundationDimensions = computed(() =>
+    (this.stock()?.scores ?? [])
+      .filter(d => StockDetailComponent.FOUNDATION_NAMES.has(d.name))
+      .sort((a, b) => a.order - b.order)
+  );
+  readonly opportunityDimensions = computed(() =>
+    (this.stock()?.scores ?? [])
+      .filter(d => StockDetailComponent.OPPORTUNITY_NAMES.has(d.name))
+      .sort((a, b) => a.order - b.order)
+  );
+
+  readonly rsRating = computed(() => this.stock()?.meta?.rsRating ?? null);
   readonly earningsHistory = computed(() => this.stock()?.earningsHistory ?? []);
   readonly isDiamond           = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
   readonly isSqueezeSetup      = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
@@ -162,9 +182,11 @@ export class StockDetailComponent implements OnInit {
   readonly hedgeFundAccumulating = computed(() => this.stock()?.investmentProfile?.hedgeFundAccumulating ?? false);
 
   // ── Per-dimension score shortcuts (used by qualifier card) ─────────────────
-  readonly convictionScore  = computed(() => this.stock()?.scores.find(d => d.name === 'AnalystConviction')?.score ?? null);
-  readonly momentumDimScore = computed(() => this.stock()?.scores.find(d => d.name === 'Momentum')?.score ?? null);
-  readonly fundamentalScore = computed(() => this.stock()?.scores.find(d => d.name === 'Fundamental')?.score ?? null);
+  readonly convictionScore  = computed(() => this.stock()?.meta?.convictionScore ?? null);
+  readonly momentumDimScore = computed(() =>
+    this.scoreDimensions().find(d => d.order === 0)?.score ?? null);
+  readonly fundamentalScore = computed(() =>
+    this.scoreDimensions().find(d => d.weight > 1.5 && d.order > 4)?.score ?? null);
 
   // ── Chart data ──────────────────────────────────────────────────────────────
   readonly consensusHistory     = computed<ConsensusHistoryPoint[]>(() => this.stock()?.consensusHistory ?? []);
@@ -228,9 +250,12 @@ export class StockDetailComponent implements OnInit {
     return (pt - price) / price;
   });
 
-  readonly growthScore      = computed(() => this.stock()?.scores.find(d => d.name === 'Growth')?.score ?? null);
-  readonly sentimentScore   = computed(() => this.stock()?.scores.find(d => d.name === 'Sentiment')?.score ?? null);
-  readonly insiderScore     = computed(() => this.stock()?.scores.find(d => d.name === 'InsiderActivity')?.score ?? null);
+  readonly growthScore      = computed(() =>
+    this.scoreDimensions().find(d => d.label.toLowerCase().includes('growth'))?.score ?? null);
+  readonly sentimentScore   = computed(() =>
+    this.scoreDimensions().find(d => d.label.toLowerCase().includes('smart') || d.label.toLowerCase().includes('sentiment'))?.score ?? null);
+  readonly insiderScore     = computed(() =>
+    this.scoreDimensions().find(d => d.label.toLowerCase().includes('insider'))?.score ?? null);
 
   /** Total shares bought by insiders in the displayed transaction window (null when no share amounts available). */
   readonly insiderBuyVolume = computed<number | null>(() => {
@@ -251,9 +276,8 @@ export class StockDetailComponent implements OnInit {
   });
 
   // ── Composite profile score velocity (used by flame section) ──────────────
-  readonly compounderVelocity     = computed(() => this.stock()?.meta?.compounderVelocity ?? null);
-  readonly catalystVelocity       = computed(() => this.stock()?.meta?.catalystVelocity ?? null);
-  readonly momentumProfileVelocity = computed(() => this.stock()?.meta?.momentumProfileVelocity ?? null);
+  readonly foundationVelocity  = computed(() => this.stock()?.meta?.foundationVelocity  ?? null);
+  readonly opportunityVelocity = computed(() => this.stock()?.meta?.opportunityVelocity ?? null);
 
   readonly scoreHistory        = signal<ScoreHistoryPoint[]>([]);
   readonly scoreHistoryLoading = signal(false);
@@ -261,7 +285,7 @@ export class StockDetailComponent implements OnInit {
   // ── Collapsible panels ────────────────────────────────────────────────────
   private readonly _panels = signal<Record<string, boolean>>({
     diamond: false, squeeze: false, riser: false,
-    strengths: false, position: false, score: true, providers: true,
+    strengths: false, position: false, foundation: true, opportunity: true, providers: true,
   });
 
   togglePanel(key: string): void {
@@ -292,6 +316,24 @@ export class StockDetailComponent implements OnInit {
   // ── Paired dimension bars (sorted by sub-score count for balanced layout) ─
   readonly pairedDimensions = computed<[ScoreDimension, ScoreDimension | null][]>(() => {
     const dims = this.scoreDimensions();
+    const sorted = [...dims].sort((a, b) => (b.subScores?.length ?? 0) - (a.subScores?.length ?? 0));
+    const pairs: [ScoreDimension, ScoreDimension | null][] = [];
+    for (let i = 0; i < sorted.length; i += 2)
+      pairs.push([sorted[i], sorted[i + 1] ?? null]);
+    return pairs;
+  });
+
+  readonly foundationPairedDimensions = computed<[ScoreDimension, ScoreDimension | null][]>(() => {
+    const dims = this.foundationDimensions();
+    const sorted = [...dims].sort((a, b) => (b.subScores?.length ?? 0) - (a.subScores?.length ?? 0));
+    const pairs: [ScoreDimension, ScoreDimension | null][] = [];
+    for (let i = 0; i < sorted.length; i += 2)
+      pairs.push([sorted[i], sorted[i + 1] ?? null]);
+    return pairs;
+  });
+
+  readonly opportunityPairedDimensions = computed<[ScoreDimension, ScoreDimension | null][]>(() => {
+    const dims = this.opportunityDimensions();
     const sorted = [...dims].sort((a, b) => (b.subScores?.length ?? 0) - (a.subScores?.length ?? 0));
     const pairs: [ScoreDimension, ScoreDimension | null][] = [];
     for (let i = 0; i < sorted.length; i += 2)

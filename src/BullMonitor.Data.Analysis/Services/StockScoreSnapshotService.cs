@@ -48,9 +48,15 @@ public sealed class StockScoreSnapshotService(
             "Score backfill starting: {From} → {To} ({Weeks} weeks)", from, end, totalWeeks);
 
         var completed = 0;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         while (current <= end)
         {
-            var count = await SnapshotDateSinceAsync(current, cancellationToken);
+            // For today (or future dates) use the live interval query — it loads the most
+            // recent available provider data within the staleness window.  SnapshotDateSinceAsync
+            // would filter z.Date >= today and return nothing for un-synced providers.
+            var count = current >= today
+                ? await SnapshotDateAsync(current, cancellationToken)
+                : await SnapshotDateSinceAsync(current, cancellationToken);
             rows.Add(count);
             completed++;
             progress?.Report((completed, totalWeeks));
@@ -86,9 +92,8 @@ public sealed class StockScoreSnapshotService(
                 MomentumScore = r.Scores.MomentumScore,
                 FundamentalScore = r.Scores.FundamentalScore,
                 GrowthScore = r.Scores.GrowthScore,
-                CompounderScore = r.Scores.CompounderScore,
-                CatalystScore = r.Scores.CatalystScore,
-                MomentumProfileScore = r.Scores.MomentumProfileScore,
+                FoundationScore = r.Scores.FoundationScore,
+                OpportunityScore = r.Scores.OpportunityScore,
             })
             .ToList();
 
@@ -115,9 +120,8 @@ public sealed class StockScoreSnapshotService(
                 MomentumScore = r.Scores.MomentumScore,
                 FundamentalScore = r.Scores.FundamentalScore,
                 GrowthScore = r.Scores.GrowthScore,
-                CompounderScore = r.Scores.CompounderScore,
-                CatalystScore = r.Scores.CatalystScore,
-                MomentumProfileScore = r.Scores.MomentumProfileScore,
+                FoundationScore = r.Scores.FoundationScore,
+                OpportunityScore = r.Scores.OpportunityScore,
             })
             .ToList();
 

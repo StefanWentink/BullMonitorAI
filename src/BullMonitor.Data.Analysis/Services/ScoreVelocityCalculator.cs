@@ -67,12 +67,8 @@ internal static class ScoreVelocityCalculator
             ? rows[^1].OverallScore!.Value - rows[0].OverallScore!.Value
             : (double?)null;
 
-        // RankDelta20D — first vs last available rank
-        var firstRank = rows.FirstOrDefault(r => r.Rank.HasValue)?.Rank;
-        var lastRank  = rows.LastOrDefault(r => r.Rank.HasValue)?.Rank;
-        int? rankDelta20D = firstRank.HasValue && lastRank.HasValue
-            ? lastRank.Value - firstRank.Value
-            : null;
+        // RankDelta20D — not available since Rank column was removed
+        int? rankDelta20D = null;
 
         var momentum = ClassifyMomentum(slope, rankDelta20D);
 

@@ -61,8 +61,9 @@ internal sealed class StockAnalysisQuery(
                 ratingHistoryLower: upper.AddDays(-180), zacksTake: 180, tipRanksTake: 180)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return stock?.ToStockAnalysisData() ??
-            throw new KeyNotFoundException($"Stock with symbol {symbol} not found.");
+        return stock is null
+            ? throw new KeyNotFoundException($"Stock with symbol {symbol} not found.")
+            : stock.ToStockAnalysisData();
     }
 
     public async Task<StockAnalysisData?> GetWithLatestData(
@@ -100,6 +101,35 @@ internal sealed class StockAnalysisQuery(
         var basicQuery = BuildSinceQuery(query, since);
 
         var stocks = await basicQuery.ToListAsync(cancellationToken);
+
+        return stocks
+            .Select(stock => stock.ToStockAnalysisData())
+            .ToList();
+    }
+
+    /// <summary>
+    /// Returns <see cref="StockAnalysisData"/> for a targeted subset of active stocks by ID.
+    /// Uses the same <see cref="BuildIntervalQuery"/> shape as <see cref="GetAllActiveWithLatestData"/>
+    /// so scoring results are identical, but only the supplied stock IDs are loaded — reducing
+    /// DB round-trips significantly when callers pre-screen candidates from a cached ranked list.
+    /// </summary>
+    public async Task<List<StockAnalysisData>> GetActiveByIdsWithLatestData(
+        IReadOnlyCollection<int> stockIds,
+        DateOnly referenceDate,
+        DateOnly stalenessCutoff,
+        CancellationToken cancellationToken)
+    {
+        if (stockIds.Count == 0) return [];
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+        var (upper, lower) = ResolveCutoffs(referenceDate, stalenessCutoff);
+
+        IQueryable<stockEntity> query = db
+            .Stocks
+            .AsNoTracking()
+            .Where(s => stockIds.Contains(s.Id));
+
+        var stocks = await BuildIntervalQuery(query, lower, upper).ToListAsync(cancellationToken);
 
         return stocks
             .Select(stock => stock.ToStockAnalysisData())
@@ -221,6 +251,8 @@ internal sealed class StockAnalysisQuery(
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
         var consensusCutoff = upper.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
+        // EDGAR: 8 quarters + 6 annual filings ≈ 3.5 years. Cap at 4 years to cover 5-year CAGR.
+        var edgarCutoff = upper.AddYears(-6);
         // Rating history lower bound: for detail views this is extended to load chart-friendly history
         var ratingLower = ratingHistoryLower ?? lower;
 
@@ -255,10 +287,12 @@ internal sealed class StockAnalysisQuery(
                 .Take(8))
             .Include(s => s.HedgeFundActivities
                 .Where(h => h.Date >= hfCutoff)
-                .OrderByDescending(h => h.Date))
+                .OrderByDescending(h => h.Date)
+                .Take(20))
             .Include(s => s.OptionsActivities
                 .Where(o => o.Date >= optionsCutoff)
-                .OrderByDescending(o => o.Date))
+                .OrderByDescending(o => o.Date)
+                .Take(10))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.Date >= analystCutoff)
                 .OrderByDescending(ar => ar.Date).Take(analystRatingsTake))
@@ -268,7 +302,8 @@ internal sealed class StockAnalysisQuery(
                 .Take(2))
             .Include(s => s.InsiderTransactions
                 .Where(i => i.Date >= insiderCutoff)
-                .OrderByDescending(i => i.Date))
+                .OrderByDescending(i => i.Date)
+                .Take(30))
             .Include(s => s.ShortVolumeDaily
                 .Where(v => v.Date >= svrCutoff && v.Date <= upper)
                 .OrderByDescending(v => v.Date)
@@ -279,7 +314,15 @@ internal sealed class StockAnalysisQuery(
                 .Take(8))
             .Include(s => s.DrugPipelineEntries
                 .OrderBy(d => d.Stage)
-                .ThenBy(d => d.Name));
+                .ThenBy(d => d.Name))
+            .Include(s => s.EdgarFundamentals
+                .Where(e => e.Date >= edgarCutoff)
+                .OrderByDescending(e => e.PeriodEnd)
+                .Take(120))
+            .Include(s => s.FinvizSnapshots
+                .Where(f => f.Date >= lower)
+                .OrderByDescending(f => f.Date)
+                .Take(1));
     }
 
     private static IQueryable<stockEntity> BuildSinceQuery(
@@ -295,7 +338,7 @@ internal sealed class StockAnalysisQuery(
         var insiderCutoff = since.AddDays(-90);   // 90-day SEC window for size-weighted scoring
         var svrCutoff = since.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var consensusCutoff = since.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
-        var quarter = (int)Math.Floor(((decimal)since.Month + 2) / 3);
+        var edgarCutoff = since.AddYears(-6);
 
         return query
             .Where(s => s.IsActive)
@@ -323,16 +366,18 @@ internal sealed class StockAnalysisQuery(
                 .OrderBy(y => y.Date)
                 .Take(1))
             .Include(s => s.EarningsRecords
-                .Where(h => h.FiscalYear <= since.Year && h.FiscalQuarter < quarter)
-                .OrderBy(e => e.FiscalYear)
+                .Where(h => h.Date == null || h.Date <= since)
+                .OrderByDescending(e => e.FiscalYear)
                 .ThenByDescending(e => e.FiscalQuarter)
                 .Take(8))
             .Include(s => s.HedgeFundActivities
                 .Where(h => h.Date >= hfCutoff && h.Date <= since)
-                .OrderByDescending(h => h.Date))
+                .OrderByDescending(h => h.Date)
+                .Take(20))
             .Include(s => s.OptionsActivities
                 .Where(o => o.Date >= optionsCutoff && o.Date <= since)
-                .OrderByDescending(o => o.Date))
+                .OrderByDescending(o => o.Date)
+                .Take(10))
             .Include(s => s.AnalystRatings
                 .Where(ar => ar.Date >= analystCutoff && ar.Date <= since)
                 .OrderByDescending(ar => ar.Date).Take(50))
@@ -342,7 +387,8 @@ internal sealed class StockAnalysisQuery(
                 .Take(2))
             .Include(s => s.InsiderTransactions
                 .Where(i => i.Date >= insiderCutoff && i.Date <= since)
-                .OrderByDescending(i => i.Date))
+                .OrderByDescending(i => i.Date)
+                .Take(30))
             .Include(s => s.ShortVolumeDaily
                 .Where(v => v.Date >= svrCutoff && v.Date <= since)
                 .OrderByDescending(v => v.Date)
@@ -350,7 +396,15 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.ConsensusSnapshots
                 .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= since)
                 .OrderByDescending(c => c.Date)
-                .Take(8));
+                .Take(8))
+            .Include(s => s.EdgarFundamentals
+                .Where(e => e.PeriodEnd >= edgarCutoff && e.PeriodEnd <= since)
+                .OrderByDescending(e => e.PeriodEnd)
+                .Take(120))
+            .Include(s => s.FinvizSnapshots
+                .Where(f => f.Date <= since)
+                .OrderByDescending(f => f.Date)
+                .Take(1));
     }
 
     public async Task<List<(string AnalystName, string? AnalystFirm, double? SuccessRate, double? AvgReturn, int TotalRatings, int RecentBuyCount, int StocksCount, DateOnly MostRecentDate)>> GetAnalystLeaderboardData(

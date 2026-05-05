@@ -77,14 +77,11 @@ public record StockAnalysisMeta
 
     // ── Investment-profile composites ─────────────────────────────────────────────
 
-    /// <summary>Quality + growth composite for long-term compounders.  0–100.</summary>
-    public double? CompounderScore { get; init; }
+    /// <summary>Foundation Score (0–100): Quality×0.40 + CompoundingQuality×0.25 + Growth×0.35. Ring engine only.</summary>
+    public double? FoundationScore { get; init; }
 
-    /// <summary>Catalyst composite for medium-term trades.  0–100.</summary>
-    public double? CatalystScore { get; init; }
-
-    /// <summary>Momentum-profile composite for quick wins.  0–100.</summary>
-    public double? MomentumProfileScore { get; init; }
+    /// <summary>Opportunity Score (0–100): Momentum/SmartMoney/Conviction/EstimateEngine/ValueCatalyst/ForwardMomentum blend. Ring engine only.</summary>
+    public double? OpportunityScore { get; init; }
 
     // ── Score velocity ─────────────────────────────────────────────────────────────
 
@@ -100,12 +97,27 @@ public record StockAnalysisMeta
     /// </summary>
     public bool IsAccelerating { get; init; }
 
-    /// <summary>CompounderScore change since the last snapshot. Null when no snapshot exists.</summary>
-    public double? CompounderVelocity { get; init; }
+    /// <summary>FoundationScore change since the last snapshot. Null when no snapshot exists.</summary>
+    public double? FoundationVelocity { get; init; }
 
-    /// <summary>CatalystScore change since the last snapshot. Null when no snapshot exists.</summary>
-    public double? CatalystVelocity { get; init; }
+    /// <summary>OpportunityScore change since the last snapshot. Null when no snapshot exists.</summary>
+    public double? OpportunityVelocity { get; init; }
 
-    /// <summary>MomentumProfileScore change since the last snapshot. Null when no snapshot exists.</summary>
-    public double? MomentumProfileVelocity { get; init; }
+    /// <summary>
+    /// Factor Ring blended conviction score: Foundation × 0.40 + Opportunity × 0.60.
+    /// Null when ring engine is inactive or insufficient data.
+    /// </summary>
+    public double? ConvictionScore { get; init; }
+
+    /// <summary>
+    /// ConvictionScore after episodic modifier adjustments. The sort key for the command centre.
+    /// </summary>
+    public double? AdjustedConvictionScore { get; init; }
+
+    /// <summary>
+    /// Episodic bonus/penalty signals applied to ConvictionScore for command centre display only.
+    /// Foundation/Opportunity are unaffected. Empty when ring engine is inactive.
+    /// </summary>
+    public IReadOnlyList<ConvictionModifier> ConvictionModifiers { get; init; } = [];
 }
+

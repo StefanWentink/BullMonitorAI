@@ -111,7 +111,7 @@
 
     @if (hd) {
       <g class="tooltip-card">
-        <rect [attr.x]="cardX" y="18" [attr.width]="152" [attr.height]="92"
+        <rect [attr.x]="cardX" y="18" [attr.width]="152" [attr.height]="74"
               rx="5" ry="5" class="tooltip-bg" />
         <text [attr.x]="cardX + 10" y="34" class="tooltip-date">{{ hd.date }}</text>
         <line [attr.x1]="cardX + 10" [attr.x2]="cardX + 142" y1="38" y2="38" class="tooltip-divider" />
@@ -145,3 +145,6 @@
     </span>
   }
 </div>
+@if (needsBackfill()) {
+  <p class="backfill-hint">Foundation &amp; Opportunity lines require a score backfill — run <strong>Recalculate → All</strong> on the dashboard.</p>
+}

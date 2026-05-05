@@ -258,6 +258,44 @@
   text-align: right;
 }
 
+/* ── Conviction modifier chips ── */
+.conviction-modifiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  justify-content: center;
+}
+
+.modifier-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  border: 1px solid;
+  cursor: help;
+
+  .modifier-pts {
+    font-size: 0.62rem;
+    opacity: 0.85;
+  }
+
+  &--bonus {
+    color: #69f0ae;
+    border-color: #69f0ae;
+    background: rgba(105, 240, 174, 0.10);
+  }
+
+  &--malus {
+    color: #ff5252;
+    border-color: #ff5252;
+    background: rgba(255, 82, 82, 0.10);
+  }
+}
+
 /* ── Header footer ── */
 .header-footer {
   display: flex;
@@ -679,11 +717,34 @@
   }
 }
 
-/* Left column: radar stacked above compact score history */
+/* Left column: two radars side by side */
 .score-left-col {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.score-radars-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.radar-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 180px;
+  min-width: 180px;
+}
+
+.radar-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #b0bec5;
+  text-transform: uppercase;
 }
 
 .score-history-inline {

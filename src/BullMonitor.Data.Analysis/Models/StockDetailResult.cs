@@ -55,6 +55,8 @@ public class StockDetailResult
     public DateOnly? TipRanksDataDate { get; init; }
     public DateOnly? PriceDataDate { get; init; }
     public DateOnly? FinraDataDate { get; init; }
+    public DateOnly? EdgarDataDate { get; init; }
+    public DateOnly? FinvizDataDate { get; init; }
 
     // ── Analysis outputs ───────────────────────────────────────────────────────────
 

@@ -82,6 +82,128 @@ public sealed class PortfolioIntelligenceService(
             .ToList();
     }
 
+    public async Task<SwitchAnalysisResult?> GetSwitchAnalysisAsync(
+        int fromStockId, int toStockId, CancellationToken cancellationToken)
+    {
+        var opts   = Options.Value;
+        var ranked = await AnalysisService.GetRankedStocks(null, cancellationToken);
+        var from   = ranked.FirstOrDefault(r => r.StockId == fromStockId);
+        var to     = ranked.FirstOrDefault(r => r.StockId == toStockId);
+        if (from is null || to is null) return null;
+
+        var fromScore = from.Scores.OverallScore ?? 0;
+        var toScore   = to.Scores.OverallScore ?? 0;
+        var fromVel   = from.ScoreVelocity28d ?? 0;
+        var toVel     = to.ScoreVelocity28d ?? 0;
+
+        var momentumDelta = Math.Max(0, toVel - fromVel) * 2.0;
+        var rawBenefit    = toScore - fromScore + momentumDelta;
+        var netBenefit    = rawBenefit - opts.TransactionCostPenalty;
+
+        var recommendation = netBenefit >= opts.SwitchMinNetBenefit ? "Upgrade"
+                           : netBenefit >= 0                        ? "Marginal — not worth the friction"
+                           :                                          "Hold current position";
+
+        var reasons = BuildSwitchReasons(from, to, fromScore, toScore, fromVel, toVel, momentumDelta, netBenefit, opts);
+
+        return new SwitchAnalysisResult
+        {
+            FromStockId        = from.StockId,
+            FromSymbol         = from.Symbol,
+            FromName           = from.Name,
+            FromOverallScore   = Math.Round(fromScore, 1),
+            FromScoreVelocity28d = from.ScoreVelocity28d,
+            FromBuyAdvice      = from.Scores.BuyAdvice,
+            ToStockId          = to.StockId,
+            ToSymbol           = to.Symbol,
+            ToName             = to.Name,
+            ToOverallScore     = Math.Round(toScore, 1),
+            ToScoreVelocity28d = to.ScoreVelocity28d,
+            ToBuyAdvice        = to.Scores.BuyAdvice,
+            SwitchScore        = Math.Round(netBenefit, 1),
+            Recommendation     = recommendation,
+            Reasons            = reasons,
+        };
+    }
+
+    public async Task<IReadOnlyList<ProactiveSwitchResult>> GetProactiveSwitchOpportunitiesAsync(
+        CancellationToken cancellationToken)
+    {
+        var opts      = Options.Value;
+        var positions = await BuildPositionsAsync(null, cancellationToken);
+        var ranked    = await AnalysisService.GetRankedStocks(null, cancellationToken);
+
+        var heldIds    = positions.Select(p => p.StockId).ToHashSet();
+        var pool       = ranked
+            .Where(r => !heldIds.Contains(r.StockId))
+            .Where(r => r.Scores.OverallScore >= 55 && r.TipRanksDataDate is not null)
+            .Take(opts.ProactiveSwitchCandidatePoolSize)
+            .ToList();
+
+        var results = new List<ProactiveSwitchResult>(positions.Count);
+        foreach (var position in positions)
+        {
+            var heldScore = position.CurrentScore ?? 0;
+            var heldVel   = position.ScoreVelocity28d ?? 0;
+
+            var allQualifying = pool
+                .Select(r =>
+                {
+                    var toScore   = r.Scores.OverallScore!.Value;
+                    var toVel     = r.ScoreVelocity28d ?? 0;
+                    var improvement   = toScore - heldScore;
+                    var momentumBonus = Math.Max(0, toVel - heldVel) * 2.0;
+                    var netBenefit    = improvement + momentumBonus - opts.TransactionCostPenalty;
+                    if (netBenefit < opts.SwitchMinNetBenefit) return null;
+
+                    return new ProactiveSwitchOpportunity
+                    {
+                        StockId          = r.StockId,
+                        Symbol           = r.Symbol,
+                        Name             = r.Name,
+                        Sector           = r.Sector,
+                        CurrentPrice     = r.CurrentPrice,
+                        OverallScore     = Math.Round(toScore, 1),
+                        ScoreVelocity28d = r.ScoreVelocity28d,
+                        CurrentRank      = r.Rank,
+                        BuyAdvice        = r.Scores.BuyAdvice,
+                        ScoreImprovement = Math.Round(improvement, 1),
+                        NetBenefit       = Math.Round(netBenefit, 1),
+                        Reasons          = BuildProactiveReasons(r, heldScore, improvement, toVel, heldVel),
+                    };
+                })
+                .OfType<ProactiveSwitchOpportunity>()
+                .OrderByDescending(c => c.NetBenefit)
+                .ToList();
+
+            var qualifyingCount = allQualifying.Count;
+            var sellConviction  = qualifyingCount >= 5 ? SellConviction.High
+                                : qualifyingCount >= 3 ? SellConviction.Moderate
+                                : SellConviction.Low;
+
+            var candidates = allQualifying
+                .Take(opts.ProactiveSwitchTopNPerPosition)
+                .ToList();
+
+            results.Add(new ProactiveSwitchResult
+            {
+                HeldStockId               = position.StockId,
+                HeldSymbol                = position.Symbol,
+                HeldScore                 = position.CurrentScore,
+                HeldVelocity28d           = position.ScoreVelocity28d,
+                HeldPriceReturnSinceEntry  = position.PriceReturnSinceEntry,
+                Candidates                = candidates,
+                QualifyingAlternativeCount = qualifyingCount,
+                SellConviction            = sellConviction,
+            });
+        }
+
+        return results
+            .Where(r => r.Candidates.Count > 0)
+            .OrderByDescending(r => r.Candidates[0].NetBenefit)
+            .ToList();
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────────
 
     private async Task<IReadOnlyList<PortfolioPosition>> BuildPositionsAsync(
@@ -193,6 +315,11 @@ public sealed class PortfolioIntelligenceService(
                 RankDelta         = rankDelta,
                 ScoreTrend        = vel?.ScoreTrend,
                 ScoreMomentum     = vel?.Momentum ?? "Insufficient data",
+                ScoreVelocity7d   = summary?.ScoreVelocity7d,
+                ScoreVelocity28d  = summary?.ScoreVelocity28d,
+                PriceReturnSinceEntry = summary?.CurrentPrice is decimal cp && pos.EntryPrice > 0
+                    ? Math.Round((double)((cp - pos.EntryPrice) / pos.EntryPrice), 4)
+                    : null,
                 MomentumScore     = summary?.Scores.MomentumScore,
                 ConvictionScore   = summary?.Scores.AnalystConvictionScore,
                 GrowthScore       = summary?.Scores.GrowthScore,
@@ -330,6 +457,8 @@ public sealed class PortfolioIntelligenceService(
                     CurrentScore      = Math.Round(r.Scores.OverallScore!.Value, 1),
                     CurrentRank       = r.Rank,
                     ScoreMomentum     = vel?.Momentum ?? "Insufficient data",
+                    ScoreVelocity7d   = r.ScoreVelocity7d,
+                    ScoreVelocity28d  = r.ScoreVelocity28d,
                     InvestmentProfile = r.Scores.BuyAdvice,
                     ScoreImprovement  = Math.Round(improvement, 1),
                     NetBenefit        = Math.Round(netBenefit, 1),
@@ -363,6 +492,66 @@ public sealed class PortfolioIntelligenceService(
         if (r.Scores.GrowthScore is double gs && gs >= 65)
             reasons.Add($"Growth pillar {gs:F0}/100");
 
+        return reasons.Take(3).ToList();
+    }
+
+    private static IReadOnlyList<string> BuildSwitchReasons(
+        Models.StockSummaryResult from,
+        Models.StockSummaryResult to,
+        double fromScore,
+        double toScore,
+        double fromVel,
+        double toVel,
+        double momentumDelta,
+        double netBenefit,
+        StockAnalysisOptions opts)
+    {
+        var reasons = new List<string>();
+
+        var scoreDiff = toScore - fromScore;
+        if (scoreDiff > 0)
+            reasons.Add($"{to.Symbol} scores {toScore:F0} vs {from.Symbol}'s {fromScore:F0} — a {scoreDiff:F1}-point quality improvement.");
+        else if (scoreDiff < 0)
+            reasons.Add($"{to.Symbol} scores {toScore:F0} vs {from.Symbol}'s {fromScore:F0} — {from.Symbol} has a {-scoreDiff:F1}-point quality advantage.");
+        else
+            reasons.Add($"Both stocks score {toScore:F0} — quality is equivalent.");
+
+        if (momentumDelta > 0)
+            reasons.Add($"{to.Symbol} has stronger score velocity (+{toVel:F1} pts/28d) vs {from.Symbol} ({fromVel:F1} pts/28d) — the {momentumDelta:F1}-point momentum bonus tips the scale.");
+        else if (toVel < fromVel && fromVel > 0)
+            reasons.Add($"{from.Symbol}'s 28-day score velocity ({fromVel:F1} pts) is higher than {to.Symbol}'s ({toVel:F1} pts) — {from.Symbol} is currently the stronger trend.");
+
+        reasons.Add($"Transaction friction: −{opts.TransactionCostPenalty:F1} pts. Net switch benefit: {netBenefit:F1} pts (threshold: {opts.SwitchMinNetBenefit:F1}).");
+
+        if (netBenefit >= opts.SwitchMinNetBenefit)
+        {
+            if (to.IsAccelerating) reasons.Add($"{to.Symbol} is accelerating — the 🔥 signal is active, meaning score momentum is building across multiple dimensions.");
+            if (to.Scores.AnalystConvictionScore > from.Scores.AnalystConvictionScore)
+                reasons.Add($"Analysts are more bullish on {to.Symbol} (conviction {to.Scores.AnalystConvictionScore:F0} vs {from.Scores.AnalystConvictionScore:F0}).");
+        }
+        else
+        {
+            reasons.Add($"The quality and momentum advantage does not clear the minimum switch benefit of {opts.SwitchMinNetBenefit:F1} pts. Selling {from.Symbol} and buying {to.Symbol} is not justified at current levels.");
+        }
+
+        return reasons;
+    }
+
+    private static IReadOnlyList<string> BuildProactiveReasons(
+        Models.StockSummaryResult candidate,
+        double heldScore,
+        double improvement,
+        double candidateVel,
+        double heldVel)
+    {
+        var reasons = new List<string>(3);
+        reasons.Add($"Scores {candidate.Scores.OverallScore:F0}/100 — {improvement:F1} pts above your current position.");
+        if (candidateVel > heldVel && candidateVel > 0)
+            reasons.Add($"28-day score velocity +{candidateVel:F1} pts vs your position's {heldVel:F1} pts — {candidate.Symbol} has stronger near-term momentum.");
+        if (candidate.Scores.OverallScore >= 70 && candidate.Scores.AnalystConvictionScore >= 65)
+            reasons.Add($"High conviction: analyst conviction score {candidate.Scores.AnalystConvictionScore:F0}/100 with {candidate.AnalystCount} analysts covering.");
+        if (candidate.IsAccelerating)
+            reasons.Add($"Accelerating — the 🔥 signal is active.");
         return reasons.Take(3).ToList();
     }
 

@@ -17,6 +17,10 @@ internal static class SyncEndpointHelper
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime)
     {
+        // Pre-register as running so the first progress poll sees an active state
+        // and keeps polling while the background task loads its stock list.
+        progressService.Start(progressKey, 0);
+
         _ = Task.Run(async () =>
         {
             await using var scope = scopeFactory.CreateAsyncScope();

@@ -14,4 +14,5 @@ public record ProviderAvailabilityStatus
     public required ProviderName Provider { get; init; }
     public bool IsKnown { get; init; } = true;
     public DateTime? LastUnavailableAt { get; init; }
+    public DateTime? LastSyncedAt { get; init; }
 }

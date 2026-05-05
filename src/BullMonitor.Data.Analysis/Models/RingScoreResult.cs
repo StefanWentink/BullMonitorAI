@@ -2,48 +2,71 @@ namespace BullMonitor.Data.Analysis.Models;
 
 /// <summary>
 /// Output of the Factor Ring engine (<c>FactorRingEngine.Compute</c>).
-/// Carries the 8 ring nodes, the two independent scores, the blended ConvictionScore
+/// Carries the 8 ring nodes, the two primary scores (Foundation + Opportunity),
+/// the blended ConvictionScore, an adjusted ConvictionScore with episodic modifiers,
 /// and metadata about forward signal convergence.
 /// </summary>
 public record RingScoreResult
 {
     /// <summary>
-    /// All scored ring nodes: 4 pillars (Momentum, Conviction, Growth, Quality) +
-    /// 4 bridges (Smart Money, Estimate Engine, Compounding Quality, Value Catalyst) +
-    /// the OverallRingScore node. Does not include ForwardMomentumScore.
+    /// All scored ring nodes: 4 pillars + 4 bridges + OverallRingScore.
+    /// Does not include ForwardMomentumScore (accessed separately).
     /// </summary>
     public IReadOnlyList<ScoreDimension> RingDimensions { get; init; } = [];
 
-    /// <summary>
-    /// Weighted composite of all 8 ring nodes (pillars weight 2.0, bridges weight 1.25).
-    /// Represents cross-sectional quality: "how good is this stock right now?"
-    /// Null when no ring node has sufficient data.
-    /// </summary>
+    /// <summary>Scored ring nodes that belong to the Foundation ring (Quality, CompoundingQuality, Growth).</summary>
+    public IReadOnlyList<ScoreDimension> FoundationDimensions { get; init; } = [];
+
+    /// <summary>Scored ring nodes that belong to the Opportunity ring (Momentum, SmartMoney, Conviction, EstimateEngine, ValueCatalyst, ForwardMomentum).</summary>
+    public IReadOnlyList<ScoreDimension> OpportunityDimensions { get; init; } = [];
+
+    /// <summary>Weighted composite of all 8 ring nodes (pillars 2.0, bridges 1.25).</summary>
     public ScoreDimension? OverallRingScore { get; init; }
 
     /// <summary>
-    /// 7 change-signal composite: "which stocks are developing into winners?"
-    /// Includes convergence premium when ≥4 signals are active and raw > 50.
-    /// Null when fewer than 1 leaf has data.
+    /// Foundation Score (0–100): business quality floor.
+    /// Weighted blend: Quality (40%), CompoundingQuality (25%), Growth (35%).
+    /// Changes slowly over weeks/months.
+    /// </summary>
+    public double? FoundationScore { get; init; }
+
+    /// <summary>
+    /// Opportunity Score (0–100): "is NOW the right moment?"
+    /// Weighted blend: Momentum (20%), SmartMoney (15%), Conviction (20%),
+    /// EstimateEngine (15%), ValueCatalyst (10%), ForwardMomentum (20%).
+    /// Changes daily.
+    /// </summary>
+    public double? OpportunityScore { get; init; }
+
+    /// <summary>
+    /// 7 change-signal composite: ForwardMomentumScore — "which stocks are developing into winners?"
+    /// Includes convergence premium when ≥4 signals are active and raw &gt; 50.
     /// </summary>
     public ScoreDimension? ForwardMomentumScore { get; init; }
 
     /// <summary>
-    /// Blended Q1 answer: <c>OverallRingScore × 0.40 + ForwardMomentumScore × 0.60</c>.
-    /// Falls back to OverallRingScore alone when ForwardMomentumScore is null.
-    /// Null when both are null.
+    /// Blended Q1 answer: <c>Foundation × 0.40 + Opportunity × 0.60</c>.
+    /// Falls back to FoundationScore alone when OpportunityScore is null.
     /// </summary>
     public double? ConvictionScore { get; init; }
 
     /// <summary>
-    /// Count of ForwardMomentumScore leaves that produced a non-null score (0–7).
-    /// Frontend displays "N/7 signals active".
+    /// ConvictionScore after applying episodic <see cref="ConvictionModifiers"/>.
+    /// This is the sort key for the Command Centre card list.
+    /// Clamped to [0, 100].
     /// </summary>
-    public int ActiveForwardSignals { get; init; }
+    public double? AdjustedConvictionScore { get; init; }
 
     /// <summary>
-    /// True when the convergence premium (×1.08) was applied to ForwardMomentumScore
-    /// because ≥4 change signals were active and the raw score exceeded 50.
+    /// Episodic bonus/penalty signals (squeeze setups, earnings risk, insider clusters, etc.).
+    /// Applied to ConvictionScore for the Command Centre display only — Foundation and
+    /// Opportunity scores are unaffected.
     /// </summary>
+    public IReadOnlyList<ConvictionModifier> ConvictionModifiers { get; init; } = [];
+
+    /// <summary>Count of ForwardMomentumScore leaves that produced a non-null score (0–10).</summary>
+    public int ActiveForwardSignals { get; init; }
+
+    /// <summary>True when the convergence premium (×1.08) was applied to ForwardMomentumScore.</summary>
     public bool ConvergencePremiumApplied { get; init; }
 }

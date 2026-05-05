@@ -31,8 +31,18 @@ function barClass(v: number | null | undefined): string {
            [matTooltip]="dimension().description"
            matTooltipPosition="above">
         <span class="dim-label">{{ dimension().label }}</span>
-        <span class="dim-score" [style.color]="headerColor()">
-          {{ dimension().score != null ? (dimension().score! | number:'1.0-1') : '–' }}
+        <span class="dim-header-right">
+          @if (dimension().coverage < 100) {
+            <span class="dim-coverage"
+                  [class.dim-coverage--low]="dimension().coverage < 50"
+                  [matTooltip]="'Data coverage: ' + dimension().coverage + '%'"
+                  matTooltipPosition="above">
+              {{ dimension().coverage }}%
+            </span>
+          }
+          <span class="dim-score" [style.color]="headerColor()">
+            {{ dimension().score != null ? (dimension().score! | number:'1.0-1') : '–' }}
+          </span>
         </span>
       </div>
 
@@ -75,6 +85,23 @@ function barClass(v: number | null | undefined): string {
       align-items: baseline;
       margin-bottom: 8px;
       cursor: default;
+    }
+
+    .dim-header-right {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dim-coverage {
+      font-size: 10px;
+      color: #ffffff55;
+      background: #ffffff12;
+      border-radius: 4px;
+      padding: 0 5px;
+
+      &--low { color: #ffa726; background: #e6510022; }
     }
 
     .dim-label {

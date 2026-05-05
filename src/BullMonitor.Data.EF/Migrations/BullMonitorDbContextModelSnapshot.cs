@@ -872,6 +872,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
 
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("LastUnavailableAt")
                         .HasColumnType("datetime2");
 
@@ -899,25 +902,10 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<double?>("CatalystScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("CompounderScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("CompoundingQualityScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("ConvictionScore")
-                        .HasColumnType("float");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<double?>("DataCoverage")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("EstimateEngineScore")
+                    b.Property<double?>("FoundationScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("FundamentalScore")
@@ -926,22 +914,13 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("GrowthScore")
                         .HasColumnType("float");
 
-                    b.Property<double?>("MomentumProfileScore")
-                        .HasColumnType("float");
-
                     b.Property<double?>("MomentumScore")
                         .HasColumnType("float");
 
+                    b.Property<double?>("OpportunityScore")
+                        .HasColumnType("float");
+
                     b.Property<double?>("OverallScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("QualityScore")
-                        .HasColumnType("float");
-
-                    b.Property<int?>("Rank")
-                        .HasColumnType("int");
-
-                    b.Property<double?>("SmartMoneyScore")
                         .HasColumnType("float");
 
                     b.Property<DateOnly>("SnapshotDate")
@@ -949,12 +928,6 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Property<int>("StockId")
                         .HasColumnType("int");
-
-                    b.Property<int?>("UniverseSize")
-                        .HasColumnType("int");
-
-                    b.Property<double?>("ValueCatalystScore")
-                        .HasColumnType("float");
 
                     b.HasKey("Id");
 
@@ -1878,7 +1851,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.EdgarFundamental", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("EdgarFundamentals")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1922,7 +1895,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FinvizSnapshot", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("FinvizSnapshots")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2183,6 +2156,10 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("DrugPipelineEntries");
 
                     b.Navigation("EarningsRecords");
+
+                    b.Navigation("EdgarFundamentals");
+
+                    b.Navigation("FinvizSnapshots");
 
                     b.Navigation("FmpRatings");
 

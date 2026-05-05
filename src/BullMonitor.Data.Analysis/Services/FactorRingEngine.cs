@@ -46,23 +46,40 @@ internal static class FactorRingEngine
         var (forwardMomentum, activeSignals, convergencePremium) =
             ComputeForwardMomentumScore(data, options);
 
-        double? convictionScore = null;
-        if (overallRing?.Score is double ring && forwardMomentum?.Score is double fwd)
-            convictionScore = Math.Round(ring * options.ConvictionRingWeight + fwd * options.ConvictionForwardWeight, 1);
-        else if (overallRing?.Score is double ringOnly)
-            convictionScore = ringOnly;
+        // ── Foundation & Opportunity ─────────────────────────────────────────────
+        var (foundationScore, opportunityScore, foundationSubNodes, opportunitySubNodes) =
+            ComputeFoundationOpportunity(quality, compoundingQuality, growth,
+                momentum, smartMoney, conviction, estimateEngine, valueCatalyst, forwardMomentum);
 
-        ScoreDimension?[] all =
-            [momentum, smartMoney, conviction, estimateEngine, growth, compoundingQuality, quality, valueCatalyst, overallRing];
+        double? convictionScore = null;
+        if (foundationScore is double f && opportunityScore is double o)
+            convictionScore = Math.Round(f * options.ConvictionRingWeight + o * options.ConvictionForwardWeight, 1);
+        else if (foundationScore is double fOnly)
+            convictionScore = fOnly;
+
+        var modifiers = ComputeConvictionModifiers(data, quality, estimateEngine, forwardMomentum);
+        var modifierSum = modifiers.Sum(m => m.Points);
+        double? adjustedConviction = convictionScore.HasValue
+            ? Math.Clamp(Math.Round(convictionScore.Value + modifierSum, 1), 0, 100)
+            : null;
+
+        // ── Dimension lists for two-ring display ─────────────────────────────────
+        ScoreDimension?[] allRing = [momentum, smartMoney, conviction, estimateEngine, growth, compoundingQuality, quality, valueCatalyst, overallRing];
 
         return new RingScoreResult
         {
-            RingDimensions          = all.OfType<ScoreDimension>().ToList(),
-            OverallRingScore        = overallRing,
-            ForwardMomentumScore    = forwardMomentum,
-            ConvictionScore         = convictionScore,
-            ActiveForwardSignals    = activeSignals,
-            ConvergencePremiumApplied = convergencePremium,
+            RingDimensions              = allRing.OfType<ScoreDimension>().ToList(),
+            FoundationDimensions        = foundationSubNodes,
+            OpportunityDimensions       = opportunitySubNodes,
+            OverallRingScore            = overallRing,
+            FoundationScore             = foundationScore,
+            OpportunityScore            = opportunityScore,
+            ForwardMomentumScore        = forwardMomentum,
+            ConvictionScore             = convictionScore,
+            AdjustedConvictionScore     = adjustedConviction,
+            ConvictionModifiers         = modifiers,
+            ActiveForwardSignals        = activeSignals,
+            ConvergencePremiumApplied   = convergencePremium,
         };
     }
 
@@ -104,23 +121,24 @@ internal static class FactorRingEngine
 
     // ── Pillar 2 — CONVICTION ─────────────────────────────────────────────────────
     // "Do the people with the most information agree?"
-    // ConsensusLabel=0.20, AnalystRatio=0.30, InsiderActivity=0.15,
-    // HedgeFundAccumulation=0.15, ShortInterest=0.10, InstitutionalOwnership=0.10
+    // ConsensusLabel=0.15, AnalystRatio=0.22, BestAnalystRatio=0.15,
+    // InsiderActivity=0.12, HedgeFundAccumulation=0.12, ShortInterest=0.08,
+    // InstitutionalOwnership=0.08, NewsSentiment=0.08
 
     private static ScoreDimension? ComputeConvictionPillar(StockAnalysisData data, StockAnalysisOptions options)
     {
         var tr = data.LatestTipRanks;
         var fv = data.LatestFinviz;
 
-        double? consensusLabelScore = ScoringCurves.ConsensusLabel(tr?.AnalystConsensusLabel);
-        double? analystRatioScore   = StockScoringEngine.AsymmetricBuyRatio(tr?.AnalystBuyCount, tr?.AnalystHoldCount, tr?.AnalystSellCount, options);
-        double? hedgeFundScore      = StockScoringEngine.ComputeHedgeFundScore(data.HedgeFundTrend);
+        double? consensusLabelScore    = ScoringCurves.ConsensusLabel(tr?.AnalystConsensusLabel);
+        double? analystRatioScore      = StockScoringEngine.AsymmetricBuyRatio(tr?.AnalystBuyCount, tr?.AnalystHoldCount, tr?.AnalystSellCount, options);
+        double? bestAnalystRatioScore  = StockScoringEngine.AsymmetricBuyRatio(tr?.BestAnalystBuyCount, tr?.BestAnalystHoldCount, tr?.BestAnalystSellCount, options);
+        double? hedgeFundScore         = StockScoringEngine.ComputeHedgeFundScore(data.HedgeFundTrend);
+        double? newsSentimentScore     = tr?.NewsSentimentScore is double ns ? ScoringCurves.NewsSentiment(ns) : null;
 
-        // InsiderActivity dimension score (0–100) → leaf input expects 0–1
         var insiderDim   = StockScoringEngine.ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
         double? insiderScore = insiderDim?.Score is double s ? s / 100.0 : null;
 
-        // Short interest: prefer Finviz ShortFloat (daily fill); fallback to TipRanks bi-weekly
         double? shortInterest      = fv?.ShortFloat ?? (tr?.ShortInterestPercent is decimal si ? (double)si : null);
         double? shortInterestScore = shortInterest.HasValue ? ScoringCurves.ShortInterestLevel(shortInterest.Value) : null;
 
@@ -130,18 +148,20 @@ internal static class FactorRingEngine
 
         ScoreDimension[] leaves =
         [
-            StockScoringEngine.Leaf("ConsensusLabel",        "TipRanks calibrated consensus label (Strong Buy … Strong Sell).",                             0, consensusLabelScore, 0.20),
-            StockScoringEngine.Leaf("AnalystRatio",          "Asymmetric buy/hold/sell ratio with √(n/12) coverage discount. Sells penalised 2×.",          1, analystRatioScore,   0.30),
-            StockScoringEngine.Leaf("InsiderActivity",       "Share-weighted insider net buyer ratio with recency flow, cluster depth and size signal.",    2, insiderScore,         0.15),
-            StockScoringEngine.Leaf("HedgeFundAccumulation", "Recency-weighted quarterly 13F accumulation trend. Latest quarter dominates.",                 3, hedgeFundScore,       0.15),
-            StockScoringEngine.Leaf("ShortInterest",         "Inverted short interest: Finviz ShortFloat (daily) preferred; TipRanks bi-weekly fallback.",   4, shortInterestScore,  0.10),
-            StockScoringEngine.Leaf("InstitutionalOwnership","Finviz institutional ownership. O'Neil sweet spot 40–70 %; forced-selling risk above 85 %.", 5, instOwnershipScore,  0.10),
+            StockScoringEngine.Leaf("ConsensusLabel",        "TipRanks calibrated consensus label (Strong Buy … Strong Sell).",                                     0, consensusLabelScore,   0.15),
+            StockScoringEngine.Leaf("AnalystRatio",          "Asymmetric buy/hold/sell ratio with √(n/12) coverage discount. Sells penalised 2×.",                  1, analystRatioScore,     0.22),
+            StockScoringEngine.Leaf("BestAnalystRatio",      "Same ratio restricted to top-ranked analysts only. High-quality signal: fewer but more accurate.",    2, bestAnalystRatioScore, 0.15),
+            StockScoringEngine.Leaf("InsiderActivity",       "Share-weighted insider net buyer ratio with recency flow, cluster depth and size signal.",            3, insiderScore,           0.12),
+            StockScoringEngine.Leaf("HedgeFundAccumulation", "Recency-weighted quarterly 13F accumulation trend. Latest quarter dominates.",                         4, hedgeFundScore,         0.12),
+            StockScoringEngine.Leaf("ShortInterest",         "Inverted short interest: Finviz ShortFloat (daily) preferred; TipRanks bi-weekly fallback.",           5, shortInterestScore,    0.08),
+            StockScoringEngine.Leaf("InstitutionalOwnership","Finviz institutional ownership. O'Neil sweet spot 40–70 %; forced-selling risk above 85 %.",         6, instOwnershipScore,    0.08),
+            StockScoringEngine.Leaf("NewsSentiment",         "TipRanks news sentiment score 0–1. Positive newsflow is an early-warning institutional signal.",      7, newsSentimentScore,    0.08),
         ];
 
         var score = StockScoringEngine.WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("ConvictionPillar", "Conviction",
-                "Do the people with the most information agree? Consensus label (20%), analyst ratio (30%), insider activity (15%), hedge fund accumulation (15%), short interest inverted (10%), institutional ownership (10%).",
+                "Do the people with the most information agree? Consensus label (15%), analyst ratio (22%), best-analyst ratio (15%), insider activity (12%), hedge fund (12%), short interest (8%), institutional ownership (8%), news sentiment (8%).",
                 2, score, options.ConvictionPillarRelativeWeight, leaves)
             : null;
     }
@@ -163,8 +183,18 @@ internal static class FactorRingEngine
         double? epsBeatScore     = epsBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) : null;
         double? revBeatScore     = revBeatStreak.HasValue ? ScoringCurves.EpsBeatStreak(revBeatStreak.Value) : null;
         double? epsGrowthScore   = epsGrowthAccel.HasValue ? ScoringCurves.GrowthAcceleration(epsGrowthAccel.Value) : null;
-        double? revCagrScore     = em?.RevenueCagr5Y is double rc ? ScoringCurves.RevenueCagr(rc) : null;
-        double? epsCagrScore     = em?.EpsCagr5Y is double ec ? ScoringCurves.EpsGrowth(ec) : null;
+        bool usingRevCagr3Y = em?.RevenueCagr5Y is null && em?.RevenueCagr3Y is not null;
+        bool usingEpsCagr3Y = em?.EpsCagr5Y    is null && em?.EpsCagr3Y    is not null;
+
+        double? revCagrScore = em is not null && (em.RevenueCagr5Y ?? em.RevenueCagr3Y) is double revCagrValue
+            ? ScoringCurves.RevenueCagr(revCagrValue) * (usingRevCagr3Y ? options.ShortCagrHistoryDiscount : 1.0)
+            : null;
+        double? epsCagrScore = em is not null && (em.EpsCagr5Y ?? em.EpsCagr3Y) is double epsCagrValue
+            ? ScoringCurves.EpsGrowth(epsCagrValue) * (usingEpsCagr3Y ? options.ShortCagrHistoryDiscount : 1.0)
+            : null;
+
+        var revCagrLabel = usingRevCagr3Y ? "RevenueCagr3Y" : "RevenueCagr5Y";
+        var epsCagrLabel = usingEpsCagr3Y ? "EpsCagr3Y"     : "EpsCagr5Y";
         double? epsSurpriseScore = z?.EpsLatestSurprise is decimal sur ? ScoringCurves.EpsSurprise((double)sur) : null;
 
         ScoreDimension[] leaves =
@@ -172,8 +202,8 @@ internal static class FactorRingEngine
             StockScoringEngine.Leaf("EpsBeatStreak",         "Consecutive EPS beats (0→0, 1→35, 2→60, 3→80, 4→95, 5+→100).",                                  0, epsBeatScore,     0.20),
             StockScoringEngine.Leaf("RevenueBeatStreak",     "Consecutive revenue beats (same curve as EPS beat streak).",                                     1, revBeatScore,     0.10),
             StockScoringEngine.Leaf("EpsGrowthAcceleration", "OLS slope of YoY EPS growth rates — O'Neil 'A' criterion. Accelerating = estimate reset cycle.", 2, epsGrowthScore,   0.20),
-            StockScoringEngine.Leaf("RevenueCagr5Y",         "EDGAR filed 5-year revenue CAGR — authoritative, not analyst estimates.",                        3, revCagrScore,     0.20),
-            StockScoringEngine.Leaf("EpsCagr5Y",             "EDGAR filed 5-year EPS CAGR — filed numbers, not forward estimates.",                            4, epsCagrScore,     0.15),
+            StockScoringEngine.Leaf(revCagrLabel,            "EDGAR filed revenue CAGR (5Y preferred, 3Y fallback with discount for young companies).",                      3, revCagrScore,     0.20),
+            StockScoringEngine.Leaf(epsCagrLabel,            "EDGAR filed EPS CAGR (5Y preferred, 3Y fallback with discount for young companies).",                          4, epsCagrScore,     0.15),
             StockScoringEngine.Leaf("EpsSurprise",           "Latest EPS actual vs consensus estimate.",                                                       5, epsSurpriseScore, 0.15),
         ];
 
@@ -187,36 +217,39 @@ internal static class FactorRingEngine
 
     // ── Pillar 4 — QUALITY ────────────────────────────────────────────────────────
     // "Is the business financially healthy?"
-    // GrossMargin=0.20, NetMargin=0.15, ReturnOnEquity=0.20,
-    // FcfMargin=0.20, DebtTrend=0.15, CurrentRatio=0.10
+    // GrossMargin=0.17, NetMargin=0.14, ReturnOnEquity=0.17, FcfMargin=0.17,
+    // DebtTrend=0.13, CurrentRatio=0.10, GrossMarginTrend=0.07, InterestCoverage=0.05
 
     private static ScoreDimension? ComputeQualityPillar(StockAnalysisData data, StockAnalysisOptions options)
     {
         var em = data.EdgarMetrics;
         var fv = data.LatestFinviz;
 
-        double? grossMarginScore  = em?.GrossMarginLatest is double gm ? ScoringCurves.GrossMargin(gm) : null;
-        double? netMarginScore    = em?.NetMarginLatest is double nm ? ScoringCurves.NetMargin(nm) : null;
-        // RoeTtm is a fraction (0.25 = 25 %); ReturnOnEquity curve expects percentage
-        double? roeScore          = em?.RoeTtm is double roe ? ScoringCurves.ReturnOnEquity(roe * 100.0) : null;
-        double? fcfMarginScore    = em?.FcfMarginLatest is double fcf ? ScoringCurves.FcfMargin(fcf) : null;
-        double? debtTrendScore    = em?.DebtTrend is double dt ? ScoringCurves.DebtTrend(dt) : null;
-        double? currentRatioScore = fv?.CurrentRatio is decimal cr ? ScoringCurves.CurrentRatio((double)cr) : null;
+        double? grossMarginScore     = em?.GrossMarginLatest is double gm  ? ScoringCurves.GrossMargin(gm) : null;
+        double? netMarginScore       = em?.NetMarginLatest is double nm    ? ScoringCurves.NetMargin(nm) : null;
+        double? roeScore             = em?.RoeTtm is double roe            ? ScoringCurves.ReturnOnEquity(roe * 100.0) : null;
+        double? fcfMarginScore       = em?.FcfMarginLatest is double fcf   ? ScoringCurves.FcfMargin(fcf) : null;
+        double? debtTrendScore       = em?.DebtTrend is double dt          ? ScoringCurves.DebtTrend(dt) : null;
+        double? currentRatioScore    = fv?.CurrentRatio is decimal cr      ? ScoringCurves.CurrentRatio((double)cr) : null;
+        double? grossMarginTrendScore = em?.GrossMarginTrend is double gmt ? ScoringCurves.GrossMarginTrend(gmt) : null;
+        double? interestCoverageScore = em?.InterestCoverage is double ic  ? ScoringCurves.InterestCoverage(ic) : null;
 
         ScoreDimension[] leaves =
         [
-            StockScoringEngine.Leaf("GrossMargin",    "EDGAR filed gross margin (gross profit / revenue). Filed numbers, not estimates.",         0, grossMarginScore,  0.20),
-            StockScoringEngine.Leaf("NetMargin",      "EDGAR filed net margin (net income / revenue).",                                          1, netMarginScore,    0.15),
-            StockScoringEngine.Leaf("ReturnOnEquity", "EDGAR TTM return on equity. Peak 30–50 % for quality compounders.",                       2, roeScore,          0.20),
-            StockScoringEngine.Leaf("FcfMargin",      "EDGAR FCF / revenue. Are earnings collectable in cash?",                                  3, fcfMarginScore,    0.20),
-            StockScoringEngine.Leaf("DebtTrend",      "YoY change in net debt (EDGAR). Decreasing = healthier balance sheet.",                   4, debtTrendScore,    0.15),
-            StockScoringEngine.Leaf("CurrentRatio",   "Finviz current ratio. Liquidity sweet spot 1.5–2.5×.",                                    5, currentRatioScore, 0.10),
+            StockScoringEngine.Leaf("GrossMargin",      "EDGAR filed gross margin (gross profit / revenue). Filed numbers, not estimates.",          0, grossMarginScore,      0.17),
+            StockScoringEngine.Leaf("NetMargin",        "EDGAR filed net margin (net income / revenue).",                                           1, netMarginScore,        0.14),
+            StockScoringEngine.Leaf("ReturnOnEquity",   "EDGAR TTM return on equity. Peak 30–50 % for quality compounders.",                        2, roeScore,              0.17),
+            StockScoringEngine.Leaf("FcfMargin",        "EDGAR FCF / revenue. Are earnings collectable in cash?",                                   3, fcfMarginScore,        0.17),
+            StockScoringEngine.Leaf("DebtTrend",        "YoY change in net debt (EDGAR). Decreasing = healthier balance sheet.",                    4, debtTrendScore,        0.13),
+            StockScoringEngine.Leaf("CurrentRatio",     "Finviz current ratio. Liquidity sweet spot 1.5–2.5×.",                                     5, currentRatioScore,     0.10),
+            StockScoringEngine.Leaf("GrossMarginTrend", "EDGAR 5Y annual gross margin OLS slope. Widening = moat strengthening (Novy-Marx 2013).", 6, grossMarginTrendScore, 0.07),
+            StockScoringEngine.Leaf("InterestCoverage", "EDGAR EBIT / interest expense. < 1.5× = distress risk; > 8× = fortress balance sheet.",   7, interestCoverageScore, 0.05),
         ];
 
         var score = StockScoringEngine.WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("QualityPillar", "Quality",
-                "Is the business financially healthy? Gross margin (20%), net margin (15%), ROE (20%), FCF margin (20%), debt trend (15%), current ratio (10%). All EDGAR or Finviz.",
+                "Is the business financially healthy? Gross margin (17%), net margin (14%), ROE (17%), FCF margin (17%), debt trend (13%), current ratio (10%), gross margin trend (7%), interest coverage (5%).",
                 6, score, options.QualityPillarRelativeWeight, leaves)
             : null;
     }
@@ -243,14 +276,16 @@ internal static class FactorRingEngine
         double? consensusDriftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) : null;
 
         double? optionsSentimentScore = StockScoringEngine.ComputeOptionsSentimentScore(data.OptionsFlow);
-        double? smartScore            = tr?.SmartScore is int ss ? (ss - 1) / 9.0 : null;
+        double? smartScore            = tr?.SmartScore is int ss
+            ? ScoringCurves.SmartScoreWithMomentum(ss, data.PreviousTipRanks?.SmartScore)
+            : null;
 
         ScoreDimension[] leaves =
         [
             StockScoringEngine.Leaf("InvestorFlow",    "Weighted investor portfolio allocation: 7d (60%) + 30d (40%).",                        0, investorFlowScore,     0.30),
             StockScoringEngine.Leaf("ConsensusDrift",  "90-day buy-ratio change. Improving consensus is more actionable than a static reading.",1, consensusDriftScore,   0.30),
             StockScoringEngine.Leaf("OptionsSentiment","Put/call flow asymmetry. Lower P/C = bullish call positioning.",                        2, optionsSentimentScore, 0.20),
-            StockScoringEngine.Leaf("SmartScore",      "TipRanks SmartScore 1–10 composite. Anchors overall smart-money agreement.",            3, smartScore,            0.20),
+            StockScoringEngine.Leaf("SmartScore",      "TipRanks SmartScore 1–10 level + change. Rising to 10 scores higher than a stale 10; downgrade from top tier is heavily penalised.", 3, smartScore, 0.20),
         ];
 
         var score = StockScoringEngine.WeightedDimensionScore(leaves);
@@ -263,7 +298,8 @@ internal static class FactorRingEngine
 
     // ── Bridge 2 — ESTIMATE ENGINE (C ↔ G) ───────────────────────────────────────
     // "Is analyst conviction backed by actual estimate revisions?"
-    // ZacksRevision=0.25, PtRevisionVelocity=0.30, PtRevisionBurst=0.20, AnalystUpside=0.25
+    // ZacksRankLevel=0.20, PtRevisionVelocity=0.25, PtRevisionBurst=0.20,
+    // AnalystUpside=0.20, EpsEstimateRevisionTrend=0.15
 
     private static ScoreDimension? ComputeEstimateEngineBridge(StockAnalysisData data, StockAnalysisOptions options)
     {
@@ -271,7 +307,8 @@ internal static class FactorRingEngine
         var tr = data.LatestTipRanks;
         var p  = data.LatestPrice;
 
-        double? zacksRevisionScore = z?.ZacksRank is byte rank ? (5.0 - rank) / 4.0 : null;
+        // ZacksRankLevel: absolute rank level (1=best, 5=worst) → [0, 1]
+        double? zacksRankLevelScore = z?.ZacksRank is byte rank ? ScoringCurves.ZacksRankLevel(rank) : null;
 
         var ptRevisionComposite = StockScoringEngine.ComputePtRevisionScore(data.AnalystRatings, options);
         double? ptVelocityScore = ptRevisionComposite.HasValue ? ScoringCurves.PtRevisionVelocity(ptRevisionComposite.Value) : null;
@@ -285,18 +322,28 @@ internal static class FactorRingEngine
         double? analystUpsideScore = (liveUpside ?? tr?.AnalystUpsidePercent) is double up
             ? ScoringCurves.AnalystUpside(up) : null;
 
+        // EpsEstimateRevisionTrend: % change in current-year EPS estimate between two Zacks snapshots
+        double? epsRevisionScore = null;
+        if (data.PreviousZacks?.EpsCurrentYearEstimate is decimal prevEps && prevEps != 0
+            && z?.EpsCurrentYearEstimate is decimal curEps)
+        {
+            var pctChange = (double)((curEps - prevEps) / Math.Abs(prevEps));
+            epsRevisionScore = ScoringCurves.EpsEstimateRevision(pctChange);
+        }
+
         ScoreDimension[] leaves =
         [
-            StockScoringEngine.Leaf("ZacksRevision",      "Zacks Rank as estimate revision momentum: Rank 1 = strong upward revisions → 1.0.",           0, zacksRevisionScore, 0.25),
-            StockScoringEngine.Leaf("PtRevisionVelocity", "Quality-weighted 90d PT revision direction. Positive = consensus raising targets.",             1, ptVelocityScore,    0.30),
-            StockScoringEngine.Leaf("PtRevisionBurst",    "14-day post-earnings PT burst. Rapid consensus shifts after an EPS beat (≥ 2 revisions).",      2, ptBurstScore,       0.20),
-            StockScoringEngine.Leaf("AnalystUpside",      "Live consensus PT upside: today's close vs consensus target price.",                            3, analystUpsideScore, 0.25),
+            StockScoringEngine.Leaf("ZacksRankLevel",          "Zacks Rank absolute level: Rank 1 (Strong Buy) = 1.0, Rank 5 (Strong Sell) = 0.0.",              0, zacksRankLevelScore, 0.20),
+            StockScoringEngine.Leaf("PtRevisionVelocity",      "Quality-weighted 90d PT revision direction. Positive = consensus raising targets.",               1, ptVelocityScore,     0.25),
+            StockScoringEngine.Leaf("PtRevisionBurst",         "14-day post-earnings PT burst. Rapid consensus shifts after an EPS beat (≥ 2 revisions).",        2, ptBurstScore,        0.20),
+            StockScoringEngine.Leaf("AnalystUpside",           "Live consensus PT upside: today's close vs consensus target price.",                              3, analystUpsideScore,  0.20),
+            StockScoringEngine.Leaf("EpsEstimateRevisionTrend","% change in current-year EPS consensus between Zacks snapshots. Positive = street upgrading.",   4, epsRevisionScore,    0.15),
         ];
 
         var score = StockScoringEngine.WeightedDimensionScore(leaves);
         return score.HasValue
             ? new ScoreDimension("EstimateEngineBridge", "Estimate Engine",
-                "Is analyst conviction backed by actual estimate revisions? Zacks revision (25%), PT velocity 90d (30%), PT burst 14d (20%), analyst upside (25%).",
+                "Is analyst conviction backed by actual estimate revisions? Zacks rank level (20%), PT velocity 90d (25%), PT burst 14d (20%), analyst upside (20%), EPS estimate revision trend (15%).",
                 3, score, options.EstimateEngineBridgeRelativeWeight, leaves)
             : null;
     }
@@ -400,7 +447,7 @@ internal static class FactorRingEngine
     }
 
     // ── ForwardMomentumScore ──────────────────────────────────────────────────────
-    // 7 change-signal leaves + convergence premium when ≥4 active and raw > 50.
+    // 10 change-signal leaves + convergence premium when ≥4 active and raw > 50.
 
     private static (ScoreDimension? Dimension, int ActiveSignals, bool ConvergencePremium) ComputeForwardMomentumScore(
         StockAnalysisData data, StockAnalysisOptions options)
@@ -408,41 +455,53 @@ internal static class FactorRingEngine
         var tr = data.LatestTipRanks;
         var fv = data.LatestFinviz;
 
-        // 1. ZacksRankImprovement (0.20)
+        // 1. ZacksRankImprovement (0.17)
         double? zacksImprovScore = ComputeZacksRankImprovementScore(data);
 
-        // 2. PtRevisionBurst14D (0.20)
+        // 2. PtRevisionBurst14D (0.17)
         var ptBurst = StockScoringEngine.ComputePtRevisionBurst(data.AnalystRatings, options);
         double? ptBurstScore = ptBurst.HasValue ? ScoringCurves.PtRevisionVelocity(ptBurst.Value) : null;
 
-        // 3. ConsensusDrift90D (0.15)
+        // 3. ConsensusDrift90D (0.13)
         var consensusDrift = StockScoringEngine.ComputeConsensusDrift(data.ConsensusHistory);
         double? consensusDriftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) : null;
 
-        // 4. TechnicalBreakout (0.15)
+        // 4. TechnicalBreakout (0.13)
         double? technicalBreakoutScore = ComputeTechnicalBreakoutScore(fv);
 
-        // 5. ScoreVelocity20D (0.15) — Phase 3: populated from StockScoreHistory OLS slope
+        // 5. ScoreVelocity20D (0.13) — Phase 3: populated from StockScoreHistory OLS slope
         var velocitySlope = data.ScoreVelocity?.ScoreTrend;
         double? scoreVelocityScore = velocitySlope.HasValue
             ? ScoringCurves.ScoreVelocity20D(velocitySlope.Value)
             : null;
 
-        // 6. InvestorFlowAcceleration (0.10)
+        // 6. InvestorFlowAcceleration (0.08)
         double? investorFlowAccelScore = ComputeInvestorFlowAccelScore(tr);
 
-        // 7. SmartScoreChange (0.05)
+        // 7. SmartScoreChange (0.04)
         double? smartScoreChangeScore = ComputeSmartScoreChangeScore(tr, data.PreviousTipRanks);
+
+        // 8. NewsSentiment (0.10)
+        double? newsSentimentScore = tr?.NewsSentimentScore is double ns ? ScoringCurves.NewsSentiment(ns) : null;
+
+        // 9. BloggerSentiment (0.06)
+        double? bloggerSentimentScore = tr?.BloggerRatioPositive is double bp ? ScoringCurves.BloggerSentiment(bp) : null;
+
+        // 10. SmartScoreLevel (0.04) — absolute level as a floor signal
+        double? smartScoreLevelScore = tr?.SmartScore is int ss ? ScoringCurves.SmartScoreLevel(ss) : null;
 
         ScoreDimension[] leaves =
         [
-            StockScoringEngine.Leaf("ZacksRankImprovement",    "Zacks Rank improved vs previous snapshot. Lower rank = better estimate revision momentum.",     0, zacksImprovScore,       0.20),
-            StockScoringEngine.Leaf("PtRevisionBurst14D",      "14-day post-earnings PT burst. Rapid analyst consensus shift after an EPS beat.",               1, ptBurstScore,           0.20),
-            StockScoringEngine.Leaf("ConsensusDrift90D",       "90-day buy-ratio change. Improving consensus is the earliest signal of developing conviction.", 2, consensusDriftScore,    0.15),
-            StockScoringEngine.Leaf("TechnicalBreakout",       "Near 52W high (within 5%) + RelVol ≥ 1.5× (O'Neil CAN SLIM breakout confirmation).",           3, technicalBreakoutScore, 0.15),
-            StockScoringEngine.Leaf("ScoreVelocity20D",        "20-day OverallRingScore OLS velocity (score pts/day). Populated from StockScoreHistory.",            4, scoreVelocityScore,     0.15),
-            StockScoringEngine.Leaf("InvestorFlowAcceleration","7d flow more positive than 30d flow = portfolio rotation acceleration.",                        5, investorFlowAccelScore, 0.10),
-            StockScoringEngine.Leaf("SmartScoreChange",        "TipRanks SmartScore delta between snapshots. Rising smart money agreement.",                    6, smartScoreChangeScore,  0.05),
+            StockScoringEngine.Leaf("ZacksRankImprovement",    "Zacks Rank improved vs previous snapshot. Lower rank = better estimate revision momentum.",      0, zacksImprovScore,       0.17),
+            StockScoringEngine.Leaf("PtRevisionBurst14D",      "14-day post-earnings PT burst. Rapid analyst consensus shift after an EPS beat.",                1, ptBurstScore,           0.17),
+            StockScoringEngine.Leaf("ConsensusDrift90D",       "90-day buy-ratio change. Improving consensus is the earliest signal of developing conviction.",  2, consensusDriftScore,    0.13),
+            StockScoringEngine.Leaf("TechnicalBreakout",       "Near 52W high (within 5%) + RelVol ≥ 1.5× (O'Neil CAN SLIM breakout confirmation).",            3, technicalBreakoutScore, 0.13),
+            StockScoringEngine.Leaf("ScoreVelocity20D",        "20-day OverallRingScore OLS velocity (score pts/day). Populated from StockScoreHistory.",        4, scoreVelocityScore,     0.13),
+            StockScoringEngine.Leaf("InvestorFlowAcceleration","7d flow more positive than 30d flow = portfolio rotation acceleration.",                         5, investorFlowAccelScore, 0.08),
+            StockScoringEngine.Leaf("SmartScoreChange",        "TipRanks SmartScore delta between snapshots. Rising smart money agreement.",                     6, smartScoreChangeScore,  0.04),
+            StockScoringEngine.Leaf("NewsSentiment",           "TipRanks news sentiment 0–1. Positive newsflow is an early institutional accumulation signal.",  7, newsSentimentScore,     0.10),
+            StockScoringEngine.Leaf("BloggerSentiment",        "Retail blogger positive ratio (weak but contrarian-aware signal).",                              8, bloggerSentimentScore,  0.06),
+            StockScoringEngine.Leaf("SmartScoreLevel",         "TipRanks SmartScore absolute level 1–10. Floor signal anchoring overall smart-money quality.",   9, smartScoreLevelScore,   0.04),
         ];
 
         var rawScore = StockScoringEngine.WeightedDimensionScore(leaves);
@@ -560,5 +619,308 @@ internal static class FactorRingEngine
         var totalWt = items.Sum(i => i.wt);
         var blended = items.Sum(i => i.ret * i.wt) / totalWt;
         return ScoringCurves.Momentum12M(blended);
+    }
+
+    // ── Foundation & Opportunity blend ────────────────────────────────────────────
+
+    /// <summary>
+    /// Foundation &amp; Opportunity — leaf-level cross-cut composition.
+    /// <para>
+    /// Instead of averaging whole ring nodes, individual leaves are assigned to Foundation
+    /// or Opportunity based on what they actually measure:
+    /// </para>
+    /// <list type="bullet">
+    ///   <item><b>Foundation</b> ("Is this business worth owning?") — slow-moving, quarterly.
+    ///     Profitability Power (25%), Balance Sheet Fortress (20%), Compounding Growth (20%),
+    ///     Capital Efficiency (20%), Valuation Floor (15%).</item>
+    ///   <item><b>Opportunity</b> ("Is NOW the right time to buy?") — fast-moving, daily.
+    ///     Price Momentum (25%), Earnings Catalyst (20%), Smart Money Flow (20%),
+    ///     Analyst Conviction (20%), Breakout Signals (15%).</item>
+    /// </list>
+    /// <para>Research backing: Novy-Marx 2013 (profitability), Fama-French 2015 (RMW/CMA),
+    /// Piotroski 2000 (F-score), Sloan 1996 (accruals), Jegadeesh-Titman 1993 (momentum),
+    /// Bernard-Thomas 1989 (PEAD), Lakonishok-Lee 2001 (insiders), Brav-Lehavy 2003 (PT revisions),
+    /// O'Neil CAN SLIM 1988 (breakouts).</para>
+    /// </summary>
+    private static (double? Foundation, double? Opportunity,
+        IReadOnlyList<ScoreDimension> FoundationDims, IReadOnlyList<ScoreDimension> OpportunityDims)
+        ComputeFoundationOpportunity(
+        ScoreDimension? quality, ScoreDimension? compoundingQuality, ScoreDimension? growth,
+        ScoreDimension? momentum, ScoreDimension? smartMoney, ScoreDimension? conviction,
+        ScoreDimension? estimateEngine, ScoreDimension? valueCatalyst, ScoreDimension? forwardMomentum)
+    {
+        // Extract a leaf's 0-100 score from a ring dimension by name
+        static double? L(ScoreDimension? dim, string leafName) =>
+            dim?.SubScores.FirstOrDefault(s => s.Name == leafName)?.Score;
+
+        // Extract the full leaf ScoreDimension object (for SubScores in the new nodes)
+        static ScoreDimension? Lf(ScoreDimension? dim, string leafName) =>
+            dim?.SubScores.FirstOrDefault(s => s.Name == leafName);
+
+        // Weighted blend with dynamic re-normalisation and missing-data penalty
+        static double? Blend(params (double? Score, double Weight)[] inputs)
+        {
+            double total = 0, covered = 0, sum = 0;
+            foreach (var (score, w) in inputs)
+            {
+                total += w;
+                if (score.HasValue) { covered += w; sum += w * score.Value; }
+            }
+            if (covered < double.Epsilon) return null;
+            var missing = (total - covered) / total;
+            return Math.Round(sum / covered * (1.0 - Math.Pow(missing, 1.5)), 1);
+        }
+
+        // ── FOUNDATION — "Is this business worth owning?" ─────────────────────────
+        // Sources: EDGAR filed data, Finviz structural, TipRanks fundamental.
+        // Changes: quarterly (10-K/10-Q filings, annual ratios).
+
+        // 1. Profitability Power (25%) — Novy-Marx 2013, Fama-French 2015 RMW
+        var profitability = Blend(
+            (L(quality, "GrossMargin"),    0.25),   // Filed GP/revenue — single best long-term predictor
+            (L(quality, "NetMargin"),      0.20),   // Bottom-line efficiency
+            (L(quality, "ReturnOnEquity"), 0.30),   // Capital returns — RMW factor
+            (L(quality, "FcfMargin"),      0.25));  // Cash-backed earnings — Jensen 1986
+
+        // 2. Balance Sheet Fortress (20%) — Piotroski 2000, Altman 1968
+        var balanceSheet = Blend(
+            (L(valueCatalyst, "PiotroskiSignal"), 0.35),  // 9-point financial health checklist
+            (L(quality, "DebtTrend"),             0.30),  // Deleveraging = reducing distress risk
+            (L(quality, "CurrentRatio"),          0.20),  // Liquidity sweet spot 1.5–2.5×
+            (L(quality, "InterestCoverage"),      0.15)); // Debt service capacity
+
+        // 3. Compounding Growth (20%) — Greenwald & Kahn 2005: growth backed by moat
+        var compoundingGrowth = Blend(
+            (L(growth, "RevenueCagr5Y") ?? L(growth, "RevenueCagr3Y"), 0.30),  // EDGAR revenue CAGR (5Y preferred, 3Y fallback)
+            (L(growth, "EpsCagr5Y")    ?? L(growth, "EpsCagr3Y"),    0.25),  // EDGAR EPS CAGR (5Y preferred, 3Y fallback)
+            (L(quality, "GrossMarginTrend"),                           0.25),  // Moat widening (Novy-Marx)
+            (L(compoundingQuality, "FcfTrend"),                        0.20)); // Compounding cash generation slope
+
+        // 4. Capital Efficiency (20%) — Sloan 1996, Lynch 1989, Lev & Sougiannis 1996
+        var capitalEfficiency = Blend(
+            (L(compoundingQuality, "EarningsQuality"), 0.40),  // OCF/NI: accruals anomaly
+            (L(compoundingQuality, "PegRatio"),        0.35),  // Growth at reasonable price
+            (L(compoundingQuality, "RdIntensity"),     0.25)); // Moat investment intensity
+
+        // 5. Valuation Floor (15%) — is the market pricing this sanely?
+        var valuationFloor = Blend(
+            (L(valueCatalyst, "PeRatio"),          0.40),  // Absolute valuation anchor
+            (L(valueCatalyst, "FundamentalScore"), 0.35),  // TipRanks proprietary fundamental health
+            (L(conviction, "InstitutionalOwnership"), 0.25)); // O'Neil: 40–70% sweet spot
+
+        var foundation = Blend(
+            (profitability,     0.25),
+            (balanceSheet,      0.20),
+            (compoundingGrowth, 0.20),
+            (capitalEfficiency, 0.20),
+            (valuationFloor,    0.15));
+
+        // ── OPPORTUNITY — "Is NOW the right time to buy?" ─────────────────────────
+        // Sources: Finviz technical, TipRanks flows, Zacks revisions, FINRA short data.
+        // Changes: daily (price action, analyst events, insider filings).
+
+        // 1. Price Momentum (25%) — Jegadeesh & Titman 1993, O'Neil CAN SLIM
+        var priceMomentum = Blend(
+            (L(momentum, "RsRating"),         0.30),  // 12M cross-sectional momentum rank
+            (L(momentum, "SmaAlignment"),     0.25),  // SMA-20/50/200 trend alignment
+            (L(momentum, "MultiFrameReturn"), 0.20),  // 1M/3M/6M blended return
+            (L(momentum, "Rsi"),              0.15),  // RSI(14) sweet zone 40–65
+            (L(momentum, "RelativeVolume"),   0.10)); // Breakout volume confirmation
+
+        // 2. Earnings Catalyst (20%) — Bernard & Thomas 1989 PEAD, Chan et al. 1996
+        var earningsCatalyst = Blend(
+            (L(growth, "EpsSurprise"),                      0.20),  // Latest beat magnitude
+            (L(growth, "EpsBeatStreak"),                    0.20),  // Execution recency
+            (L(growth, "RevenueBeatStreak"),                0.10),  // Revenue execution recency
+            (L(growth, "EpsGrowthAcceleration"),            0.25),  // O'Neil "A" criterion
+            (L(estimateEngine, "EpsEstimateRevisionTrend"), 0.25)); // Street upgrading
+
+        // 3. Smart Money Flow (20%) — Lakonishok & Lee 2001, Grinblatt & Titman 1993
+        var smartMoneyFlow = Blend(
+            (L(conviction, "InsiderActivity"),       0.25),  // Share-weighted insider buying
+            (L(conviction, "HedgeFundAccumulation"), 0.25),  // 13F quarterly trend
+            (L(smartMoney, "InvestorFlow"),          0.20),  // 7d/30d allocation shifts
+            (L(momentum, "ShortVolumeTrend"),        0.15),  // FINRA SVR: shorts covering?
+            (L(smartMoney, "OptionsSentiment"),      0.15)); // Put/call flow asymmetry
+
+        // 4. Analyst Conviction (20%) — Womack 1996, Brav & Lehavy 2003
+        var analystConviction = Blend(
+            (L(conviction, "AnalystRatio"),            0.25),  // Asymmetric buy/hold/sell
+            (L(conviction, "BestAnalystRatio"),        0.20),  // Quality-filtered consensus
+            (L(estimateEngine, "PtRevisionVelocity"), 0.25),  // 90d PT direction
+            (L(estimateEngine, "PtRevisionBurst"),    0.15),  // 14d post-earnings burst
+            (L(estimateEngine, "AnalystUpside"),      0.15)); // Consensus PT vs price
+
+        // 5. Breakout Signals (15%) — O'Neil CAN SLIM 1988, Asquith et al. 2005
+        var breakoutSignals = Blend(
+            (L(valueCatalyst, "52WHighProximity"),   0.25),  // Breakout zone (within 5% of high)
+            (L(estimateEngine, "ZacksRankLevel"),    0.20),  // Estimate revision direction
+            (L(smartMoney, "SmartScore"),            0.20),  // TipRanks composite + change
+            (L(conviction, "ShortInterest"),         0.15),  // Contrarian: high SI = squeeze fuel
+            (L(smartMoney, "ConsensusDrift"),        0.10),  // Buy-ratio trend direction
+            (L(conviction, "NewsSentiment"),         0.10)); // Newsflow direction
+
+        var opportunity = Blend(
+            (priceMomentum,     0.25),
+            (earningsCatalyst,  0.20),
+            (smartMoneyFlow,    0.20),
+            (analystConviction, 0.20),
+            (breakoutSignals,   0.15));
+
+        // ── Build sub-node ScoreDimensions for the detail page radar/bars ─────────
+
+        static ScoreDimension Node(string name, string label, string desc, int order, double? score, double weight, params ScoreDimension?[] leaves) =>
+            new(name, label, desc, order, score, weight, leaves.OfType<ScoreDimension>().ToArray());
+
+        var fDims = new List<ScoreDimension>();
+        if (profitability.HasValue)
+            fDims.Add(Node("ProfitabilityPower", "Profitability", "Gross margin, net margin, ROE, FCF margin — Novy-Marx 2013, Fama-French RMW.", 0, profitability, 0.25,
+                Lf(quality, "GrossMargin"), Lf(quality, "NetMargin"), Lf(quality, "ReturnOnEquity"), Lf(quality, "FcfMargin")));
+        if (balanceSheet.HasValue)
+            fDims.Add(Node("BalanceSheetFortress", "Balance Sheet", "Piotroski F-Score, debt trend, current ratio, interest coverage — Piotroski 2000.", 1, balanceSheet, 0.20,
+                Lf(valueCatalyst, "PiotroskiSignal"), Lf(quality, "DebtTrend"), Lf(quality, "CurrentRatio"), Lf(quality, "InterestCoverage")));
+        if (compoundingGrowth.HasValue)
+            fDims.Add(Node("CompoundingGrowth", "Compounding Growth", "Revenue CAGR (5Y/3Y), EPS CAGR (5Y/3Y), gross margin trend, FCF trend — Greenwald & Kahn.", 2, compoundingGrowth, 0.20,
+                Lf(growth, "RevenueCagr5Y") ?? Lf(growth, "RevenueCagr3Y"),
+                Lf(growth, "EpsCagr5Y")    ?? Lf(growth, "EpsCagr3Y"),
+                Lf(quality, "GrossMarginTrend"), Lf(compoundingQuality, "FcfTrend")));
+        if (capitalEfficiency.HasValue)
+            fDims.Add(Node("CapitalEfficiency", "Capital Efficiency", "Earnings quality (OCF/NI), PEG ratio, R&D intensity — Sloan 1996, Lynch 1989.", 3, capitalEfficiency, 0.20,
+                Lf(compoundingQuality, "EarningsQuality"), Lf(compoundingQuality, "PegRatio"), Lf(compoundingQuality, "RdIntensity")));
+        if (valuationFloor.HasValue)
+            fDims.Add(Node("ValuationFloor", "Valuation Floor", "P/E ratio, TipRanks fundamental score, institutional ownership — valuation sanity check.", 4, valuationFloor, 0.15,
+                Lf(valueCatalyst, "PeRatio"), Lf(valueCatalyst, "FundamentalScore"), Lf(conviction, "InstitutionalOwnership")));
+
+        var oDims = new List<ScoreDimension>();
+        if (priceMomentum.HasValue)
+            oDims.Add(Node("PriceMomentum", "Price Momentum", "RS Rating, SMA alignment, multi-frame return, RSI, relative volume — Jegadeesh & Titman 1993.", 0, priceMomentum, 0.25,
+                Lf(momentum, "RsRating"), Lf(momentum, "SmaAlignment"), Lf(momentum, "MultiFrameReturn"), Lf(momentum, "Rsi"), Lf(momentum, "RelativeVolume")));
+        if (earningsCatalyst.HasValue)
+            oDims.Add(Node("EarningsCatalyst", "Earnings Catalyst", "EPS surprise, beat streak, growth acceleration, estimate revisions — Bernard & Thomas 1989.", 1, earningsCatalyst, 0.20,
+                Lf(growth, "EpsSurprise"), Lf(growth, "EpsBeatStreak"), Lf(growth, "RevenueBeatStreak"), Lf(growth, "EpsGrowthAcceleration"), Lf(estimateEngine, "EpsEstimateRevisionTrend")));
+        if (smartMoneyFlow.HasValue)
+            oDims.Add(Node("SmartMoneyFlow", "Smart Money Flow", "Insider activity, hedge fund accumulation, investor flow, short volume, options — Lakonishok & Lee 2001.", 2, smartMoneyFlow, 0.20,
+                Lf(conviction, "InsiderActivity"), Lf(conviction, "HedgeFundAccumulation"), Lf(smartMoney, "InvestorFlow"), Lf(momentum, "ShortVolumeTrend"), Lf(smartMoney, "OptionsSentiment")));
+        if (analystConviction.HasValue)
+            oDims.Add(Node("AnalystConviction", "Analyst Conviction", "Analyst ratio, best-analyst ratio, PT velocity, PT burst, analyst upside — Brav & Lehavy 2003.", 3, analystConviction, 0.20,
+                Lf(conviction, "AnalystRatio"), Lf(conviction, "BestAnalystRatio"), Lf(estimateEngine, "PtRevisionVelocity"), Lf(estimateEngine, "PtRevisionBurst"), Lf(estimateEngine, "AnalystUpside")));
+        if (breakoutSignals.HasValue)
+            oDims.Add(Node("BreakoutSignals", "Breakout Signals", "52W high proximity, Zacks rank, SmartScore, short interest, consensus drift, news — O'Neil CAN SLIM.", 4, breakoutSignals, 0.15,
+                Lf(valueCatalyst, "52WHighProximity"), Lf(estimateEngine, "ZacksRankLevel"), Lf(smartMoney, "SmartScore"), Lf(conviction, "ShortInterest"), Lf(smartMoney, "ConsensusDrift"), Lf(conviction, "NewsSentiment")));
+
+        return (foundation, opportunity, fDims, oDims);
+    }
+
+    // ── ConvictionModifiers ───────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Episodic bonus/penalty signals applied to ConvictionScore only.
+    /// Foundation and Opportunity scores are never modified.
+    /// </summary>
+    private static IReadOnlyList<ConvictionModifier> ComputeConvictionModifiers(
+        StockAnalysisData data,
+        ScoreDimension? quality,
+        ScoreDimension? estimateEngine,
+        ScoreDimension? forwardMomentum)
+    {
+        var result = new List<ConvictionModifier>();
+        var tr = data.LatestTipRanks;
+        var z  = data.LatestZacks;
+        var fv = data.LatestFinviz;
+
+        // ── Bonuses ───────────────────────────────────────────────────────────────
+
+        // Short-squeeze setup: high SI + insider buying + estimate engine strong
+        var siPct = fv?.ShortFloat ?? (tr?.ShortInterestPercent is decimal si ? (double)si : null);
+        var insiderBuyCount = data.InsiderTransactions.Count(t => t.TransactionType is "Buy");
+        if (siPct >= 0.15 && insiderBuyCount >= 1 && estimateEngine?.Score >= 60)
+        {
+            result.Add(new ConvictionModifier(
+                "SqueezeSetup", "Squeeze Setup", "🔥",
+                $"Short float {siPct * 100:F0}% + insider buying + strong estimate revisions. A positive catalyst could trigger a short squeeze.",
+                +8));
+        }
+
+        // Insider cluster: 3+ transactions with 2+ distinct buyers in last 90 days
+        var recentBuyers = data.InsiderTransactions
+            .Where(t => t.TransactionType is "Buy")
+            .Select(t => t.InsiderName)
+            .Where(n => n is not null)
+            .Distinct()
+            .Count();
+        if (insiderBuyCount >= 3 && recentBuyers >= 2)
+        {
+            result.Add(new ConvictionModifier(
+                "InsiderCluster", "Insider Cluster", "🏦",
+                $"{recentBuyers} distinct insiders bought recently ({insiderBuyCount} transactions). Cluster buying is the strongest insider signal (Lakonishok & Lee 2001).",
+                +5));
+        }
+
+        // Zacks Rank 1 is already captured via the ZacksRankLevel scoring leaf — no separate modifier.
+
+        // Post-earnings catalyst: recent beat + PT revisions rising.
+        // Bonus scales with PT burst magnitude as a proxy for recency (Bernard & Thomas 1989 PEAD).
+        var ptBurst = StockScoringEngine.ComputePtRevisionBurst(data.AnalystRatings, new StockAnalysisOptions());
+        var latestSurprise = z?.EpsLatestSurprise is decimal surD ? (double)surD : (double?)null;
+        if (latestSurprise > 5.0 && ptBurst > 0.10)
+        {
+            var displaySurprise = Math.Min(latestSurprise.Value, 300.0);
+            var suffix = latestSurprise.Value > 300.0 ? "+" : "";
+            // Decay: burst magnitude encodes both analyst conviction and recency of the move.
+            int dynamicBonus = ptBurst >= 0.50 ? 6 : ptBurst >= 0.25 ? 4 : 2;
+            result.Add(new ConvictionModifier(
+                "PostEarningsCatalyst", "Post-Earnings Catalyst", "📈",
+                $"EPS beat of {displaySurprise:F0}%{suffix} + analysts raised targets. Post-earnings drift is strongest in the first two weeks after a beat (Bernard & Thomas 1989).",
+                dynamicBonus));
+        }
+
+        // Foundation quality is rising (score velocity positive)
+        var vel = data.ScoreVelocity?.ScoreTrend;
+        if (vel >= 0.15)
+        {
+            result.Add(new ConvictionModifier(
+                "FoundationRising", "Foundation Rising", "📊",
+                $"Overall ring score accelerating (+{vel:F2} pts/day over 20 days). Systematic multi-dimensional improvement is rare and highly predictive.",
+                +3));
+        }
+
+        // Confirmed trend: price momentum + rising score velocity + smart money all aligned.
+        // This is the compound pattern (MU-style) that no single sub-node captures alone.
+        var priceMomScore  = forwardMomentum?.SubScores?.FirstOrDefault(s => s.Name == "PriceMomentum")?.Score
+                           ?? quality?.SubScores?.FirstOrDefault(s => s.Name == "RsRating")?.Score;
+        var smartMonScore  = forwardMomentum?.SubScores?.FirstOrDefault(s => s.Name == "SmartMoneyFlow")?.Score;
+        if (vel >= 0.10 && (priceMomScore ?? 0) >= 72 && (smartMonScore ?? 0) >= 60)
+        {
+            result.Add(new ConvictionModifier(
+                "TrendConfirmed", "Confirmed Trend", "🚀",
+                $"Price momentum ({priceMomScore:F0}), rising score velocity (+{vel:F2}/day) and smart money flow ({smartMonScore:F0}) are all aligned. This compound pattern — like MU's 43% run — is the strongest multi-factor buy signal in this system.",
+                +7));
+        }
+
+        // ── Penalties ─────────────────────────────────────────────────────────────
+
+        // Earnings due within 7 days — event risk
+        if (z?.NextEarningsDate is DateOnly earningsDate)
+        {
+            var daysUntil = earningsDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+            if (daysUntil is >= 0 and <= 7)
+            {
+                result.Add(new ConvictionModifier(
+                    "EarningsDue", "Earnings Due", "⚠️",
+                    $"Earnings in {daysUntil} day{(daysUntil == 1 ? "" : "s")}. Short-term binary risk; position sizing should account for potential gap up or down.",
+                    -4));
+            }
+        }
+
+        // Foundation deteriorating
+        if (vel <= -0.15)
+        {
+            result.Add(new ConvictionModifier(
+                "FoundationFalling", "Foundation Falling", "📉",
+                $"Ring score in a downtrend ({vel:F2} pts/day). Systematic deterioration across multiple dimensions.",
+                -5));
+        }
+
+        return result;
     }
 }

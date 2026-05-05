@@ -14,13 +14,12 @@ public sealed class ScoreVelocityTests
     private static DateOnly Day(int offset) =>
         DateOnly.FromDateTime(new DateTime(2025, 1, 1)).AddDays(offset);
 
-    private static StockScoreHistory Snap(int stockId, int dayOffset, double score, int? rank = null) =>
+    private static StockScoreHistory Snap(int stockId, int dayOffset, double score) =>
         new()
         {
-            StockId      = stockId,
+            StockId = stockId,
             SnapshotDate = Day(dayOffset),
             OverallScore = score,
-            Rank         = rank,
         };
 
     // ── Compute(batch) ────────────────────────────────────────────────────────────
@@ -117,12 +116,12 @@ public sealed class ScoreVelocityTests
     {
         var rows = new List<StockScoreHistory>
         {
-            Snap(1, 0, 60, rank: 100),
-            Snap(1, 1, 61, rank: 90),
-            Snap(1, 2, 62, rank: 85),
-            Snap(1, 3, 63, rank: 80),
-            Snap(1, 4, 64, rank: 70),
-            Snap(1, 5, 65, rank: 50), // rank improved (lower = better)
+            Snap(1, 0, 60),
+            Snap(1, 1, 61),
+            Snap(1, 2, 62),
+            Snap(1, 3, 63),
+            Snap(1, 4, 64),
+            Snap(1, 5, 65), // rank improved (lower = better)
         };
 
         var vel = ScoreVelocityCalculator.ComputeOne(rows);
@@ -135,7 +134,7 @@ public sealed class ScoreVelocityTests
     public void Momentum_StrongRisingSlope_AndGoodRankDelta_IsRising()
     {
         var rows = Enumerable.Range(0, 20)
-            .Select(i => Snap(1, i, 40.0 + i * 0.5, rank: 200 - i))
+            .Select(i => Snap(1, i, 40.0 + i * 0.5))
             .ToList();
 
         var vel = ScoreVelocityCalculator.ComputeOne(rows);

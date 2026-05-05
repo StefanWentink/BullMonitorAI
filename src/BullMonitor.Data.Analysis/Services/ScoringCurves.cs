@@ -37,6 +37,14 @@ internal static class ScoringCurves
         ["ScoreVelocity20D"]         = "Score Velocity (20D)",
         ["InvestorFlowAcceleration"] = "Investor Flow Acceleration",
         ["SmartScoreChange"]         = "SmartScore Change",
+        ["NewsSentiment"]            = "News Sentiment",
+        ["BloggerSentiment"]         = "Blogger Sentiment",
+        ["SmartScoreLevel"]          = "SmartScore Level",
+        ["ZacksRankLevel"]           = "Zacks Rank Level",
+        ["EpsEstimateRevision"]      = "EPS Estimate Revision",
+        ["GrossMarginTrend"]         = "Gross Margin Trend",
+        ["InterestCoverage"]         = "Interest Coverage",
+        ["BestAnalystRatio"]         = "Top Analyst Ratio",
         // ── Legacy leaf labels ────────────────────────────────────────────────────
         ["ConsensusLabel"]        = "Consensus Label",
         ["AnalystRatio"]          = "Analyst Ratio",
@@ -114,7 +122,7 @@ internal static class ScoringCurves
 
     internal static double PeRatio(double pe)
     {
-        if (pe < 0) return 0.0;
+        if (pe < 0) return 0.03;  // loss-making year: bad but distinguishable from 'no data' (null)
         // Peak at PE=15 (classic deep-value); rises from 0.10 at pe=0, declines after pe=15.
         return PiecewiseLinear(pe,
             (0,   0.10),
@@ -129,7 +137,7 @@ internal static class ScoringCurves
 
     internal static double PegRatio(double peg)
     {
-        if (peg < 0) return 0.0;
+        if (peg < 0) return 0.05;  // negative PEG (losses or negative growth) — uninterpretable, not catastrophic
         // Peter Lynch sweet spot at PEG=1.0; penalises expensive growth above 3×.
         return PiecewiseLinear(peg,
             (0.0, 0.10),
@@ -165,25 +173,27 @@ internal static class ScoringCurves
             (40.0, 0.10));
     }
 
-    internal static double ReturnOnEquity(double roe)
-    {
-        if (roe < 0) return 0.0;
+    internal static double ReturnOnEquity(double roe) =>
         // Peak 30–50 % for quality compounders; extreme ROE (>150 %) often leverage-driven.
-        return PiecewiseLinear(roe,
-            (0,   0.00),
-            (10,  0.30),
-            (20,  0.65),
-            (30,  0.85),
-            (50,  1.00),
-            (100, 0.90),
-            (150, 0.70));
-    }
+        // Negative ROE is penalised but not hard-floored: −5 % (break-even miss) ≠ −50 % (distressed).
+        PiecewiseLinear(roe,
+            (-50,  0.00),  // deeply loss-making — extreme structural problem
+            (-20,  0.02),
+            ( -5,  0.04),
+            (  0,  0.06),  // break-even: barely profitable, not zero
+            ( 10,  0.30),
+            ( 20,  0.65),
+            ( 30,  0.85),
+            ( 50,  1.00),
+            (100,  0.90),
+            (150,  0.70));
 
-    internal static double EpsGrowth(double growth)
-    {
-        if (growth < -0.20) return 0.0;
-        return PiecewiseLinear(growth,
-            (-0.20, 0.00),
+    internal static double EpsGrowth(double growth) =>
+        // Hard floor removed: −25 % EPS CAGR (cyclical trough) ≠ −80 % (structural collapse).
+        PiecewiseLinear(growth,
+            (-0.80, 0.00),  // catastrophic multi-year EPS collapse
+            (-0.40, 0.02),
+            (-0.20, 0.04),
             (-0.05, 0.10),
             ( 0.00, 0.25),
             ( 0.10, 0.45),
@@ -191,21 +201,20 @@ internal static class ScoringCurves
             ( 0.30, 0.80),
             ( 0.50, 0.92),
             ( 1.00, 1.00));
-    }
 
-    internal static double RevenueGrowth(double growth)
-    {
-        if (growth < -0.10) return 0.0;
-        return PiecewiseLinear(growth,
-            (-0.10, 0.00),
-            (-0.05, 0.05),
+    internal static double RevenueGrowth(double growth) =>
+        // Hard floor removed: −5 % revenue dip (commodity cycle) ≠ −40 % (structural decline).
+        PiecewiseLinear(growth,
+            (-0.40, 0.00),  // severe sustained revenue contraction
+            (-0.20, 0.02),
+            (-0.10, 0.04),
+            (-0.05, 0.07),
             ( 0.00, 0.15),
             ( 0.05, 0.35),
             ( 0.10, 0.55),
             ( 0.20, 0.75),
             ( 0.30, 0.90),
             ( 0.50, 1.00));
-    }
 
     internal static double AnalystUpside(double upside)
     {
@@ -222,14 +231,15 @@ internal static class ScoringCurves
 
     internal static double EpsSurprise(double surprise)
     {
-        if (surprise < -1.0) return 0.0;
+        // surprise is stored as a percentage (e.g. 12.5 = 12.5% beat), not a fraction.
+        if (surprise < -100.0) return 0.0;
         return PiecewiseLinear(surprise,
-            (-1.00, 0.00),
-            (-0.25, 0.10),
-            ( 0.00, 0.25),
-            ( 0.05, 0.40),
-            ( 0.15, 0.60),
-            ( 0.50, 1.00));
+            (-100.0, 0.00),
+            ( -25.0, 0.10),
+            (   0.0, 0.25),
+            (   5.0, 0.40),
+            (  15.0, 0.60),
+            (  50.0, 1.00));
     }
 
     /// <summary>
@@ -395,39 +405,48 @@ internal static class ScoringCurves
     /// High margins indicate pricing power and operational efficiency.
     /// </summary>
     internal static double NetMargin(double margin) =>
-        margin < 0 ? 0.0 : PiecewiseLinear(margin,
-            (0.00, 0.05),
-            (0.05, 0.30),
-            (0.10, 0.55),
-            (0.15, 0.75),
-            (0.20, 0.90),
-            (0.30, 1.00));
+        // Negative margin is penalised but not hard-floored: −2 % (near break-even) ≠ −30 % (chronic losses).
+        PiecewiseLinear(margin,
+            (-0.30, 0.00),  // severe chronic losses
+            (-0.10, 0.02),
+            (-0.02, 0.04),
+            ( 0.00, 0.05),
+            ( 0.05, 0.30),
+            ( 0.10, 0.55),
+            ( 0.15, 0.75),
+            ( 0.20, 0.90),
+            ( 0.30, 1.00));
 
     /// <summary>
     /// Gross profit margin scoring curve. Input is a fraction.
     /// Useful for comparing capital-light vs capital-intensive businesses.
     /// </summary>
     internal static double GrossMargin(double margin) =>
-        margin < 0 ? 0.0 : PiecewiseLinear(margin,
-            (0.00, 0.05),
-            (0.20, 0.30),
-            (0.40, 0.65),
-            (0.60, 0.90),
-            (0.70, 1.00),
-            (1.00, 1.00));
+        // Negative gross margin = selling below cost of goods — severe but still graded vs extreme.
+        PiecewiseLinear(margin,
+            (-0.20, 0.00),  // selling far below cost — structural distress
+            (-0.05, 0.02),
+            ( 0.00, 0.05),
+            ( 0.20, 0.30),
+            ( 0.40, 0.65),
+            ( 0.60, 0.90),
+            ( 0.70, 1.00),
+            ( 1.00, 1.00));
 
     /// <summary>
     /// Return on assets scoring curve. Input is a fraction (e.g. 0.08 = 8 %).
     /// Peak at 10–15 %: efficient asset utilisation.
     /// </summary>
     internal static double ReturnOnAssets(double roa) =>
-        roa < 0 ? 0.0 : PiecewiseLinear(roa,
-            (0.00, 0.05),
-            (0.03, 0.25),
-            (0.07, 0.55),
-            (0.10, 0.80),
-            (0.15, 1.00),
-            (0.25, 1.00));
+        PiecewiseLinear(roa,
+            (-0.15, 0.00),  // deeply negative ROA — assets destroying value
+            (-0.03, 0.02),
+            ( 0.00, 0.05),
+            ( 0.03, 0.25),
+            ( 0.07, 0.55),
+            ( 0.10, 0.80),
+            ( 0.15, 1.00),
+            ( 0.25, 1.00));
 
     internal static double InsiderSizeSignal(double fraction) =>
         PiecewiseLinear(fraction,
@@ -597,6 +616,143 @@ internal static class ScoringCurves
     // ── Factor Ring curves ────────────────────────────────────────────────────────
 
     /// <summary>
+    /// Zacks Rank (1–5) as an absolute-level leaf.  Non-linear: the cliff between Rank 1
+    /// and Rank 2 is larger than a linear scale suggests, and Rank 4 is near-worthless.
+    /// Calibration: 1=100, 2=72, 3=40, 4=10, 5=0.
+    /// </summary>
+    internal static double ZacksRankLevel(byte rank) => rank switch
+    {
+        1 => 1.00,
+        2 => 0.72,
+        3 => 0.40,
+        4 => 0.10,
+        _ => 0.00,
+    };
+
+    /// <summary>
+    /// TipRanks SmartScore (1–10) combined level + change signal.
+    /// Static level-base scores reflect that 9→10 is nearly equal statically but
+    /// dynamically huge: a stock rising TO 10 scores significantly higher than one parked at 10.
+    /// Calibration (δ=0): 10=90, 9=89, 8=77, 7=64.  Change examples: 9→10=94, 8→10=97,
+    /// 5→9=91, 10→9=82.
+    /// </summary>
+    internal static double SmartScoreWithMomentum(int current, int? previous)
+    {
+        var level = current switch
+        {
+            10 => 0.90,
+            9  => 0.89,
+            8  => 0.77,
+            7  => 0.64,
+            6  => 0.50,
+            5  => 0.35,
+            4  => 0.19,
+            3  => 0.02,
+            _  => 0.00,
+        };
+
+        if (previous is not int prev)
+            return Math.Clamp(level * 0.94, 0.0, 1.0); // slight discount for unknown trajectory
+
+        var delta = current - prev;
+        var adj = (delta, current) switch
+        {
+            ( >= 2, 10)  => +0.07,  // large rise to top (e.g. 8→10): strongest actionable signal
+            (    1, 10)  => +0.04,  // clean step to 10 (9→10)
+            ( >= 3, >= 8)=> +0.02,  // big jump to high tier (e.g. 5→9)
+            ( >= 1, >= 7)=> +0.03,  // rise within upper range
+            ( >= 1, _)   => +0.01,  // improvement in lower range
+            (    0, _)   =>  0.00,  // unchanged: use level base directly
+            (   -1, >= 8)=> -0.07,  // downgrade from upper tier (e.g. 10→9)
+            (   -1, _)   => -0.05,  // downgrade in lower range
+            _            => -0.13,  // large drop: heavy penalty
+        };
+
+        return Math.Clamp(level + adj, 0.0, 1.0);
+    }
+
+    /// <summary>TipRanks SmartScore (1–10) normalised to [0, 1] — pure level, no change component.
+    /// Used as a floor/anchor signal in ForwardMomentumScore where change is already captured separately.</summary>
+    internal static double SmartScoreLevel(int smartScore) => Math.Clamp((smartScore - 1) / 9.0, 0.0, 1.0);
+
+    /// <summary>
+    /// News sentiment score from TipRanks (0–1 where 1 = strongly positive).
+    /// Applies a mild S-curve so neutral-ish values (0.45–0.55) are closer to 0.50,
+    /// and strong positive/negative signals are amplified.
+    /// </summary>
+    internal static double NewsSentiment(double score) =>
+        PiecewiseLinear(score,
+            (0.00, 0.05),  // strongly negative news cycle
+            (0.25, 0.20),
+            (0.40, 0.38),
+            (0.50, 0.50),  // neutral
+            (0.60, 0.65),
+            (0.75, 0.82),
+            (1.00, 1.00)); // very positive news momentum
+
+    /// <summary>
+    /// Blogger/retail sentiment: fraction of blogger opinions that are positive (0–1).
+    /// Retail sentiment is a weak signal — curve is compressed toward centre.
+    /// </summary>
+    internal static double BloggerSentiment(double ratioPositive) =>
+        PiecewiseLinear(ratioPositive,
+            (0.00, 0.15),  // almost universal retail bearishness
+            (0.25, 0.30),
+            (0.40, 0.42),
+            (0.50, 0.50),  // neutral
+            (0.60, 0.60),
+            (0.75, 0.72),
+            (1.00, 0.88)); // universal bullishness (contrarian ceiling — avoid 1.0)
+
+    /// <summary>
+    /// EPS forward estimate revision trend: % change in current-year EPS consensus
+    /// between the two most recent Zacks snapshots.
+    /// Positive = street raising estimates (bullish); negative = cutting (bearish).
+    /// </summary>
+    internal static double EpsEstimateRevision(double changePct) =>
+        PiecewiseLinear(changePct,
+            (-0.20, 0.00),  // heavy estimate cuts — reset cycle in progress
+            (-0.10, 0.10),
+            (-0.03, 0.30),
+            ( 0.00, 0.45),  // flat — no revision momentum
+            ( 0.03, 0.60),
+            ( 0.08, 0.78),
+            ( 0.15, 0.92),
+            ( 0.25, 1.00)); // strong consensus upgrade cycle
+
+    /// <summary>
+    /// Gross margin OLS slope (annual, fraction per year) scoring curve.
+    /// Positive = moat widening; negative = pricing power eroding.
+    /// Mirrors <see cref="FcfTrend"/> semantics.
+    /// </summary>
+    internal static double GrossMarginTrend(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.06, 0.05),  // sharply deteriorating gross margin
+            (-0.02, 0.20),
+            (-0.01, 0.35),
+            ( 0.00, 0.50),  // flat gross margin
+            ( 0.01, 0.65),
+            ( 0.02, 0.80),
+            ( 0.05, 1.00)); // strongly expanding gross margin (moat widening)
+
+    /// <summary>
+    /// Interest coverage ratio (EBIT / interest expense) scoring curve.
+    /// &lt; 1.5× = distressed debt service. &gt; 10× = conservative balance sheet.
+    /// Very high ratios (30+) are common for debt-free companies — capped at 1.0.
+    /// </summary>
+    internal static double InterestCoverage(double coverage) =>
+        PiecewiseLinear(coverage,
+            ( 0.0, 0.00),   // no coverage — interest exceeds operating income
+            ( 1.0, 0.05),   // barely covering interest
+            ( 1.5, 0.15),   // distress boundary
+            ( 2.5, 0.35),
+            ( 3.5, 0.55),
+            ( 5.0, 0.75),
+            ( 8.0, 0.90),
+            (12.0, 1.00),   // very comfortable — beyond here, all equivalent
+            (30.0, 1.00));
+
+    /// <summary>
     /// RSI(14) scoring curve for the Momentum pillar.
     /// Sweet zone 40–65: sustained momentum without being overbought.
     /// Overbought above 75: linear penalty to 0.10 at 90+.
@@ -621,13 +777,17 @@ internal static class ScoringCurves
     /// Mirrors <see cref="NetMargin"/> — FCF is considered equally important.
     /// </summary>
     internal static double FcfMargin(double pct) =>
-        pct < 0 ? 0.0 : PiecewiseLinear(pct,
-            (0.00, 0.05),
-            (0.05, 0.30),
-            (0.10, 0.55),
-            (0.15, 0.75),
-            (0.20, 0.90),
-            (0.30, 1.00));
+        // Negative FCF (capex cycle, growth investment) is penalised but graded: −3 % ≠ −20 %.
+        PiecewiseLinear(pct,
+            (-0.20, 0.00),  // deeply cash-negative — structural concern
+            (-0.05, 0.02),
+            (-0.01, 0.04),
+            ( 0.00, 0.05),
+            ( 0.05, 0.30),
+            ( 0.10, 0.55),
+            ( 0.15, 0.75),
+            ( 0.20, 0.90),
+            ( 0.30, 1.00));
 
     /// <summary>
     /// Earnings quality (OCF / Net Income) scoring curve for the Compounding Quality bridge.
@@ -636,9 +796,16 @@ internal static class ScoringCurves
     /// Peak at 1.10–1.30 = cash-backed earnings.
     /// &gt; 2.00 = may signal depressed earnings base.
     /// </summary>
-    internal static double EarningsQuality(double ratio) =>
-        ratio < 0.70 ? 0.0 : PiecewiseLinear(ratio,
-            (0.70, 0.00),
+    internal static double EarningsQuality(double ratio)
+    {
+        // Negative ratio = negative NI with positive OCF — cash outperforms book earnings (mining/depreciation).
+        // Treat as ambiguous positive: OCF is real cash even if net income is negative.
+        if (ratio < 0) return 0.35;
+        return PiecewiseLinear(ratio,
+            (0.00, 0.05),  // zero OCF coverage — high accruals risk
+            (0.40, 0.08),
+            (0.60, 0.12),
+            (0.70, 0.15),  // old hard floor — now a soft inflection
             (0.90, 0.40),
             (1.00, 0.60),
             (1.10, 0.85),
@@ -646,6 +813,7 @@ internal static class ScoringCurves
             (1.50, 0.95),
             (2.00, 0.80),
             (3.00, 0.60));
+    }
 
     /// <summary>
     /// Debt trend (YoY change in net debt) scoring curve for the Quality pillar.

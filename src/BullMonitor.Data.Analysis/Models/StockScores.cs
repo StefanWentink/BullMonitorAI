@@ -80,22 +80,25 @@ public record StockScores
     // ── Investment-profile composites ──────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Quality + growth composite for long-term compounders: Fundamental ×0.30, Growth ×0.25,
-    /// AnalystConviction ×0.20, AiInsight ×0.15, Sentiment ×0.10.  0–100.
+    /// Foundation Score (0–100): business quality floor.
+    /// Weighted blend: Quality (40%), CompoundingQuality (25%), Growth (35%).
+    /// Slow-moving — changes over weeks/months. Ring engine only; null in legacy path.
     /// </summary>
-    public double? CompounderScore { get; init; }
+    public double? FoundationScore { get; init; }
 
     /// <summary>
-    /// Catalyst composite for medium-term trades: AnalystConviction ×0.30, Growth ×0.25,
-    /// Momentum ×0.20, Execution ×0.15, Sentiment ×0.10.  0–100.
+    /// Opportunity Score (0–100): "is NOW the right moment to buy?"
+    /// Weighted blend: Momentum (20%), SmartMoney (15%), Conviction (20%),
+    /// EstimateEngine (15%), ValueCatalyst (10%), ForwardMomentum (20%).
+    /// Fast-moving — changes daily. Ring engine only; null in legacy path.
     /// </summary>
-    public double? CatalystScore { get; init; }
+    public double? OpportunityScore { get; init; }
 
     /// <summary>
-    /// Momentum-profile composite for quick wins: Momentum ×0.40, AnalystConviction ×0.25,
-    /// Sentiment ×0.20, Execution ×0.15.  0–100.
+    /// Episodic bonus/penalty signals applied to ConvictionScore only.
+    /// Foundation/Opportunity are unaffected. Empty when ring engine is inactive.
     /// </summary>
-    public double? MomentumProfileScore { get; init; }
+    public IReadOnlyList<ConvictionModifier> ConvictionModifiers { get; init; } = [];
 
     /// <summary>
     /// Investment horizon classification: LongTermBuy, MediumTermBuy, QuickWin and the

@@ -50,7 +50,10 @@ public abstract class DbContextFactory<TContext>(IConfiguration configuration)
                 maxRetryCount: 5,
                 maxRetryDelay: TimeSpan.FromSeconds(30),
                 errorNumbersToAdd: null);
-            sqlOptions.CommandTimeout(60);
+            // Full-universe split-query (18 SQL statements × 7k+ stocks) routinely takes
+            // 60–90 s on a local SQL Server instance.  180 s gives comfortable headroom
+            // without masking genuine deadlocks (those surface as SqlException, not timeout).
+            sqlOptions.CommandTimeout(180);
         });
 
         optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);

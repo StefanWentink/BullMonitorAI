@@ -22,4 +22,12 @@ public record ConvictionPickResult(
     string   BuyAdvice,
     string   InvestmentProfile,
     /// <summary>Ordered bullet points explaining the pick — most important first.</summary>
-    IReadOnlyList<string> Reasons);
+    IReadOnlyList<string>           Reasons,
+    /// <summary>Foundation Score (Quality×0.40 + CompoundingQuality×0.25 + Growth×0.35). Null in legacy path.</summary>
+    double?                         FoundationScore = null,
+    /// <summary>Opportunity Score (Momentum/SmartMoney/Conviction/EstimateEngine/ValueCatalyst/ForwardMomentum blend). Null in legacy path.</summary>
+    double?                         OpportunityScore = null,
+    /// <summary>Adjusted ConvictionScore after episodic modifiers. Null in legacy path.</summary>
+    double?                         AdjustedConvictionScore = null,
+    /// <summary>Episodic bonus/penalty chips. Empty in legacy path.</summary>
+    IReadOnlyList<ConvictionModifier>? ConvictionModifiers = null);

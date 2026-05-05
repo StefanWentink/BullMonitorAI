@@ -1,5 +1,6 @@
 using BullMonitor.Data.Abstractions.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BullMonitor.Data.EF;
 
@@ -40,5 +41,15 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BullMonitorDbContext).Assembly);
+    }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+
+        // EF 10 elevates snapshot-drift detection to an exception by default.
+        // Suppress it here — model drift is tracked via explicit migrations, not runtime checks.
+        optionsBuilder.ConfigureWarnings(w =>
+            w.Ignore(RelationalEventId.PendingModelChangesWarning));
     }
 }

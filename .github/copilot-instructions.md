@@ -1,5 +1,8 @@
 # Copilot Instructions
 
+## General Guidelines
+- Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
+
 ## Skill Files
 Detailed technical reference files are in `.github/skills/`. **Always read the relevant skill file before generating code in that area.**
 

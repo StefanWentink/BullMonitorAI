@@ -169,32 +169,32 @@ export class DashboardComponent implements OnInit {
   readonly diamonds = computed(() =>
     this.allStocks()
       .filter(r => r.scores.investmentProfile.isDiamond)
-      .sort((a, b) => (b.scores.catalystScore ?? b.scores.overallScore ?? -1)
-                    - (a.scores.catalystScore ?? a.scores.overallScore ?? -1))
+      .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
       .slice(0, 25)
   );
 
   readonly catalystPlays = computed(() =>
     this.allStocks()
       .filter(r => r.scores.investmentProfile.isMediumTermBuy && !r.scores.investmentProfile.isDiamond)
-      .sort((a, b) => (b.scores.catalystScore ?? b.scores.overallScore ?? -1)
-                    - (a.scores.catalystScore ?? a.scores.overallScore ?? -1))
+      .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
       .slice(0, 25)
   );
 
   readonly compounders = computed(() =>
     this.allStocks()
       .filter(r => r.scores.investmentProfile.isLongTermBuy && !r.scores.investmentProfile.isDiamond)
-      .sort((a, b) => (b.scores.compounderScore ?? b.scores.overallScore ?? -1)
-                    - (a.scores.compounderScore ?? a.scores.overallScore ?? -1))
+      .sort((a, b) => (b.scores.foundationScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.foundationScore ?? a.scores.overallScore ?? -1))
       .slice(0, 25)
   );
 
   readonly quickWins = computed(() =>
     this.allStocks()
       .filter(r => r.scores.investmentProfile.isQuickWin && !r.scores.investmentProfile.isDiamond)
-      .sort((a, b) => (b.scores.momentumProfileScore ?? b.scores.overallScore ?? -1)
-                    - (a.scores.momentumProfileScore ?? a.scores.overallScore ?? -1))
+      .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
+                    - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
       .slice(0, 25)
   );
 
@@ -276,10 +276,9 @@ export class DashboardComponent implements OnInit {
     this.allStocks().slice(0, 24).map(s => ({
       stock: s,
       scoreBars: [
-        { label: 'O', color: '#80deea', value: s.scores.overallScore },
-        { label: 'M', color: '#ffd740', value: s.scores.momentumScore },
-        { label: 'F', color: '#69f0ae', value: s.scores.fundamentalScore },
-        { label: 'G', color: '#ce93d8', value: s.scores.growthScore },
+        { label: 'O',  color: '#80deea', value: s.scores.overallScore },
+        { label: 'F',  color: '#69f0ae', value: s.scores.foundationScore  ?? s.scores.fundamentalScore },
+        { label: 'Op', color: '#ffd740', value: s.scores.opportunityScore ?? s.scores.momentumScore },
       ],
     }))
   );

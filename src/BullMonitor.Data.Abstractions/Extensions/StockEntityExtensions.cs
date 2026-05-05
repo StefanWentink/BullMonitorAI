@@ -32,5 +32,7 @@ public static class StockEntityExtensions
                 .OrderBy(s => s.Date)
                 .ToList(),
             DrugPipeline = stock.DrugPipelineEntries.ToList(),
+            EdgarMetrics = EdgarMetricsComputer.Compute(stock.EdgarFundamentals.ToList()),
+            LatestFinviz = stock.FinvizSnapshots.FirstOrDefault(),
         };
 }

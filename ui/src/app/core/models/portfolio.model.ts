@@ -65,3 +65,55 @@ export interface PagedStocks<T> {
   pageSize: number;
   items: T[];
 }
+
+// ── Phase 4 — Portfolio Intelligence ─────────────────────────────────────────
+
+export type ThesisStatus = 'Intact' | 'Watch' | 'Exit';
+
+export interface ReplacementCandidate {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  overallScore: number | null;
+  scoreDelta: number | null;
+  scoreTrend: number | null;
+  momentum: string;
+  rank: number | null;
+  netBenefit: number | null;
+}
+
+export interface PositionHealth {
+  stockId: number;
+  symbol: string;
+  name: string;
+  entryDate: string;
+  entryPrice: number;
+  entryOverallScore: number | null;
+  entryRank: number | null;
+  currentScore: number | null;
+  currentRank: number | null;
+  dataCoverage: number;
+  scoreDelta: number | null;
+  rankDelta: number | null;
+  scoreTrend: number | null;
+  scoreMomentum: string;
+  momentumScore: number | null;
+  convictionScore: number | null;
+  growthScore: number | null;
+  qualityScore: number | null;
+  thesisStatus: ThesisStatus;
+  exitSignals: string[];
+  watchSignals: string[];
+  /** SrCnn anomaly score 0–100. High = behaving unlike own history. Null when insufficient history. */
+  anomalyScore: number | null;
+  topReplacement: ReplacementCandidate | null;
+}
+
+export interface PortfolioAction {
+  position: PositionHealth;
+  replacement: ReplacementCandidate | null;
+  actionLabel: string;
+  primaryReason: string;
+  urgencyScore: number;
+}

@@ -35,6 +35,12 @@ export interface StockScores {
   insiderBuyCount3M: number | null;
   /** Insider sell transactions in the last 3 months. */
   insiderSellCount3M: number | null;
+  /** Foundation Score (business quality floor). Null when ring engine was inactive. */
+  foundationScore: number | null;
+  /** Opportunity Score (is now the right moment?). Null when ring engine was inactive. */
+  opportunityScore: number | null;
+  /** Episodic bonus/penalty modifiers on ConvictionScore. Empty when ring engine was inactive. */
+  convictionModifiers: ConvictionModifier[];
 }
 
 export interface StockSummary {
@@ -149,6 +155,16 @@ export interface MlLeaderboardEntry {
 }
 
 /** Returned by GET /api/analysis/conviction-pick */
+export interface ConvictionModifier {
+  key: string;
+  label: string;
+  icon: string;
+  tooltip: string;
+  points: number;
+  isBonus: boolean;
+  isMalus: boolean;
+}
+
 export interface ConvictionPickResult {
   stockId: number;
   symbol: string;
@@ -165,4 +181,12 @@ export interface ConvictionPickResult {
   buyAdvice: string;
   investmentProfile: string;
   reasons: string[];
+  /** Foundation Score (Profitability×25% + BalanceSheet×20% + CompoundingGrowth×20% + CapitalEfficiency×20% + ValuationFloor×15%). Null in legacy path. */
+  foundationScore: number | null;
+  /** Opportunity Score (PriceMomentum×25% + EarningsCatalyst×20% + SmartMoneyFlow×20% + AnalystConviction×20% + BreakoutSignals×15%). Null in legacy path. */
+  opportunityScore: number | null;
+  /** ConvictionScore after episodic modifiers. Null in legacy path. */
+  adjustedConvictionScore: number | null;
+  /** Episodic bonus/penalty chips. Empty in legacy path. */
+  convictionModifiers: ConvictionModifier[];
 }

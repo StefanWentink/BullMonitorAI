@@ -27,5 +27,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/ml-admin/ml-admin.component').then(m => m.MlAdminComponent),
   },
+  {
+    path: 'portfolio/actions',
+    loadComponent: () =>
+      import('./features/portfolio-actions/portfolio-actions.component').then(m => m.PortfolioActionsComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

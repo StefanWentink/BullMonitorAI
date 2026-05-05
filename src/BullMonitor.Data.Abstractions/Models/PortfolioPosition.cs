@@ -42,6 +42,15 @@ public record PortfolioPosition
     /// <summary>"Rising" / "Stable" / "Falling" / "Insufficient data".</summary>
     public string ScoreMomentum { get; init; } = "Insufficient data";
 
+    /// <summary>OverallScore delta vs. the closest snapshot on or before 7 days ago.</summary>
+    public double? ScoreVelocity7d { get; init; }
+
+    /// <summary>OverallScore delta vs. the closest snapshot on or before 28 days ago.</summary>
+    public double? ScoreVelocity28d { get; init; }
+
+    /// <summary>(CurrentPrice − EntryPrice) / EntryPrice. Null when either price is missing.</summary>
+    public double? PriceReturnSinceEntry { get; init; }
+
     // ── Factor Ring pillar breakdown ─────────────────────────────────────────────
     public double? MomentumScore { get; init; }
     public double? ConvictionScore { get; init; }

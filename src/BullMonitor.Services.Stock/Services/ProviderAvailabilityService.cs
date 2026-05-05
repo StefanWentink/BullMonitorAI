@@ -4,6 +4,7 @@ using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace BullMonitor.Services.Stock.Services;
 
@@ -29,7 +30,8 @@ public sealed class ProviderAvailabilityService(
             StockId = stockId,
             Provider = provider,
             IsKnown = record?.IsKnown ?? true,
-            LastUnavailableAt = record?.LastUnavailableAt
+            LastUnavailableAt = record?.LastUnavailableAt,
+            LastSyncedAt = record?.LastSyncedAt
         };
     }
 
@@ -49,7 +51,8 @@ public sealed class ProviderAvailabilityService(
                 StockId = r.StockId,
                 Provider = provider,
                 IsKnown = r.IsKnown,
-                LastUnavailableAt = r.LastUnavailableAt
+                LastUnavailableAt = r.LastUnavailableAt,
+                LastSyncedAt = r.LastSyncedAt
             });
     }
 
@@ -58,40 +61,67 @@ public sealed class ProviderAvailabilityService(
         bool isAvailable,
         CancellationToken cancellationToken)
     {
-        if (status.IsKnown == isAvailable) return Task.CompletedTask;
-
-        if (status.Id is null)
+        if (isAvailable)
         {
-            return InsertAvailability(status, cancellationToken);
+            // Always persist a successful sync so LastSyncedAt is updated even when
+            // no new data rows were written (delta = 0 but the check was made).
+            return status.Id is null
+                ? InsertAvailability(status, available: true, cancellationToken)
+                : UpdateAvailability(status, isAvailable: true, cancellationToken);
         }
 
-        return UpdateAvailability(status, isAvailable, cancellationToken);
+        // Unavailable path: only write when the state actually changes.
+        if (status.IsKnown == false) return Task.CompletedTask;
+
+        return status.Id is null
+            ? InsertAvailability(status, available: false, cancellationToken)
+            : UpdateAvailability(status, isAvailable: false, cancellationToken);
     }
 
     private async Task InsertAvailability(
         ProviderAvailabilityStatus status,
-        CancellationToken cancellationToken) =>
-        await availabilityRepository
-            .Insert(new StockProviderAvailability
-            {
-                StockId = status.StockId,
-                ProviderName = status.Provider,
-                IsKnown = false, // When new it will always be => unavailable
-                LastUnavailableAt = dateTimeProvider.UtcNow.UtcDateTime
-            }, cancellationToken);
+        bool available,
+        CancellationToken cancellationToken)
+    {
+        var now = dateTimeProvider.UtcNow.UtcDateTime;
+        try
+        {
+            await availabilityRepository
+                .Insert(new StockProviderAvailability
+                {
+                    StockId          = status.StockId,
+                    ProviderName     = status.Provider,
+                    IsKnown          = available,
+                    LastUnavailableAt = available ? null : now,
+                    LastSyncedAt     = available ? now : null,
+                }, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) == true
+                                        || ex.InnerException?.Message.Contains("unique", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            // Concurrent sync already inserted the row — fetch the real record and update it.
+            var existing = await GetAvailability(status.StockId, status.Provider, cancellationToken);
+            if (existing.Id is not null)
+                await UpdateAvailability(existing, available, cancellationToken);
+        }
+    }
 
     public async Task UpdateAvailability(
         ProviderAvailabilityStatus status,
         bool isAvailable,
-        CancellationToken cancellationToken) =>
-            await availabilityRepository
-                .Update(new StockProviderAvailability
-                {
-                    Id = status.Id.Value,
-                    StockId = status.StockId,
-                    ProviderName = status.Provider,
-                    IsKnown = isAvailable,
-                    LastUnavailableAt = isAvailable ? status.LastUnavailableAt : dateTimeProvider.UtcNow.UtcDateTime
-                }, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        var now = dateTimeProvider.UtcNow.UtcDateTime;
+        await availabilityRepository
+            .Update(new StockProviderAvailability
+            {
+                Id               = status.Id!.Value,
+                StockId          = status.StockId,
+                ProviderName     = status.Provider,
+                IsKnown          = isAvailable,
+                LastUnavailableAt = isAvailable ? status.LastUnavailableAt : now,
+                LastSyncedAt     = isAvailable ? now : status.LastSyncedAt,
+            }, cancellationToken);
+    }
 }
 

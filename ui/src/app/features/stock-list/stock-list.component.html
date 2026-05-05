@@ -65,20 +65,15 @@
             matTooltip="Show all scored stocks" matTooltipPosition="above">
         All ({{ profileCounts().all }})
       </span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'compounder'"
-            (click)="setProfileFilter('compounder')"
-            matTooltip="Long-term quality compounders — sorted by Compounder score" matTooltipPosition="above">
-        Compounders ({{ profileCounts().compounder }})
+      <span class="chip" [class.chip-active]="profileFilter() === 'foundation'"
+            (click)="setProfileFilter('foundation')"
+            matTooltip="Business quality leaders — sorted by Foundation score" matTooltipPosition="above">
+        Foundation ({{ profileCounts().foundation }})
       </span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'catalyst'"
-            (click)="setProfileFilter('catalyst')"
-            matTooltip="Medium-term catalyst plays — sorted by Catalyst score" matTooltipPosition="above">
-        Catalysts ({{ profileCounts().catalyst }})
-      </span>
-      <span class="chip" [class.chip-active]="profileFilter() === 'momentum'"
-            (click)="setProfileFilter('momentum')"
-            matTooltip="Short-term momentum quick wins — sorted by Momentum score" matTooltipPosition="above">
-        Momentum ({{ profileCounts().momentum }})
+      <span class="chip" [class.chip-active]="profileFilter() === 'opportunity'"
+            (click)="setProfileFilter('opportunity')"
+            matTooltip="Right-time-to-buy candidates — sorted by Opportunity score" matTooltipPosition="above">
+        Opportunity ({{ profileCounts().opportunity }})
       </span>
     </div>
   </mat-card>
@@ -217,6 +212,27 @@
           <td mat-cell *matCellDef="let row"
               [class]="'advice-' + adviceClass(row.scores.buyAdvice)">
             {{ row.scores.buyAdvice }}
+          </td>
+        </ng-container>
+
+        <!-- Score trend (7d / 28d velocity) -->
+        <ng-container matColumnDef="scoreTrend">
+          <th mat-header-cell *matHeaderCellDef
+              matTooltip="Score velocity: change in Overall Score over 7 and 28 days" matTooltipPosition="above">Trend</th>
+          <td mat-cell *matCellDef="let row" class="trend-cell"
+              [matTooltip]="trendLabel(row.scoreVelocity7d, row.scoreVelocity28d)" matTooltipPosition="above">
+            @if (row.scoreVelocity7d != null || row.scoreVelocity28d != null) {
+              <span class="trend-v7" [class]="trendClass(row.scoreVelocity7d)">
+                {{ row.scoreVelocity7d != null ? (row.scoreVelocity7d >= 0 ? '▲' : '▼') + ' ' + (row.scoreVelocity7d | number:'1.0-1') : '' }}
+              </span>
+              @if (row.scoreVelocity28d != null) {
+                <span class="trend-v28" [class]="trendClass(row.scoreVelocity28d)">
+                  {{ row.scoreVelocity28d >= 0 ? '▲' : '▼' }} {{ row.scoreVelocity28d | number:'1.0-1' }}
+                </span>
+              }
+            } @else {
+              <span class="trend-na">–</span>
+            }
           </td>
         </ng-container>
 

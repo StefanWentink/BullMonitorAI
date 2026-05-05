@@ -16,6 +16,8 @@ public record StockPricePoint(
 public record ScoreHistoryPoint(
     DateOnly Date,
     double? OverallScore,
+    double? FoundationScore,
+    double? OpportunityScore,
     double? MomentumScore,
     double? FundamentalScore,
     double? GrowthScore);

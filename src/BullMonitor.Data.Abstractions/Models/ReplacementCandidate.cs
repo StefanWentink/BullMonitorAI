@@ -15,6 +15,12 @@ public record ReplacementCandidate
     /// <summary>"Rising" / "Stable" / "Falling".</summary>
     public string ScoreMomentum { get; init; } = "";
 
+    /// <summary>OverallScore delta vs. 7 days ago. Positive = rising. Null when no baseline.</summary>
+    public double? ScoreVelocity7d { get; init; }
+
+    /// <summary>OverallScore delta vs. 28 days ago. Positive = rising. Null when no baseline.</summary>
+    public double? ScoreVelocity28d { get; init; }
+
     /// <summary>Investment profile label, e.g. "Long Term Buy · Diamond".</summary>
     public string InvestmentProfile { get; init; } = "";
 

@@ -1,0 +1,303 @@
+.portfolio-actions {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 0;
+}
+
+// ── Header ─────────────────────────────────────────────────────────────────
+
+.pa-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.pa-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffffde;
+}
+
+.pa-title-icon {
+  opacity: 0.8;
+  font-size: 22px;
+}
+
+.pa-subtitle {
+  font-size: 13px;
+  font-weight: 400;
+  color: #ffffff66;
+  margin-left: 4px;
+}
+
+// ── States ─────────────────────────────────────────────────────────────────
+
+.pa-center {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.pa-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ef9a9a;
+  padding: 16px;
+  background: #b71c1c22;
+  border-radius: 8px;
+}
+
+.pa-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff55;
+  padding: 32px 16px;
+  font-size: 14px;
+}
+
+// ── Summary chips ──────────────────────────────────────────────────────────
+
+.pa-summary-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.summary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+
+  mat-icon {
+    font-size: 15px;
+    height: 15px;
+    width: 15px;
+  }
+
+  &--exit   { background: #b71c1c33; color: #ef9a9a; }
+  &--watch  { background: #e65100aa; color: #ffcc80; }
+  &--intact { background: #1b5e2033; color: #a5d6a7; }
+}
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+
+.pa-tabs {
+  .tab-icon {
+    font-size: 16px;
+    height: 16px;
+    width: 16px;
+    vertical-align: middle;
+    margin-right: 4px;
+  }
+
+  .tab-badge {
+    display: inline-block;
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 6px;
+
+    &--exit { background: #b71c1c; color: #fff; }
+  }
+}
+
+// ── Action cards ───────────────────────────────────────────────────────────
+
+.action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.action-card {
+  position: relative;
+  overflow: hidden;
+  background: #1e1e2e;
+
+  &--exit  { border-left: 3px solid #ef5350; }
+  &--watch { border-left: 3px solid #ffa726; }
+}
+
+.action-bar {
+  height: 3px;
+  width: 100%;
+
+  &.chip-exit   { background: #ef5350; }
+  &.chip-watch  { background: #ffa726; }
+  &.chip-intact { background: #66bb6a; }
+}
+
+.action-body {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  align-items: flex-start;
+}
+
+.action-left  { flex: 1; min-width: 0; }
+.action-right {
+  min-width: 200px;
+  max-width: 240px;
+  padding: 10px 12px;
+  background: #ffffff08;
+  border-radius: 8px;
+}
+
+.action-symbol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.action-status-icon {
+  font-size: 18px;
+  height: 18px;
+  width: 18px;
+
+  &.chip-exit   { color: #ef5350; }
+  &.chip-watch  { color: #ffa726; }
+  &.chip-intact { color: #66bb6a; }
+}
+
+.action-symbol {
+  font-size: 16px;
+  font-weight: 700;
+  color: #80d8ff;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+.action-name {
+  font-size: 13px;
+  color: #ffffff77;
+}
+
+.action-label-badge {
+  background: #ffffff15;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffffcc;
+}
+
+.action-reason {
+  font-size: 13px;
+  color: #ffffffaa;
+  margin-bottom: 8px;
+}
+
+// ── Signal + delta chips ────────────────────────────────────────────────────
+
+.signal-chips, .delta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.signal-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  &--exit  { background: #b71c1c33; color: #ef9a9a; }
+  &--watch { background: #e6510022; color: #ffcc80; }
+}
+
+.delta-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #ffffff10;
+  color: #ffffffaa;
+}
+
+// ── Status / trend colour helpers ──────────────────────────────────────────
+
+.chip-exit     { color: #ef5350; }
+.chip-watch    { color: #ffa726; }
+.chip-intact   { color: #66bb6a; }
+.chip-positive { color: #69f0ae; }
+.chip-warn     { color: #ffd740; }
+.chip-negative { color: #ef5350; }
+.trend-up      { color: #69f0ae; }
+.trend-down    { color: #ef5350; }
+.trend-flat    { color: #90a4ae; }
+
+// ── Replacement panel ───────────────────────────────────────────────────────
+
+.replacement-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #ffffff55;
+  margin-bottom: 4px;
+}
+
+.replacement-symbol {
+  font-size: 15px;
+  font-weight: 700;
+  color: #80d8ff;
+  cursor: pointer;
+  margin-bottom: 4px;
+
+  &:hover { text-decoration: underline; }
+}
+
+.replacement-name {
+  font-size: 12px;
+  color: #ffffff66;
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+.replacement-benefit {
+  font-size: 12px;
+  color: #69f0ae;
+  margin-bottom: 6px;
+}
+
+.replacement-meta {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+// ── Health table ────────────────────────────────────────────────────────────
+
+.health-table {
+  width: 100%;
+  margin-top: 8px;
+
+  .mat-mdc-row.row-exit  { background: #b71c1c11; }
+  .mat-mdc-row.row-watch { background: #e6510011; }
+
+  .status-icon {
+    font-size: 18px;
+    height: 18px;
+    width: 18px;
+  }
+
+  .sym-link {
+    color: #80d8ff;
+    cursor: pointer;
+    font-weight: 600;
+    &:hover { text-decoration: underline; }
+  }
+}

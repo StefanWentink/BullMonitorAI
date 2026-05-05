@@ -169,7 +169,8 @@ internal static class AnalysisEndpoints
         var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 90, cancellationToken);
         var points = history
             .Select(h => new ScoreHistoryPoint(
-                h.SnapshotDate, h.OverallScore, h.MomentumScore, h.FundamentalScore, h.GrowthScore))
+                h.SnapshotDate, h.OverallScore, h.FoundationScore, h.OpportunityScore,
+                h.MomentumScore, h.FundamentalScore, h.GrowthScore))
             .ToList();
         return Results.Ok(points);
     }
@@ -203,7 +204,7 @@ internal static class AnalysisEndpoints
         var results = await sender.Send(new GetRankedStocksQuery(referenceDate), cancellationToken);
         var diamonds = results
             .Where(r => r.Scores.InvestmentProfile.IsDiamond)
-            .OrderByDescending(r => r.Scores.CatalystScore ?? r.Scores.OverallScore ?? -1)
+            .OrderByDescending(r => r.Scores.OpportunityScore ?? r.Scores.OverallScore ?? -1)
             .ThenByDescending(r => r.Scores.OverallScore ?? -1)
             .ToList();
         return Results.Ok(diamonds);

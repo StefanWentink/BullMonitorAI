@@ -38,4 +38,6 @@ public class Stock
     public ICollection<TipRanksInsiderTransaction> InsiderTransactions { get; set; } = [];
     public ICollection<TipRanksConsensusSnapshot> ConsensusSnapshots { get; set; } = [];
     public ICollection<TipRanksDrugPipelineEntry> DrugPipelineEntries { get; set; } = [];
+    public ICollection<EdgarFundamental> EdgarFundamentals { get; set; } = [];
+    public ICollection<FinvizSnapshot> FinvizSnapshots { get; set; } = [];
 }

@@ -19,6 +19,9 @@ import { MatIconModule } from '@angular/material/icon';
       <a mat-button routerLink="/stocks" routerLinkActive="nav-active">
         <mat-icon>list</mat-icon> Stocks
       </a>
+      <a mat-button routerLink="/portfolio/actions" routerLinkActive="nav-active">
+        <mat-icon>account_balance_wallet</mat-icon> Portfolio
+      </a>
       <span style="flex:1"></span>
       <a mat-button routerLink="/admin/ml" routerLinkActive="nav-active">
         <mat-icon>psychology</mat-icon> ML Admin

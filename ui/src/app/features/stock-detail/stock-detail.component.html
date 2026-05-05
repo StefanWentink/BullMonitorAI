@@ -190,24 +190,41 @@
         <!-- Profile scores -->
         <div class="profile-scores">
           <div class="profile-score-item"
-               matTooltip="Long-term quality composite: Fundamental ×0.30, Growth ×0.25, Conviction ×0.20, AI Insight ×0.15, Sentiment ×0.10"
+               matTooltip="Foundation Score: business quality floor. Profitability Power (25%) + Balance Sheet Fortress (20%) + Compounding Growth (20%) + Capital Efficiency (20%) + Valuation Floor (15%). Slow-moving — changes over quarters."
                matTooltipPosition="left">
-            <span class="profile-score-label">Compounder</span>
-            <bm-score-badge [value]="compounderScore()" tooltip="Compounder score" />
+            <span class="profile-score-label">Foundation</span>
+            <bm-score-badge [value]="foundationScore()" tooltip="Foundation score" />
           </div>
           <div class="profile-score-item"
-               matTooltip="Medium-term catalyst composite: Conviction ×0.30, Growth ×0.25, Momentum ×0.20, Execution ×0.15, Sentiment ×0.10"
+               matTooltip="Opportunity Score: is now the right moment to buy? Price Momentum (25%) + Earnings Catalyst (20%) + Smart Money Flow (20%) + Analyst Conviction (20%) + Breakout Signals (15%). Fast-moving — changes daily."
                matTooltipPosition="left">
-            <span class="profile-score-label">Catalyst</span>
-            <bm-score-badge [value]="catalystScore()" tooltip="Catalyst score" />
+            <span class="profile-score-label">Opportunity</span>
+            <bm-score-badge [value]="opportunityScore()" tooltip="Opportunity score" />
           </div>
-          <div class="profile-score-item"
-               matTooltip="Quick-win composite: Momentum ×0.40, Conviction ×0.25, Sentiment ×0.20, Execution ×0.15"
-               matTooltipPosition="left">
-            <span class="profile-score-label">Momentum</span>
-            <bm-score-badge [value]="momentumProfileScore()" tooltip="Momentum profile score" />
-          </div>
+          @if (adjustedConvictionScore() != null && adjustedConvictionScore() !== stock()?.meta?.convictionScore) {
+            <div class="profile-score-item"
+                 matTooltip="Adjusted Conviction Score: ConvictionScore after applying episodic bonuses and penalties."
+                 matTooltipPosition="left">
+              <span class="profile-score-label">Conviction*</span>
+              <bm-score-badge [value]="adjustedConvictionScore()" tooltip="Adjusted conviction score" />
+            </div>
+          }
         </div>
+        <!-- Conviction modifier chips -->
+        @if (convictionModifiers().length > 0) {
+          <div class="conviction-modifiers">
+            @for (mod of convictionModifiers(); track mod.key) {
+              <span class="modifier-chip"
+                    [class.modifier-chip--bonus]="mod.isBonus"
+                    [class.modifier-chip--malus]="mod.isMalus"
+                    [matTooltip]="mod.tooltip"
+                    matTooltipPosition="above">
+                {{ mod.icon }} {{ mod.label }}
+                <span class="modifier-pts">{{ mod.points > 0 ? '+' : '' }}{{ mod.points }}</span>
+              </span>
+            }
+          </div>
+        }
       </div>
 
     </div>
@@ -242,6 +259,8 @@
         TipRanks: {{ s.tipRanksDataDate ?? '–' }} &nbsp;|&nbsp;
         Price: {{ s.priceDataDate ?? '–' }} &nbsp;|&nbsp;
         FINRA: {{ s.finraDataDate ?? '–' }}
+        @if (s.edgarDataDate) { &nbsp;|&nbsp; EDGAR: {{ s.edgarDataDate }} }
+        @if (s.finvizDataDate) { &nbsp;|&nbsp; Finviz: {{ s.finvizDataDate }} }
       </span>
     </div>
   </mat-card>
@@ -400,9 +419,8 @@
             meaning the stock is improving on multiple fronts right now — not just drifting.
             The table below shows <em>where exactly</em> the movement is coming from:
             the <strong>Allround</strong> composite (all dimensions weighted), the
-            <strong>Compounder</strong> (long-term quality: fundamentals + growth + conviction),
-            the <strong>Catalyst</strong> (near-term signals: conviction + growth + momentum + execution),
-            and the <strong>Quick-Win Profile</strong> (momentum + conviction + sentiment + execution).
+            <strong>Foundation</strong> (long-term quality: Quality + Compounding Quality + Growth),
+            and the <strong>Opportunity</strong> (near-term signals: Momentum + Smart Money + Conviction + Estimate Engine + Value Catalyst + Forward Momentum).
             A positive delta means the stock scored higher this week than last week on that composite.
           </div>
           <div class="qualifier-columns">
@@ -418,38 +436,26 @@
                 </span>
               </div>
 
-              <!-- Compounder -->
-              @if (compounderVelocity() != null) {
+              <!-- Foundation -->
+              @if (foundationVelocity() != null) {
                 <div class="qr">
-                  <span class="qr-label">Compounder <span class="qr-sublabel">(fundamentals + growth)</span></span>
-                  <span class="qr-reading" [class.qr-reading--pos]="(compounderVelocity()! > 0)"
-                                            [class.qr-reading--neg]="(compounderVelocity()! < 0)"
-                                            [class.qr-reading--neutral]="compounderVelocity()! === 0">
-                    {{ compounderVelocity()! >= 0 ? '+' : '' }}{{ compounderVelocity() | number:'1.0-1' }} pts
+                  <span class="qr-label">Foundation <span class="qr-sublabel">(quality + growth)</span></span>
+                  <span class="qr-reading" [class.qr-reading--pos]="(foundationVelocity()! > 0)"
+                                            [class.qr-reading--neg]="(foundationVelocity()! < 0)"
+                                            [class.qr-reading--neutral]="foundationVelocity()! === 0">
+                    {{ foundationVelocity()! >= 0 ? '+' : '' }}{{ foundationVelocity() | number:'1.0-1' }} pts
                   </span>
                 </div>
               }
 
-              <!-- Catalyst -->
-              @if (catalystVelocity() != null) {
+              <!-- Opportunity -->
+              @if (opportunityVelocity() != null) {
                 <div class="qr">
-                  <span class="qr-label">Catalyst <span class="qr-sublabel">(conviction + momentum)</span></span>
-                  <span class="qr-reading" [class.qr-reading--pos]="(catalystVelocity()! > 0)"
-                                            [class.qr-reading--neg]="(catalystVelocity()! < 0)"
-                                            [class.qr-reading--neutral]="catalystVelocity()! === 0">
-                    {{ catalystVelocity()! >= 0 ? '+' : '' }}{{ catalystVelocity() | number:'1.0-1' }} pts
-                  </span>
-                </div>
-              }
-
-              <!-- Quick-Win Profile -->
-              @if (momentumProfileVelocity() != null) {
-                <div class="qr">
-                  <span class="qr-label">Quick-Win Profile <span class="qr-sublabel">(momentum + sentiment)</span></span>
-                  <span class="qr-reading" [class.qr-reading--pos]="(momentumProfileVelocity()! > 0)"
-                                            [class.qr-reading--neg]="(momentumProfileVelocity()! < 0)"
-                                            [class.qr-reading--neutral]="momentumProfileVelocity()! === 0">
-                    {{ momentumProfileVelocity()! >= 0 ? '+' : '' }}{{ momentumProfileVelocity() | number:'1.0-1' }} pts
+                  <span class="qr-label">Opportunity <span class="qr-sublabel">(momentum + signals)</span></span>
+                  <span class="qr-reading" [class.qr-reading--pos]="(opportunityVelocity()! > 0)"
+                                            [class.qr-reading--neg]="(opportunityVelocity()! < 0)"
+                                            [class.qr-reading--neutral]="opportunityVelocity()! === 0">
+                    {{ opportunityVelocity()! >= 0 ? '+' : '' }}{{ opportunityVelocity() | number:'1.0-1' }} pts
                   </span>
                 </div>
               }
@@ -575,7 +581,7 @@
     <mat-card class="chart-card score-history-card">
       <div class="score-history-card-header">
         <span class="score-history-card-title">Score History — Last 90 Days</span>
-        <span class="score-history-card-legend">Overall &middot; Momentum &middot; Fundamental &middot; Growth</span>
+        <span class="score-history-card-legend">Overall &middot; Foundation &middot; Opportunity</span>
       </div>
       <bm-score-history-chart [points]="scoreHistory()" />
     </mat-card>
@@ -880,23 +886,49 @@
     }
   </div>
 
-  <!-- ── Score Analysis ── -->
+  <!-- ── Foundation Analysis ── -->
   <div class="collapsible-section">
-    <div class="collapsible-section-header" (click)="togglePanel('score')">
-      <h2 class="section-title">Score Analysis</h2>
-      <mat-icon class="toggle-icon">{{ isPanelOpen('score') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    <div class="collapsible-section-header" (click)="togglePanel('foundation')">
+      <div class="panel-header-left">
+        <h2 class="section-title">Foundation Analysis</h2>
+        <bm-score-badge [value]="foundationScore()" tooltip="Profitability Power · Balance Sheet Fortress · Compounding Growth · Capital Efficiency · Valuation Floor" />
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('foundation') ? 'expand_less' : 'expand_more' }}</mat-icon>
     </div>
-    @if (isPanelOpen('score')) {
+    @if (isPanelOpen('foundation')) {
   <div class="score-visual-layout">
-
-    <!-- Left column: radar -->
     <div class="score-left-col">
-      <bm-score-radar [dimensions]="s.scores" />
+      <bm-ring-radar [dimensions]="foundationDimensions()" [convictionScore]="foundationScore()" />
     </div>
-
-    <!-- Right column: expected price + dimension bars -->
     <div class="dimension-bars-side">
-      <!-- Expected price summary card -->
+      <div class="dimension-bars-list">
+        @for (pair of foundationPairedDimensions(); track pair[0].name) {
+          <div class="dimension-pair">
+            <bm-dimension-bars [dimension]="pair[0]" />
+            @if (pair[1]; as dim2) { <bm-dimension-bars [dimension]="dim2" /> }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+    }
+  </div>
+
+  <!-- ── Opportunity Analysis ── -->
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('opportunity')">
+      <div class="panel-header-left">
+        <h2 class="section-title">Opportunity Analysis</h2>
+        <bm-score-badge [value]="opportunityScore()" tooltip="Price Momentum · Earnings Catalyst · Smart Money Flow · Analyst Conviction · Breakout Signals" />
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('opportunity') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('opportunity')) {
+  <div class="score-visual-layout">
+    <div class="score-left-col">
+      <bm-ring-radar [dimensions]="opportunityDimensions()" [convictionScore]="adjustedConvictionScore()" />
+    </div>
+    <div class="dimension-bars-side">
       <div class="expected-price-card"
            matTooltip="Coverage-adjusted consensus target blended from TipRanks, FMP and Yahoo, pulled toward current price as analyst count grows"
            matTooltipPosition="above">
@@ -913,10 +945,8 @@
             ? (s.meta.expectedUpsidePercentage | percent:'1.1-1') : '–' }}
         </span>
       </div>
-
-      <!-- Dimension sub-score bar cards -->
       <div class="dimension-bars-list">
-        @for (pair of pairedDimensions(); track pair[0].name) {
+        @for (pair of opportunityPairedDimensions(); track pair[0].name) {
           <div class="dimension-pair">
             <bm-dimension-bars [dimension]="pair[0]" />
             @if (pair[1]; as dim2) { <bm-dimension-bars [dimension]="dim2" /> }

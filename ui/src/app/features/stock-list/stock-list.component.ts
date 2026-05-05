@@ -28,7 +28,7 @@ import { StockSummary } from '../../core/models/stock-summary.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { SCORE_META, adviceClass } from '../../shared/score-meta';
 
-type ProfileFilter = 'all' | 'compounder' | 'catalyst' | 'momentum';
+type ProfileFilter = 'all' | 'foundation' | 'opportunity';
 
 interface ColumnDef {
   key: string;
@@ -77,9 +77,9 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly profileFilter   = signal<ProfileFilter>('all');
   readonly selectedSectors = signal<Set<string>>(new Set());
   readonly sectors         = signal<string[]>([]);
-  readonly profileCounts   = signal<Record<ProfileFilter, number>>({ all: 0, compounder: 0, catalyst: 0, momentum: 0 });
+  readonly profileCounts   = signal<Record<ProfileFilter, number>>({ all: 0, foundation: 0, opportunity: 0 });
 
-  private static readonly PROFILE_THRESHOLD = 60;
+  private static readonly PROFILE_THRESHOLD = 55;
 
   // ── Column visibility ──
   readonly columns: ColumnDef[] = [
@@ -93,10 +93,9 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'smartScore',             label: 'Smart',         tooltip: 'TipRanks SmartScore 1–10',                 visible: true,  isScore: false },
     { key: 'analystPriceTarget',     label: 'Target',        tooltip: 'Analyst consensus price target',           visible: true,  isScore: false },
     { key: 'analystUpsidePercent',   label: 'Upside%',       tooltip: 'Target upside vs current price',           visible: true,  isScore: false },
-    { key: 'overallScore',           label: 'Overall',       tooltip: SCORE_META['overallScore']?.tooltip ?? '',  visible: true,  isScore: true  },
-    { key: 'compounderScore',        label: 'Compounder',    tooltip: SCORE_META['compounderScore']?.tooltip ?? '',  visible: true, isScore: true },
-    { key: 'catalystScore',          label: 'Catalyst',      tooltip: SCORE_META['catalystScore']?.tooltip ?? '',    visible: true, isScore: true },
-    { key: 'momentumProfileScore',   label: 'Momentum',      tooltip: SCORE_META['momentumProfileScore']?.tooltip ?? '', visible: true, isScore: true },
+    { key: 'overallScore',           label: 'Overall',       tooltip: SCORE_META['overallScore']?.tooltip ?? '',       visible: true,  isScore: true  },
+    { key: 'foundationScore',        label: 'Foundation',    tooltip: SCORE_META['foundationScore']?.tooltip ?? '',    visible: true,  isScore: true  },
+    { key: 'opportunityScore',       label: 'Opportunity',   tooltip: SCORE_META['opportunityScore']?.tooltip ?? '',   visible: true,  isScore: true  },
     { key: 'analystConvictionScore', label: 'Conv.',         tooltip: SCORE_META['analystConvictionScore']?.tooltip ?? '', visible: false, isScore: true },
     { key: 'momentumScore',          label: 'Mom.',          tooltip: SCORE_META['momentumScore']?.tooltip ?? '',  visible: false, isScore: true  },
     { key: 'fundamentalScore',       label: 'Fund.',         tooltip: SCORE_META['fundamentalScore']?.tooltip ?? '', visible: false, isScore: true },
@@ -105,6 +104,7 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'aiInsightScore',         label: 'AI',            tooltip: SCORE_META['aiInsightScore']?.tooltip ?? '', visible: false, isScore: true  },
     { key: 'incomeScore',            label: 'Income',        tooltip: SCORE_META['incomeScore']?.tooltip ?? '',   visible: false, isScore: true  },
     { key: 'buyAdvice',              label: 'Advice',        tooltip: 'Buy advice derived from OverallScore',     visible: true,  isScore: false },
+    { key: 'scoreTrend',             label: 'Trend',         tooltip: '7d / 28d score velocity (pts)',             visible: true,  isScore: false },
   ];
 
   get displayedColumns(): string[] {
@@ -191,9 +191,8 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       if (sectors.size > 0 && !sectors.has(row.sector))
         return false;
-      if (profile === 'compounder' && (row.scores.compounderScore      ?? 0) < threshold) return false;
-      if (profile === 'catalyst'   && (row.scores.catalystScore        ?? 0) < threshold) return false;
-      if (profile === 'momentum'   && (row.scores.momentumProfileScore ?? 0) < threshold) return false;
+      if (profile === 'foundation'  && (row.scores.foundationScore  ?? 0) < threshold) return false;
+      if (profile === 'opportunity' && (row.scores.opportunityScore ?? 0) < threshold) return false;
       return true;
     });
 
@@ -207,9 +206,8 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   private sortByProfile(items: StockSummary[], profile: ProfileFilter): StockSummary[] {
     if (profile === 'all') return items;
     const key: keyof typeof items[0]['scores'] =
-      profile === 'compounder' ? 'compounderScore' :
-      profile === 'catalyst'   ? 'catalystScore' :
-                                 'momentumProfileScore';
+      profile === 'foundation'  ? 'foundationScore' :
+                                  'opportunityScore';
     return [...items].sort((a, b) => ((b.scores[key] as number | null) ?? -1) - ((a.scores[key] as number | null) ?? -1));
   }
 
@@ -217,9 +215,8 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
     const t = StockListComponent.PROFILE_THRESHOLD;
     this.profileCounts.set({
       all:        this.allItems.length,
-      compounder: this.allItems.filter(r => (r.scores.compounderScore      ?? 0) >= t).length,
-      catalyst:   this.allItems.filter(r => (r.scores.catalystScore        ?? 0) >= t).length,
-      momentum:   this.allItems.filter(r => (r.scores.momentumProfileScore ?? 0) >= t).length,
+      foundation:  this.allItems.filter(r => (r.scores.foundationScore  ?? 0) >= t).length,
+      opportunity: this.allItems.filter(r => (r.scores.opportunityScore ?? 0) >= t).length,
     });
   }
 
@@ -262,5 +259,19 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   navigate(row: StockSummary): void {
     this.router.navigate(['/stocks', row.symbol]);
+  }
+
+  trendLabel(v7d: number | null, v28d: number | null): string {
+    const parts: string[] = [];
+    if (v7d  != null) parts.push(`7d: ${v7d  >= 0 ? '+' : ''}${v7d.toFixed(1)}`);
+    if (v28d != null) parts.push(`28d: ${v28d >= 0 ? '+' : ''}${v28d.toFixed(1)}`);
+    return parts.join('  ');
+  }
+
+  trendClass(v: number | null): string {
+    if (v == null) return '';
+    if (v > 2)  return 'trend-up';
+    if (v < -2) return 'trend-down';
+    return 'trend-flat';
   }
 }

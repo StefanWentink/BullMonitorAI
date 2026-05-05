@@ -32,7 +32,7 @@ public class EdgarFundamentalConfiguration : IEntityTypeConfiguration<EdgarFunda
 
         builder
             .HasOne(x => x.Stock)
-            .WithMany()
+            .WithMany(s => s.EdgarFundamentals)
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);
     }

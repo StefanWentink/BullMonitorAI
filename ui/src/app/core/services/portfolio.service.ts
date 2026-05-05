@@ -6,6 +6,8 @@ import {
   PortfolioSummary,
   RegisterTransactionRequest,
   StockPortfolio,
+  PositionHealth,
+  PortfolioAction,
 } from '../models/portfolio.model';
 
 @Injectable({ providedIn: 'root' })
@@ -29,5 +31,22 @@ export class PortfolioService {
 
   deleteTransaction(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  // ── Phase 4 — Portfolio Intelligence ─────────────────────────────────────
+
+  /** All positions with thesis-integrity status, sorted by urgency. */
+  getPositionHealth(): Observable<PositionHealth[]> {
+    return this.http.get<PositionHealth[]>(`${this.base}/health`);
+  }
+
+  /** Single position with full pillar breakdown and all exit/watch signals. */
+  getPositionDetail(symbol: string): Observable<PositionHealth> {
+    return this.http.get<PositionHealth>(`${this.base}/health/${symbol}`);
+  }
+
+  /** Actionable list: Exit and Watch positions paired with replacement candidates. */
+  getPortfolioActions(): Observable<PortfolioAction[]> {
+    return this.http.get<PortfolioAction[]>(`${this.base}/actions`);
   }
 }

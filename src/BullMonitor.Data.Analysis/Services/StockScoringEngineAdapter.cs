@@ -30,6 +30,17 @@ internal sealed class StockScoringEngineAdapter : IStockScoringEngine
     public RingScoreResult ComputeRing(StockAnalysisData data, StockAnalysisOptions options)
         => FactorRingEngine.Compute(data, options);
 
+    public (decimal? RawPriceTarget,
+            decimal? ExpectedPrice,
+            int      AnalystCount,
+            int?     DaysUntilEarnings,
+            InvestmentProfile InvestmentProfile,
+            int?     EpsBeatStreak,
+            int?     RevenueBeatStreak,
+            double?  InsiderActivityScore,
+            double?  ShortPressureScore) ComputeMeta(StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options)
+        => StockScoringEngine.ComputeMeta(data, ring, options);
+
     public bool ComputeIsTopAnalystPick(IReadOnlyList<TipRanksAnalystRating> ratings, StockAnalysisOptions options)
         => StockScoringEngine.ComputeIsTopAnalystPick(ratings, options);
 

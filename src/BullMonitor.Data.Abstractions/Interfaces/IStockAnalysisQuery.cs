@@ -41,6 +41,18 @@ public interface IStockAnalysisQuery
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns <see cref="StockAnalysisData"/> for a targeted subset of active stocks by ID.
+    /// Identical query shape to <see cref="GetAllActiveWithLatestData(DateOnly, DateOnly, CancellationToken)"/>
+    /// but restricted to the supplied IDs — use when callers have already pre-screened candidates
+    /// from the cached ranked-stocks list to avoid a duplicate full-universe load.
+    /// </summary>
+    Task<List<StockAnalysisData>> GetActiveByIdsWithLatestData(
+        IReadOnlyCollection<int> stockIds,
+        DateOnly referenceDate,
+        DateOnly stalenessCutoff,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns two lookback price anchors for every active stock:
     /// <list type="bullet">
     ///   <item><c>Price252d</c> — closing price closest to 252 trading days (~1 yr) ago (±10 day window).</item>

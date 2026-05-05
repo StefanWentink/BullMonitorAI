@@ -24,9 +24,18 @@ export interface EarningsQuarter {
 export interface ScoreHistoryPoint {
   date: string;
   overallScore: number | null;
-  momentumScore: number | null;
-  fundamentalScore: number | null;
-  growthScore: number | null;
+  foundationScore: number | null;
+  opportunityScore: number | null;
+}
+
+export interface ConvictionModifier {
+  key: string;
+  label: string;
+  icon: string;
+  tooltip: string;
+  points: number;
+  isBonus: boolean;
+  isMalus: boolean;
 }
 
 export interface StockAnalysisMeta {
@@ -37,14 +46,20 @@ export interface StockAnalysisMeta {
   shortRatioDays: number | null;
   epsBeatStreak: number | null;
   revenueBeatStreak: number | null;
-  compounderScore: number | null;
-  catalystScore: number | null;
-  momentumProfileScore: number | null;
+  /** Foundation Score: Quality×0.40 + CompoundingQuality×0.25 + Growth×0.35. Ring engine only. */
+  foundationScore: number | null;
+  /** Opportunity Score: Momentum/SmartMoney/Conviction/EstimateEngine/ValueCatalyst/ForwardMomentum blend. Ring engine only. */
+  opportunityScore: number | null;
   scoreVelocity: number | null;
   isAccelerating: boolean;
-  compounderVelocity: number | null;
-  catalystVelocity: number | null;
-  momentumProfileVelocity: number | null;
+  foundationVelocity: number | null;
+  opportunityVelocity: number | null;
+  /** Factor Ring blended conviction score: Foundation × 0.40 + Opportunity × 0.60. */
+  convictionScore: number | null;
+  /** ConvictionScore after episodic modifier adjustments. Sort key for command centre. */
+  adjustedConvictionScore: number | null;
+  /** Episodic bonus/penalty chips. Empty when ring engine inactive. */
+  convictionModifiers: ConvictionModifier[];
   /** Short interest as a fraction of float (0.20 = 20 %). Null when unavailable. */
   shortInterestPercent: number | null;
   /** CSS class for the short-interest chip — pre-computed by the backend. */
@@ -67,6 +82,8 @@ export interface ScoreDimension {
   order: number;
   score: number | null;
   weight: number;
+  /** 0–100: fraction of leaves that contributed a non-null score. */
+  coverage: number;
   subScores: ScoreDimension[];
 }
 
@@ -246,6 +263,8 @@ export interface StockDetail {
   tipRanksDataDate: string | null;
   priceDataDate: string | null;
   finraDataDate: string | null;
+  edgarDataDate: string | null;
+  finvizDataDate: string | null;
   buyAdvice: string;
   isTopAnalystPick: boolean;
   investmentProfile: InvestmentProfile;

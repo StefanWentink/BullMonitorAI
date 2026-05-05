@@ -862,10 +862,50 @@ mat-divider { opacity: 0.3; }
 
 .cmd-footer {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.cmd-ring-scores {
+  display: flex;
+  gap: 4px;
+}
+
+.cmd-ring-badge {
+  font-size: 0.60rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+
+  &--foundation { background: rgba(105,240,174,.15); color: #69f0ae; }
+  &--opportunity { background: rgba(255,215,64,.15);  color: #ffd740; }
+}
+
+.cmd-modifiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.cmd-modifier {
+  font-size: 0.58rem;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: default;
+
+  &--bonus { background: rgba(105,240,174,.15); color: #69f0ae; }
+  &--malus { background: rgba(239,83,80,.15);   color: #ef5350; }
+}
+
+.cmd-footer-row {
+  display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 2px;
 }
 
 .cmd-chips {
@@ -1576,6 +1616,59 @@ mat-divider { opacity: 0.3; }
   .conviction-name    { font-size: 0.78rem; color: rgba(255,255,255,0.7); margin-top: 2px; }
   .conviction-profile { font-size: 0.7rem;  color: #ffd740; margin: 2px 0 4px; font-style: italic; }
   .conviction-upside  { font-size: 0.7rem;  color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+
+  .conviction-score-pair {
+    display: flex;
+    gap: 6px;
+    margin: 4px 0;
+  }
+
+  .conviction-score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: help;
+
+    &--foundation {
+      background: rgba(105, 240, 174, 0.12);
+      color: #69f0ae;
+      border: 1px solid rgba(105, 240, 174, 0.35);
+    }
+
+    &--opportunity {
+      background: rgba(255, 215, 64, 0.12);
+      color: #ffd740;
+      border: 1px solid rgba(255, 215, 64, 0.35);
+    }
+  }
+
+  .conviction-modifiers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0;
+  }
+
+  .modifier-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    border: 1px solid;
+    cursor: help;
+
+    .modifier-pts { opacity: 0.85; }
+
+    &--bonus { color: #69f0ae; border-color: rgba(105,240,174,.5); background: rgba(105,240,174,.10); }
+    &--malus  { color: #ff5252; border-color: rgba(255,82,82,.5);  background: rgba(255,82,82,.10);  }
+  }
 
   .conviction-reasons {
     list-style: none;

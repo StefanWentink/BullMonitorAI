@@ -134,9 +134,24 @@ public class StockAnalysisOptions
     /// <summary>
     /// Maximum fractional reduction applied to the OverallScore on the day immediately
     /// before the earnings announcement (quadratic taper across the window).
-    /// Default: 0.50 — a stock scoring 80 drops to ~40 on earnings eve.
+    /// Default: 0.50 — a stock scoring 80 drops to ~40 on earnings eve (when beat streak = 0).
+    /// For stocks with a proven beat streak the reduction is scaled down proportionally.
     /// </summary>
     public double EarningsMaxPenaltyPct { get; set; } = 0.50;
+
+    /// <summary>
+    /// Minimum consecutive EPS beat streak required to treat upcoming earnings as an
+    /// opportunity (catalyst) rather than a risk event.
+    /// <list type="bullet">
+    ///   <item>0 beats (or no data) → full penalty applied, QuickWin blocked.</item>
+    ///   <item>1 beat  → 75 % of normal penalty.</item>
+    ///   <item>2 beats → 50 % of normal penalty.</item>
+    ///   <item>3 beats → 25 % of normal penalty.</item>
+    ///   <item>≥ 4 beats → 0 % penalty, QuickWin NOT blocked — pre-earnings momentum setup.</item>
+    /// </list>
+    /// Default: 4. Increase to be more conservative; set to 1 to disable the penalty almost entirely.
+    /// </summary>
+    public int EarningsRiskMinBeatStreak { get; set; } = 4;
 
     // ── Short interest thresholds ─────────────────────────────────────────────────
 
@@ -313,8 +328,18 @@ public class StockAnalysisOptions
     /// </summary>
     public double SvrAccelerationSqueezeThreshold { get; set; } = 0.90;
 
+    // ── CAGR history length discount ──────────────────────────────────────────────
 
-    // ── Exit signal thresholds ────────────────────────────────────────────────────
+    /// <summary>
+    /// Multiplier applied to a CAGR score when only a 3-year history is available
+    /// instead of the preferred 5-year history (e.g. young companies, recent IPOs).
+    /// A shorter track record carries less statistical confidence, so the resulting
+    /// score is discounted slightly.
+    /// Range: 0.75–1.0. Default: 0.90 (10 % discount for 3Y history).
+    /// </summary>
+    public double ShortCagrHistoryDiscount { get; set; } = 0.90;
+
+    // ── Exit signal thresholds
     // Raised when multiple deteriorating signals align.  Not raised for stocks that
     // simultaneously qualify as a QuickWin, MediumTermBuy, or LongTermBuy.
 
@@ -393,12 +418,11 @@ public class StockAnalysisOptions
     // ── Factor Ring — UseRingEngine flag ──────────────────────────────────────────
 
     /// <summary>
-    /// When <see langword="true"/>, the Factor Ring engine (4 pillars + 4 bridges +
-    /// ForwardMomentumScore) runs via <c>IStockScoringEngine.ComputeRing()</c>.
-    /// The legacy 9-dimension engine continues to run unchanged regardless of this flag.
-    /// Default: <see langword="false"/> during the Phase 2 transition period.
+    /// When <see langword="true"/>, the Factor Ring engine runs via <c>IStockScoringEngine.ComputeRing()</c>,
+    /// populating Foundation, Opportunity, and ConvictionScore in every scored stock.
+    /// Default: <see langword="true"/>.
     /// </summary>
-    public bool UseRingEngine { get; set; } = false;
+    public bool UseRingEngine { get; set; } = true;
 
     // ── Factor Ring — node relative weights ──────────────────────────────────────
     // Pillars carry weight 2.0; bridges carry weight 1.25 (spec: scoring-engine.md).
@@ -499,4 +523,26 @@ public class StockAnalysisOptions
     /// behaviour that warrants immediate attention.  Default: 90.
     /// </summary>
     public double AnomalyExitThreshold { get; set; } = 90.0;
+
+    // ── Switch analysis ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Minimum net switch benefit (score points, after <see cref="TransactionCostPenalty"/>)
+    /// required to recommend switching a held position to a candidate.
+    /// Prevents constant churn recommendations for marginal improvements.  Default: 5.0.
+    /// </summary>
+    public double SwitchMinNetBenefit { get; set; } = 5.0;
+
+    /// <summary>
+    /// Number of top-ranked stocks pre-loaded as the candidate pool for the proactive
+    /// portfolio switch scan.  Higher values surface more niche opportunities but increase
+    /// CPU cost (all computation is in-memory using the ranked-stocks cache).  Default: 500.
+    /// </summary>
+    public int ProactiveSwitchCandidatePoolSize { get; set; } = 500;
+
+    /// <summary>
+    /// Maximum number of switch candidates returned per held position in the proactive scan.
+    /// Default: 3.
+    /// </summary>
+    public int ProactiveSwitchTopNPerPosition { get; set; } = 5;
 }

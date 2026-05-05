@@ -1,0 +1,219 @@
+<div class="portfolio-actions">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <div class="pa-header">
+    <h2 class="pa-title">
+      <mat-icon class="pa-title-icon">account_balance_wallet</mat-icon>
+      Portfolio Actions
+      <span class="pa-subtitle">Q2 — Which positions should I act on today?</span>
+    </h2>
+    <button mat-icon-button (click)="loadHealth(); loadActions()" matTooltip="Refresh">
+      <mat-icon>refresh</mat-icon>
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="pa-center"><mat-spinner diameter="40" /></div>
+  } @else if (error()) {
+    <div class="pa-error">
+      <mat-icon>error_outline</mat-icon>
+      {{ error() }}
+    </div>
+  } @else if (positions().length === 0) {
+    <div class="pa-empty">
+      <mat-icon>info_outline</mat-icon>
+      No open positions found. Register transactions via the Portfolio view first.
+    </div>
+  } @else {
+
+    <!-- ── Summary chips ─────────────────────────────────────────────────── -->
+    <div class="pa-summary-row">
+      <span class="summary-chip summary-chip--exit">
+        <mat-icon>cancel</mat-icon>
+        {{ exitCount() }} Exit {{ exitCount() === 1 ? 'Signal' : 'Signals' }}
+      </span>
+      <span class="summary-chip summary-chip--watch">
+        <mat-icon>warning</mat-icon>
+        {{ watchCount() }} Watch
+      </span>
+      <span class="summary-chip summary-chip--intact">
+        <mat-icon>check_circle</mat-icon>
+        {{ intactPositions().length }} Intact
+      </span>
+    </div>
+
+    <mat-tab-group animationDuration="150ms" class="pa-tabs">
+
+      <!-- ── Tab 1: Actions (Exit + Watch only) ───────────────────────────── -->
+      <mat-tab>
+        <ng-template mat-tab-label>
+          <mat-icon class="tab-icon">bolt</mat-icon>
+          Actions
+          @if (exitCount() > 0) {
+            <span class="tab-badge tab-badge--exit">{{ exitCount() }}</span>
+          }
+        </ng-template>
+
+        @if (actionsLoading()) {
+          <div class="pa-center"><mat-spinner diameter="32" /></div>
+        } @else if (actions().length === 0) {
+          <div class="pa-empty">No actionable positions — all theses are intact.</div>
+        } @else {
+          <div class="action-list">
+            @for (action of actions(); track action.position.stockId) {
+              <mat-card class="action-card" [class.action-card--exit]="action.position.thesisStatus === 'Exit'"
+                        [class.action-card--watch]="action.position.thesisStatus === 'Watch'">
+
+                <!-- Status bar -->
+                <div class="action-bar" [class]="statusClass(action.position.thesisStatus)"></div>
+
+                <div class="action-body">
+                  <!-- Left: position info -->
+                  <div class="action-left">
+                    <div class="action-symbol-row">
+                      <mat-icon class="action-status-icon" [class]="statusClass(action.position.thesisStatus)">
+                        {{ statusIcon(action.position.thesisStatus) }}
+                      </mat-icon>
+                      <span class="action-symbol" (click)="navigate(action.position.symbol)">
+                        {{ action.position.symbol }}
+                      </span>
+                      <span class="action-name">{{ action.position.name }}</span>
+                      <span class="action-label-badge">{{ action.actionLabel }}</span>
+                    </div>
+
+                    <div class="action-reason">{{ action.primaryReason }}</div>
+
+                    <!-- Signal chips -->
+                    <div class="signal-chips">
+                      @for (sig of action.position.exitSignals; track $index) {
+                        <span class="signal-chip signal-chip--exit">🔴 {{ sig }}</span>
+                      }
+                      @for (sig of action.position.watchSignals; track $index) {
+                        <span class="signal-chip signal-chip--watch">🟡 {{ sig }}</span>
+                      }
+                    </div>
+
+                    <!-- Delta chips -->
+                    <div class="delta-chips">
+                      @if (action.position.scoreDelta != null) {
+                        <span class="delta-chip" [class]="scoreChipClass(action.position.scoreDelta)"
+                              matTooltip="Score change since entry">
+                          Score {{ scoreChip(action.position.scoreDelta) }}
+                        </span>
+                      }
+                      @if (action.position.rankDelta != null) {
+                        <span class="delta-chip" [class]="rankChipClass(action.position.rankDelta)"
+                              matTooltip="Rank change since entry (positive = worsened)">
+                          Rank {{ rankChip(action.position.rankDelta) }}
+                        </span>
+                      }
+                      @if (action.position.scoreTrend != null) {
+                        <span class="delta-chip" [class]="trendClass(action.position.scoreTrend)"
+                              matTooltip="OLS score trend (pts/day over last 20 days)">
+                          Trend {{ trendArrow(action.position.scoreTrend) }}
+                        </span>
+                      }
+                      @if (anomalyLabel(action.position.anomalyScore)) {
+                        <span class="delta-chip chip-negative"
+                              [matTooltip]="'SrCnn anomaly score: score is behaving unlike historical pattern'">
+                          {{ anomalyLabel(action.position.anomalyScore) }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- Right: replacement candidate -->
+                  @if (action.replacement; as r) {
+                    <div class="action-right">
+                      <div class="replacement-label">Replace with</div>
+                      <div class="replacement-symbol" (click)="navigate(r.symbol)">
+                        {{ r.symbol }}
+                        <span class="replacement-name">{{ r.name }}</span>
+                      </div>
+                      @if (r.netBenefit != null) {
+                        <div class="replacement-benefit"
+                             matTooltip="Score improvement after transaction friction deduction">
+                          Net benefit: +{{ r.netBenefit | number:'1.0-1' }} pts
+                        </div>
+                      }
+                      <div class="replacement-meta">
+                        @if (r.overallScore != null) {
+                          <span class="delta-chip chip-positive">Score {{ r.overallScore | number:'1.0-0' }}</span>
+                        }
+                        @if (r.rank != null) {
+                          <span class="delta-chip" [class]="rankChipClass(-1)">#{{ r.rank }}</span>
+                        }
+                        <span class="delta-chip" [class]="trendClass(r.scoreTrend)">
+                          {{ trendArrow(r.scoreTrend) }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </mat-card>
+            }
+          </div>
+        }
+      </mat-tab>
+
+      <!-- ── Tab 2: All positions health ──────────────────────────────────── -->
+      <mat-tab label="All Positions">
+        <table mat-table [dataSource]="positions()" class="health-table">
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let p">
+              <mat-icon class="status-icon" [class]="statusClass(p.thesisStatus)">
+                {{ statusIcon(p.thesisStatus) }}
+              </mat-icon>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="symbol">
+            <th mat-header-cell *matHeaderCellDef>Symbol</th>
+            <td mat-cell *matCellDef="let p">
+              <span class="sym-link" (click)="navigate(p.symbol)">{{ p.symbol }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="score">
+            <th mat-header-cell *matHeaderCellDef>Score</th>
+            <td mat-cell *matCellDef="let p">
+              {{ p.currentScore != null ? (p.currentScore | number:'1.0-0') : '–' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="delta">
+            <th mat-header-cell *matHeaderCellDef>Δ Entry</th>
+            <td mat-cell *matCellDef="let p">
+              <span [class]="scoreChipClass(p.scoreDelta)">{{ scoreChip(p.scoreDelta) }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="trend">
+            <th mat-header-cell *matHeaderCellDef>Trend</th>
+            <td mat-cell *matCellDef="let p">
+              <span [class]="trendClass(p.scoreTrend)">{{ trendArrow(p.scoreTrend) }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="anomaly">
+            <th mat-header-cell *matHeaderCellDef matTooltip="SrCnn anomaly score — high = unusual behaviour">Anomaly</th>
+            <td mat-cell *matCellDef="let p">{{ anomalyLabel(p.anomalyScore) || '–' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="momentum">
+            <th mat-header-cell *matHeaderCellDef>Momentum</th>
+            <td mat-cell *matCellDef="let p">{{ p.scoreMomentum }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="healthCols"></tr>
+          <tr mat-row *matRowDef="let row; columns: healthCols;"
+              [class.row-exit]="row.thesisStatus === 'Exit'"
+              [class.row-watch]="row.thesisStatus === 'Watch'"></tr>
+        </table>
+      </mat-tab>
+
+    </mat-tab-group>
+  }
+</div>

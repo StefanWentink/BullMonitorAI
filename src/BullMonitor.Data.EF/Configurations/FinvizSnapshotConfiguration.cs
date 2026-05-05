@@ -43,7 +43,7 @@ public class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnapsh
 
         builder
             .HasOne(x => x.Stock)
-            .WithMany()
+            .WithMany(s => s.FinvizSnapshots)
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);
     }

@@ -31,4 +31,19 @@ public interface IPortfolioIntelligenceService
     /// Ordered by urgency (Exit before Watch, then severity within each group).
     /// </summary>
     Task<IReadOnlyList<PortfolioAction>> GetPortfolioActionsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Direct head-to-head switch analysis: "Should I replace <paramref name="fromStockId"/> with <paramref name="toStockId"/>?"
+    /// Returns null when either stock is not found in the current ranked universe.
+    /// </summary>
+    Task<SwitchAnalysisResult?> GetSwitchAnalysisAsync(
+        int fromStockId, int toStockId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Proactive portfolio scan: for every held position, returns the top-N upgrade candidates
+    /// from the top <c>ProactiveSwitchCandidatePoolSize</c> ranked stocks.
+    /// Uses the ranked-stocks cache — fast, no extra DB round-trip.
+    /// </summary>
+    Task<IReadOnlyList<ProactiveSwitchResult>> GetProactiveSwitchOpportunitiesAsync(
+        CancellationToken cancellationToken);
 }

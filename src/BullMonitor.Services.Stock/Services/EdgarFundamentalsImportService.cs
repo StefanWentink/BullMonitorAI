@@ -34,7 +34,8 @@ public sealed class EdgarFundamentalsImportService(
     SyncProgressService SyncProgress)
     : IEdgarFundamentalsImportService
 {
-    private static readonly TimeSpan FreshnessWindow = TimeSpan.FromDays(7);
+    private static readonly TimeSpan FreshnessWindow       = TimeSpan.FromDays(7);
+    private static readonly TimeSpan UnavailableRetryWindow = TimeSpan.FromDays(30);
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -43,36 +44,42 @@ public sealed class EdgarFundamentalsImportService(
         var sw = Stopwatch.StartNew();
         var stocks  = await StockQuery.GetAllActive(cancellationToken);
         var today   = DateTimeProvider.Today;
-        var minFresh = DateOnly.FromDateTime(DateTime.UtcNow - FreshnessWindow);
+        var minFresh = DateTime.UtcNow - FreshnessWindow;
 
         var progressKey    = SyncProgressService.KeyFor(Provider.ProviderName);
-        var alreadySynced  = await FundamentalQuery.GetStockIdsWithRatingOnOrAfter(minFresh, cancellationToken);
         var availabilities = await AvailabilityService.GetAllAvailabilities(Provider.ProviderName, cancellationToken);
 
+        // Count how many will be skipped for logging — no separate DB round-trip needed.
+        int freshCount = availabilities.Values.Count(a => a.LastSyncedAt >= minFresh);
+
         Logger.LogInformation(
-            "EDGAR sync — {Total} stocks, {Synced} already fresh",
-            stocks.Count, alreadySynced.Count);
+            "EDGAR sync — {Total} stocks, {Synced} already fresh (LastSyncedAt within {Days}d)",
+            stocks.Count, freshCount, FreshnessWindow.Days);
 
         SyncProgress.Start(progressKey, stocks.Count);
 
-        int imported = 0, skipped = 0, failed = 0;
+        int imported = 0, skipped = 0, failed = 0, newFacts = 0;
 
         foreach (var stock in stocks)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                if (alreadySynced.Contains(stock.Id))
+                var availability = availabilities.GetValueOrDefault(stock.Id)
+                    ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = Provider.ProviderName };
+
+                // Skip if synced recently enough — even if no new rows were written last time.
+                if (availability.LastSyncedAt >= minFresh)
                 {
                     skipped++;
                     SyncProgress.Tick(progressKey);
                     continue;
                 }
 
-                var availability = availabilities.GetValueOrDefault(stock.Id)
-                    ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = Provider.ProviderName };
-
-                if (!availability.IsKnown)
+                // Skip stocks that are confirmed unavailable until the retry window has elapsed.
+                // This prevents permanent blacklisting from transient provider failures.
+                if (!availability.IsKnown
+                    && availability.LastUnavailableAt >= DateTime.UtcNow - UnavailableRetryWindow)
                 {
                     skipped++;
                     SyncProgress.Tick(progressKey);
@@ -97,6 +104,7 @@ public sealed class EdgarFundamentalsImportService(
                 if (newRows.Count > 0)
                 {
                     await FundamentalRepository.Insert(newRows, cancellationToken);
+                    newFacts += newRows.Count;
                     Logger.LogDebug("EDGAR {Symbol}: inserted {Count} new facts", stock.Symbol, newRows.Count);
                 }
 
@@ -113,10 +121,10 @@ public sealed class EdgarFundamentalsImportService(
             }
         }
 
-        SyncProgress.Finish(progressKey, $"{imported} imported, {skipped} skipped in {sw.Elapsed.TotalSeconds:F1}s");
+        SyncProgress.Finish(progressKey, $"{imported} fetched ({newFacts} new facts), {skipped} skipped in {sw.Elapsed.TotalSeconds:F1}s");
         Logger.LogInformation(
-            "EDGAR sync complete in {Elapsed:F1}s — imported={I}, skipped={S}, failed={F}",
-            sw.Elapsed.TotalSeconds, imported, skipped, failed);
+            "EDGAR sync complete in {Elapsed:F1}s — fetched={I}, newFacts={NF}, skipped={S}, failed={F}",
+            sw.Elapsed.TotalSeconds, imported, newFacts, skipped, failed);
 
         return StockImportResult.Success(imported, skipped, 0, sw.Elapsed);
     }

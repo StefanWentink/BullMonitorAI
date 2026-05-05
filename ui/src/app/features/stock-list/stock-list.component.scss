@@ -106,3 +106,12 @@ td.mat-cell {
   cursor: help;
   vertical-align: middle;
 }
+
+// ── Score trend column
+.trend-cell { white-space: nowrap; font-size: 11px; }
+.trend-v7  { display: block; font-weight: 600; }
+.trend-v28 { display: block; opacity: 0.65; font-size: 10px; }
+.trend-na  { color: #ffffff33; }
+.trend-up   { color: #69f0ae; }
+.trend-down { color: #ef5350; }
+.trend-flat { color: #90a4ae; }

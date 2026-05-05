@@ -1,4 +1,4 @@
-﻿import { Component, input, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ScoreHistoryPoint } from '../../../core/models/stock-detail.model';
@@ -63,11 +63,16 @@ export class ScoreHistoryChartComponent {
   readonly hoveredIndex = signal<number | null>(null);
 
   readonly series: SeriesMeta[] = [
-    { key: 'overallScore',      label: 'Overall',     color: '#80deea', strokeWidth: 2.5 },
-    { key: 'momentumScore',     label: 'Momentum',    color: '#ce93d8', strokeWidth: 1.5 },
-    { key: 'fundamentalScore',  label: 'Fundamental', color: '#a5d6a7', strokeWidth: 1.5 },
-    { key: 'growthScore',       label: 'Growth',      color: '#ffcc80', strokeWidth: 1.5 },
+    { key: 'overallScore',      label: 'Overall',      color: '#80deea', strokeWidth: 2.5 },
+    { key: 'foundationScore',   label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
+    { key: 'opportunityScore',  label: 'Opportunity',  color: '#ffd740', strokeWidth: 1.5 },
   ];
+
+  /** True when no Foundation/Opportunity values exist in the history — signals a backfill is needed. */
+  readonly needsBackfill = computed(() => {
+    const pts = this.points();
+    return pts.length > 0 && !pts.some(p => p.foundationScore != null || p.opportunityScore != null);
+  });
 
   readonly chartData = computed<ChartData>(() => {
     const pts = [...this.points()].sort((a, b) => a.date.localeCompare(b.date));

@@ -28,6 +28,10 @@ public class StockProviderAvailabilityConfiguration : IEntityTypeConfiguration<S
             .HasConversion<string>();
 
         builder
+            .Property(x => x.LastSyncedAt)
+            .IsRequired(false);
+
+        builder
             .Property(x => x.IsKnown)
             .IsRequired()
             .HasDefaultValue(true);

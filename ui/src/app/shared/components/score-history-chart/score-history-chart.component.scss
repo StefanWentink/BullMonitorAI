@@ -130,6 +130,17 @@
 .legend-swatch { flex-shrink: 0; vertical-align: middle; }
 .legend-label  { letter-spacing: 0.02em; }
 
+/* ── Backfill hint ── */
+.backfill-hint {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  color: #ffd740;
+  background: rgba(255, 215, 64, 0.06);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 215, 64, 0.15);
+}
+
 /* ── Delta badge ── */
 .delta-badge {
   margin-left: auto;

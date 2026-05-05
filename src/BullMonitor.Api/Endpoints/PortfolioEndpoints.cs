@@ -39,6 +39,14 @@ internal static class PortfolioEndpoints
         group.MapGet("/actions", GetPortfolioActionsAsync)
             .WithName("GetPortfolioActions")
             .WithSummary("Actionable list: Exit and Watch positions paired with replacement candidates.");
+
+        group.MapGet("/switch-analysis", GetSwitchAnalysisAsync)
+            .WithName("GetSwitchAnalysis")
+            .WithSummary("Head-to-head switch analysis: should I replace fromStockId with toStockId?");
+
+        group.MapGet("/switch-opportunities", GetProactiveSwitchOpportunitiesAsync)
+            .WithName("GetProactiveSwitchOpportunities")
+            .WithSummary("Proactive scan: for every held position, the top upgrade candidates from the top 500 ranked stocks.");
     }
 
     private static async Task<IResult> GetPositionHealthAsync(
@@ -66,6 +74,26 @@ internal static class PortfolioEndpoints
     {
         var actions = await portfolioService.GetPortfolioActionsAsync(cancellationToken);
         return Results.Ok(actions);
+    }
+
+    private static async Task<IResult> GetSwitchAnalysisAsync(
+        int fromStockId,
+        int toStockId,
+        IPortfolioIntelligenceService portfolioService,
+        CancellationToken cancellationToken)
+    {
+        var result = await portfolioService.GetSwitchAnalysisAsync(fromStockId, toStockId, cancellationToken);
+        return result is null
+            ? Results.NotFound(new { error = "One or both stocks not found in the current ranked universe." })
+            : Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetProactiveSwitchOpportunitiesAsync(
+        IPortfolioIntelligenceService portfolioService,
+        CancellationToken cancellationToken)
+    {
+        var results = await portfolioService.GetProactiveSwitchOpportunitiesAsync(cancellationToken);
+        return Results.Ok(results);
     }
 
     private static async Task<IResult> GetPortfolioSummaryAsync(
@@ -205,7 +233,7 @@ internal static class PortfolioEndpoints
             if (entryHistory.TryGetValue(stockId, out var snap))
             {
                 entryOverallScore = snap.OverallScore;
-                entryRank = snap.Rank;
+                entryRank = null;
             }
         }
 

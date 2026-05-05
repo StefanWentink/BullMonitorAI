@@ -55,10 +55,22 @@ public record EdgarMetrics
     public double? RevenueCagr5Y { get; init; }
 
     /// <summary>
+    /// 3-year revenue CAGR — fallback for companies with fewer than 5 annual filings
+    /// (e.g. recent IPOs, SPAC mergers). Used in scoring when <see cref="RevenueCagr5Y"/> is null.
+    /// </summary>
+    public double? RevenueCagr3Y { get; init; }
+
+    /// <summary>
     /// 5-year EPS diluted compound annual growth rate.
     /// Null when fewer than 5 annual EPS filings available.
     /// </summary>
     public double? EpsCagr5Y { get; init; }
+
+    /// <summary>
+    /// 3-year EPS diluted CAGR — fallback for companies with fewer than 5 annual filings.
+    /// Used in scoring when <see cref="EpsCagr5Y"/> is null.
+    /// </summary>
+    public double? EpsCagr3Y { get; init; }
 
     // ── Balance sheet health ──────────────────────────────────────────────────────
 
@@ -84,4 +96,20 @@ public record EdgarMetrics
     /// Null when fewer than 3 of the 9 components can be computed.
     /// </summary>
     public int? PiotroskiScore { get; init; }
+
+    // ── New Foundation leaves ─────────────────────────────────────────────────────
+
+    /// <summary>
+    /// OLS slope of gross margin over the last 5 annual 10-K filings (oldest → newest).
+    /// Positive = moat widening; negative = pricing power deteriorating.
+    /// Null when fewer than 3 annual filings are available.
+    /// </summary>
+    public double? GrossMarginTrend { get; init; }
+
+    /// <summary>
+    /// Interest coverage ratio: operating income (EBIT) / interest expense, latest annual.
+    /// &gt; 3× = comfortable; &gt; 10× = exceptional; &lt; 1.5× = distressed debt service.
+    /// Null when either concept is unavailable or interest expense is zero.
+    /// </summary>
+    public double? InterestCoverage { get; init; }
 }

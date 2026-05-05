@@ -30,5 +30,12 @@ public class StockProviderAvailability
     /// </summary>
     public DateTime? LastUnavailableAt { get; set; }
 
+    /// <summary>
+    /// The UTC timestamp of the last time a sync was successfully attempted for this stock,
+    /// regardless of whether any new rows were actually inserted.
+    /// Used to avoid re-fetching when the provider returned data that was already stored.
+    /// </summary>
+    public DateTime? LastSyncedAt { get; set; }
+
     public Stock Stock { get; set; } = null!;
 }

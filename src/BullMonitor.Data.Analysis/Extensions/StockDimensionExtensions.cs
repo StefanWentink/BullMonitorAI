@@ -12,9 +12,9 @@ internal static class StockDimensionExtensions
     internal static StockScores ToStockScores(
         this IReadOnlyList<ScoreDimension> dimensions,
         InvestmentProfile profile,
-        double? compounderScore,
-        double? catalystScore,
-        double? momentumProfileScore,
+        double? foundationScore,
+        double? opportunityScore,
+        IReadOnlyList<ConvictionModifier>? convictionModifiers = null,
         double? analystUpsidePercent = null,
         int? daysUntilEarnings = null,
         int? epsBeatStreak = null,
@@ -24,7 +24,9 @@ internal static class StockDimensionExtensions
         double? shortRatioDays = null,
         decimal? shortChangePercent = null,
         int? insiderBuyCount3M = null,
-        int? insiderSellCount3M = null)
+        int? insiderSellCount3M = null,
+        double? insiderActivityScore = null,
+        double? shortPressureScore = null)
     {
         // Velocity-based early exit: fire before absolute thresholds are breached.
         // Requires a negative velocity exceeding the configured drop threshold AND no
@@ -43,7 +45,19 @@ internal static class StockDimensionExtensions
             };
         }
 
-        double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
+        // Resolve a score by dimension name, mapping ring engine names to their legacy equivalents
+        // so both the legacy and ring engines populate the same StockScores columns.
+        double? Score(string legacyName) => legacyName switch
+        {
+            "Overall"           => dimensions.FirstOrDefault(d => d.Name is "Overall" or "OverallRingScore")?.Score,
+            "AnalystConviction" => dimensions.FirstOrDefault(d => d.Name is "AnalystConviction" or "ConvictionPillar")?.Score,
+            "Momentum"          => dimensions.FirstOrDefault(d => d.Name is "Momentum" or "MomentumPillar")?.Score,
+            "Fundamental"       => dimensions.FirstOrDefault(d => d.Name is "Fundamental" or "QualityPillar")?.Score,
+            "Growth"            => dimensions.FirstOrDefault(d => d.Name is "Growth" or "GrowthPillar")?.Score,
+            "Sentiment"         => dimensions.FirstOrDefault(d => d.Name is "Sentiment" or "SmartMoneyBridge")?.Score,
+            "Execution"         => dimensions.FirstOrDefault(d => d.Name is "Execution" or "EstimateEngineBridge")?.Score,
+            _                   => dimensions.FirstOrDefault(d => d.Name == legacyName)?.Score,
+        };
 
         return new StockScores
         {
@@ -55,14 +69,14 @@ internal static class StockDimensionExtensions
             IncomeScore            = Score("Income"),
             SentimentScore         = Score("Sentiment"),
             AiInsightScore         = Score("AiInsight"),
-            InsiderActivityScore   = Score("InsiderActivity"),
-            ShortPressureScore     = Score("ShortPressure"),
+            InsiderActivityScore   = insiderActivityScore ?? Score("InsiderActivity"),
+            ShortPressureScore     = shortPressureScore   ?? Score("ShortPressure"),
             ExecutionScore         = Score("Execution"),
             BuyAdvice              = dimensions.ToBuyAdvice(),
             InvestmentProfile      = profile,
-            CompounderScore        = compounderScore,
-            CatalystScore          = catalystScore,
-            MomentumProfileScore   = momentumProfileScore,
+            FoundationScore        = foundationScore,
+            OpportunityScore       = opportunityScore,
+            ConvictionModifiers    = convictionModifiers ?? [],
             Narrative              = BuildNarrative(
                                         profile,
                                         Score("Overall"),
@@ -86,7 +100,7 @@ internal static class StockDimensionExtensions
     /// </summary>
     internal static string ToBuyAdvice(this IReadOnlyList<ScoreDimension> dimensions)
     {
-        var overall = dimensions.FirstOrDefault(d => d.Name == "Overall")?.Score;
+        var overall = dimensions.FirstOrDefault(d => d.Name is "Overall" or "OverallRingScore")?.Score;
         return overall switch
         {
             null    => "Unknown",
