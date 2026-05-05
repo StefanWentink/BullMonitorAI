@@ -8,6 +8,7 @@ import {
   StockPortfolio,
   PositionHealth,
   PortfolioAction,
+  ProactiveSwitchResult,
 } from '../models/portfolio.model';
 
 @Injectable({ providedIn: 'root' })
@@ -48,5 +49,10 @@ export class PortfolioService {
   /** Actionable list: Exit and Watch positions paired with replacement candidates. */
   getPortfolioActions(): Observable<PortfolioAction[]> {
     return this.http.get<PortfolioAction[]>(`${this.base}/actions`);
+  }
+
+  /** For every held position, the qualifying alternative count and top candidates. */
+  getSwitchOpportunities(): Observable<ProactiveSwitchResult[]> {
+    return this.http.get<ProactiveSwitchResult[]>(`${this.base}/switch-opportunities`);
   }
 }

@@ -53,7 +53,7 @@ internal static class AnalysisEndpoints
 
         group.MapPost("/snapshot/backfill", BackfillScoresAsync)
             .WithName("BackfillScores")
-            .WithSummary("Recomputes scores for all active stocks across the given date range using historical provider data and upserts them. Run after every scoring algorithm change to keep velocity baselines accurate.");
+            .WithSummary("Walks the date range in weekly steps and scores all active stocks. Insert-only by default (overwrite=false) — existing snapshots are preserved. Set overwrite=true only after a deliberate scoring-algorithm change.");
 
         group.MapGet("/diamond", GetDiamondStocksAsync)
             .WithName("GetDiamondStocks")
@@ -211,11 +211,12 @@ internal static class AnalysisEndpoints
     }
 
     private static IResult BackfillScoresAsync(
-        DateOnly? from,
-        DateOnly? to,
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService,
-        IHostApplicationLifetime lifetime)
+        IHostApplicationLifetime lifetime,
+        DateOnly? from = null,
+        DateOnly? to = null,
+        bool overwrite = false)
     {
         const string key = "scoring";
         var minimumDate = new DateOnly(2025, 1, 1);
@@ -232,7 +233,7 @@ internal static class AnalysisEndpoints
                 var svc = sp.GetRequiredService<IStockScoreSnapshotService>();
                 var progress = new Progress<(int Completed, int Total)>(
                     p => progressService.Update(key, p.Completed, p.Total));
-                await svc.BackfillAsync(startDate, end, ct, progress);
+                await svc.BackfillAsync(startDate, end, ct, overwrite, progress);
                 var cache = sp.GetRequiredService<IDistributedCache>();
                 await cache.RemoveAsync($"ranked-stocks:{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}", ct);
                 progressService.Finish(key, $"Backfill complete — {startDate} to {end}");

@@ -545,4 +545,36 @@ public class StockAnalysisOptions
     /// Default: 3.
     /// </summary>
     public int ProactiveSwitchTopNPerPosition { get; set; } = 5;
+
+    // ── Proactive switch — momentum-first ranking ─────────────────────────────────
+
+    /// <summary>
+    /// Minimum 28-day score velocity advantage a candidate must have over the held position
+    /// to qualify as a proactive switch opportunity.
+    /// <c>candidate.ScoreVelocity28d − held.ScoreVelocity28d</c> must exceed this value.
+    /// A candidate whose trajectory is not materially better than the position it replaces
+    /// is not worth the friction of a switch.  Default: 2.0 pts / 28 days.
+    /// </summary>
+    public double ProactiveMinMomentumAdvantage { get; set; } = 2.0;
+
+    /// <summary>
+    /// A candidate may score at most this many points below the held position's current score.
+    /// Prevents recommending a fundamentally weaker stock purely because it has better
+    /// near-term momentum.  Default: 5.0.
+    /// </summary>
+    public double ProactiveMaxScoreDiscount { get; set; } = 5.0;
+
+    /// <summary>
+    /// Multiplier applied to the 28d velocity advantage when computing the proactive
+    /// switch net benefit.  Makes momentum the dominant term in the ranking formula.
+    /// Default: 1.5.
+    /// </summary>
+    public double ProactiveMomentumWeight { get; set; } = 1.5;
+
+    /// <summary>
+    /// Bonus added to net benefit when a candidate carries the <c>IsAccelerating</c> (🔥) signal,
+    /// meaning its momentum is building across multiple dimensions simultaneously.
+    /// Default: 3.0.
+    /// </summary>
+    public double AccelerationBonus { get; set; } = 3.0;
 }

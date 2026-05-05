@@ -700,6 +700,185 @@
 .tx-title { font-size: 0.85rem; font-weight: 700; color: #90a4ae; text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 8px; }
 .tx-table-wrapper { overflow-x: auto; }
 .tx-table { width: 100%; }
+
+// ── Better Alternatives (switch candidates) card ────────────────────────────
+.switch-candidates-card {
+  margin-top: 16px;
+  border-left: 4px solid #1565c0;
+  background: #1a1a2e !important;
+
+  .switch-icon { color: #42a5f5; }
+}
+
+.conviction-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+
+  &.conviction--low      { background: rgba(84,110,122,.25); color: #90a4ae; }
+  &.conviction--moderate { background: rgba(245,127,23,.2);  color: #ffa726; }
+  &.conviction--high     { background: rgba(229,57,53,.2);   color: #ef5350; }
+}
+
+.held-ref { font-weight: 400; color: #90a4ae; margin-left: 4px; }
+
+.switch-table-wrapper { overflow-x: auto; }
+.switch-table {
+  width: 100%;
+
+  .switch-row { cursor: pointer; transition: background .15s; }
+  .switch-row:hover { background: rgba(66,165,245,.08); }
+}
+
+.rank-cell { width: 30px; color: #90a4ae; font-size: 0.8rem; }
+
+.switch-symbol-link {
+  font-weight: 700;
+  color: #42a5f5;
+  text-decoration: none;
+  display: block;
+
+  &:hover { text-decoration: underline; }
+}
+
+.switch-name {
+  display: block;
+  font-size: 0.72rem;
+  color: #90a4ae;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.switch-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.score-delta {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0 5px;
+  border-radius: 8px;
+
+  &.positive { background: rgba(67,160,71,.2); color: #69f0ae; }
+  &.negative { background: rgba(229,57,53,.2); color: #ff5252; }
+}
+
+.net-benefit {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+
+  &.positive { color: #69f0ae; }
+  &.negative { color: #ff5252; }
+}
+
+.advice-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reason-cell {
+  font-size: 0.78rem;
+  color: #b0bec5;
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.switch-empty {
+  color: #90a4ae;
+  font-size: 0.85rem;
+  padding: 12px 0;
+  margin: 0;
+}
+
+.alternatives-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #90a4ae;
+  margin-left: 12px;
+}
+
+.switch-context-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: #90a4ae;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 8px;
+
+  strong { color: #cfd8dc; }
+  strong.positive { color: #69f0ae; }
+  strong.negative { color: #ff5252; }
+}
+
+.switch-context-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.velocity-sparkline-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.sparkline-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: #546e7a;
+}
+
+.sparkline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.velocity-svg {
+  border-radius: 4px;
+  background: rgba(255,255,255,0.03);
+}
+
+.sparkline-delta {
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+  text-align: right;
+
+  &.positive { color: #69f0ae; }
+  &.negative { color: #ff5252; }
+}
+
+.sparkline-sublabel {
+  font-size: 0.65rem;
+  color: #455a64;
+  text-align: right;
+  em { font-style: normal; color: #546e7a; }
+}
 .tx-buy  { color: #69f0ae; font-weight: 600; }
 .tx-sell { color: #ff5252; font-weight: 600; }
 .note-cell { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

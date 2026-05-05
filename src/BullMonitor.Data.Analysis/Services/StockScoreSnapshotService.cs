@@ -23,7 +23,7 @@ public sealed class StockScoreSnapshotService(
     public async Task SnapshotAsync(CancellationToken cancellationToken, IProgress<(int Completed, int Total)>? progress = null)
     {
         progress?.Report((0, 1));
-        await SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), cancellationToken);
+        await SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), overwrite: false, cancellationToken);
         progress?.Report((1, 1));
     }
 
@@ -31,6 +31,7 @@ public sealed class StockScoreSnapshotService(
         DateOnly from,
         DateOnly? to,
         CancellationToken cancellationToken,
+        bool overwrite = false,
         IProgress<(int Completed, int Total)>? progress = null)
     {
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
@@ -45,7 +46,8 @@ public sealed class StockScoreSnapshotService(
         progress?.Report((0, totalWeeks));
 
         Logger.LogInformation(
-            "Score backfill starting: {From} → {To} ({Weeks} weeks)", from, end, totalWeeks);
+            "Score backfill starting: {From} → {To} ({Weeks} weeks, overwrite={Overwrite})",
+            from, end, totalWeeks, overwrite);
 
         var completed = 0;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -55,30 +57,31 @@ public sealed class StockScoreSnapshotService(
             // recent available provider data within the staleness window.  SnapshotDateSinceAsync
             // would filter z.Date >= today and return nothing for un-synced providers.
             var count = current >= today
-                ? await SnapshotDateAsync(current, cancellationToken)
-                : await SnapshotDateSinceAsync(current, cancellationToken);
+                ? await SnapshotDateAsync(current, overwrite, cancellationToken)
+                : await SnapshotDateSinceAsync(current, overwrite, cancellationToken);
             rows.Add(count);
             completed++;
             progress?.Report((completed, totalWeeks));
 
             Logger.LogDebug(
-                "Backfill {Date}: {Count} stocks snapshotted", current, count);
+                "Backfill {Date}: {Count} stocks {Action}", current, count,
+                overwrite ? "upserted" : "inserted (new only)");
 
             current = current.AddDays(7);
         }
 
         Logger.LogInformation(
-            "Score backfill complete: {Weeks} weeks, {Total} rows upserted",
-            rows.Count, rows.Sum());
+            "Score backfill complete: {Weeks} weeks, {Total} rows {Action}",
+            rows.Count, rows.Sum(), overwrite ? "upserted" : "inserted (new only)");
     }
 
     // ── Private ───────────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Scores all active stocks as-of <paramref name="date"/>, upserts into history,
-    /// and returns the number of rows written.
+    /// Scores all active stocks as-of <paramref name="date"/> using current live data,
+    /// and persists to history. Insert-only unless <paramref name="overwrite"/> is true.
     /// </summary>
-    private async Task<int> SnapshotDateAsync(DateOnly date, CancellationToken cancellationToken)
+    private async Task<int> SnapshotDateAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
     {
         var ranked = await AnalysisService.GetRankedStocks(date, cancellationToken);
 
@@ -97,16 +100,30 @@ public sealed class StockScoreSnapshotService(
             })
             .ToList();
 
-        if (snapshots.Count > 0)
-            await HistoryRepository.UpsertAsync(snapshots, cancellationToken);
+        if (snapshots.Count == 0) return 0;
 
-        return snapshots.Count;
+        if (overwrite)
+        {
+            await HistoryRepository.UpsertAsync(snapshots, cancellationToken);
+            return snapshots.Count;
+        }
+
+        return await HistoryRepository.InsertNewAsync(snapshots, cancellationToken);
     }
+
     /// <summary>
-    /// Scores all active stocks as-of <paramref name="date"/>, upserts into history,
-    /// and returns the number of rows written.
+    /// Scores all active stocks as-of <paramref name="date"/> using the most recent
+    /// provider data available on or before that date, and persists to history.
+    /// Insert-only unless <paramref name="overwrite"/> is true.
+    /// <para>
+    /// Note: this produces reliable scores only when provider snapshots were actually
+    /// captured on or before <paramref name="date"/>.  If all provider data was loaded
+    /// after the target date the result will mix current analyst data with historical
+    /// prices, which is why backfill defaults to insert-only — to prevent overwriting
+    /// previously correct live snapshots with temporally mixed data.
+    /// </para>
     /// </summary>
-    private async Task<int> SnapshotDateSinceAsync(DateOnly date, CancellationToken cancellationToken)
+    private async Task<int> SnapshotDateSinceAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
     {
         var ranked = await AnalysisService.GetRankedStocksSince(date, cancellationToken);
 
@@ -125,9 +142,14 @@ public sealed class StockScoreSnapshotService(
             })
             .ToList();
 
-        if (snapshots.Count > 0)
-            await HistoryRepository.UpsertAsync(snapshots, cancellationToken);
+        if (snapshots.Count == 0) return 0;
 
-        return snapshots.Count;
+        if (overwrite)
+        {
+            await HistoryRepository.UpsertAsync(snapshots, cancellationToken);
+            return snapshots.Count;
+        }
+
+        return await HistoryRepository.InsertNewAsync(snapshots, cancellationToken);
     }
 }

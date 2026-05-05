@@ -886,6 +886,160 @@
     }
   </div>
 
+  <!-- ── Better Alternatives ── -->
+  @if (isOwned()) {
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('alternatives')">
+      <div class="panel-header-left">
+        <h2 class="section-title">Better Alternatives</h2>
+        @if (!switchLoading() && switchCandidates()) {
+          @let sc = switchCandidates()!;
+          <span class="alternatives-meta">
+            {{ sc.qualifyingAlternativeCount }} candidate{{ sc.qualifyingAlternativeCount === 1 ? '' : 's' }}
+            &nbsp;·&nbsp;
+            <span class="conviction-badge"
+                  [class.conviction--low]="sc.sellConviction === 'Low'"
+                  [class.conviction--moderate]="sc.sellConviction === 'Moderate'"
+                  [class.conviction--high]="sc.sellConviction === 'High'">{{ sc.sellConviction }}</span>
+          </span>
+        }
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('alternatives') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('alternatives')) {
+      @if (switchLoading()) {
+        <div class="centered"><mat-spinner diameter="28" /></div>
+      } @else if (switchCandidates()) {
+        @let sc = switchCandidates()!;
+        <div class="switch-context-bar">
+          <div class="switch-context-text">
+            Held: <strong>{{ sc.heldSymbol }}</strong>
+            &nbsp;· score <strong>{{ sc.heldScore | number:'1.0-1' }}</strong>
+            @if (sc.heldVelocity28d != null) {
+              &nbsp;· 28d velocity
+              <strong [class.positive]="sc.heldVelocity28d > 0" [class.negative]="sc.heldVelocity28d < 0">
+                {{ sc.heldVelocity28d > 0 ? '+' : '' }}{{ sc.heldVelocity28d | number:'1.1-1' }} pts
+              </strong>
+            }
+          </div>
+
+          @if (velocitySparkline()) {
+            @let sp = velocitySparkline()!;
+            <div class="velocity-sparkline-wrap">
+              <span class="sparkline-label">28-day score trajectory</span>
+              <div class="sparkline-row">
+                <svg [attr.width]="sp.SW" [attr.height]="sp.SH" class="velocity-svg"
+                     [attr.viewBox]="'0 0 ' + sp.SW + ' ' + sp.SH">
+                  <!-- shaded area under score line -->
+                  <defs>
+                    <linearGradient id="vel-area-grad" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%"   stop-color="#80deea" stop-opacity="0.18"/>
+                      <stop offset="100%" stop-color="#80deea" stop-opacity="0"/>
+                    </linearGradient>
+                  </defs>
+                  <path [attr.d]="sp.path + ' L' + sp.SW + ',' + sp.SH + ' L0,' + sp.SH + ' Z'"
+                        fill="url(#vel-area-grad)" />
+                  <!-- score path -->
+                  <path [attr.d]="sp.path" fill="none" stroke="#80deea" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                  <!-- OLS trend line -->
+                  <line x1="0" [attr.y1]="sp.trendY0"
+                        [attr.x2]="sp.SW" [attr.y2]="sp.trendY1"
+                        [attr.stroke]="sp.rising ? '#69f0ae' : '#ff5252'"
+                        stroke-width="1.2" stroke-dasharray="4 3" opacity="0.8" />
+                </svg>
+                <span class="sparkline-delta"
+                      [class.positive]="sp.rising" [class.negative]="!sp.rising">
+                  {{ sp.rising ? '+' : '' }}{{ sp.delta28 | number:'1.0-1' }} pts
+                </span>
+              </div>
+              <span class="sparkline-sublabel">
+                green dashed = OLS trend · the slope of this line <em>is</em> the 28d velocity
+              </span>
+            </div>
+          }
+        </div>
+        @if (topCandidates().length > 0) {
+          <div class="switch-table-wrapper">
+            <table mat-table [dataSource]="topCandidates()" class="switch-table">
+
+              <!-- Rank -->
+              <ng-container matColumnDef="rank">
+                <th mat-header-cell *matHeaderCellDef class="num-col">#</th>
+                <td mat-cell *matCellDef="let c; let i = index" class="num-col rank-cell">{{ i + 1 }}</td>
+              </ng-container>
+
+              <!-- Symbol -->
+              <ng-container matColumnDef="symbol">
+                <th mat-header-cell *matHeaderCellDef>Symbol</th>
+                <td mat-cell *matCellDef="let c">
+                  <a class="switch-symbol-link" [routerLink]="['/stocks', c.symbol]">{{ c.symbol }}</a>
+                  <span class="switch-name">{{ c.name }}</span>
+                </td>
+              </ng-container>
+
+              <!-- Score vs held -->
+              <ng-container matColumnDef="score">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Score <small class="held-ref">(held: {{ sc.heldScore | number:'1.0-1' }})</small></th>
+                <td mat-cell *matCellDef="let c" class="num-col">
+                  <span class="switch-score">{{ c.overallScore | number:'1.0-1' }}</span>
+                  <span class="score-delta" [class.positive]="c.scoreImprovement >= 0" [class.negative]="c.scoreImprovement < 0">
+                    {{ c.scoreImprovement >= 0 ? '+' : '' }}{{ c.scoreImprovement | number:'1.0-1' }}
+                  </span>
+                </td>
+              </ng-container>
+
+              <!-- 28d velocity vs held -->
+              <ng-container matColumnDef="velocity">
+                <th mat-header-cell *matHeaderCellDef class="num-col">28d vel <small class="held-ref">(held: {{ sc.heldVelocity28d != null ? (sc.heldVelocity28d | number:'1.1-1') : '–' }})</small></th>
+                <td mat-cell *matCellDef="let c" class="num-col">
+                  @if (c.scoreVelocity28d != null) {
+                    <span [class.positive]="c.scoreVelocity28d > 0" [class.negative]="c.scoreVelocity28d < 0">
+                      {{ c.scoreVelocity28d > 0 ? '+' : '' }}{{ c.scoreVelocity28d | number:'1.1-1' }}
+                    </span>
+                  } @else { – }
+                </td>
+              </ng-container>
+
+              <!-- Buy advice -->
+              <ng-container matColumnDef="advice">
+                <th mat-header-cell *matHeaderCellDef>Profile</th>
+                <td mat-cell *matCellDef="let c">
+                  @if (c.buyAdvice) {
+                    <span class="advice-chip" [class]="adviceClass(c.buyAdvice)">{{ c.buyAdvice }}</span>
+                  }
+                </td>
+              </ng-container>
+
+              <!-- Net benefit -->
+              <ng-container matColumnDef="netBenefit">
+                <th mat-header-cell *matHeaderCellDef class="num-col">Net benefit</th>
+                <td mat-cell *matCellDef="let c" class="num-col">
+                  <span class="net-benefit positive">+{{ c.netBenefit | number:'1.0-1' }}</span>
+                </td>
+              </ng-container>
+
+              <!-- Top reason -->
+              <ng-container matColumnDef="reason">
+                <th mat-header-cell *matHeaderCellDef>Key reason</th>
+                <td mat-cell *matCellDef="let c" class="reason-cell">{{ c.reasons[0] ?? '' }}</td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="switchColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: switchColumns;" class="switch-row"
+                  [routerLink]="['/stocks', row.symbol]"></tr>
+            </table>
+          </div>
+        } @else {
+          <p class="switch-empty">No alternatives currently score higher than {{ symbol() }} by the required margin.</p>
+        }
+      } @else {
+        <p class="switch-empty">No qualifying alternatives found for {{ symbol() }}.</p>
+      }
+    }
+  </div>
+  }
+
   <!-- ── Foundation Analysis ── -->
   <div class="collapsible-section">
     <div class="collapsible-section-header" (click)="togglePanel('foundation')">

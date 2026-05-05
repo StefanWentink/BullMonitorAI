@@ -21,7 +21,7 @@ import { StockAnalysisService } from '../../core/services/stock-analysis.service
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, ConvictionModifier } from '../../core/models/stock-detail.model';
-import { StockPortfolio } from '../../core/models/portfolio.model';
+import { ProactiveSwitchResult, StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem, PtSeriesPoint } from '../../shared/components/price-chart/price-chart.component';
 import { RingRadarComponent } from '../../shared/components/ring-radar/ring-radar.component';
@@ -90,6 +90,7 @@ export class StockDetailComponent implements OnInit {
   readonly netShares  = computed(() => this.portfolio()?.position.netShares ?? 0);
   readonly isOwned    = computed(() => this.netShares() > 0);
   readonly txColumns  = ['date', 'side', 'qty', 'price', 'total', 'rate', 'note', 'delete'];
+  readonly switchColumns = ['rank', 'symbol', 'score', 'velocity', 'advice', 'netBenefit', 'reason'];
 
   /** Current value of holding in EUR — taken from backend when available, falls back to client calculation. */
   readonly holdingEur = computed(() => {
@@ -119,6 +120,65 @@ export class StockDetailComponent implements OnInit {
 
   // ── Sell analysis ──────────────────────────────────────────────────────────
   readonly sellAnalysis = computed<SellAnalysis | null>(() => this.stock()?.sellAnalysis ?? null);
+
+  // ── Switch candidates ────────────────────────────────────────────────────
+  readonly switchCandidates = signal<ProactiveSwitchResult | null>(null);
+  readonly switchLoading    = signal(false);
+  readonly topCandidates    = computed(() => this.switchCandidates()?.candidates.slice(0, 10) ?? []);
+
+  /** Last 28 score-history snapshots sorted oldest→newest. */
+  readonly scoreHistory28d = computed(() =>
+    [...this.scoreHistory()]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-28)
+  );
+
+  /**
+   * Mini SVG sparkline for the held position's 28-day score trajectory.
+   * Includes the actual score path AND the OLS trend line that drives ScoreVelocity28d,
+   * so the user can see exactly how the velocity figure was earned.
+   */
+  readonly velocitySparkline = computed(() => {
+    const pts = this.scoreHistory28d();
+    const scores = pts
+      .map(p => p.overallScore)
+      .filter((s): s is number => s != null);
+    if (scores.length < 3) return null;
+
+    const SW = 240, SH = 56, padY = 3;
+    const minS = Math.min(...scores) - padY;
+    const maxS = Math.max(...scores) + padY;
+    const range = maxS - minS || 1;
+    const n = scores.length;
+
+    const toX = (i: number) => +((i / (n - 1)) * SW).toFixed(1);
+    const toY = (s: number) => +(SH - ((s - minS) / range) * SH).toFixed(1);
+
+    // Smooth score path (cubic bezier)
+    const dots = scores.map((s, i) => ({ x: toX(i), y: toY(s) }));
+    let path = `M${dots[0].x},${dots[0].y}`;
+    for (let i = 1; i < dots.length; i++) {
+      const p = dots[i - 1], c = dots[i], cx = (p.x + c.x) / 2;
+      path += ` C${cx},${p.y} ${cx},${c.y} ${c.x},${c.y}`;
+    }
+
+    // OLS slope (same calculation as the backend ScoreVelocityCalculator)
+    const xs = scores.map((_, i) => i);
+    const xMean = xs.reduce((a, b) => a + b, 0) / n;
+    const yMean = scores.reduce((a, b) => a + b, 0) / n;
+    const num = xs.reduce((a, xi, i) => a + (xi - xMean) * (scores[i] - yMean), 0);
+    const den = xs.reduce((a, xi) => a + (xi - xMean) ** 2, 0);
+    const slope     = den !== 0 ? num / den : 0;         // pts per snapshot
+    const intercept = yMean - slope * xMean;
+
+    const trendY0 = toY(intercept);
+    const trendY1 = toY(slope * (n - 1) + intercept);
+
+    const rising = slope > 0;
+    const delta28 = scores[n - 1] - scores[0];
+
+    return { path, SW, SH, trendY0, trendY1, rising, delta28: +delta28.toFixed(1) };
+  });
   readonly shouldSell   = computed(() => this.sellAnalysis()?.shouldConsiderSelling ?? false);
   readonly metSellConditions = computed(() => this.sellAnalysis()?.conditions.filter(c => c.isMet) ?? []);
 
@@ -285,7 +345,7 @@ export class StockDetailComponent implements OnInit {
   // ── Collapsible panels ────────────────────────────────────────────────────
   private readonly _panels = signal<Record<string, boolean>>({
     diamond: false, squeeze: false, riser: false,
-    strengths: false, position: false, foundation: true, opportunity: true, providers: true,
+    strengths: false, position: false, alternatives: true, foundation: true, opportunity: true, providers: true,
   });
 
   togglePanel(key: string): void {
@@ -433,8 +493,26 @@ export class StockDetailComponent implements OnInit {
     this.portfolioSvc.getPositionById(stockId, this.usdEurRate() ?? undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next:  p  => { this.portfolio.set(p); this.portfolioLoading.set(false); },
+        next: p => {
+          this.portfolio.set(p);
+          this.portfolioLoading.set(false);
+          if (p && (p.position.netShares ?? 0) > 0) this.loadSwitchCandidates();
+        },
         error: () => { this.portfolio.set(null); this.portfolioLoading.set(false); },
+      });
+  }
+
+  private loadSwitchCandidates(): void {
+    this.switchLoading.set(true);
+    this.portfolioSvc.getSwitchOpportunities()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: all => {
+          const sym = this.symbol().toUpperCase();
+          this.switchCandidates.set(all.find(r => r.heldSymbol.toUpperCase() === sym) ?? null);
+          this.switchLoading.set(false);
+        },
+        error: () => this.switchLoading.set(false),
       });
   }
 

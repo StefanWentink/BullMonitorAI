@@ -117,3 +117,31 @@ export interface PortfolioAction {
   primaryReason: string;
   urgencyScore: number;
 }
+
+export type SellConviction = 'Low' | 'Moderate' | 'High';
+
+export interface ProactiveSwitchOpportunity {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string;
+  currentPrice: number | null;
+  overallScore: number | null;
+  scoreVelocity28d: number | null;
+  currentRank: number | null;
+  buyAdvice: string;
+  scoreImprovement: number;
+  netBenefit: number;
+  reasons: string[];
+}
+
+export interface ProactiveSwitchResult {
+  heldStockId: number;
+  heldSymbol: string;
+  heldScore: number | null;
+  heldVelocity28d: number | null;
+  heldPriceReturnSinceEntry: number | null;
+  candidates: ProactiveSwitchOpportunity[];
+  qualifyingAlternativeCount: number;
+  sellConviction: SellConviction;
+}

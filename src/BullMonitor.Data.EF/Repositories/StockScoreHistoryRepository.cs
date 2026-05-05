@@ -35,6 +35,34 @@ internal sealed class StockScoreHistoryRepository(
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<int> InsertNewAsync(
+        IReadOnlyList<StockScoreHistory> snapshots,
+        CancellationToken cancellationToken)
+    {
+        if (snapshots.Count == 0) return 0;
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var snapshotDate = snapshots[0].SnapshotDate;
+        var stockIds     = snapshots.Select(s => s.StockId).ToList();
+
+        // Load the StockIds that already have a row for this date in one round-trip.
+        var existingIds = await db.Set<StockScoreHistory>()
+            .Where(h => h.SnapshotDate == snapshotDate && stockIds.Contains(h.StockId))
+            .Select(h => h.StockId)
+            .ToHashSetAsync(cancellationToken);
+
+        var toInsert = snapshots
+            .Where(s => !existingIds.Contains(s.StockId))
+            .ToList();
+
+        if (toInsert.Count == 0) return 0;
+
+        await db.Set<StockScoreHistory>().AddRangeAsync(toInsert, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return toInsert.Count;
+    }
+
     public async Task<Dictionary<int, StockScoreHistory>> GetLatestPerStockAsync(
         CancellationToken cancellationToken)
     {

@@ -23,7 +23,7 @@ import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult } from '../../core/models/stock-summary.model';
-import { PortfolioSummary } from '../../core/models/portfolio.model';
+import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { adviceClass } from '../../shared/score-meta';
@@ -151,10 +151,14 @@ export class DashboardComponent implements OnInit {
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
   readonly portfolioLoading  = signal(false);
+  readonly proactiveSwitches = signal<ProactiveSwitchResult[]>([]);
+  readonly replacementCountMap = computed(() =>
+    new Map(this.proactiveSwitches().map(s => [s.heldSymbol, s.qualifyingAlternativeCount]))
+  );
   readonly ownedPositions    = computed(() =>
     this.portfolioSummary()?.positions.filter(p => p.netShares > 0) ?? []
   );
-  readonly portfolioColumns  = ['sell', 'symbol', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
+  readonly portfolioColumns  = ['sell', 'symbol', 'replacements', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
 
   // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
 
@@ -403,8 +407,23 @@ export class DashboardComponent implements OnInit {
     this.portfolioSvc.getSummary(eurRate)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: s  => { this.portfolioSummary.set(s); this.portfolioLoading.set(false); },
+        next: s  => {
+          this.portfolioSummary.set(s);
+          this.portfolioLoading.set(false);
+          if (s.positions.some(p => p.netShares > 0)) {
+            this.loadSwitchOpportunities();
+          }
+        },
         error: () => { this.portfolioLoading.set(false); },
+      });
+  }
+
+  private loadSwitchOpportunities(): void {
+    this.portfolioSvc.getSwitchOpportunities()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => this.proactiveSwitches.set(data),
+        error: ()  => {},
       });
   }
 

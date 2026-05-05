@@ -1,12 +1,11 @@
+using System.Collections.Concurrent;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Enums;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Interfaces;
-using BullMonitor.Data.Analysis.Models;
 using Microsoft.Extensions.Options;
-using System.Collections.Concurrent;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -23,6 +22,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// </summary>
 public sealed class PortfolioIntelligenceService(
     IEntityQueryService<StockTransaction> TransactionQuery,
+    IEntityQueryService<Stock> StockQuery,
     IStockAnalysisService AnalysisService,
     IStockScoreHistoryRepository ScoreHistory,
     IEnumerable<IScoreContributor> Contributors,
@@ -33,8 +33,8 @@ public sealed class PortfolioIntelligenceService(
     {
         var positions = await BuildPositionsAsync(null, cancellationToken);
         return positions
-            .OrderBy(p => p.ThesisStatus == ThesisStatus.Exit  ? 0
-                        : p.ThesisStatus == ThesisStatus.Watch  ? 1
+            .OrderBy(p => p.ThesisStatus == ThesisStatus.Exit ? 0
+                        : p.ThesisStatus == ThesisStatus.Watch ? 1
                         : 2)
             .ThenBy(p => p.ScoreDelta ?? 0)
             .ToList();
@@ -72,11 +72,11 @@ public sealed class PortfolioIntelligenceService(
         return actionable
             .Select(p => new PortfolioAction
             {
-                Position      = p,
-                Replacement   = p.TopReplacement,
-                ActionLabel   = p.ThesisStatus == ThesisStatus.Exit ? "Consider selling" : "Watch closely",
+                Position = p,
+                Replacement = p.TopReplacement,
+                ActionLabel = p.ThesisStatus == ThesisStatus.Exit ? "Consider selling" : "Watch closely",
                 PrimaryReason = p.ExitSignals.FirstOrDefault() ?? p.WatchSignals.FirstOrDefault() ?? "",
-                UrgencyScore  = ComputeUrgency(p),
+                UrgencyScore = ComputeUrgency(p),
             })
             .OrderByDescending(a => a.UrgencyScore)
             .ToList();
@@ -85,91 +85,116 @@ public sealed class PortfolioIntelligenceService(
     public async Task<SwitchAnalysisResult?> GetSwitchAnalysisAsync(
         int fromStockId, int toStockId, CancellationToken cancellationToken)
     {
-        var opts   = Options.Value;
+        var opts = Options.Value;
         var ranked = await AnalysisService.GetRankedStocks(null, cancellationToken);
-        var from   = ranked.FirstOrDefault(r => r.StockId == fromStockId);
-        var to     = ranked.FirstOrDefault(r => r.StockId == toStockId);
+        var from = ranked.FirstOrDefault(r => r.StockId == fromStockId);
+        var to = ranked.FirstOrDefault(r => r.StockId == toStockId);
         if (from is null || to is null) return null;
 
         var fromScore = from.Scores.OverallScore ?? 0;
-        var toScore   = to.Scores.OverallScore ?? 0;
-        var fromVel   = from.ScoreVelocity28d ?? 0;
-        var toVel     = to.ScoreVelocity28d ?? 0;
+        var toScore = to.Scores.OverallScore ?? 0;
+        var fromVel = from.ScoreVelocity28d ?? 0;
+        var toVel = to.ScoreVelocity28d ?? 0;
 
         var momentumDelta = Math.Max(0, toVel - fromVel) * 2.0;
-        var rawBenefit    = toScore - fromScore + momentumDelta;
-        var netBenefit    = rawBenefit - opts.TransactionCostPenalty;
+        var rawBenefit = toScore - fromScore + momentumDelta;
+        var netBenefit = rawBenefit - opts.TransactionCostPenalty;
 
         var recommendation = netBenefit >= opts.SwitchMinNetBenefit ? "Upgrade"
-                           : netBenefit >= 0                        ? "Marginal — not worth the friction"
-                           :                                          "Hold current position";
+                           : netBenefit >= 0 ? "Marginal — not worth the friction"
+                           : "Hold current position";
 
         var reasons = BuildSwitchReasons(from, to, fromScore, toScore, fromVel, toVel, momentumDelta, netBenefit, opts);
 
         return new SwitchAnalysisResult
         {
-            FromStockId        = from.StockId,
-            FromSymbol         = from.Symbol,
-            FromName           = from.Name,
-            FromOverallScore   = Math.Round(fromScore, 1),
+            FromStockId = from.StockId,
+            FromSymbol = from.Symbol,
+            FromName = from.Name,
+            FromOverallScore = Math.Round(fromScore, 1),
             FromScoreVelocity28d = from.ScoreVelocity28d,
-            FromBuyAdvice      = from.Scores.BuyAdvice,
-            ToStockId          = to.StockId,
-            ToSymbol           = to.Symbol,
-            ToName             = to.Name,
-            ToOverallScore     = Math.Round(toScore, 1),
+            FromBuyAdvice = from.Scores.BuyAdvice,
+            ToStockId = to.StockId,
+            ToSymbol = to.Symbol,
+            ToName = to.Name,
+            ToOverallScore = Math.Round(toScore, 1),
             ToScoreVelocity28d = to.ScoreVelocity28d,
-            ToBuyAdvice        = to.Scores.BuyAdvice,
-            SwitchScore        = Math.Round(netBenefit, 1),
-            Recommendation     = recommendation,
-            Reasons            = reasons,
+            ToBuyAdvice = to.Scores.BuyAdvice,
+            SwitchScore = Math.Round(netBenefit, 1),
+            Recommendation = recommendation,
+            Reasons = reasons,
         };
     }
 
     public async Task<IReadOnlyList<ProactiveSwitchResult>> GetProactiveSwitchOpportunitiesAsync(
         CancellationToken cancellationToken)
     {
-        var opts      = Options.Value;
+        var opts = Options.Value;
         var positions = await BuildPositionsAsync(null, cancellationToken);
-        var ranked    = await AnalysisService.GetRankedStocks(null, cancellationToken);
+        var ranked = await AnalysisService.GetRankedStocks(null, cancellationToken);
 
-        var heldIds    = positions.Select(p => p.StockId).ToHashSet();
-        var pool       = ranked
+        var heldIds = positions.Select(p => p.StockId).ToHashSet();
+
+        // Pool: exclude held stocks and stocks without TipRanks data.
+        // No absolute score floor here — the quality floor is applied *per position* relative
+        // to the held score, so we do not want to pre-filter with a fixed number.
+        var pool = ranked
             .Where(r => !heldIds.Contains(r.StockId))
-            .Where(r => r.Scores.OverallScore >= 55 && r.TipRanksDataDate is not null)
+            .Where(r => r.Scores.OverallScore.HasValue && r.TipRanksDataDate is not null)
             .Take(opts.ProactiveSwitchCandidatePoolSize)
             .ToList();
 
         var results = new List<ProactiveSwitchResult>(positions.Count);
+
         foreach (var position in positions)
         {
             var heldScore = position.CurrentScore ?? 0;
-            var heldVel   = position.ScoreVelocity28d ?? 0;
+            var heldVel = position.ScoreVelocity28d ?? 0;
 
             var allQualifying = pool
                 .Select(r =>
                 {
-                    var toScore   = r.Scores.OverallScore!.Value;
-                    var toVel     = r.ScoreVelocity28d ?? 0;
-                    var improvement   = toScore - heldScore;
-                    var momentumBonus = Math.Max(0, toVel - heldVel) * 2.0;
-                    var netBenefit    = improvement + momentumBonus - opts.TransactionCostPenalty;
+                    var toScore = r.Scores.OverallScore!.Value;
+                    var toVel = r.ScoreVelocity28d ?? 0;
+
+                    // ── Gate 1: trajectory must be meaningfully better ───────────
+                    // This is the primary criterion. A candidate whose momentum is not
+                    // clearly superior to the held position is not worth the friction.
+                    var momentumAdvantage = toVel - heldVel;
+                    if (momentumAdvantage < opts.ProactiveMinMomentumAdvantage) return null;
+
+                    // ── Gate 2: quality floor ────────────────────────────────────
+                    // Allow momentum replacements even when the candidate scores
+                    // slightly below the held position — you are buying the trajectory,
+                    // not the snapshot — but don't swap into something materially weaker.
+                    var scoreDiff = toScore - heldScore;
+                    if (scoreDiff < -opts.ProactiveMaxScoreDiscount) return null;
+
+                    // ── net benefit: momentum-led ────────────────────────────────
+                    // Momentum advantage is the primary driver.
+                    // Score improvement (upside only) contributes a smaller secondary bonus.
+                    // IsAccelerating adds a conviction kicker.
+                    var momentumContribution = momentumAdvantage * opts.ProactiveMomentumWeight;
+                    var scoreContribution    = Math.Max(0, scoreDiff) * 0.3;
+                    var accelerationBonus    = r.IsAccelerating ? opts.AccelerationBonus : 0.0;
+                    var netBenefit = momentumContribution + scoreContribution + accelerationBonus
+                                     - opts.TransactionCostPenalty;
                     if (netBenefit < opts.SwitchMinNetBenefit) return null;
 
                     return new ProactiveSwitchOpportunity
                     {
-                        StockId          = r.StockId,
-                        Symbol           = r.Symbol,
-                        Name             = r.Name,
-                        Sector           = r.Sector,
-                        CurrentPrice     = r.CurrentPrice,
-                        OverallScore     = Math.Round(toScore, 1),
+                        StockId = r.StockId,
+                        Symbol = r.Symbol,
+                        Name = r.Name,
+                        Sector = r.Sector,
+                        CurrentPrice = r.CurrentPrice,
+                        OverallScore = Math.Round(toScore, 1),
                         ScoreVelocity28d = r.ScoreVelocity28d,
-                        CurrentRank      = r.Rank,
-                        BuyAdvice        = r.Scores.BuyAdvice,
-                        ScoreImprovement = Math.Round(improvement, 1),
-                        NetBenefit       = Math.Round(netBenefit, 1),
-                        Reasons          = BuildProactiveReasons(r, heldScore, improvement, toVel, heldVel),
+                        CurrentRank = r.Rank,
+                        BuyAdvice = r.Scores.BuyAdvice,
+                        ScoreImprovement = Math.Round(scoreDiff, 1),
+                        NetBenefit = Math.Round(netBenefit, 1),
+                        Reasons = BuildProactiveReasons(r, heldScore, scoreDiff, momentumAdvantage, toVel, heldVel, opts),
                     };
                 })
                 .OfType<ProactiveSwitchOpportunity>()
@@ -177,7 +202,7 @@ public sealed class PortfolioIntelligenceService(
                 .ToList();
 
             var qualifyingCount = allQualifying.Count;
-            var sellConviction  = qualifyingCount >= 5 ? SellConviction.High
+            var sellConviction = qualifyingCount >= 5 ? SellConviction.High
                                 : qualifyingCount >= 3 ? SellConviction.Moderate
                                 : SellConviction.Low;
 
@@ -187,14 +212,14 @@ public sealed class PortfolioIntelligenceService(
 
             results.Add(new ProactiveSwitchResult
             {
-                HeldStockId               = position.StockId,
-                HeldSymbol                = position.Symbol,
-                HeldScore                 = position.CurrentScore,
-                HeldVelocity28d           = position.ScoreVelocity28d,
-                HeldPriceReturnSinceEntry  = position.PriceReturnSinceEntry,
-                Candidates                = candidates,
+                HeldStockId = position.StockId,
+                HeldSymbol = position.Symbol,
+                HeldScore = position.CurrentScore,
+                HeldVelocity28d = position.ScoreVelocity28d,
+                HeldPriceReturnSinceEntry = position.PriceReturnSinceEntry,
+                Candidates = candidates,
                 QualifyingAlternativeCount = qualifyingCount,
-                SellConviction            = sellConviction,
+                SellConviction = sellConviction,
             });
         }
 
@@ -213,29 +238,40 @@ public sealed class PortfolioIntelligenceService(
         var opts = Options.Value;
 
         // 1. Load open positions (net shares > 0)
-        var allTxns = await TransactionQuery.Get(
-            t => t.Stock != null,
-            cancellationToken);
+        var allTransactions = await TransactionQuery
+            .Get(
+                t => t.Stock != null,
+                cancellationToken);
 
-        var openPositions = allTxns
+        var stockDictionary = (await StockQuery
+            .Get(
+                s => allTransactions.Select(t => t.StockId).Contains(s.Id),
+                cancellationToken)
+            ).ToDictionary(s => s.Id, s => s);
+
+        var openPositions = allTransactions
             .GroupBy(t => t.StockId)
             .Where(g => g.Sum(t => t.Quantity) > 0)
             .Select(g =>
             {
                 var buys = g.Where(t => t.Quantity > 0).OrderBy(t => t.TransactionDate).ToList();
                 var firstBuy = buys.First();
-                var netQty   = g.Sum(t => t.Quantity);
+                var netQty = g.Sum(t => t.Quantity);
                 var totalBuyQty = buys.Sum(t => t.Quantity);
-                var avgPrice = totalBuyQty > 0 ? buys.Sum(t => t.Quantity * t.PricePerShare) / totalBuyQty : 0m;
+                var avgPrice = totalBuyQty > 0
+                    ? buys.Sum(t => t.Quantity * t.PricePerShare) / totalBuyQty
+                    : 0m;
+                var stock = stockDictionary[g.Key];
+
                 return new
                 {
-                    StockId            = g.Key,
-                    Symbol             = firstBuy.Stock.Symbol,
-                    Name               = firstBuy.Stock.Name,
-                    EntryDate          = DateOnly.FromDateTime(firstBuy.TransactionDate),
-                    EntryPrice         = avgPrice,
-                    EntryOverallScore  = firstBuy.EntryOverallScore,
-                    EntryRank          = firstBuy.EntryRank,
+                    StockId = g.Key,
+                    Symbol = stock.Symbol,
+                    Name = stock.Name,
+                    EntryDate = DateOnly.FromDateTime(firstBuy.TransactionDate),
+                    EntryPrice = avgPrice,
+                    EntryOverallScore = firstBuy.EntryOverallScore,
+                    EntryRank = firstBuy.EntryRank,
                 };
             })
             .Where(p => filterSymbol is null || p.Symbol.Equals(filterSymbol, StringComparison.OrdinalIgnoreCase))
@@ -264,12 +300,12 @@ public sealed class PortfolioIntelligenceService(
             anomalyScores.TryGetValue(pos.StockId, out var anomaly);
 
             var currentScore = summary?.Scores.OverallScore;
-            var scoreDelta   = (currentScore.HasValue && pos.EntryOverallScore.HasValue)
+            var scoreDelta = (currentScore.HasValue && pos.EntryOverallScore.HasValue)
                 ? currentScore.Value - pos.EntryOverallScore.Value
                 : (double?)null;
 
             var currentRank = summary?.Rank;  // populated by GetRankedStocks
-            var rankDelta   = (currentRank.HasValue && pos.EntryRank.HasValue)
+            var rankDelta = (currentRank.HasValue && pos.EntryRank.HasValue)
                 ? currentRank.Value - pos.EntryRank.Value
                 : (int?)null;
 
@@ -301,34 +337,34 @@ public sealed class PortfolioIntelligenceService(
 
             result.Add(new PortfolioPosition
             {
-                StockId           = pos.StockId,
-                Symbol            = pos.Symbol,
-                Name              = pos.Name,
-                EntryDate         = pos.EntryDate,
-                EntryPrice        = pos.EntryPrice,
+                StockId = pos.StockId,
+                Symbol = pos.Symbol,
+                Name = pos.Name,
+                EntryDate = pos.EntryDate,
+                EntryPrice = pos.EntryPrice,
                 EntryOverallScore = pos.EntryOverallScore,
-                EntryRank         = pos.EntryRank,
-                CurrentScore      = currentScore,
-                CurrentRank       = currentRank,
-                DataCoverage      = summary?.TipRanksDataDate is not null ? 1.0 : 0.5,
-                ScoreDelta        = scoreDelta.HasValue  ? Math.Round(scoreDelta.Value, 1)  : null,
-                RankDelta         = rankDelta,
-                ScoreTrend        = vel?.ScoreTrend,
-                ScoreMomentum     = vel?.Momentum ?? "Insufficient data",
-                ScoreVelocity7d   = summary?.ScoreVelocity7d,
-                ScoreVelocity28d  = summary?.ScoreVelocity28d,
+                EntryRank = pos.EntryRank,
+                CurrentScore = currentScore,
+                CurrentRank = currentRank,
+                DataCoverage = summary?.TipRanksDataDate is not null ? 1.0 : 0.5,
+                ScoreDelta = scoreDelta.HasValue ? Math.Round(scoreDelta.Value, 1) : null,
+                RankDelta = rankDelta,
+                ScoreTrend = vel?.ScoreTrend,
+                ScoreMomentum = vel?.Momentum ?? "Insufficient data",
+                ScoreVelocity7d = summary?.ScoreVelocity7d,
+                ScoreVelocity28d = summary?.ScoreVelocity28d,
                 PriceReturnSinceEntry = summary?.CurrentPrice is decimal cp && pos.EntryPrice > 0
                     ? Math.Round((double)((cp - pos.EntryPrice) / pos.EntryPrice), 4)
                     : null,
-                MomentumScore     = summary?.Scores.MomentumScore,
-                ConvictionScore   = summary?.Scores.AnalystConvictionScore,
-                GrowthScore       = summary?.Scores.GrowthScore,
-                QualityScore      = summary?.Scores.FundamentalScore,
-                ThesisStatus      = status,
-                ExitSignals       = exitSignals,
-                WatchSignals      = watchSignals,
-                AnomalyScore      = anomaly,
-                TopReplacement    = top,
+                MomentumScore = summary?.Scores.MomentumScore,
+                ConvictionScore = summary?.Scores.AnalystConvictionScore,
+                GrowthScore = summary?.Scores.GrowthScore,
+                QualityScore = summary?.Scores.FundamentalScore,
+                ThesisStatus = status,
+                ExitSignals = exitSignals,
+                WatchSignals = watchSignals,
+                AnomalyScore = anomaly,
+                TopReplacement = top,
             });
         }
 
@@ -379,7 +415,7 @@ public sealed class PortfolioIntelligenceService(
         double? anomalyScore,
         StockAnalysisOptions opts)
     {
-        var exit  = new List<string>();
+        var exit = new List<string>();
         var watch = new List<string>();
 
         // ── Exit signals ─────────────────────────────────────────────────────────
@@ -437,8 +473,12 @@ public sealed class PortfolioIntelligenceService(
         return ranked
             .Where(r => !heldStockIds.Contains(r.StockId))
             .Where(r => r.Scores.OverallScore.HasValue)
+            // For the exit/replacement path the candidate must score at least as well.
+            // (Unlike the proactive scan we are not buying trajectory — we are evacuating
+            // a deteriorating position and need at minimum equal quality.)
             .Where(r => r.Scores.OverallScore!.Value >= exitScore + opts.ReplacementMinScoreImprovement)
             .Where(r => r.TipRanksDataDate is not null)
+            // Exclude candidates whose score is actively declining.
             .Where(r =>
             {
                 velocities.TryGetValue(r.StockId, out var vel);
@@ -448,21 +488,24 @@ public sealed class PortfolioIntelligenceService(
             {
                 velocities.TryGetValue(r.StockId, out var vel);
                 var improvement = r.Scores.OverallScore!.Value - exitScore;
-                var netBenefit  = improvement - opts.TransactionCostPenalty;
+                // Momentum bonus: prefer candidates that are accelerating, not just scoring higher.
+                var velBonus = (r.ScoreVelocity28d ?? 0) > 0 ? (r.ScoreVelocity28d ?? 0) * 0.3 : 0;
+                var accelerationBonus = r.IsAccelerating ? opts.AccelerationBonus : 0.0;
+                var netBenefit = improvement + velBonus + accelerationBonus - opts.TransactionCostPenalty;
                 return new ReplacementCandidate
                 {
-                    StockId           = r.StockId,
-                    Symbol            = r.Symbol,
-                    Name              = r.Name,
-                    CurrentScore      = Math.Round(r.Scores.OverallScore!.Value, 1),
-                    CurrentRank       = r.Rank,
-                    ScoreMomentum     = vel?.Momentum ?? "Insufficient data",
-                    ScoreVelocity7d   = r.ScoreVelocity7d,
-                    ScoreVelocity28d  = r.ScoreVelocity28d,
+                    StockId = r.StockId,
+                    Symbol = r.Symbol,
+                    Name = r.Name,
+                    CurrentScore = Math.Round(r.Scores.OverallScore!.Value, 1),
+                    CurrentRank = r.Rank,
+                    ScoreMomentum = vel?.Momentum ?? "Insufficient data",
+                    ScoreVelocity7d = r.ScoreVelocity7d,
+                    ScoreVelocity28d = r.ScoreVelocity28d,
                     InvestmentProfile = r.Scores.BuyAdvice,
-                    ScoreImprovement  = Math.Round(improvement, 1),
-                    NetBenefit        = Math.Round(netBenefit, 1),
-                    Reasons           = BuildReplacementReasons(r, improvement),
+                    ScoreImprovement = Math.Round(improvement, 1),
+                    NetBenefit = Math.Round(netBenefit, 1),
+                    Reasons = BuildReplacementReasons(r, improvement),
                 };
             })
             .Where(c => c.NetBenefit > 0)
@@ -478,19 +521,22 @@ public sealed class PortfolioIntelligenceService(
         var reasons = new List<string>(3);
 
         if (r.Scores.OverallScore.HasValue)
-            reasons.Add($"Score {r.Scores.OverallScore:F0}/100 — {improvement:F1} pts improvement");
+            reasons.Add($"Score {r.Scores.OverallScore:F0}/100 — {improvement:F1} pts quality improvement over the exited position.");
+
+        if (r.ScoreVelocity28d is double vel28 && vel28 > 0)
+            reasons.Add($"28d score velocity +{vel28:F1} pts — building momentum, not a dead-cat bounce.");
+
+        if (r.IsAccelerating)
+            reasons.Add("Accelerating (🔥) — score momentum is building across multiple dimensions.");
 
         if (r.ZacksRank is byte zr && zr <= 2)
-            reasons.Add($"Zacks Rank {zr} — strong estimate revisions");
+            reasons.Add($"Zacks Rank {zr} — strong estimate revisions.");
 
         if (r.SmartScore is int ss && ss >= 8)
-            reasons.Add($"TipRanks SmartScore {ss}/10");
+            reasons.Add($"TipRanks SmartScore {ss}/10.");
 
         if (r.Scores.MomentumScore is double ms && ms >= 65)
-            reasons.Add($"Momentum pillar {ms:F0}/100");
-
-        if (r.Scores.GrowthScore is double gs && gs >= 65)
-            reasons.Add($"Growth pillar {gs:F0}/100");
+            reasons.Add($"Momentum pillar {ms:F0}/100.");
 
         return reasons.Take(3).ToList();
     }
@@ -540,18 +586,33 @@ public sealed class PortfolioIntelligenceService(
     private static IReadOnlyList<string> BuildProactiveReasons(
         Models.StockSummaryResult candidate,
         double heldScore,
-        double improvement,
+        double scoreDiff,
+        double momentumAdvantage,
         double candidateVel,
-        double heldVel)
+        double heldVel,
+        StockAnalysisOptions opts)
     {
-        var reasons = new List<string>(3);
-        reasons.Add($"Scores {candidate.Scores.OverallScore:F0}/100 — {improvement:F1} pts above your current position.");
-        if (candidateVel > heldVel && candidateVel > 0)
-            reasons.Add($"28-day score velocity +{candidateVel:F1} pts vs your position's {heldVel:F1} pts — {candidate.Symbol} has stronger near-term momentum.");
-        if (candidate.Scores.OverallScore >= 70 && candidate.Scores.AnalystConvictionScore >= 65)
-            reasons.Add($"High conviction: analyst conviction score {candidate.Scores.AnalystConvictionScore:F0}/100 with {candidate.AnalystCount} analysts covering.");
+        var reasons = new List<string>(4);
+
+        // Lead with the momentum story — this is WHY the candidate was selected.
+        var heldVelLabel  = heldVel  >= 0 ? $"+{heldVel:F1}"  : $"{heldVel:F1}";
+        var candVelLabel  = candidateVel >= 0 ? $"+{candidateVel:F1}" : $"{candidateVel:F1}";
+        reasons.Add($"28d momentum: {candVelLabel} pts vs your position's {heldVelLabel} pts — {momentumAdvantage:F1}-pt trajectory advantage.");
+
+        // Score comparison: be honest whether it is up, down, or flat.
+        if (scoreDiff > 1.0)
+            reasons.Add($"Also scores higher: {candidate.Scores.OverallScore:F0}/100 vs held {heldScore:F0}/100 (+{scoreDiff:F1} pts quality improvement).");
+        else if (scoreDiff >= -opts.ProactiveMaxScoreDiscount)
+            reasons.Add($"Comparable quality: {candidate.Scores.OverallScore:F0}/100 vs held {heldScore:F0}/100 — the momentum advantage is the edge here.");
+
+        // Acceleration kicker.
         if (candidate.IsAccelerating)
-            reasons.Add($"Accelerating — the 🔥 signal is active.");
+            reasons.Add("Accelerating (🔥) — score momentum is building across multiple dimensions simultaneously.");
+
+        // Analyst conviction when strong.
+        if (candidate.Scores.AnalystConvictionScore >= 65)
+            reasons.Add($"Analyst conviction {candidate.Scores.AnalystConvictionScore:F0}/100 with {candidate.AnalystCount} analysts covering.");
+
         return reasons.Take(3).ToList();
     }
 
@@ -559,8 +620,8 @@ public sealed class PortfolioIntelligenceService(
         new()
         {
             StockId = stockId,
-            Symbol  = "",
-            Name    = "",
+            Symbol = "",
+            Name = "",
             CurrentScore = currentScore,
         };
 
