@@ -1,3 +1,9 @@
+---
+name: clean-architecture
+description: >-
+  Clean Architecture layer model, DDD patterns, bounded contexts, anti-patterns for BullMonitor
+---
+
 # Clean Architecture & DDD — BullMonitor Reference
 
 ## Layer model
@@ -101,3 +107,4 @@ Dependencies always point **inward** — Infrastructure depends on Application/D
 - [Microsoft: Clean Architecture](https://learn.microsoft.com/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures#clean-architecture)
 - [Microsoft: DDD-oriented microservice](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/ddd-oriented-microservice)
 - [ardalis/CleanArchitecture template](https://github.com/ardalis/cleanarchitecture)
+

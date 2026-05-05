@@ -1,3 +1,9 @@
+---
+name: scoring-engine
+description: >-
+  Factor Ring spec — 4 pillars, 4 bridges, leaf definitions, curves, EdgarMetrics, research backing
+---
+
 # Scoring Engine — Factor Ring Specification
 
 ## When to read this file
@@ -356,3 +362,4 @@ All new curves return `double` in [0, 1].
 | `Execution` | Beat streaks → Growth pillar. PT revisions → Estimate Engine bridge. |
 | FMP WallStreet leaf | Removed. No replacement. |
 | Yahoo WallStreet leaf | Removed. No replacement. |
+

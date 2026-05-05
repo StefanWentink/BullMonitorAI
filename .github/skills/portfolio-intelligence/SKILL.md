@@ -1,3 +1,9 @@
+---
+name: portfolio-intelligence
+description: >-
+  Portfolio layer — PortfolioPosition, thesis thresholds, replacement candidates
+---
+
 # Portfolio Intelligence — Specification
 
 ## When to read this file
@@ -248,3 +254,4 @@ Exit rows include `TopReplacement`. Watch rows have `Replacement = null`.
 - **Position sizing is not computed** — the service recommends what to buy/sell,
   not how much. 500 euros always goes into 1 replacement stock.
 - **Replacement is always 1:1** — one sell → one buy. No portfolio rebalancing.
+

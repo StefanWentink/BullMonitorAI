@@ -1,3 +1,9 @@
+---
+name: forward-momentum
+description: >-
+  ForwardMomentumScore — 7 change-signal leaves, convergence premium, ConvictionScore blend
+---
+
 # ForwardMomentumScore — Change-Signal Specification
 
 ## When to read this file
@@ -76,3 +82,4 @@ Scored via ScoringCurves.ConsensusDrift (centred at 0, positive = accelerating).
 
 ScoreVelocity20D returns null until StockScoreHistory exists. WeightedDimensionScore
 re-normalises the 0.15 weight across the 6 active leaves automatically.
+

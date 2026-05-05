@@ -16,6 +16,7 @@ public sealed class StockAnalysisService(
     IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
+    IProviderBaselineCache BaselineCache,
     IEnumerable<ISignalDetector> SignalDetectors,
     IEnumerable<IScoreContributor> Contributors,
     IStockScoringEngine ScoringEngine) : IStockAnalysisService
@@ -35,8 +36,9 @@ public sealed class StockAnalysisService(
         }
 
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+        await ApplyBaselineFallbackAsync(rawData, cancellationToken);
 
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
         foreach (var d in rawData)
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
@@ -71,27 +73,6 @@ public sealed class StockAnalysisService(
 
         return result;
     }
-    public async Task<List<StockSummaryResult>> GetRankedStocksSince(
-        DateOnly referenceDate,
-        CancellationToken cancellationToken)
-    {
-        var rawData = await Query.GetAllActiveWithLatestData(referenceDate, cancellationToken);
-
-        var rsRatings = await ComputeRsRatingsAsync(referenceDate, cancellationToken);
-        foreach (var d in rawData)
-            if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
-                d.RsRating = rs;
-
-        var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var threshold = Options.Value.AcceleratingVelocityThreshold;
-
-        return rawData
-            .Select(d => MapToSummary(d, history, threshold))
-            .OrderByDescending(r => r.Scores.OverallScore ?? -1)
-            .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
-            .ToList();
-    }
-
     public async Task<StockDetailResult?> GetStockAnalysis(
         string symbol,
         DateOnly? referenceDate,
@@ -101,7 +82,7 @@ public sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(symbol, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
         if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
             rawData.RsRating = rs;
 
@@ -124,7 +105,7 @@ public sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(stockId, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
         if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
             rawData.RsRating = rs;
 
@@ -214,7 +195,7 @@ public sealed class StockAnalysisService(
 
         var rawData = await Query.GetActiveByIdsWithLatestData(candidateIds, date, stalenessCutoff, cancellationToken);
 
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
         foreach (var d in rawData)
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
@@ -341,7 +322,7 @@ public sealed class StockAnalysisService(
     /// Results are cached by reference date for <see cref="StockAnalysisOptions.RsCacheDurationMinutes"/>
     /// minutes so that repeated detail-page loads do not re-query the full price table.
     /// </summary>
-    private async Task<Dictionary<int, double>> ComputeRsRatingsAsync(
+    private async Task<Dictionary<int, double>> ComputeRelativeStrengthRatingsAsync(
         DateOnly referenceDate,
         CancellationToken cancellationToken)
     {
@@ -383,6 +364,88 @@ public sealed class StockAnalysisService(
     {
         var date = referenceDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
         return (date, date.AddDays(-Options.Value.StalenessDays));
+    }
+
+    /// <summary>
+    /// For stocks where the main bounded-window query returned no data for a provider,
+    /// fills in the earliest-known baseline from <see cref="IProviderBaselineCache"/>.
+    /// This ensures historical backfill and cross-date comparisons always have a stable
+    /// reference to score against — even when the actual snapshot is older than the staleness window.
+    /// </summary>
+    private async Task ApplyBaselineFallbackAsync(
+        List<StockAnalysisData> rawData,
+        CancellationToken cancellationToken)
+    {
+        if (rawData.Count == 0) return;
+
+        var needsTipRanks = rawData.Any(d => d.LatestTipRanks is null);
+        var needsZacks = rawData.Any(d => d.LatestZacks is null);
+        var needsPrices = rawData.Any(d => d.LatestPrice is null);
+        var needsFmp = rawData.Any(d => d.LatestFmp is null);
+        var needsFinviz = rawData.Any(d => d.LatestFinviz is null);
+
+        if (!needsTipRanks && !needsZacks && !needsPrices && !needsFmp && !needsFinviz)
+            return;
+
+        var tipRanksBaseline = needsTipRanks
+            ? await BaselineCache.GetAllEarliestTipRanksAsync(cancellationToken) : null;
+        var zacksBaseline = needsZacks
+            ? await BaselineCache.GetAllEarliestZacksAsync(cancellationToken) : null;
+        var pricesBaseline = needsPrices
+            ? await BaselineCache.GetAllEarliestPricesAsync(cancellationToken) : null;
+        var fmpBaseline = needsFmp
+            ? await BaselineCache.GetAllEarliestFmpAsync(cancellationToken) : null;
+        var finvizBaseline = needsFinviz
+            ? await BaselineCache.GetAllEarliestFinvizAsync(cancellationToken) : null;
+
+        for (var i = 0; i < rawData.Count; i++)
+        {
+            var data = rawData[i];
+            var stockId = data.Stock.Id;
+            var modified = false;
+
+            if (data.TipRanksRatingHistory.Count == 0
+                && tipRanksBaseline is not null
+                && tipRanksBaseline.TryGetValue(stockId, out var tipRanksBase))
+            {
+                data = data with { TipRanksRatingHistory = [tipRanksBase] };
+                modified = true;
+            }
+
+            if (data.ZacksRatingHistory.Count == 0
+                && zacksBaseline is not null
+                && zacksBaseline.TryGetValue(stockId, out var zacksBase))
+            {
+                data = data with { ZacksRatingHistory = [zacksBase] };
+                modified = true;
+            }
+
+            if (data.LatestPrice is null
+                && pricesBaseline is not null
+                && pricesBaseline.TryGetValue(stockId, out var priceBase))
+            {
+                data = data with { LatestPrice = priceBase };
+                modified = true;
+            }
+
+            if (data.LatestFmp is null
+                && fmpBaseline is not null
+                && fmpBaseline.TryGetValue(stockId, out var fmpBase))
+            {
+                data = data with { LatestFmp = fmpBase };
+                modified = true;
+            }
+
+            if (data.LatestFinviz is null
+                && finvizBaseline is not null
+                && finvizBaseline.TryGetValue(stockId, out var finvizBase))
+            {
+                data = data with { LatestFinviz = finvizBase };
+                modified = true;
+            }
+
+            if (modified) rawData[i] = data;
+        }
     }
 
     public async Task<AnalysisStatsResult> GetStats(
@@ -458,7 +521,7 @@ public sealed class StockAnalysisService(
         if (rawData.Count == 0)
             return [];
 
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
         foreach (var d in rawData)
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
@@ -532,7 +595,7 @@ public sealed class StockAnalysisService(
         // Run ML inference on candidates to score forward momentum
         var mlContributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
         var (date, stalenessCutoff) = ResolveDates(null);
-        var rsRatings = await ComputeRsRatingsAsync(date, cancellationToken);
+        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
 
         double BestConvictionScore(StockSummaryResult r, double mlScore)
         {

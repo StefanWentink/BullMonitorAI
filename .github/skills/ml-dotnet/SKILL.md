@@ -1,3 +1,9 @@
+---
+name: ml-dotnet
+description: >-
+  IScoreContributor injection, ML.NET pipeline, PredictionEnginePool usage
+---
+
 # ML.NET & Scoring Intelligence — BullMonitor Reference
 
 ## When ML makes sense here
@@ -150,3 +156,4 @@ builder.Services.AddPredictionEnginePool<MlFeatureVector, MlPrediction>()
 - [ML.NET binary classification tutorial](https://learn.microsoft.com/dotnet/machine-learning/tutorials/sentiment-analysis)
 - [PredictionEnginePool (thread-safe)](https://learn.microsoft.com/dotnet/machine-learning/how-to-guides/serve-model-web-api-ml-net#register-predictionenginepool-for-use-in-the-application)
 - [ML.NET time series anomaly detection](https://learn.microsoft.com/dotnet/machine-learning/tutorials/phone-calls-anomaly-detection)
+

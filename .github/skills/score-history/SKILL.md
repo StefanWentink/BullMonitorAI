@@ -1,3 +1,9 @@
+---
+name: score-history
+description: >-
+  StockScoreHistory entity, velocity computation, ConvictionPick extension
+---
+
 # Score History — Infrastructure Specification
 
 ## When to read this file
@@ -208,3 +214,4 @@ Shown in:
 - Stock detail header (larger — 200px wide)
 - ConvictionPick card (prominent)
 - Portfolio health panel per position
+

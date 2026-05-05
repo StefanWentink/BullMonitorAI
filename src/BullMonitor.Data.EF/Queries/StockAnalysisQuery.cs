@@ -88,25 +88,6 @@ internal sealed class StockAnalysisQuery(
         return stock?.ToStockAnalysisData();
     }
 
-    public async Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
-        DateOnly since,
-        CancellationToken cancellationToken)
-    {
-        await using var db = await DbContextFactory.Create(cancellationToken);
-
-        IQueryable<stockEntity> query = db
-            .Stocks
-            .AsNoTracking();
-
-        var basicQuery = BuildSinceQuery(query, since);
-
-        var stocks = await basicQuery.ToListAsync(cancellationToken);
-
-        return stocks
-            .Select(stock => stock.ToStockAnalysisData())
-            .ToList();
-    }
-
     /// <summary>
     /// Returns <see cref="StockAnalysisData"/> for a targeted subset of active stocks by ID.
     /// Uses the same <see cref="BuildIntervalQuery"/> shape as <see cref="GetAllActiveWithLatestData"/>
@@ -321,88 +302,6 @@ internal sealed class StockAnalysisQuery(
                 .Take(120))
             .Include(s => s.FinvizSnapshots
                 .Where(f => f.Date >= lower)
-                .OrderByDescending(f => f.Date)
-                .Take(1));
-    }
-
-    private static IQueryable<stockEntity> BuildSinceQuery(
-        IQueryable<stockEntity> query,
-        DateOnly since)
-    {
-        // Time-series date cutoffs derived from the reference-date upper boundary.
-        // EarningsRecords has no date cutoff: EPS beat streak needs the N most recent
-        // quarters regardless of age.
-        var hfCutoff = since.AddMonths(-18); // ~18 months, 6 quarterly 13F cycles
-        var optionsCutoff = since.AddMonths(-1);  // 30 calendar days = ~20 trading sessions
-        var analystCutoff = since.AddMonths(-3);  // ~90 days, matches PtRevisionWindowDays default
-        var insiderCutoff = since.AddDays(-90);   // 90-day SEC window for size-weighted scoring
-        var svrCutoff = since.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
-        var consensusCutoff = since.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
-        var edgarCutoff = since.AddYears(-6);
-
-        return query
-            .Where(s => s.IsActive)
-            .AsSplitQuery()
-            .Include(s => s.Industry).ThenInclude(i => i.Sector)
-            .Include(s => s.StockMarket)
-            .Include(s => s.Currency)
-            .Include(s => s.ZacksRatings
-                .Where(z => z.Date >= since)
-                .OrderBy(z => z.Date)
-                .Take(1))
-            .Include(s => s.TipRanksRatings
-                .Where(t => t.Date >= since)
-                .OrderBy(t => t.Date)
-                .Take(1))
-            .Include(s => s.Prices
-                .Where(p => p.Date >= since)
-                .OrderBy(p => p.Date).Take(1))
-            .Include(s => s.FmpRatings
-                .Where(f => f.Date >= since)
-                .OrderBy(f => f.Date)
-                .Take(1))
-            .Include(s => s.YahooRatings
-                .Where(y => y.Date >= since)
-                .OrderBy(y => y.Date)
-                .Take(1))
-            .Include(s => s.EarningsRecords
-                .Where(h => h.Date == null || h.Date <= since)
-                .OrderByDescending(e => e.FiscalYear)
-                .ThenByDescending(e => e.FiscalQuarter)
-                .Take(8))
-            .Include(s => s.HedgeFundActivities
-                .Where(h => h.Date >= hfCutoff && h.Date <= since)
-                .OrderByDescending(h => h.Date)
-                .Take(20))
-            .Include(s => s.OptionsActivities
-                .Where(o => o.Date >= optionsCutoff && o.Date <= since)
-                .OrderByDescending(o => o.Date)
-                .Take(10))
-            .Include(s => s.AnalystRatings
-                .Where(ar => ar.Date >= analystCutoff && ar.Date <= since)
-                .OrderByDescending(ar => ar.Date).Take(50))
-            .Include(s => s.ShortInterests
-                .Where(f => f.Date <= since)
-                .OrderByDescending(f => f.Date)
-                .Take(2))
-            .Include(s => s.InsiderTransactions
-                .Where(i => i.Date >= insiderCutoff && i.Date <= since)
-                .OrderByDescending(i => i.Date)
-                .Take(30))
-            .Include(s => s.ShortVolumeDaily
-                .Where(v => v.Date >= svrCutoff && v.Date <= since)
-                .OrderByDescending(v => v.Date)
-                .Take(30))
-            .Include(s => s.ConsensusSnapshots
-                .Where(c => !c.IsTopAnalysts && c.Date >= consensusCutoff && c.Date <= since)
-                .OrderByDescending(c => c.Date)
-                .Take(8))
-            .Include(s => s.EdgarFundamentals
-                .Where(e => e.PeriodEnd >= edgarCutoff && e.PeriodEnd <= since)
-                .OrderByDescending(e => e.PeriodEnd)
-                .Take(120))
-            .Include(s => s.FinvizSnapshots
-                .Where(f => f.Date <= since)
                 .OrderByDescending(f => f.Date)
                 .Take(1));
     }

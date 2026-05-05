@@ -1,3 +1,9 @@
+---
+name: angular19
+description: >-
+  Angular 19 signals, standalone components, Material 3, SCSS conventions
+---
+
 # Angular 19 — BullMonitor Frontend Reference
 
 ## Core principles
@@ -250,3 +256,4 @@ this.svc.getStats()
 - [Angular standalone components](https://angular.dev/guide/components/importing)
 - [Angular control flow](https://angular.dev/guide/templates/control-flow)
 - [Angular Material components](https://material.angular.io/components/categories)
+

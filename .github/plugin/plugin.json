@@ -1,0 +1,13 @@
+{
+  "name": "bullmonitor",
+  "description": "BullMonitor AI — skills, agents and conventions for the BullMonitor .NET 10 / Angular 19 stock-analysis platform.",
+  "version": "1.0.0",
+  "author": {
+    "name": "BullMonitor Team"
+  },
+  "license": "MIT",
+  "keywords": ["dotnet", "csharp", "angular", "scoring-engine", "stock-analysis", "clean-architecture"],
+  "category": "development",
+  "agents": "../agents/",
+  "skills": ["../skills/"]
+}

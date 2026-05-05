@@ -1,3 +1,9 @@
+---
+name: mediatr-cqrs
+description: >-
+  MediatR setup, Query/Command patterns, pipeline behaviours, domain events
+---
+
 # MediatR & CQRS — BullMonitor Reference
 
 ## Why MediatR in this project
@@ -203,3 +209,4 @@ await mediator.Publish(new RatingImportedEvent(stock.Id, provider, today), ct);
 - [Microsoft: Mediator pattern in command pipeline](https://learn.microsoft.com/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/microservice-application-layer-implementation-web-api)
 - [Microsoft: CQRS pattern](https://learn.microsoft.com/azure/architecture/patterns/cqrs)
 - [MediatR GitHub](https://github.com/jbogard/MediatR)
+

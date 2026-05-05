@@ -1,3 +1,9 @@
+---
+name: minimal-api-openapi
+description: >-
+  Minimal API endpoint structure, OpenAPI, Scalar, route design, contracts
+---
+
 # Minimal API, OpenAPI & Scalar — BullMonitor Reference
 
 ## Endpoint structure rules
@@ -203,3 +209,4 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 - [OpenAPI in Minimal APIs](https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi)
 - [Scalar for ASP.NET Core](https://github.com/scalar/scalar/tree/main/packages/scalar.aspnetcore)
 - [TypedResults](https://learn.microsoft.com/aspnet/core/fundamentals/minimal-apis/responses#typedresults-vs-results)
+

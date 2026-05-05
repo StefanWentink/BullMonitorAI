@@ -1,3 +1,9 @@
+---
+name: csharp-dotnet10
+description: >-
+  C# 14 / .NET 10 idioms, naming conventions, complexity limits, forbidden patterns
+---
+
 # C# 14 / .NET 10 — BullMonitor Coding Standards
 
 ## Language features in use
@@ -185,3 +191,4 @@ When a class exceeds the soft limit, look for an extraction opportunity before a
 - ❌ Catching `Exception` without re-throwing or structured logging
 - ❌ `public` visibility for implementation classes in infrastructure projects (use `internal`)
 - ❌ Mutable static state (no static fields that change at runtime)
+

@@ -1,3 +1,9 @@
+---
+name: testing
+description: >-
+  Unit/integration split, scoring test patterns, coverage requirements
+---
+
 # Testing — BullMonitor Reference
 
 ## Test project structure
@@ -218,3 +224,4 @@ public sealed class StockAnalysisDataBuilder
 - Unit tests run always: `dotnet test --filter "Category!=Integration"`
 - Integration tests run manually or on a dedicated agent with secrets configured.
 - `[Trait("Category", "Integration")]` attribute on integration test classes.
+

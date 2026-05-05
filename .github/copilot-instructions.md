@@ -3,24 +3,38 @@
 ## General Guidelines
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
 
+## Naming Conventions
+- Primary-constructor parameters: **PascalCase** (C# 14 convention for primary constructors) — these are fields.
+- Regular method parameters: **camelCase**.
+- Do not abbreviate parameter names. Use full descriptive names: `cancellationToken` not `ct`, `cancellation` not `ct`. Method names should also use full words — e.g. `ComputeRelativeStrengthRatings` not `ComputeRsRatings`.
+- Private helper methods: descriptive verb phrases (`FetchAndInsertPrices`, `ComputeAndAssignRsRatings`).
+- Avoid `Get`/`Fetch` as the only differentiator between two otherwise identical methods — use the data source name (`FetchFromTipRanks`, `FetchFromYahoo`) when distinguishing providers.
+- Import service methods: `SyncAll` / `Sync(symbol)` (consistent with `RatingImportServiceBase`).
+
 ## Skill Files
 Detailed technical reference files are in `.github/skills/`. **Always read the relevant skill file before generating code in that area.**
+Each skill is a subdirectory containing a `SKILL.md` file with YAML front matter — this is the Copilot CLI plugin format.
 
 | File | Topics |
 |---|---|
-| `clean-architecture.md` | Layer model, DDD patterns, bounded contexts, anti-patterns |
-| `mediatr-cqrs.md` | MediatR setup, Query/Command patterns, behaviours, domain events |
-| `csharp-dotnet10.md` | C# 14 / .NET 10 idioms, naming, complexity limits, forbidden patterns |
-| `ef-core.md` | EF query patterns, caching, migrations, index strategy |
-| `minimal-api-openapi.md` | Endpoint structure, OpenAPI, Scalar, route design, contracts |
-| `testing.md` | Unit/integration split, scoring test patterns, coverage requirements |
-| `angular19.md` | Signals, standalone components, Material, SCSS conventions |
-| `aspire.md` | Aspire AppHost, ServiceDefaults, Redis, SyncWorker, migration steps |
-| `ml-dotnet.md` | IScoreContributor injection point, ML.NET, PredictionEnginePool |
-| `scoring-engine.md` | **Factor Ring spec** — 4 pillars + 4 bridges, all leaf definitions, curves, EdgarMetrics, research backing |
-| `forward-momentum.md` | **ForwardMomentumScore** — 7 change-signal leaves, convergence premium, ConvictionScore blend |
-| `score-history.md` | **StockScoreHistory** entity, velocity computation, ConvictionPick extension |
-| `portfolio-intelligence.md` | **Portfolio layer** — PortfolioPosition, thesis thresholds, replacement candidates |
+| `clean-architecture/SKILL.md` | Layer model, DDD patterns, bounded contexts, anti-patterns |
+| `mediatr-cqrs/SKILL.md` | MediatR setup, Query/Command patterns, behaviours, domain events |
+| `csharp-dotnet10/SKILL.md` | C# 14 / .NET 10 idioms, naming, complexity limits, forbidden patterns |
+| `ef-core/SKILL.md` | EF query patterns, caching, migrations, index strategy |
+| `minimal-api-openapi/SKILL.md` | Endpoint structure, OpenAPI, Scalar, route design, contracts |
+| `testing/SKILL.md` | Unit/integration split, scoring test patterns, coverage requirements |
+| `angular19/SKILL.md` | Signals, standalone components, Material, SCSS conventions |
+| `aspire/SKILL.md` | Aspire AppHost, ServiceDefaults, Redis, SyncWorker, migration steps |
+| `ml-dotnet/SKILL.md` | IScoreContributor injection point, ML.NET, PredictionEnginePool |
+| `scoring-engine/SKILL.md` | **Factor Ring spec** — 4 pillars + 4 bridges, all leaf definitions, curves, EdgarMetrics, research backing |
+| `forward-momentum/SKILL.md` | **ForwardMomentumScore** — 7 change-signal leaves, convergence premium, ConvictionScore blend |
+| `score-history/SKILL.md` | **StockScoreHistory** entity, velocity computation, ConvictionPick extension |
+| `portfolio-intelligence/SKILL.md` | **Portfolio layer** — PortfolioPosition, thesis thresholds, replacement candidates |
+| `distributed-cache/SKILL.md` | `IDistributedCache` cache-aside pattern, key conventions, TTL guidelines, Redis resilience |
+| `provider-pattern/SKILL.md` | `IExternalDataProvider`, `ProviderResult<T>`, `ProviderResultFactory`, `RatingImportServiceBase` skeleton, availability guard |
+| `stock-data-domain/SKILL.md` | TipRanks / Zacks / EDGAR / FINRA / Finviz field semantics, source priority, known quirks, `StockAnalysisData` map |
+| `opentelemetry-observability/SKILL.md` | Structured logging conventions, distributed tracing, metrics, health checks, Aspire `ServiceDefaults` |
+| `github-actions-ci/SKILL.md` | CI build+test workflow, Docker publish, EF migration check, Dockerfile conventions, branch strategy |
 
 ---
 
@@ -70,16 +84,6 @@ Front-end: Angular 19 standalone components with signals.
 
 ---
 
-## Naming Conventions
-
-- Primary-constructor parameters: **PascalCase** (C# 14 convention for primary constructors) — these are fields.
-- Regular method parameters: **camelCase**.
-- Private helper methods: descriptive verb phrases (`FetchAndInsertPrices`, `ComputeAndAssignRsRatings`).
-- Avoid `Get`/`Fetch` as the only differentiator between two otherwise identical methods — use the data source name (`FetchFromTipRanks`, `FetchFromYahoo`) when distinguishing providers.
-- Import service methods: `SyncAll` / `Sync(symbol)` (consistent with `RatingImportServiceBase`).
-
----
-
 ## Coding Standards
 
 ### C# / .NET 10
@@ -93,7 +97,7 @@ Front-end: Angular 19 standalone components with signals.
 ### DI lifetime — default is Singleton
 - **All services are stateless.** Never hold request-scoped or per-call state as instance fields.
 - **Register everything as `AddSingleton` unless there is an explicit reason not to.**
-- **Never inject `DbContext` directly.** Always inject `IFactory<BullMonitorDbContext>` and call `DbContextFactory.Create(ct)` inside the method body — create and dispose per operation with `await using`.
+- **Never inject `DbContext` directly.** Always inject `IFactory<BullMonitorDbContext>` and call `DbContextFactory.Create(cancellationToken)` inside the method body — create and dispose per operation with `await using`.
 - Because all data access goes through `IFactory<T>`, there are no scoped dependencies anywhere in the stack. `AddScoped` is therefore never needed and must not be used.
 - `IMemoryCache`, `ILogger<T>`, `IOptions<T>` are all singleton-safe — no special treatment required.
 
@@ -136,4 +140,4 @@ Front-end: Angular 19 standalone components with signals.
 - Use **signals** (`signal`, `computed`) — no RxJS `BehaviorSubject` for local component state.
 - Standalone components only (`standalone: true`).
 - Chips and flag indicators with tooltips use `MatChipsModule` + `MatTooltipModule`.
-- API response shapes are mirrored by TypeScript interfaces in `ui/src/app/core/models/`.
+- API response shapes are mirrored in TypeScript interfaces in `ui/src/app/core/models/`.

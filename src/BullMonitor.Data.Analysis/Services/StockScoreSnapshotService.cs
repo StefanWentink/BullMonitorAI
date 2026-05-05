@@ -50,15 +50,10 @@ public sealed class StockScoreSnapshotService(
             from, end, totalWeeks, overwrite);
 
         var completed = 0;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
         while (current <= end)
         {
-            // For today (or future dates) use the live interval query — it loads the most
-            // recent available provider data within the staleness window.  SnapshotDateSinceAsync
-            // would filter z.Date >= today and return nothing for un-synced providers.
-            var count = current >= today
-                ? await SnapshotDateAsync(current, overwrite, cancellationToken)
-                : await SnapshotDateSinceAsync(current, overwrite, cancellationToken);
+            var count = await SnapshotDateAsync(current, overwrite, cancellationToken);
             rows.Add(count);
             completed++;
             progress?.Report((completed, totalWeeks));
@@ -84,48 +79,6 @@ public sealed class StockScoreSnapshotService(
     private async Task<int> SnapshotDateAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
     {
         var ranked = await AnalysisService.GetRankedStocks(date, cancellationToken);
-
-        var snapshots = ranked
-            .Where(r => r.Scores.OverallScore.HasValue)
-            .Select(r => new StockScoreHistory
-            {
-                StockId = r.StockId,
-                SnapshotDate = date,
-                OverallScore = r.Scores.OverallScore,
-                MomentumScore = r.Scores.MomentumScore,
-                FundamentalScore = r.Scores.FundamentalScore,
-                GrowthScore = r.Scores.GrowthScore,
-                FoundationScore = r.Scores.FoundationScore,
-                OpportunityScore = r.Scores.OpportunityScore,
-            })
-            .ToList();
-
-        if (snapshots.Count == 0) return 0;
-
-        if (overwrite)
-        {
-            await HistoryRepository.UpsertAsync(snapshots, cancellationToken);
-            return snapshots.Count;
-        }
-
-        return await HistoryRepository.InsertNewAsync(snapshots, cancellationToken);
-    }
-
-    /// <summary>
-    /// Scores all active stocks as-of <paramref name="date"/> using the most recent
-    /// provider data available on or before that date, and persists to history.
-    /// Insert-only unless <paramref name="overwrite"/> is true.
-    /// <para>
-    /// Note: this produces reliable scores only when provider snapshots were actually
-    /// captured on or before <paramref name="date"/>.  If all provider data was loaded
-    /// after the target date the result will mix current analyst data with historical
-    /// prices, which is why backfill defaults to insert-only — to prevent overwriting
-    /// previously correct live snapshots with temporally mixed data.
-    /// </para>
-    /// </summary>
-    private async Task<int> SnapshotDateSinceAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
-    {
-        var ranked = await AnalysisService.GetRankedStocksSince(date, cancellationToken);
 
         var snapshots = ranked
             .Where(r => r.Scores.OverallScore.HasValue)

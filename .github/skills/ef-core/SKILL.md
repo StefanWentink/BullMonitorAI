@@ -1,3 +1,9 @@
+---
+name: ef-core
+description: >-
+  EF Core query patterns, caching, migrations, index strategy
+---
+
 # EF Core — BullMonitor Reference
 
 ## Configuration pattern
@@ -176,3 +182,4 @@ try {
 - [EF Core performance](https://learn.microsoft.com/ef/core/performance/)
 - [EF Core efficient querying](https://learn.microsoft.com/ef/core/performance/efficient-querying)
 - [ASP.NET Core best practices — data access](https://learn.microsoft.com/aspnet/core/fundamentals/best-practices#optimize-data-access-and-io)
+

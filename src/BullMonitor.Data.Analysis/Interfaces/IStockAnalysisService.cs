@@ -11,13 +11,6 @@ public interface IStockAnalysisService
     /// <param name="referenceDate">Reference date. Defaults to today (UTC) when null.</param>
     Task<List<StockSummaryResult>> GetRankedStocks(DateOnly? referenceDate, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Returns all active stocks ranked by OverallScore descending.
-    /// Stocks with no data across all providers are included but sorted last.
-    /// </summary>
-    /// <param name="referenceDate">Get a certain historic point for which, if the data s missing it takes the first available data point.</param>
-    Task<List<StockSummaryResult>> GetRankedStocksSince(DateOnly referenceDate, CancellationToken cancellationToken);
-
     /// <summary>Returns the full analysis for a single stock by symbol, or null when not found.</summary>
     Task<StockDetailResult?> GetStockAnalysis(string symbol, DateOnly? referenceDate, CancellationToken cancellationToken);
 

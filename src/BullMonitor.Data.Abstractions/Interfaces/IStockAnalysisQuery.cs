@@ -33,14 +33,6 @@ public interface IStockAnalysisQuery
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns a <see cref="StockAnalysisData"/> for every active stock.
-    /// If data for the <paramref name="since"/> not available it return the next possible set
-    /// </summary>
-    Task<List<StockAnalysisData>> GetAllActiveWithLatestData(
-        DateOnly since,
-        CancellationToken cancellationToken);
-
-    /// <summary>
     /// Returns <see cref="StockAnalysisData"/> for a targeted subset of active stocks by ID.
     /// Identical query shape to <see cref="GetAllActiveWithLatestData(DateOnly, DateOnly, CancellationToken)"/>
     /// but restricted to the supplied IDs — use when callers have already pre-screened candidates

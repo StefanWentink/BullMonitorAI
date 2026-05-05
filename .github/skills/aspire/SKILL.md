@@ -1,3 +1,9 @@
+---
+name: aspire
+description: >-
+  Aspire AppHost, ServiceDefaults, Redis, SyncWorker, migration steps
+---
+
 # .NET Aspire — BullMonitor Reference
 
 ## When to introduce Aspire
@@ -190,3 +196,4 @@ No local SQL Server installation required.
 - [Aspire Redis component](https://learn.microsoft.com/dotnet/aspire/caching/stackexchange-redis-component)
 - [Aspire SQL Server component](https://learn.microsoft.com/dotnet/aspire/database/sql-server-component)
 - [OpenTelemetry in Aspire](https://learn.microsoft.com/dotnet/core/diagnostics/observability-with-otel#opentelemetry-in-aspire)
+

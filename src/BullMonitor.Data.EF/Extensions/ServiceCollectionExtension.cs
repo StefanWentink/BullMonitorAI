@@ -40,6 +40,7 @@ public static class ServiceCollectionExtension
         services.TryAddSingleton<IStockQuery, StockQuery>();
         services.TryAddSingleton<IStockAnalysisQuery, StockAnalysisQuery>();
         services.TryAddSingleton<IStockScoreHistoryRepository, StockScoreHistoryRepository>();
+        services.TryAddSingleton<IProviderBaselineCache, ProviderBaselineCache>();
         services.TryAddSingleton<IMlTrainingDataQuery, MlTrainingDataQuery>();
 
         return services;
