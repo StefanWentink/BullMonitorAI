@@ -44,15 +44,6 @@ internal sealed class ProviderBaselineCache(
                 .ToDictionaryAsync(p => p.StockId, token),
             cancellationToken);
 
-    public Task<Dictionary<int, FmpRating>> GetAllEarliestFmpAsync(CancellationToken cancellationToken)
-        => GetOrCreateAsync("baseline:fmp", async (db, token) =>
-            await db.FmpRatings
-                .AsNoTracking()
-                .GroupBy(f => f.StockId)
-                .Select(g => g.OrderBy(f => f.Date).First())
-                .ToDictionaryAsync(f => f.StockId, token),
-            cancellationToken);
-
     public Task<Dictionary<int, FinvizSnapshot>> GetAllEarliestFinvizAsync(CancellationToken cancellationToken)
         => GetOrCreateAsync("baseline:finviz", async (db, token) =>
             await db.FinvizSnapshots
@@ -67,7 +58,6 @@ internal sealed class ProviderBaselineCache(
         MemoryCache.Remove("baseline:tipranks");
         MemoryCache.Remove("baseline:zacks");
         MemoryCache.Remove("baseline:prices");
-        MemoryCache.Remove("baseline:fmp");
         MemoryCache.Remove("baseline:finviz");
     }
 

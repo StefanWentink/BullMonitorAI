@@ -44,6 +44,12 @@ internal static class ScoringCurves
         ["EpsEstimateRevision"]      = "EPS Estimate Revision",
         ["GrossMarginTrend"]         = "Gross Margin Trend",
         ["InterestCoverage"]         = "Interest Coverage",
+        ["SbcAdjustedFcfMargin"]     = "SBC-Adj FCF Margin",
+        ["DilutionRate"]             = "Dilution Rate",
+        ["SgaLeverage"]              = "SGA Leverage",
+        ["NetMarginTrend"]           = "Net Margin Trend (Q)",
+        ["RevenueAcceleration"]      = "Revenue Acceleration (Q)",
+        ["RoeTrend"]                 = "ROE Trend (Q)",
         ["BestAnalystRatio"]         = "Top Analyst Ratio",
         // ── Legacy leaf labels ────────────────────────────────────────────────────
         ["ConsensusLabel"]        = "Consensus Label",
@@ -957,4 +963,87 @@ internal static class ScoringCurves
             ( 0.10, 0.70),
             ( 0.30, 0.90),
             ( 0.50, 1.00));
+
+    /// <summary>
+    /// SBC-adjusted FCF margin: (OCF − CapEx − SBC) / Revenue.
+    /// Stricter than raw FCF margin — penalises dilution-funded growth.
+    /// Peak at ≥ 25%; negative = value-destroying.
+    /// </summary>
+    internal static double SbcAdjustedFcfMargin(double margin) =>
+        PiecewiseLinear(margin,
+            (-0.10, 0.00),
+            ( 0.00, 0.20),
+            ( 0.05, 0.40),
+            ( 0.10, 0.55),
+            ( 0.15, 0.70),
+            ( 0.20, 0.85),
+            ( 0.25, 0.95),
+            ( 0.35, 1.00));
+
+    /// <summary>
+    /// YoY dilution rate: positive = dilution, negative = buybacks.
+    /// −5% buyback = 1.0; neutral = 0.50; &gt; 5% dilution = 0.0.
+    /// </summary>
+    internal static double DilutionRate(double rate) =>
+        PiecewiseLinear(rate,
+            (-0.05, 1.00),
+            (-0.02, 0.80),
+            ( 0.00, 0.55),
+            ( 0.02, 0.30),
+            ( 0.05, 0.10),
+            ( 0.10, 0.00));
+
+    /// <summary>
+    /// OLS slope of SGA/Revenue over 5 years.
+    /// Negative slope = operating leverage improving (scale economies).
+    /// Positive slope = SGA outpacing revenue (loss of efficiency).
+    /// </summary>
+    internal static double SgaLeverage(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.03, 1.00),
+            (-0.01, 0.80),
+            ( 0.00, 0.50),
+            ( 0.01, 0.30),
+            ( 0.03, 0.10),
+            ( 0.05, 0.00));
+
+    /// <summary>
+    /// OLS slope of quarterly net margin. Positive = margin expanding.
+    /// Similar thresholds to GrossMarginTrend but slightly tighter (net margin moves less).
+    /// </summary>
+    internal static double NetMarginTrend(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.02, 0.00),
+            (-0.005, 0.25),
+            ( 0.00, 0.50),
+            ( 0.005, 0.70),
+            ( 0.01, 0.85),
+            ( 0.02, 1.00));
+
+    /// <summary>
+    /// OLS slope of YoY quarterly revenue growth rates.
+    /// Positive slope = growth accelerating. Strong inflection = 1.0.
+    /// </summary>
+    internal static double RevenueAcceleration(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.10, 0.00),
+            (-0.03, 0.20),
+            ( 0.00, 0.45),
+            ( 0.02, 0.65),
+            ( 0.05, 0.80),
+            ( 0.10, 0.95),
+            ( 0.15, 1.00));
+
+    /// <summary>
+    /// OLS slope of quarterly ROE. Positive = capital efficiency improving.
+    /// </summary>
+    internal static double RoeTrend(double slope) =>
+        PiecewiseLinear(slope,
+            (-0.03, 0.00),
+            (-0.01, 0.25),
+            ( 0.00, 0.50),
+            ( 0.005, 0.65),
+            ( 0.01, 0.80),
+            ( 0.02, 0.95),
+            ( 0.03, 1.00));
 }

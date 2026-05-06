@@ -2,6 +2,7 @@ using BullMonitor.Common.Extensions;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Data.Analysis.Services;
@@ -17,6 +18,7 @@ namespace BullMonitor.Data.Analysis.Services;
 public sealed class StockScoreSnapshotService(
     IStockAnalysisService AnalysisService,
     IStockScoreHistoryRepository HistoryRepository,
+    IDistributedCache Cache,
     ILogger<StockScoreSnapshotService> Logger)
     : IStockScoreSnapshotService
 {
@@ -78,6 +80,12 @@ public sealed class StockScoreSnapshotService(
     /// </summary>
     private async Task<int> SnapshotDateAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
     {
+        // Evict any stale cached ranked-stocks for this date so we always recompute fresh scores.
+        // Without this, a previous run with missing data (e.g., before EDGAR import) would
+        // persist its stale results indefinitely via the Redis cache.
+        var cacheKey = $"ranked-stocks:{date:yyyy-MM-dd}";
+        await Cache.RemoveAsync(cacheKey, cancellationToken);
+
         var ranked = await AnalysisService.GetRankedStocks(date, cancellationToken);
 
         var snapshots = ranked

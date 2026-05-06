@@ -20,6 +20,7 @@ public static class ServiceCollectionExtension
         IConfiguration configuration)
     {
         services.AddBullMonitorCommon();
+        services.AddMemoryCache();
         services.AddSingleton<IFactory<BullMonitorDbContext>>(sp =>
             new BullMonitorDbContextFactory(configuration));
 

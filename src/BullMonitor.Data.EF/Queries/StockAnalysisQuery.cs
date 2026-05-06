@@ -35,7 +35,11 @@ internal sealed class StockAnalysisQuery(
 
         var basicQuery = BuildIntervalQuery(query, lower, upper);
 
+        var sql = basicQuery.ToQueryString();
+
         var stocks = await basicQuery.ToListAsync(cancellationToken);
+
+        //stocks = stocks.Where(x => x.Id == 19512).ToList();
 
         return stocks
             .Select(stock => stock.ToStockAnalysisData())
@@ -80,7 +84,10 @@ internal sealed class StockAnalysisQuery(
             .AsNoTracking()
             .Where(stock => stock.Id == stockId);
 
-        var stock = await BuildIntervalQuery(query, lower, upper,
+        var stock = await BuildIntervalQuery(
+            query,
+            lower,
+            upper,
                 analystCutoffOverride: lower.AddDays(-548), analystRatingsTake: 200,
                 ratingHistoryLower: upper.AddDays(-180), zacksTake: 180, tipRanksTake: 180)
             .FirstOrDefaultAsync(cancellationToken);
@@ -232,10 +239,13 @@ internal sealed class StockAnalysisQuery(
         var svrCutoff = upper.AddDays(-45);       // ~30 trading days for SVR5/SVR20 computation
         var siCutoff = upper.AddDays(-60);        // FINRA SI is bi-weekly; 60 days covers 4 settlement cycles
         var consensusCutoff = upper.AddDays(-120); // ~4 months of weekly snapshots for ConsensusDrift
-        // EDGAR: 8 quarters + 6 annual filings ≈ 3.5 years. Cap at 4 years to cover 5-year CAGR.
+        // EDGAR: 8 quarters + 6 annual filings ≈ 3.5 years. Cap at 6 years to cover 5-year CAGR.
         var edgarCutoff = upper.AddYears(-6);
-        // Rating history lower bound: for detail views this is extended to load chart-friendly history
-        var ratingLower = ratingHistoryLower ?? lower;
+        // Rating history lower bound: for detail views this is extended to load chart-friendly history.
+        // For the bulk path (ratingHistoryLower == null), we use NO lower bound — load the most
+        // recent N snapshots on or before the reference date. This prevents score instability
+        // during backfill when no snapshot exists in the narrow staleness window.
+        var ratingLower = ratingHistoryLower ?? DateOnly.MinValue;
 
         return query
             .Where(s => s.IsActive)
@@ -252,16 +262,8 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(t => t.Date)
                 .Take(tipRanksTake))
             .Include(s => s.Prices
-                .Where(p => p.Date >= lower && p.Date <= upper)
-                .OrderByDescending(p => p.Date).Take(1))
-            .Include(s => s.FmpRatings
-                .Where(f => f.Date >= lower && f.Date <= upper)
-                .OrderByDescending(f => f.Date)
-                .Take(1))
-            .Include(s => s.YahooRatings
-                .Where(y => y.Date >= lower && y.Date <= upper)
-                .OrderByDescending(y => y.Date)
-                .Take(1))
+                .Where(p => p.Date <= upper)
+                .OrderByDescending(p => p.Date).Take(30))
             .Include(s => s.EarningsRecords
                 .OrderByDescending(e => e.FiscalYear)
                 .ThenByDescending(e => e.FiscalQuarter)
@@ -297,16 +299,27 @@ internal sealed class StockAnalysisQuery(
                 .OrderBy(d => d.Stage)
                 .ThenBy(d => d.Name))
             .Include(s => s.EdgarFundamentals
-                .Where(e => e.Date >= edgarCutoff)
+                .Where(e => e.PeriodEnd >= edgarCutoff)
+                .Where(e => e.PeriodStart <= upper)
+                .Where(e => e.FiscalPeriod != null)
                 .OrderByDescending(e => e.PeriodEnd)
-                .Take(120))
+                //.Take(120)
+                )
             .Include(s => s.FinvizSnapshots
-                .Where(f => f.Date >= lower)
+                .Where(f => f.Date <= upper)
                 .OrderByDescending(f => f.Date)
-                .Take(1));
+                .Take(5));
     }
 
-    public async Task<List<(string AnalystName, string? AnalystFirm, double? SuccessRate, double? AvgReturn, int TotalRatings, int RecentBuyCount, int StocksCount, DateOnly MostRecentDate)>> GetAnalystLeaderboardData(
+    public async Task<List<(
+            string AnalystName,
+            string? AnalystFirm,
+            double? SuccessRate,
+            double? AvgReturn,
+            int TotalRatings,
+            int RecentBuyCount,
+            int StocksCount,
+            DateOnly MostRecentDate)>> GetAnalystLeaderboardData(
         DateOnly recentCutoff,
         CancellationToken cancellationToken)
     {
@@ -357,8 +370,8 @@ internal sealed class StockAnalysisQuery(
             .Select(r => new
             {
                 AnalystName = r.AnalystName!,
-                Symbol = r.Stock.Symbol,
-                Name = r.Stock.Name,
+                r.Stock.Symbol,
+                r.Stock.Name,
                 r.PriceTarget,
                 r.PreviousPriceTarget,
                 RatingDate = r.Date,

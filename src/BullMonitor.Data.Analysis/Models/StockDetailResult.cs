@@ -96,8 +96,6 @@ public class StockDetailResult
     public ZacksRating? LatestZacks { get; init; }
     public TipRanksRating? LatestTipRanks { get; init; }
     public StockPrice? LatestPrice { get; init; }
-    public FmpRating? LatestFmp { get; init; }
-    public YahooRating? LatestYahoo { get; init; }
 
     // ── Chart data ─────────────────────────────────────────────────────────────────
 

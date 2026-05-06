@@ -32,13 +32,13 @@ public interface IStockScoringEngine
     /// </summary>
     (decimal? RawPriceTarget,
      decimal? ExpectedPrice,
-     int      AnalystCount,
-     int?     DaysUntilEarnings,
+     int AnalystCount,
+     int? DaysUntilEarnings,
      InvestmentProfile InvestmentProfile,
-     int?     EpsBeatStreak,
-     int?     RevenueBeatStreak,
-     double?  InsiderActivityScore,
-     double?  ShortPressureScore) ComputeMeta(StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options);
+     int? EpsBeatStreak,
+     int? RevenueBeatStreak,
+     double? InsiderActivityScore,
+     double? ShortPressureScore) ComputeMeta(StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options);
 
     /// <summary>
     /// Returns a <see cref="RingScoreResult"/> with all ring nodes, forward momentum,
@@ -69,4 +69,30 @@ public interface IStockScoringEngine
         double? expectedUpsidePercent,
         IReadOnlyList<StockPrice> recentPrices,
         StockAnalysisOptions options);
+}
+
+public enum SignalType
+{
+    None = 0,
+    Bullish = 1,
+    Bearish = 2,
+    Neutral = 3
+}
+
+public class StockDistribution
+{
+    public int Days { get; set; }
+    public SignalType Signal { get; set; }
+    public double? Quantile { get; set; }
+    public double? StandardDeviation { get; set; }
+}
+
+public class QuarterTrend
+{
+    public int Quarter { get; set; }
+    public int Year { get; set; }
+    public double? Revenue { get; set; }
+    public double? Earnings { get; set; }
+    public double? CashFlow { get; set; }
+    public double? Dividend { get; set; }
 }

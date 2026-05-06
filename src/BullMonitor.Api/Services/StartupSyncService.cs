@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -26,6 +27,7 @@ internal sealed class StartupSyncService(
 
         await SyncMacroAsync(scope, stoppingToken);
         await SyncExchangeRateAsync(scope, stoppingToken);
+        await PreWarmBaselineCacheAsync(stoppingToken);
         // FINRA thresholdList is OTC/Pink Sheet only — NYSE/Nasdaq stocks never appear there.
         // Removed from startup: the sync matches 0 records for our exchange-listed universe
         // and wastes an API call.  Keep the endpoint for manual use / future OTC expansion.
@@ -52,6 +54,25 @@ internal sealed class StartupSyncService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Startup macro sync failed — will retry on next restart or manual trigger");
+        }
+    }
+
+    private async Task PreWarmBaselineCacheAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cache = serviceProvider.GetRequiredService<IProviderBaselineCache>();
+            logger.LogInformation("Startup: pre-warming provider baseline cache");
+            await Task.WhenAll(
+                cache.GetAllEarliestTipRanksAsync(cancellationToken),
+                cache.GetAllEarliestZacksAsync(cancellationToken),
+                cache.GetAllEarliestPricesAsync(cancellationToken),
+                cache.GetAllEarliestFinvizAsync(cancellationToken));
+            logger.LogInformation("Startup: provider baseline cache warmed");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Startup baseline cache pre-warm failed — first request will populate on demand");
         }
     }
 

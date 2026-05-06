@@ -19,9 +19,6 @@ public interface IProviderBaselineCache
     /// <summary>Returns the earliest StockPrice per stock (keyed by StockId).</summary>
     Task<Dictionary<int, StockPrice>> GetAllEarliestPricesAsync(CancellationToken cancellationToken);
 
-    /// <summary>Returns the earliest FmpRating per stock (keyed by StockId).</summary>
-    Task<Dictionary<int, FmpRating>> GetAllEarliestFmpAsync(CancellationToken cancellationToken);
-
     /// <summary>Returns the earliest FinvizSnapshot per stock (keyed by StockId).</summary>
     Task<Dictionary<int, FinvizSnapshot>> GetAllEarliestFinvizAsync(CancellationToken cancellationToken);
 

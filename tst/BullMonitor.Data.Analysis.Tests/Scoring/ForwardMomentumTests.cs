@@ -143,11 +143,10 @@ public sealed class ForwardMomentumTests
         var data = new StockAnalysisData
         {
             Stock = AStock(),
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 FiftyTwoWeekHighDistance = -0.01,  // within 1% of 52W high
                 RelativeVolume           = 2.5,    // high volume
-            },
+            }],
         };
 
         var result = FactorRingEngine.Compute(data, Opts);
@@ -163,11 +162,10 @@ public sealed class ForwardMomentumTests
         var data = new StockAnalysisData
         {
             Stock = AStock(),
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 FiftyTwoWeekHighDistance = -0.40,  // 40% below 52W high
                 RelativeVolume           = 0.3,    // light volume
-            },
+            }],
         };
 
         var result = FactorRingEngine.Compute(data, Opts);
@@ -275,11 +273,10 @@ public sealed class ForwardMomentumTests
             ],
             AnalystRatings = BuildPtRatings(count: 4, raisePct: 0.10),
             ConsensusHistory = BuildConsensusHistory(oldBuyRatio: 0.55, newBuyRatio: 0.72),
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 FiftyTwoWeekHighDistance = -0.02,
                 RelativeVolume           = 2.2,
-            },
+            }],
         };
 
     private static IReadOnlyList<TipRanksAnalystRating> BuildPtRatings(int count, double raisePct) =>

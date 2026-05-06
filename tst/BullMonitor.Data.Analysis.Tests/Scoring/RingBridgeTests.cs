@@ -198,11 +198,10 @@ public sealed class RingBridgeTests
                     EpsTtm           = 5.0,
                 },
             ],
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 FiftyTwoWeekHighDistance = -0.02,
                 PeRatio                  = 18m,
-            },
+            }],
             EdgarMetrics = new EdgarMetrics { PiotroskiScore = 8 },
         };
 

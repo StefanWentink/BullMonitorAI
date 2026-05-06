@@ -16,9 +16,7 @@ public static class StockEntityExtensions
             TipRanksRatingHistory = stock.TipRanksRatings
                 .OrderByDescending(t => t.Date)
                 .ToList(),
-            LatestPrice = stock.Prices.FirstOrDefault(),
-            LatestFmp = stock.FmpRatings.FirstOrDefault(),
-            LatestYahoo = stock.YahooRatings.FirstOrDefault(),
+            PriceHistory = stock.Prices.ToList(),
             EarningsHistory = stock.EarningsRecords.ToList(),
             HedgeFundTrend = stock.HedgeFundActivities.ToList(),
             OptionsFlow = stock.OptionsActivities.ToList(),
@@ -33,6 +31,8 @@ public static class StockEntityExtensions
                 .ToList(),
             DrugPipeline = stock.DrugPipelineEntries.ToList(),
             EdgarMetrics = EdgarMetricsComputer.Compute(stock.EdgarFundamentals.ToList()),
-            LatestFinviz = stock.FinvizSnapshots.FirstOrDefault(),
+            FinvizHistory = stock.FinvizSnapshots
+                .OrderByDescending(f => f.Date)
+                .ToList(),
         };
 }

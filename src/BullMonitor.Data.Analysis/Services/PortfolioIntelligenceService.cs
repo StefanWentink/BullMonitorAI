@@ -175,8 +175,8 @@ public sealed class PortfolioIntelligenceService(
                     // Score improvement (upside only) contributes a smaller secondary bonus.
                     // IsAccelerating adds a conviction kicker.
                     var momentumContribution = momentumAdvantage * opts.ProactiveMomentumWeight;
-                    var scoreContribution    = Math.Max(0, scoreDiff) * 0.3;
-                    var accelerationBonus    = r.IsAccelerating ? opts.AccelerationBonus : 0.0;
+                    var scoreContribution = Math.Max(0, scoreDiff) * 0.3;
+                    var accelerationBonus = r.IsAccelerating ? opts.AccelerationBonus : 0.0;
                     var netBenefit = momentumContribution + scoreContribution + accelerationBonus
                                      - opts.TransactionCostPenalty;
                     if (netBenefit < opts.SwitchMinNetBenefit) return null;
@@ -255,7 +255,7 @@ public sealed class PortfolioIntelligenceService(
             .Select(g =>
             {
                 var buys = g.Where(t => t.Quantity > 0).OrderBy(t => t.TransactionDate).ToList();
-                var firstBuy = buys.First();
+                var firstBuy = buys[0];
                 var netQty = g.Sum(t => t.Quantity);
                 var totalBuyQty = buys.Sum(t => t.Quantity);
                 var avgPrice = totalBuyQty > 0
@@ -266,12 +266,12 @@ public sealed class PortfolioIntelligenceService(
                 return new
                 {
                     StockId = g.Key,
-                    Symbol = stock.Symbol,
-                    Name = stock.Name,
+                    stock.Symbol,
+                    stock.Name,
                     EntryDate = DateOnly.FromDateTime(firstBuy.TransactionDate),
                     EntryPrice = avgPrice,
-                    EntryOverallScore = firstBuy.EntryOverallScore,
-                    EntryRank = firstBuy.EntryRank,
+                    firstBuy.EntryOverallScore,
+                    firstBuy.EntryRank,
                 };
             })
             .Where(p => filterSymbol is null || p.Symbol.Equals(filterSymbol, StringComparison.OrdinalIgnoreCase))
@@ -595,8 +595,8 @@ public sealed class PortfolioIntelligenceService(
         var reasons = new List<string>(4);
 
         // Lead with the momentum story — this is WHY the candidate was selected.
-        var heldVelLabel  = heldVel  >= 0 ? $"+{heldVel:F1}"  : $"{heldVel:F1}";
-        var candVelLabel  = candidateVel >= 0 ? $"+{candidateVel:F1}" : $"{candidateVel:F1}";
+        var heldVelLabel = heldVel >= 0 ? $"+{heldVel:F1}" : $"{heldVel:F1}";
+        var candVelLabel = candidateVel >= 0 ? $"+{candidateVel:F1}" : $"{candidateVel:F1}";
         reasons.Add($"28d momentum: {candVelLabel} pts vs your position's {heldVelLabel} pts — {momentumAdvantage:F1}-pt trajectory advantage.");
 
         // Score comparison: be honest whether it is up, down, or flat.

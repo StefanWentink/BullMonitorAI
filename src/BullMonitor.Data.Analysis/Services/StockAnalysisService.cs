@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text.Json;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
@@ -6,7 +8,6 @@ using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Options;
-using System.Text.Json;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -31,21 +32,25 @@ public sealed class StockAnalysisService(
         var cached = await Cache.GetAsync(cacheKey, cancellationToken);
         if (cached is not null)
         {
-            var deserialized = JsonSerializer.Deserialize<List<StockSummaryResult>>(cached);
+            var deserialized = DecompressFromJson<List<StockSummaryResult>>(cached);
             if (deserialized is not null) return deserialized;
         }
 
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+
+        //rawData = rawData.Where(x => x.Stock.Id == 19512).ToList();
+
         await ApplyBaselineFallbackAsync(rawData, cancellationToken);
 
         var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
+
         foreach (var d in rawData)
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
 
-        var historyTask       = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var history7dTask     = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7),  searchWindowDays: 4, cancellationToken);
-        var history28dTask    = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
+        var historyTask = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var history7dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 4, cancellationToken);
+        var history28dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
         var velocityWindowTask = ScoreHistory.GetRecentWindowAllAsync(days: 20, cancellationToken);
         await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
 
@@ -65,7 +70,8 @@ public sealed class StockAnalysisService(
         for (var i = 0; i < result.Count; i++)
             result[i].Rank = i + 1;
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        var bytes = CompressToJson(result);
+
         await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
@@ -82,17 +88,7 @@ public sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(symbol, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
-            rawData.RsRating = rs;
-
-        var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var threshold = Options.Value.AcceleratingVelocityThreshold;
-        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
-        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
-        var spyPrices    = await PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
-        var relativeReturn7d = ComputeRelativeReturn7d(recentPrices, spyPrices);
-        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices, relativeReturn7d);
+        var detail = await BuildStockDetailAsync(rawData, date, cancellationToken);
         return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
     }
 
@@ -105,18 +101,36 @@ public sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(stockId, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
+        var detail = await BuildStockDetailAsync(rawData, date, cancellationToken);
+        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
+    }
+
+    /// <summary>
+    /// Shared detail-building logic for both GetStockAnalysis overloads.
+    /// Parallelizes independent queries (RS ratings, score history, consensus, prices, SPY)
+    /// to reduce wall-clock time on the detail page.
+    /// </summary>
+    private async Task<StockDetailResult> BuildStockDetailAsync(
+        StockAnalysisData rawData,
+        DateOnly date,
+        CancellationToken cancellationToken)
+    {
+        var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
+        var historyTask = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var consensusTask = Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
+        var recentPricesTask = PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
+        var spyPricesTask = PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
+
+        await Task.WhenAll(rsRatingsTask, historyTask, consensusTask, recentPricesTask, spyPricesTask);
+
+        var rsRatings = rsRatingsTask.Result;
         if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs))
             rawData.RsRating = rs;
 
-        var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var threshold = Options.Value.AcceleratingVelocityThreshold;
-        var consensusHistory = await Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
-        var recentPrices = await PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
-        var spyPrices    = await PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
-        var relativeReturn7d = ComputeRelativeReturn7d(recentPrices, spyPrices);
-        var detail = MapToDetail(rawData, history, threshold, consensusHistory, recentPrices, relativeReturn7d);
-        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
+        var recentPrices = recentPricesTask.Result;
+        var relativeReturn7d = ComputeRelativeReturn7d(recentPrices, spyPricesTask.Result);
+        return MapToDetail(rawData, historyTask.Result, Options.Value.AcceleratingVelocityThreshold,
+            consensusTask.Result, recentPrices, relativeReturn7d);
     }
 
     public async Task<List<StockRiserResult>> GetRisers(
@@ -133,7 +147,7 @@ public sealed class StockAnalysisService(
         // on or before the cutoff, falling back up to 14 extra days if the exact
         // date has no snapshot (weekend, missed run, etc.).
         var currentTask = GetRankedStocks(referenceDate, cancellationToken);
-        var pastTask    = ScoreHistory.GetClosestPastPerStockAsync(
+        var pastTask = ScoreHistory.GetClosestPastPerStockAsync(
             latestAllowedPastDate, searchWindowDays: 14, cancellationToken);
 
         await Task.WhenAll(currentTask, pastTask);
@@ -151,22 +165,22 @@ public sealed class StockAnalysisService(
                 if (delta < 3.0) return null;
                 return new StockRiserResult
                 {
-                    StockId       = c.StockId,
-                    Symbol        = c.Symbol,
-                    Name          = c.Name,
-                    Sector        = c.Sector,
-                    Exchange      = c.Exchange,
-                    CurrentPrice  = c.CurrentPrice,
-                    CurrentScore  = Math.Round(c.Scores.OverallScore!.Value, 1),
-                    PastScore     = Math.Round(p.OverallScore.Value, 1),
-                    ScoreDelta    = Math.Round(delta, 1),
-                    RankScore     = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
+                    StockId = c.StockId,
+                    Symbol = c.Symbol,
+                    Name = c.Name,
+                    Sector = c.Sector,
+                    Exchange = c.Exchange,
+                    CurrentPrice = c.CurrentPrice,
+                    CurrentScore = Math.Round(c.Scores.OverallScore!.Value, 1),
+                    PastScore = Math.Round(p.OverallScore.Value, 1),
+                    ScoreDelta = Math.Round(delta, 1),
+                    RankScore = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
                     CurrentAdvice = c.Scores.BuyAdvice,
                     // Derive past advice from the persisted score (BuyAdvice not stored in history).
-                    PastAdvice    = p.OverallScore.Value >= 65 ? "Buy"
+                    PastAdvice = p.OverallScore.Value >= 65 ? "Buy"
                                   : p.OverallScore.Value >= 50 ? "Hold"
                                   : "Sell",
-                    PastDate      = p.SnapshotDate,   // actual snapshot date — 14d, 15d, 16d, etc.
+                    PastDate = p.SnapshotDate,   // actual snapshot date — 14d, 15d, 16d, etc.
                 };
             })
             .OfType<StockRiserResult>()
@@ -226,29 +240,29 @@ public sealed class StockAnalysisService(
             {
                 var ring = ScoringEngine.ComputeRing(data, options);
                 var meta = ScoringEngine.ComputeMeta(data, ring, options);
-                dimensions        = ring.RingDimensions;
-                rawPriceTarget    = meta.RawPriceTarget;
-                analystCount      = meta.AnalystCount;
+                dimensions = ring.RingDimensions;
+                rawPriceTarget = meta.RawPriceTarget;
+                analystCount = meta.AnalystCount;
                 daysUntilEarnings = meta.DaysUntilEarnings;
-                profile           = meta.InvestmentProfile;
-                epsBeatStreak     = meta.EpsBeatStreak;
+                profile = meta.InvestmentProfile;
+                epsBeatStreak = meta.EpsBeatStreak;
             }
             else
             {
                 var (dims, rpt, _, ac, due, prof, ebs, _, _, _, _) = ScoringEngine.Compute(data, options);
-                dimensions        = dims;
-                rawPriceTarget    = rpt;
-                analystCount      = ac;
+                dimensions = dims;
+                rawPriceTarget = rpt;
+                analystCount = ac;
                 daysUntilEarnings = due;
-                profile           = prof;
-                epsBeatStreak     = ebs;
+                profile = prof;
+                epsBeatStreak = ebs;
             }
 
-            var overallScore             = dimensions.FirstOrDefault(d => d.Name is "Overall" or "OverallRingScore")?.Score;
-            var analystConvictionScore   = dimensions.FirstOrDefault(d => d.Name is "AnalystConviction" or "ConvictionPillar")?.Score;
-            var momentumDimensionScore   = dimensions.FirstOrDefault(d => d.Name is "Momentum" or "MomentumPillar")?.Score;
-            var fundamentalScore         = dimensions.FirstOrDefault(d => d.Name is "Fundamental" or "QualityPillar")?.Score;
-            var growthScore              = dimensions.FirstOrDefault(d => d.Name is "Growth" or "GrowthPillar")?.Score;
+            var overallScore = dimensions.FirstOrDefault(d => d.Name is "Overall" or "OverallRingScore")?.Score;
+            var analystConvictionScore = dimensions.FirstOrDefault(d => d.Name is "AnalystConviction" or "ConvictionPillar")?.Score;
+            var momentumDimensionScore = dimensions.FirstOrDefault(d => d.Name is "Momentum" or "MomentumPillar")?.Score;
+            var fundamentalScore = dimensions.FirstOrDefault(d => d.Name is "Fundamental" or "QualityPillar")?.Score;
+            var growthScore = dimensions.FirstOrDefault(d => d.Name is "Growth" or "GrowthPillar")?.Score;
 
             if (overallScore is null || overallScore < 50) continue;
 
@@ -278,22 +292,22 @@ public sealed class StockAnalysisService(
 
             result.Add(new MomentumWatchEntry
             {
-                StockId                = stock.Id,
-                Symbol                 = stock.Symbol,
-                Name                   = stock.Name,
-                Sector                 = stock.Industry.Sector.Name,
-                Exchange               = stock.StockMarket.Code,
-                CurrentPrice           = currentPrice,
-                OverallScore           = Math.Round(overallScore.Value, 1),
+                StockId = stock.Id,
+                Symbol = stock.Symbol,
+                Name = stock.Name,
+                Sector = stock.Industry.Sector.Name,
+                Exchange = stock.StockMarket.Code,
+                CurrentPrice = currentPrice,
+                OverallScore = Math.Round(overallScore.Value, 1),
                 AnalystConvictionScore = analystConvictionScore.HasValue ? Math.Round(analystConvictionScore.Value, 1) : null,
                 MomentumDimensionScore = momentumDimensionScore.HasValue ? Math.Round(momentumDimensionScore.Value, 1) : null,
-                FundamentalScore       = fundamentalScore.HasValue ? Math.Round(fundamentalScore.Value, 1) : null,
-                GrowthScore            = growthScore.HasValue ? Math.Round(growthScore.Value, 1) : null,
-                BuyAdvice              = scores.BuyAdvice,
-                IsTopAnalystPick       = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
-                ScoreVelocity          = velocity.HasValue ? Math.Round(velocity.Value, 1) : null,
-                MomentumScore          = Math.Round(momentumScore, 1),
-                Signals                = signals,
+                FundamentalScore = fundamentalScore.HasValue ? Math.Round(fundamentalScore.Value, 1) : null,
+                GrowthScore = growthScore.HasValue ? Math.Round(growthScore.Value, 1) : null,
+                BuyAdvice = scores.BuyAdvice,
+                IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
+                ScoreVelocity = velocity.HasValue ? Math.Round(velocity.Value, 1) : null,
+                MomentumScore = Math.Round(momentumScore, 1),
+                Signals = signals,
             });
         }
 
@@ -330,7 +344,7 @@ public sealed class StockAnalysisService(
         var cached = await Cache.GetAsync(cacheKey, cancellationToken);
         if (cached is not null)
         {
-            var deserialized = JsonSerializer.Deserialize<Dictionary<int, double>>(cached);
+            var deserialized = DecompressFromJson<Dictionary<int, double>>(cached);
             if (deserialized is not null) return deserialized;
         }
 
@@ -351,7 +365,7 @@ public sealed class StockAnalysisService(
         for (var i = 0; i < n; i++)
             result[returns[i].StockId] = Math.Round((double)i / (n - 1) * 100.0, 1);
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        var bytes = CompressToJson(result);
         await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RsCacheDurationMinutes)
@@ -381,22 +395,30 @@ public sealed class StockAnalysisService(
         var needsTipRanks = rawData.Any(d => d.LatestTipRanks is null);
         var needsZacks = rawData.Any(d => d.LatestZacks is null);
         var needsPrices = rawData.Any(d => d.LatestPrice is null);
-        var needsFmp = rawData.Any(d => d.LatestFmp is null);
         var needsFinviz = rawData.Any(d => d.LatestFinviz is null);
 
-        if (!needsTipRanks && !needsZacks && !needsPrices && !needsFmp && !needsFinviz)
+        if (!needsTipRanks && !needsZacks && !needsPrices && !needsFinviz)
             return;
 
-        var tipRanksBaseline = needsTipRanks
-            ? await BaselineCache.GetAllEarliestTipRanksAsync(cancellationToken) : null;
-        var zacksBaseline = needsZacks
-            ? await BaselineCache.GetAllEarliestZacksAsync(cancellationToken) : null;
-        var pricesBaseline = needsPrices
-            ? await BaselineCache.GetAllEarliestPricesAsync(cancellationToken) : null;
-        var fmpBaseline = needsFmp
-            ? await BaselineCache.GetAllEarliestFmpAsync(cancellationToken) : null;
-        var finvizBaseline = needsFinviz
-            ? await BaselineCache.GetAllEarliestFinvizAsync(cancellationToken) : null;
+        var tipRanksTask = needsTipRanks
+            ? BaselineCache.GetAllEarliestTipRanksAsync(cancellationToken)
+            : Task.FromResult<Dictionary<int, Abstractions.Entities.TipRanksRating>>(null!);
+        var zacksTask = needsZacks
+            ? BaselineCache.GetAllEarliestZacksAsync(cancellationToken)
+            : Task.FromResult<Dictionary<int, Abstractions.Entities.ZacksRating>>(null!);
+        var pricesTask = needsPrices
+            ? BaselineCache.GetAllEarliestPricesAsync(cancellationToken)
+            : Task.FromResult<Dictionary<int, Abstractions.Entities.StockPrice>>(null!);
+        var finvizTask = needsFinviz
+            ? BaselineCache.GetAllEarliestFinvizAsync(cancellationToken)
+            : Task.FromResult<Dictionary<int, Abstractions.Entities.FinvizSnapshot>>(null!);
+
+        await Task.WhenAll(tipRanksTask, zacksTask, pricesTask, finvizTask);
+
+        var tipRanksBaseline = needsTipRanks ? tipRanksTask.Result : null;
+        var zacksBaseline = needsZacks ? zacksTask.Result : null;
+        var pricesBaseline = needsPrices ? pricesTask.Result : null;
+        var finvizBaseline = needsFinviz ? finvizTask.Result : null;
 
         for (var i = 0; i < rawData.Count; i++)
         {
@@ -404,7 +426,8 @@ public sealed class StockAnalysisService(
             var stockId = data.Stock.Id;
             var modified = false;
 
-            if (data.TipRanksRatingHistory.Count == 0
+            if (needsTipRanks
+                && data.TipRanksRatingHistory.Count == 0
                 && tipRanksBaseline is not null
                 && tipRanksBaseline.TryGetValue(stockId, out var tipRanksBase))
             {
@@ -412,7 +435,8 @@ public sealed class StockAnalysisService(
                 modified = true;
             }
 
-            if (data.ZacksRatingHistory.Count == 0
+            if (needsZacks
+                && data.ZacksRatingHistory.Count == 0
                 && zacksBaseline is not null
                 && zacksBaseline.TryGetValue(stockId, out var zacksBase))
             {
@@ -420,27 +444,21 @@ public sealed class StockAnalysisService(
                 modified = true;
             }
 
-            if (data.LatestPrice is null
+            if (needsPrices
+                && data.LatestPrice is null
                 && pricesBaseline is not null
                 && pricesBaseline.TryGetValue(stockId, out var priceBase))
             {
-                data = data with { LatestPrice = priceBase };
+                data = data with { PriceHistory = [priceBase] };
                 modified = true;
             }
 
-            if (data.LatestFmp is null
-                && fmpBaseline is not null
-                && fmpBaseline.TryGetValue(stockId, out var fmpBase))
-            {
-                data = data with { LatestFmp = fmpBase };
-                modified = true;
-            }
-
-            if (data.LatestFinviz is null
+            if (needsFinviz
+                && data.LatestFinviz is null
                 && finvizBaseline is not null
                 && finvizBaseline.TryGetValue(stockId, out var finvizBase))
             {
-                data = data with { LatestFinviz = finvizBase };
+                data = data with { FinvizHistory = [finvizBase] };
                 modified = true;
             }
 
@@ -467,7 +485,7 @@ public sealed class StockAnalysisService(
         var options = Options.Value;
         var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-options.TopAnalystPickWindowDays);
 
-        var rowsTask  = Query.GetAnalystLeaderboardData(cutoff, cancellationToken);
+        var rowsTask = Query.GetAnalystLeaderboardData(cutoff, cancellationToken);
         var picksTask = Query.GetAnalystRecentBuyPicks(cutoff, cancellationToken);
         await Task.WhenAll(rowsTask, picksTask);
 
@@ -483,16 +501,16 @@ public sealed class StockAnalysisService(
         return rowsTask.Result
             .Select(r => new AnalystLeaderboardEntry
             {
-                AnalystName          = r.AnalystName,
-                AnalystFirm          = r.AnalystFirm,
-                QualityScore         = ScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
-                SuccessRate          = r.SuccessRate,
-                AvgReturn            = r.AvgReturn,
-                TotalRatings         = r.TotalRatings,
-                RecentBuyCount       = r.RecentBuyCount,
-                StocksCount          = r.StocksCount,
+                AnalystName = r.AnalystName,
+                AnalystFirm = r.AnalystFirm,
+                QualityScore = ScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
+                SuccessRate = r.SuccessRate,
+                AvgReturn = r.AvgReturn,
+                TotalRatings = r.TotalRatings,
+                RecentBuyCount = r.RecentBuyCount,
+                StocksCount = r.StocksCount,
                 MostRecentRatingDate = r.MostRecentDate,
-                RecentPicks          = picksByAnalyst.TryGetValue(r.AnalystName, out var picks) ? picks : [],
+                RecentPicks = picksByAnalyst.TryGetValue(r.AnalystName, out var picks) ? picks : [],
             })
             .Where(e => e.RecentBuyCount >= 1)
             .OrderByDescending(e => e.QualityScore)
@@ -517,7 +535,18 @@ public sealed class StockAnalysisService(
         // (they may be new entries) but speculative stocks with low persisted scores are excluded.
         var latestHistory = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
 
-        var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+        // Pre-screen using the cached ranked stocks to avoid a duplicate full-universe DB load.
+        // Stocks without TipRanks data cannot produce meaningful ML scores.
+        var ranked = await GetRankedStocks(null, cancellationToken);
+        var candidateIds = ranked
+            .Where(r => r.TipRanksDataDate is not null)
+            .Select(r => r.StockId)
+            .ToList();
+
+        if (candidateIds.Count == 0)
+            return [];
+
+        var rawData = await Query.GetActiveByIdsWithLatestData(candidateIds, date, stalenessCutoff, cancellationToken);
         if (rawData.Count == 0)
             return [];
 
@@ -526,28 +555,41 @@ public sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
 
-        var entries = new List<MlLeaderboardEntry>(rawData.Count);
-        foreach (var data in rawData)
-        {
-            // Quality gate: skip stocks with a known low persisted score
-            if (latestHistory.TryGetValue(data.Stock.Id, out var hist)
-                && hist.OverallScore.HasValue
-                && hist.OverallScore.Value < minScore)
-                continue;
+        // Pre-filter to avoid ML inference on stocks below the quality gate.
+        var candidates = rawData
+            .Where(data =>
+            {
+                if (latestHistory.TryGetValue(data.Stock.Id, out var h)
+                    && h.OverallScore.HasValue
+                    && h.OverallScore.Value < minScore)
+                    return false;
+                return true;
+            })
+            .ToList();
 
-            var mlResult = await contributor.ComputeAsync(data, cancellationToken);
-            if (mlResult is null) continue;
+        var entries = new System.Collections.Concurrent.ConcurrentBag<MlLeaderboardEntry>();
+        var options = Options.Value;
+
+        await Parallel.ForEachAsync(candidates, new ParallelOptions
+        {
+            MaxDegreeOfParallelism = 8,
+            CancellationToken = cancellationToken,
+        }, async (data, token) =>
+        {
+            var mlResult = await contributor.ComputeAsync(data, token);
+            if (mlResult is null) return;
 
             // Use persisted overall score when available; fall back to live compute only when
             // no history exists (new stock) to avoid the full ScoringEngine.Compute in the hot path.
+            latestHistory.TryGetValue(data.Stock.Id, out var hist);
             double? overallScore = hist?.OverallScore;
             if (overallScore is null)
             {
-                if (Options.Value.UseRingEngine)
-                    overallScore = ScoringEngine.ComputeRing(data, Options.Value).OverallRingScore?.Score;
+                if (options.UseRingEngine)
+                    overallScore = ScoringEngine.ComputeRing(data, options).OverallRingScore?.Score;
                 else
                 {
-                    var (dims, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, Options.Value);
+                    var (dims, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, options);
                     overallScore = dims.FirstOrDefault(d => d.Name == "Overall")?.Score;
                 }
             }
@@ -555,16 +597,16 @@ public sealed class StockAnalysisService(
             var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
 
             entries.Add(new MlLeaderboardEntry(
-                StockId:      data.Stock.Id,
-                Symbol:       data.Stock.Symbol,
-                Name:         data.Stock.Name,
-                Sector:       data.Stock.Industry.Sector.Name,
-                Exchange:     data.Stock.StockMarket.Code,
+                StockId: data.Stock.Id,
+                Symbol: data.Stock.Symbol,
+                Name: data.Stock.Name,
+                Sector: data.Stock.Industry.Sector.Name,
+                Exchange: data.Stock.StockMarket.Code,
                 CurrentPrice: currentPrice,
                 OverallScore: overallScore,
-                MlScore:      Math.Round(mlResult.Score, 1),
-                BuyAdvice:    overallScore is >= 65 ? "Buy" : overallScore is >= 50 ? "Hold" : "Sell"));
-        }
+                MlScore: Math.Round(mlResult.Score, 1),
+                BuyAdvice: overallScore is >= 65 ? "Buy" : overallScore is >= 50 ? "Hold" : "Sell"));
+        });
 
         return entries
             .OrderByDescending(e => e.MlScore)
@@ -592,17 +634,45 @@ public sealed class StockAnalysisService(
         if (candidates.Count == 0)
             return null;
 
-        // Run ML inference on candidates to score forward momentum
+        // Run ML inference on candidates to score forward momentum.
+        // Batch-load all candidate stock data in a single query instead of N+1 individual loads.
         var mlContributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
         var (date, stalenessCutoff) = ResolveDates(null);
-        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
+
+        var candidateIds = candidates.Select(c => c.StockId).ToList();
+        var candidateDataTask = Query.GetActiveByIdsWithLatestData(candidateIds, date, stalenessCutoff, cancellationToken);
+        var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
+        await Task.WhenAll(candidateDataTask, rsRatingsTask);
+
+        var rsRatings = rsRatingsTask.Result;
+        var candidateDataLookup = candidateDataTask.Result.ToDictionary(d => d.Stock.Id);
+        foreach (var data in candidateDataTask.Result)
+            if (rsRatings.TryGetValue(data.Stock.Id, out var rs))
+                data.RsRating = rs;
+
+        // Run ML inference in parallel — contributors are stateless singletons.
+        var mlScores = new System.Collections.Concurrent.ConcurrentDictionary<int, double>();
+        if (mlContributor is not null)
+        {
+            await Parallel.ForEachAsync(candidates, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = 8,
+                CancellationToken = cancellationToken,
+            }, async (candidate, token) =>
+            {
+                if (!candidateDataLookup.TryGetValue(candidate.StockId, out var rawData)) return;
+                var mlResult = await mlContributor.ComputeAsync(rawData, token);
+                if (mlResult is not null)
+                    mlScores[candidate.StockId] = mlResult.Score;
+            });
+        }
 
         double BestConvictionScore(StockSummaryResult r, double mlScore)
         {
-            var overall  = r.Scores.OverallScore ?? 0;
-            var analyst  = r.Scores.AnalystConvictionScore ?? overall * 0.7;
+            var overall = r.Scores.OverallScore ?? 0;
+            var analyst = r.Scores.AnalystConvictionScore ?? overall * 0.7;
             var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
-            var velBonus = Math.Max(0, velocity) * 0.5;          // reward rising scores
+            var velBonus = Math.Max(0, velocity) * 0.5;
             return overall * 0.45 + mlScore * 0.35 + analyst * 0.15 + velBonus;
         }
 
@@ -612,73 +682,58 @@ public sealed class StockAnalysisService(
 
         foreach (var candidate in candidates)
         {
-            double mlScore = 0;
-            if (mlContributor is not null)
-            {
-                var rawData = await Query.GetWithLatestData(candidate.StockId, date, stalenessCutoff, cancellationToken);
-                if (rawData is not null)
-                {
-                    if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs)) rawData.RsRating = rs;
-                    var mlResult = await mlContributor.ComputeAsync(rawData, cancellationToken);
-                    if (mlResult is not null) mlScore = mlResult.Score;
-                }
-            }
-
+            mlScores.TryGetValue(candidate.StockId, out var mlScore);
             var conviction = BestConvictionScore(candidate, mlScore);
             if (conviction > bestConviction)
             {
                 bestConviction = conviction;
-                bestCandidate  = candidate;
-                bestMlScore    = mlScore;
+                bestCandidate = candidate;
+                bestMlScore = mlScore;
             }
         }
 
         if (bestCandidate is null) return null;
 
-        // Pull ring scores for the best candidate to populate Foundation/Opportunity/Modifiers
+        // Compute ring scores for the best candidate from the already-loaded data.
         double? foundationScore = null, opportunityScore = null, adjustedConviction = null;
         IReadOnlyList<ConvictionModifier> modifiers = [];
-        if (Options.Value.UseRingEngine)
+        if (Options.Value.UseRingEngine
+            && candidateDataLookup.TryGetValue(bestCandidate.StockId, out var bestRawData))
         {
-            var rawData = await Query.GetWithLatestData(bestCandidate.StockId, date, stalenessCutoff, cancellationToken);
-            if (rawData is not null)
-            {
-                if (rsRatings.TryGetValue(rawData.Stock.Id, out var rs2)) rawData.RsRating = rs2;
-                var ring = ScoringEngine.ComputeRing(rawData, Options.Value);
-                foundationScore    = ring.FoundationScore;
-                opportunityScore   = ring.OpportunityScore;
-                adjustedConviction = ring.AdjustedConvictionScore;
-                modifiers          = ring.ConvictionModifiers;
-            }
+            var ring = ScoringEngine.ComputeRing(bestRawData, Options.Value);
+            foundationScore = ring.FoundationScore;
+            opportunityScore = ring.OpportunityScore;
+            adjustedConviction = ring.AdjustedConvictionScore;
+            modifiers = ring.ConvictionModifiers;
         }
 
         return new ConvictionPickResult(
-            StockId:                bestCandidate.StockId,
-            Symbol:                 bestCandidate.Symbol,
-            Name:                   bestCandidate.Name,
-            Sector:                 bestCandidate.Sector,
-            Exchange:               bestCandidate.Exchange,
-            CurrentPrice:           bestCandidate.CurrentPrice,
-            PriceTarget:            bestCandidate.AnalystPriceTarget,
-            AnalystUpsidePercent:   bestCandidate.AnalystUpsidePercent,
-            AnalystCount:           bestCandidate.AnalystCount,
-            OverallScore:           Math.Round(bestCandidate.Scores.OverallScore ?? 0, 1),
-            MlScore:                Math.Round(bestMlScore, 1),
-            ConvictionScore:        Math.Round(bestConviction, 1),
-            BuyAdvice:              bestCandidate.Scores.BuyAdvice,
-            InvestmentProfile:      BuildProfileLabel(bestCandidate.Scores.InvestmentProfile),
-            Reasons:                BuildConvictionReasons(bestCandidate, bestMlScore, modifiers),
-            FoundationScore:        foundationScore,
-            OpportunityScore:       opportunityScore,
+            StockId: bestCandidate.StockId,
+            Symbol: bestCandidate.Symbol,
+            Name: bestCandidate.Name,
+            Sector: bestCandidate.Sector,
+            Exchange: bestCandidate.Exchange,
+            CurrentPrice: bestCandidate.CurrentPrice,
+            PriceTarget: bestCandidate.AnalystPriceTarget,
+            AnalystUpsidePercent: bestCandidate.AnalystUpsidePercent,
+            AnalystCount: bestCandidate.AnalystCount,
+            OverallScore: Math.Round(bestCandidate.Scores.OverallScore ?? 0, 1),
+            MlScore: Math.Round(bestMlScore, 1),
+            ConvictionScore: Math.Round(bestConviction, 1),
+            BuyAdvice: bestCandidate.Scores.BuyAdvice,
+            InvestmentProfile: BuildProfileLabel(bestCandidate.Scores.InvestmentProfile),
+            Reasons: BuildConvictionReasons(bestCandidate, bestMlScore, modifiers),
+            FoundationScore: foundationScore,
+            OpportunityScore: opportunityScore,
             AdjustedConvictionScore: adjustedConviction,
-            ConvictionModifiers:    modifiers);
+            ConvictionModifiers: modifiers);
     }
 
     private static string BuildProfileLabel(InvestmentProfile p) =>
-        p.IsDiamond         ? "Diamond — top-quintile on both short and long-term horizons" :
-        p.IsLongTermBuy     ? "Long-term Compounder — proven quality, hold for 12+ months" :
-        p.IsMediumTermBuy   ? "Catalyst — actionable setup in the next 3–6 months" :
-        p.IsQuickWin        ? "Quick Win — momentum breakout candidate" :
+        p.IsDiamond ? "Diamond — top-quintile on both short and long-term horizons" :
+        p.IsLongTermBuy ? "Long-term Compounder — proven quality, hold for 12+ months" :
+        p.IsMediumTermBuy ? "Catalyst — actionable setup in the next 3–6 months" :
+        p.IsQuickWin ? "Quick Win — momentum breakout candidate" :
                               "Watchlist";
 
     private static IReadOnlyList<string> BuildConvictionReasons(
@@ -741,10 +796,10 @@ public sealed class StockAnalysisService(
 
     private StockSummaryResult MapToSummary(
         StockAnalysisData data,
-        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
+        Dictionary<int, Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold,
-        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory>? history7d = null,
-        Dictionary<int, Data.Abstractions.Entities.StockScoreHistory>? history28d = null)
+        Dictionary<int, Abstractions.Entities.StockScoreHistory>? history7d = null,
+        Dictionary<int, Abstractions.Entities.StockScoreHistory>? history28d = null)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
 
@@ -761,28 +816,30 @@ public sealed class StockAnalysisService(
         if (Options.Value.UseRingEngine)
         {
             var ring = ScoringEngine.ComputeRing(data, Options.Value);
-            dimensions           = ring.RingDimensions;
-            foundationScore      = ring.FoundationScore;
-            opportunityScore     = ring.OpportunityScore;
-            convictionModifiers  = ring.ConvictionModifiers;
+
+            dimensions = ring.RingDimensions;
+            foundationScore = ring.FoundationScore;
+            opportunityScore = ring.OpportunityScore;
+            convictionModifiers = ring.ConvictionModifiers;
             var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
-            rawPriceTarget          = meta.RawPriceTarget;
-            analystCount            = meta.AnalystCount;
-            daysUntilEarnings       = meta.DaysUntilEarnings;
-            profile                 = meta.InvestmentProfile;
-            epsBeatStreak           = meta.EpsBeatStreak;
-            supplementInsiderScore  = meta.InsiderActivityScore;
-            supplementShortScore    = meta.ShortPressureScore;
+            rawPriceTarget = meta.RawPriceTarget;
+            analystCount = meta.AnalystCount;
+            daysUntilEarnings = meta.DaysUntilEarnings;
+            profile = meta.InvestmentProfile;
+            epsBeatStreak = meta.EpsBeatStreak;
+            supplementInsiderScore = meta.InsiderActivityScore;
+            supplementShortScore = meta.ShortPressureScore;
         }
         else
         {
             var legacy = ScoringEngine.Compute(data, Options.Value);
-            dimensions        = legacy.Dimensions;
-            rawPriceTarget    = legacy.RawPriceTarget;
-            analystCount      = legacy.AnalystCount;
+
+            dimensions = legacy.Dimensions;
+            rawPriceTarget = legacy.RawPriceTarget;
+            analystCount = legacy.AnalystCount;
             daysUntilEarnings = legacy.DaysUntilEarnings;
-            profile           = legacy.InvestmentProfile;
-            epsBeatStreak     = legacy.EpsBeatStreak;
+            profile = legacy.InvestmentProfile;
+            epsBeatStreak = legacy.EpsBeatStreak;
         }
 
         var stock = data.Stock;
@@ -797,19 +854,19 @@ public sealed class StockAnalysisService(
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
         var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
-        var velocity7d  = history7d  is null ? null : ComputeVelocity(stock.Id, overallScore, history7d,  7 + 4);
+        var velocity7d = history7d is null ? null : ComputeVelocity(stock.Id, overallScore, history7d, 7 + 4);
         var velocity28d = history28d is null ? null : ComputeVelocity(stock.Id, overallScore, history28d, 28 + 7);
 
         var scores = dimensions.ToStockScores(profile, foundationScore, opportunityScore, convictionModifiers,
             upsidePercent, daysUntilEarnings, epsBeatStreak, velocity, Options.Value,
-            shortInterestPercent:  data.LatestTipRanks?.ShortInterestPercent,
-            shortRatioDays:        data.LatestTipRanks?.ShortRatioDays
+            shortInterestPercent: data.LatestTipRanks?.ShortInterestPercent,
+            shortRatioDays: data.LatestTipRanks?.ShortRatioDays
                                    ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal dtc ? (double)dtc : null),
-            shortChangePercent:    data.LatestFinraShortInterest?.ChangePercent,
-            insiderBuyCount3M:     data.LatestTipRanks?.InsiderBuyCount3M,
-            insiderSellCount3M:    data.LatestTipRanks?.InsiderSellCount3M,
-            insiderActivityScore:  supplementInsiderScore,
-            shortPressureScore:    supplementShortScore);
+            shortChangePercent: data.LatestFinraShortInterest?.ChangePercent,
+            insiderBuyCount3M: data.LatestTipRanks?.InsiderBuyCount3M,
+            insiderSellCount3M: data.LatestTipRanks?.InsiderSellCount3M,
+            insiderActivityScore: supplementInsiderScore,
+            shortPressureScore: supplementShortScore);
 
         return new StockSummaryResult
         {
@@ -837,7 +894,7 @@ public sealed class StockAnalysisService(
             FinvizDataDate = data.LatestFinviz?.Date,
             Scores = scores,
             ScoreVelocity = velocity,
-            ScoreVelocity7d  = velocity7d,
+            ScoreVelocity7d = velocity7d,
             ScoreVelocity28d = velocity28d,
             IsAccelerating = accelerating,
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
@@ -847,7 +904,7 @@ public sealed class StockAnalysisService(
     private async Task<StockDetailResult> AppendContributorDimensionsAsync(
         StockDetailResult detail,
         StockAnalysisData data,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         // Ring engine owns the Scores list exclusively (4 pillars + 4 bridges + OverallRingScore).
         // ML contributors are consumed via ConvictionScore / ComputeMeta — never appended as extra dimensions.
@@ -862,29 +919,29 @@ public sealed class StockAnalysisService(
 
         foreach (var contributor in Contributors)
         {
-            var result = await contributor.ComputeAsync(data, ct);
+            var result = await contributor.ComputeAsync(data, cancellationToken);
             if (result is null) continue;
 
             var subOrder = 0;
             var subDimensions = result.SubScores?
                 .Select(s => new ScoreDimension(
-                    Name:        s.Name,
-                    Label:       s.Label,
+                    Name: s.Name,
+                    Label: s.Label,
                     Description: $"{s.Label} sub-score: probability 0–100.",
-                    Order:       subOrder++,
-                    Score:       s.Score,
-                    Weight:      s.Weight,
-                    SubScores:   []))
+                    Order: subOrder++,
+                    Score: s.Score,
+                    Weight: s.Weight,
+                    SubScores: []))
                 .ToList() ?? [];
 
             extra.Add(new ScoreDimension(
-                Name:        contributor.Name,
-                Label:       contributor.Name,
+                Name: contributor.Name,
+                Label: contributor.Name,
                 Description: $"ML contributor: {contributor.Name}. Score 0–100; probability the stock will be a top-quintile 30-day relative performer.",
-                Order:       nextOrder++,
-                Score:       result.Score,
-                Weight:      contributor.Weight,
-                SubScores:   subDimensions));
+                Order: nextOrder++,
+                Score: result.Score,
+                Weight: contributor.Weight,
+                SubScores: subDimensions));
         }
 
         if (extra.Count == 0) return detail;
@@ -906,7 +963,7 @@ public sealed class StockAnalysisService(
         if (stockPrices[6].Close == 0 || spyPrices[6].Close == 0) return null;
 
         var stockReturn = (double)((stockPrices[0].Close - stockPrices[6].Close) / stockPrices[6].Close) * 100.0;
-        var spyReturn   = (double)((spyPrices[0].Close  - spyPrices[6].Close)  / spyPrices[6].Close)  * 100.0;
+        var spyReturn = (double)((spyPrices[0].Close - spyPrices[6].Close) / spyPrices[6].Close) * 100.0;
         return Math.Round(stockReturn - spyReturn, 2);
     }
 
@@ -933,30 +990,30 @@ public sealed class StockAnalysisService(
         {
             var ring = ScoringEngine.ComputeRing(data, Options.Value);
             var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
-            dimensions              = [..ring.RingDimensions, ..ring.FoundationDimensions, ..ring.OpportunityDimensions];
-            rawPriceTarget          = meta.RawPriceTarget;
-            expectedPrice           = meta.ExpectedPrice;
-            analystCount            = meta.AnalystCount;
-            daysUntilEarnings       = meta.DaysUntilEarnings;
-            profile                 = meta.InvestmentProfile;
-            epsBeatStreak           = meta.EpsBeatStreak;
-            revenueBeatStreak       = meta.RevenueBeatStreak;
-            foundationScore         = ring.FoundationScore;
-            opportunityScore        = ring.OpportunityScore;
-            ringConvictionScore     = ring.ConvictionScore;
+            dimensions = [.. ring.RingDimensions, .. ring.FoundationDimensions, .. ring.OpportunityDimensions];
+            rawPriceTarget = meta.RawPriceTarget;
+            expectedPrice = meta.ExpectedPrice;
+            analystCount = meta.AnalystCount;
+            daysUntilEarnings = meta.DaysUntilEarnings;
+            profile = meta.InvestmentProfile;
+            epsBeatStreak = meta.EpsBeatStreak;
+            revenueBeatStreak = meta.RevenueBeatStreak;
+            foundationScore = ring.FoundationScore;
+            opportunityScore = ring.OpportunityScore;
+            ringConvictionScore = ring.ConvictionScore;
             adjustedConvictionScore = ring.AdjustedConvictionScore;
-            convictionModifiers     = ring.ConvictionModifiers;
+            convictionModifiers = ring.ConvictionModifiers;
         }
         else
         {
             var (dims, rpt, ep, ac, due, prof, ebs, rbs, _, _, _) = ScoringEngine.Compute(data, Options.Value);
-            dimensions        = dims;
-            rawPriceTarget    = rpt;
-            expectedPrice     = ep;
-            analystCount      = ac;
+            dimensions = dims;
+            rawPriceTarget = rpt;
+            expectedPrice = ep;
+            analystCount = ac;
             daysUntilEarnings = due;
-            profile           = prof;
-            epsBeatStreak     = ebs;
+            profile = prof;
+            epsBeatStreak = ebs;
             revenueBeatStreak = rbs;
         }
 
@@ -971,9 +1028,9 @@ public sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
-        var velocity             = ComputeVelocity(stock.Id, overallScore,      history, velocityWindowDays, s => s.OverallScore);
-        var foundationVelocity   = ComputeVelocity(stock.Id, foundationScore,   history, velocityWindowDays, s => s.FoundationScore);
-        var opportunityVelocity  = ComputeVelocity(stock.Id, opportunityScore,  history, velocityWindowDays, s => s.OpportunityScore);
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.OverallScore);
+        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FoundationScore);
+        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.OpportunityScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         // Apply velocity-based early exit — mirrors the override in ToStockScores.
@@ -991,7 +1048,7 @@ public sealed class StockAnalysisService(
             };
         }
 
-        var momentumScore   = dimensions.FirstOrDefault(d => d.Name is "MomentumPillar" or "Momentum")?.Score;
+        var momentumScore = dimensions.FirstOrDefault(d => d.Name is "MomentumPillar" or "Momentum")?.Score;
         var convictionScore = dimensions.FirstOrDefault(d => d.Name is "ConvictionPillar" or "AnalystConviction")?.Score;
         var sellAnalysis = ScoringEngine.ComputeSellAnalysis(
             overallScore, momentumScore, convictionScore, velocity,
@@ -1037,8 +1094,6 @@ public sealed class StockAnalysisService(
             LatestZacks = data.LatestZacks,
             LatestTipRanks = data.LatestTipRanks,
             LatestPrice = data.LatestPrice,
-            LatestFmp = data.LatestFmp,
-            LatestYahoo = data.LatestYahoo,
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.Date)],
             AnalystRatings = BuildAnalystRatingViewModels(data.AnalystRatings),
@@ -1090,32 +1145,32 @@ public sealed class StockAnalysisService(
         double? adjustedConvictionScore = null)
     {
         var siPct = data.LatestTipRanks?.ShortInterestPercent is decimal sip ? (double)sip : (double?)null;
-        var dtc   = data.LatestTipRanks?.ShortRatioDays
+        var dtc = data.LatestTipRanks?.ShortRatioDays
             ?? (data.LatestFinraShortInterest?.DaysToCoverQuantity is decimal d ? (double)d : (double?)null);
         var (siCss, siTip) = StockScoringEngine.ClassifyShortInterest(siPct, dtc);
 
         return new StockAnalysisMeta
         {
-            ExpectedPrice              = expectedPrice,
-            ExpectedUpsidePercentage   = expectedUpsidePercentage,
-            RsRating                   = data.RsRating,
-            DaysUntilEarnings          = daysUntilEarnings,
-            ShortRatioDays             = dtc,
-            ShortChangePercent         = data.LatestFinraShortInterest?.ChangePercent,
-            ShortInterestPercent       = siPct,
-            ShortInterestCssClass      = siCss,
-            ShortInterestTooltip       = siTip,
-            EpsBeatStreak              = epsBeatStreak,
-            RevenueBeatStreak          = revenueBeatStreak,
-            FoundationScore            = foundationScore,
-            OpportunityScore           = opportunityScore,
-            ScoreVelocity              = velocity,
-            IsAccelerating             = accelerating,
-            FoundationVelocity         = foundationVelocity,
-            OpportunityVelocity        = opportunityVelocity,
-            ConvictionScore            = convictionScore,
-            AdjustedConvictionScore    = adjustedConvictionScore,
-            ConvictionModifiers        = convictionModifiers,
+            ExpectedPrice = expectedPrice,
+            ExpectedUpsidePercentage = expectedUpsidePercentage,
+            RsRating = data.RsRating,
+            DaysUntilEarnings = daysUntilEarnings,
+            ShortRatioDays = dtc,
+            ShortChangePercent = data.LatestFinraShortInterest?.ChangePercent,
+            ShortInterestPercent = siPct,
+            ShortInterestCssClass = siCss,
+            ShortInterestTooltip = siTip,
+            EpsBeatStreak = epsBeatStreak,
+            RevenueBeatStreak = revenueBeatStreak,
+            FoundationScore = foundationScore,
+            OpportunityScore = opportunityScore,
+            ScoreVelocity = velocity,
+            IsAccelerating = accelerating,
+            FoundationVelocity = foundationVelocity,
+            OpportunityVelocity = opportunityVelocity,
+            ConvictionScore = convictionScore,
+            AdjustedConvictionScore = adjustedConvictionScore,
+            ConvictionModifiers = convictionModifiers,
         };
     }
 
@@ -1180,5 +1235,29 @@ public sealed class StockAnalysisService(
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (today.DayNumber - snapshot.SnapshotDate.DayNumber > maxAgeDays) return null;
         return Math.Round(currentScore.Value - snap.Value, 1);
+    }
+
+    // ── Cache compression ─────────────────────────────────────────────────────────────────
+
+    private static byte[] CompressToJson<T>(T value)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(value);
+        using var output = new MemoryStream();
+        using (var gzip = new GZipStream(output, CompressionLevel.Fastest))
+            gzip.Write(json);
+        return output.ToArray();
+    }
+
+    private static T? DecompressFromJson<T>(byte[] compressed)
+    {
+        // GZip magic bytes: 0x1F 0x8B. If missing, assume legacy uncompressed JSON.
+        if (compressed.Length < 2 || compressed[0] != 0x1F || compressed[1] != 0x8B)
+            return JsonSerializer.Deserialize<T>(compressed);
+
+        using var input = new MemoryStream(compressed);
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var output = new MemoryStream();
+        gzip.CopyTo(output);
+        return JsonSerializer.Deserialize<T>(output.ToArray());
     }
 }

@@ -1433,8 +1433,6 @@ internal static class StockScoringEngine
         StockAnalysisData data, StockAnalysisOptions options)
     {
         var t = data.LatestTipRanks;
-        var f = data.LatestFmp;
-        var y = data.LatestYahoo;
         var cap = options.AnalystCoverageReference;
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
 
@@ -1453,32 +1451,6 @@ internal static class StockScoringEngine
             var w = Math.Max(1, Math.Min(tipAnalystCount, cap));
             entries.Add(((double)tp, w));
             rawNumerator += (double)tp * w;
-            rawDenominator += w;
-        }
-
-        // FMP: bell-curve blend for adjusted; plain average for raw
-        if (f?.AveragePriceTarget is decimal fa)
-        {
-            var w = Math.Max(1, Math.Min(f.RatingEventCount, cap));
-            var blended = BellCurveTarget(
-                (double)fa,
-                f.LowPriceTarget is decimal fl ? (double?)fl : null,
-                f.HighPriceTarget is decimal fh ? (double?)fh : null);
-            entries.Add((blended, w));
-            rawNumerator += (double)fa * w;
-            rawDenominator += w;
-        }
-
-        // Yahoo: bell-curve blend for adjusted; plain average for raw
-        if (y?.AveragePriceTarget is decimal ya)
-        {
-            var w = Math.Max(1, Math.Min(y.RatingEventCount, cap));
-            var blended = BellCurveTarget(
-                (double)ya,
-                y.LowPriceTarget is decimal yl ? (double?)yl : null,
-                y.HighPriceTarget is decimal yh ? (double?)yh : null);
-            entries.Add((blended, w));
-            rawNumerator += (double)ya * w;
             rawDenominator += w;
         }
 

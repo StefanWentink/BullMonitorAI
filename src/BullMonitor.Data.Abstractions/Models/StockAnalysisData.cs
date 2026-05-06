@@ -42,9 +42,40 @@ public record StockAnalysisData
 
     /// <summary>Oldest TipRanks snapshot in the loaded window. Used to measure SmartScore shift over the full window.</summary>
     public TipRanksRating? OldestTipRanks => TipRanksRatingHistory.Count > 0 ? TipRanksRatingHistory[^1] : null;
-    public StockPrice? LatestPrice { get; init; }
-    public FmpRating? LatestFmp { get; init; }
-    public YahooRating? LatestYahoo { get; init; }
+
+    /// <summary>
+    /// PEG ratio coalesced across the TipRanks history (most-recent non-null wins).
+    /// Some TipRanks snapshots omit PegRatio when the provider can't compute it that day,
+    /// but a snapshot from 3–5 days earlier may have it. This prevents score instability
+    /// in the CompoundingQuality bridge during backfill.
+    /// </summary>
+    public double? CoalescedPegRatio => TipRanksRatingHistory
+        .Select(t => t.PegRatio)
+        .FirstOrDefault(v => v.HasValue);
+
+    /// <summary>
+    /// TipRanks proprietary fundamental score coalesced across history (most-recent non-null wins).
+    /// Prevents score drops in the ValueCatalyst bridge when a single snapshot omits the field.
+    /// </summary>
+    public double? CoalescedFundamentalScore => TipRanksRatingHistory
+        .Select(t => t.FundamentalScore)
+        .FirstOrDefault(v => v.HasValue);
+
+    /// <summary>
+    /// TipRanks P/E ratio coalesced across history (most-recent non-null wins).
+    /// Prevents ValuationFloor instability when a single snapshot lacks PE data.
+    /// </summary>
+    public double? CoalescedPe => TipRanksRatingHistory
+        .Select(t => t.Pe)
+        .FirstOrDefault(v => v.HasValue);
+    public StockPrice? LatestPrice => PriceHistory.Count > 0 ? PriceHistory[0] : null;
+
+    /// <summary>
+    /// Last 30 daily price records, most-recent-first. Used for distribution day counting
+    /// (O'Neil CAN SLIM: down ≥0.2% on above-average volume = institutional selling).
+    /// Empty in single-stock detail queries that load prices separately.
+    /// </summary>
+    public IReadOnlyList<StockPrice> PriceHistory { get; init; } = [];
 
     /// <summary>Last 8 earnings quarters, most-recent-first. Used for EPS beat-streak scoring.</summary>
     public IReadOnlyList<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
@@ -111,11 +142,23 @@ public record StockAnalysisData
     public ScoreVelocity? ScoreVelocity { get; set; }
 
     /// <summary>
-    /// Latest Finviz daily snapshot for this stock, or null when not yet synced.
-    /// Provides RSI(14), SMA distances, multi-timeframe performance, short float %,
-    /// institutional ownership %, current ratio, and relative volume.
+    /// Up to 5 most recent Finviz daily snapshots on or before the reference date, most-recent-first.
+    /// Used for field-level coalescing: if the latest snapshot has a null field (e.g. CurrentRatio),
+    /// the scoring engine can scan older snapshots for the most recent non-null value.
+    /// This prevents score instability when Finviz intermittently omits fields.
     /// </summary>
-    public FinvizSnapshot? LatestFinviz { get; init; }
+    public IReadOnlyList<FinvizSnapshot> FinvizHistory { get; init; } = [];
+
+    /// <summary>Most recent Finviz snapshot — shorthand for <c>FinvizHistory[0]</c>.</summary>
+    public FinvizSnapshot? LatestFinviz => FinvizHistory.Count > 0 ? FinvizHistory[0] : null;
+
+    /// <summary>
+    /// Returns the first non-null value of a Finviz field across the loaded history (most-recent-first).
+    /// Prevents score instability when the latest snapshot intermittently omits a field
+    /// that was present in a slightly older snapshot.
+    /// </summary>
+    public T? CoalesceFinviz<T>(Func<FinvizSnapshot, T?> selector) where T : struct
+        => FinvizHistory.Select(selector).FirstOrDefault(v => v.HasValue);
 
     /// <summary>
     /// Pre-computed fundamental metrics derived from SEC EDGAR XBRL filings.

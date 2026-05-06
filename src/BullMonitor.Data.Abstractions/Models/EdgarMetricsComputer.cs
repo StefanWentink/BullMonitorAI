@@ -12,16 +12,8 @@ public static class EdgarMetricsComputer
 {
     // ── Concept name constants (must match strings stored by EdgarFundamentalsImportService) ──
 
-    // Revenue has multiple possible GAAP names — provider stores whichever was found.
-    private static readonly string[] RevenueConceptMap =
-    [
-        "Revenues",
-        "RevenueFromContractWithCustomerExcludingAssessedTax",
-        "SalesRevenueNet",
-        "RevenueFromContractWithCustomerIncludingAssessedTax",
-    ];
-
     private const string GrossProfit       = "GrossProfit";
+    private const string CostOfRevenue     = "CostOfRevenue";
     private const string NetIncomeLoss      = "NetIncomeLoss";
     private const string OperatingCashFlow  = "NetCashProvidedByUsedInOperatingActivities";
     private const string CapEx              = "PaymentsToAcquirePropertyPlantAndEquipment";
@@ -33,6 +25,17 @@ public static class EdgarMetricsComputer
     private const string TotalAssets        = "Assets";
     private const string OperatingIncome    = "OperatingIncomeLoss";
     private const string InterestExpense    = "InterestExpense";
+    private const string ShareBasedComp     = "ShareBasedCompensation";
+    private const string DilutedShares      = "WeightedAverageNumberOfDilutedSharesOutstanding";
+    private const string Sga                = "SellingGeneralAndAdministrativeExpense";
+
+    /// <summary>
+    /// Revenue has multiple possible GAAP concept names — match any that contain "Revenue"
+    /// or use the legacy "SalesRevenueNet" tag. Excludes CostOfRevenue via prefix check.
+    /// </summary>
+    private static bool IsRevenue(EdgarFundamental row) =>
+        (row.Concept.Contains("Revenue") && !row.Concept.StartsWith("Cost"))
+        || row.Concept == "SalesRevenueNet";
 
     // ── Entry point ───────────────────────────────────────────────────────────────────────────
 
@@ -40,26 +43,45 @@ public static class EdgarMetricsComputer
     {
         if (rows.Count == 0) return null;
 
-        // Deduplicate: EDGAR can produce multiple rows for the same (Concept, PeriodEnd)
-        // e.g. original 10-Q + amended 10-Q/A. Keep the most recently synced filing per pair.
+        // Deduplicate: EDGAR can produce multiple rows for the same (Concept, PeriodEnd, FiscalPeriod)
+        // e.g. original 10-Q + amended 10-Q/A, or Q4 vs FY sharing the same PeriodEnd.
+        // FiscalPeriod in the key keeps quarterly and annual rows separate.
+        // Most recently synced filing wins within each group.
         var deduped = rows
-            .GroupBy(r => (r.Concept, r.PeriodEnd))
+            .GroupBy(r => (r.Concept, r.PeriodEnd, r.FiscalPeriod))
             .Select(g => g.OrderByDescending(r => r.Date).First())
             .ToList();
 
-        var annual    = deduped.Where(r => r.FiscalPeriod == "FY" && r.Form == "10-K").ToList();
-        var quarterly = deduped.Where(r => r.FiscalPeriod is "Q1" or "Q2" or "Q3" or "Q4").ToList();
+        var annual = deduped
+            .Where(r => r.FiscalPeriod == "FY" && r.Form == "10-K")
+            .OrderByDescending(x => x.PeriodEnd)
+            .ToList();
 
-        var revenue    = LatestAnnual(annual, RevenueConceptMap);
-        var grossProfit= LatestAnnualSingle(annual, GrossProfit);
-        var netIncome  = LatestAnnualSingle(annual, NetIncomeLoss);
-        var ocf        = LatestAnnualSingle(annual, OperatingCashFlow);
-        var capex      = LatestAnnualSingle(annual, CapEx);
-        var equity     = LatestAnnualSingle(annual, StockholdersEquity);
+        // For quarterly data, prefer amendments (10-Q/A) over originals (10-Q) when both exist
+        // for the same concept+period. GroupBy again on (Concept, PeriodEnd) to collapse forms.
+        var quarterly = deduped
+            .Where(r => r.FiscalPeriod is "Q1" or "Q2" or "Q3" or "Q4")
+            .GroupBy(r => (r.Concept, r.PeriodEnd))
+            .Select(g => g
+                .OrderByDescending(r => r.Form.EndsWith("/A", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                .ThenByDescending(r => r.Date)
+                .First())
+            .OrderByDescending(x => x.PeriodEnd)
+            .ToList();
+
+        var revenue = LatestAnnual(annual, IsRevenue);
+        var grossProfit = LatestAnnualSingle(annual, GrossProfit)
+            ?? (revenue.HasValue && LatestAnnualSingle(annual, CostOfRevenue) is double cogs
+                ? revenue.Value - cogs
+                : null);
+        var netIncome = LatestAnnualSingle(annual, NetIncomeLoss);
+        var ocf = LatestAnnualSingle(annual, OperatingCashFlow);
+        var capex = LatestAnnualSingle(annual, CapEx);
+        var equity = LatestAnnualSingle(annual, StockholdersEquity);
 
         double? grossMarginLatest = Divide(grossProfit, revenue);
-        double? netMarginLatest   = Divide(netIncome, revenue);
-        double? roeTtm            = Divide(netIncome, equity);
+        double? netMarginLatest = Divide(netIncome, revenue);
+        double? roeTtm = Divide(netIncome, equity);
 
         var fcfAnnual = ocf.HasValue && capex.HasValue
             ? ocf.Value - Math.Abs(capex.Value)
@@ -68,12 +90,12 @@ public static class EdgarMetricsComputer
 
         double? ocfNiRatio = Divide(ocf, netIncome);
 
-        double? fcfMarginSlope8Q = ComputeFcfMarginSlope(quarterly, annual, RevenueConceptMap);
+        double? fcfMarginSlope8Q = ComputeFcfMarginSlope(quarterly, annual);
 
-        double? revenueCagr5Y = ComputeCagr(annual, RevenueConceptMap, 5);
-        double? revenueCagr3Y = revenueCagr5Y.HasValue ? null : ComputeCagr(annual, RevenueConceptMap, 3);
-        double? epsCagr5Y     = ComputeCagr(annual, [EpsDiluted], 5);
-        double? epsCagr3Y     = epsCagr5Y.HasValue ? null : ComputeCagr(annual, [EpsDiluted], 3);
+        double? revenueCagr5Y = ComputeCagr(annual, IsRevenue, 5);
+        double? revenueCagr3Y = revenueCagr5Y.HasValue ? null : ComputeCagr(annual, IsRevenue, 3);
+        double? epsCagr5Y = ComputeCagr(annual, r => r.Concept == EpsDiluted, 5);
+        double? epsCagr3Y = epsCagr5Y.HasValue ? null : ComputeCagr(annual, r => r.Concept == EpsDiluted, 3);
 
         double? debtTrend = ComputeDebtTrend(annual);
 
@@ -83,8 +105,25 @@ public static class EdgarMetricsComputer
 
         int? piotroski = ComputePiotroski(annual);
 
-        double? grossMarginTrend  = ComputeGrossMarginTrend(annual, RevenueConceptMap);
-        double? interestCoverage  = ComputeInterestCoverage(annual);
+        double? grossMarginTrend = ComputeGrossMarginTrend(annual);
+        double? interestCoverage = ComputeInterestCoverage(annual);
+
+        // SBC-adjusted FCF margin: penalises companies that fund growth via dilution
+        var sbc = LatestAnnualSingle(annual, ShareBasedComp);
+        double? sbcAdjustedFcfMargin = ocf.HasValue && capex.HasValue && sbc.HasValue && revenue.HasValue && revenue.Value != 0
+            ? (ocf.Value - Math.Abs(capex.Value) - Math.Abs(sbc.Value)) / revenue.Value
+            : null;
+
+        // Dilution rate: YoY change in weighted-average diluted shares (negative = buybacks)
+        double? dilutionRate = ComputeDilutionRate(annual);
+
+        // SGA/Revenue trend: negative slope = operating leverage improving
+        double? sgaToRevenueTrend = ComputeSgaToRevenueTrend(annual);
+
+        // ── Quarterly trend metrics ───────────────────────────────────────────────
+        double? netMarginSlope8Q = ComputeNetMarginSlope8Q(quarterly);
+        double? revenueGrowthAcceleration6Q = ComputeRevenueGrowthAcceleration(quarterly);
+        double? quarterlyRoeTrend6Q = ComputeQuarterlyRoeTrend(quarterly);
 
         // Return null when we have no useful data at all.
         if (grossMarginLatest is null && netMarginLatest is null && roeTtm is null &&
@@ -94,39 +133,38 @@ public static class EdgarMetricsComputer
 
         return new EdgarMetrics
         {
-            GrossMarginLatest  = grossMarginLatest,
-            NetMarginLatest    = netMarginLatest,
-            RoeTtm             = roeTtm,
-            FcfMarginLatest    = fcfMarginLatest,
-            OcfNiRatio         = ocfNiRatio,
-            FcfMarginSlope8Q   = fcfMarginSlope8Q,
-            RevenueCagr5Y      = revenueCagr5Y,
-            RevenueCagr3Y      = revenueCagr3Y,
-            EpsCagr5Y          = epsCagr5Y,
-            EpsCagr3Y          = epsCagr3Y,
-            DebtTrend          = debtTrend,
-            RdToRevenue        = rdToRevenue,
-            PiotroskiScore     = piotroski,
-            GrossMarginTrend   = grossMarginTrend,
-            InterestCoverage   = interestCoverage,
+            GrossMarginLatest = grossMarginLatest,
+            NetMarginLatest = netMarginLatest,
+            RoeTtm = roeTtm,
+            FcfMarginLatest = fcfMarginLatest,
+            OcfNiRatio = ocfNiRatio,
+            FcfMarginSlope8Q = fcfMarginSlope8Q,
+            RevenueCagr5Y = revenueCagr5Y,
+            RevenueCagr3Y = revenueCagr3Y,
+            EpsCagr5Y = epsCagr5Y,
+            EpsCagr3Y = epsCagr3Y,
+            DebtTrend = debtTrend,
+            RdToRevenue = rdToRevenue,
+            PiotroskiScore = piotroski,
+            GrossMarginTrend = grossMarginTrend,
+            InterestCoverage = interestCoverage,
+            SbcAdjustedFcfMargin = sbcAdjustedFcfMargin,
+            DilutionRate = dilutionRate,
+            SgaToRevenueTrend = sgaToRevenueTrend,
+            NetMarginSlope8Q = netMarginSlope8Q,
+            RevenueGrowthAcceleration6Q = revenueGrowthAcceleration6Q,
+            QuarterlyRoeTrend6Q = quarterlyRoeTrend6Q,
         };
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────────────────────
 
-    private static double? LatestAnnual(IEnumerable<EdgarFundamental> annual, string[] conceptMap)
-    {
-        foreach (var name in conceptMap)
-        {
-            var v = annual
-                .Where(r => r.Concept == name)
-                .OrderByDescending(r => r.PeriodEnd)
-                .Select(r => (double?)r.Value)
-                .FirstOrDefault();
-            if (v.HasValue) return v;
-        }
-        return null;
-    }
+    private static double? LatestAnnual(IEnumerable<EdgarFundamental> annual, Func<EdgarFundamental, bool> predicate) =>
+        annual
+            .Where(predicate)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Select(r => (double?)r.Value)
+            .FirstOrDefault();
 
     private static double? LatestAnnualSingle(IEnumerable<EdgarFundamental> annual, string concept) =>
         annual
@@ -148,17 +186,15 @@ public static class EdgarMetricsComputer
     /// </summary>
     private static double? ComputeFcfMarginSlope(
         IReadOnlyList<EdgarFundamental> quarterly,
-        IReadOnlyList<EdgarFundamental> annual,
-        string[] revenueMap)
+        IReadOnlyList<EdgarFundamental> annual)
     {
-        var slope = ComputeQuarterlyFcfMarginSlope(quarterly, revenueMap);
+        var slope = ComputeQuarterlyFcfMarginSlope(quarterly);
         if (slope.HasValue) return slope;
-        return ComputeAnnualFcfMarginSlope(annual, revenueMap);
+        return ComputeAnnualFcfMarginSlope(annual);
     }
 
     private static double? ComputeQuarterlyFcfMarginSlope(
-        IReadOnlyList<EdgarFundamental> quarterly,
-        string[] revenueMap)
+        IReadOnlyList<EdgarFundamental> quarterly)
     {
         var ocfQ = quarterly
             .Where(r => r.Concept == OperatingCashFlow)
@@ -172,13 +208,7 @@ public static class EdgarMetricsComputer
             .Where(r => r.Concept == CapEx)
             .ToDictionary(r => r.PeriodEnd);
 
-        var revMap = new Dictionary<DateOnly, double>();
-        foreach (var name in revenueMap)
-        {
-            foreach (var r in quarterly.Where(x => x.Concept == name))
-                revMap.TryAdd(r.PeriodEnd, (double)r.Value);
-            if (revMap.Count > 0) break;
-        }
+        var revMap = BuildRevenueMap(quarterly);
 
         var margins = ocfQ.Keys
             .Where(d => revMap.ContainsKey(d) && revMap[d] != 0)
@@ -203,8 +233,7 @@ public static class EdgarMetricsComputer
     /// so the <see cref="ScoringCurves.FcfTrend"/> thresholds remain meaningful.
     /// </summary>
     private static double? ComputeAnnualFcfMarginSlope(
-        IReadOnlyList<EdgarFundamental> annual,
-        string[] revenueMap)
+        IReadOnlyList<EdgarFundamental> annual)
     {
         var ocfA = annual
             .Where(r => r.Concept == OperatingCashFlow)
@@ -218,13 +247,7 @@ public static class EdgarMetricsComputer
             .Where(r => r.Concept == CapEx)
             .ToDictionary(r => r.PeriodEnd);
 
-        var revMap = new Dictionary<DateOnly, double>();
-        foreach (var name in revenueMap)
-        {
-            foreach (var r in annual.Where(x => x.Concept == name))
-                revMap.TryAdd(r.PeriodEnd, (double)r.Value);
-            if (revMap.Count > 0) break;
-        }
+        var revMap = BuildRevenueMap(annual);
 
         var margins = ocfA.Keys
             .Where(d => revMap.ContainsKey(d) && revMap[d] != 0)
@@ -247,26 +270,22 @@ public static class EdgarMetricsComputer
     /// <summary>N-year CAGR from annual rows: ((latest/oldest)^(1/N)) − 1.</summary>
     private static double? ComputeCagr(
         IReadOnlyList<EdgarFundamental> annual,
-        string[] conceptMap,
+        Func<EdgarFundamental, bool> predicate,
         int years)
     {
-        foreach (var name in conceptMap)
-        {
-            var sorted = annual
-                .Where(r => r.Concept == name)
-                .OrderByDescending(r => r.PeriodEnd)
-                .Take(years + 1)
-                .ToList();
+        var sorted = annual
+            .Where(predicate)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(years + 1)
+            .ToList();
 
-            if (sorted.Count < years + 1) continue;
+        if (sorted.Count < years + 1) return null;
 
-            var latest  = (double)sorted[0].Value;
-            var oldest  = (double)sorted[^1].Value;
-            if (oldest <= 0 || latest <= 0) continue;
+        var latest = (double)sorted[0].Value;
+        var oldest = (double)sorted[^1].Value;
+        if (oldest <= 0 || latest <= 0) return null;
 
-            return Math.Pow(latest / oldest, 1.0 / years) - 1.0;
-        }
-        return null;
+        return Math.Pow(latest / oldest, 1.0 / years) - 1.0;
     }
 
     /// <summary>YoY change in net debt (LTD − Cash) as a fraction of prior-year net debt.</summary>
@@ -286,7 +305,7 @@ public static class EdgarMetricsComputer
 
         if (debts.Count < 2 || cashes.Count < 2) return null;
 
-        var netDebtNow  = (double)(debts[0].Value - cashes[0].Value);
+        var netDebtNow = (double)(debts[0].Value - cashes[0].Value);
         var netDebtPrev = (double)(debts[1].Value - cashes[1].Value);
 
         if (netDebtPrev == 0) return null;
@@ -301,17 +320,17 @@ public static class EdgarMetricsComputer
     private static int? ComputePiotroski(IReadOnlyList<EdgarFundamental> annual)
     {
         var netIncomeCurrent = LatestAnnualValue(annual, NetIncomeLoss, 0);
-        var netIncomePrev    = LatestAnnualValue(annual, NetIncomeLoss, 1);
-        var ocfCurrent       = LatestAnnualValue(annual, OperatingCashFlow, 0);
-        var assetsCurrent    = LatestAnnualValue(annual, TotalAssets, 0);
-        var assetsPrev       = LatestAnnualValue(annual, TotalAssets, 1);
-        var debtCurrent      = LatestAnnualValue(annual, LongTermDebt, 0);
-        var debtPrev         = LatestAnnualValue(annual, LongTermDebt, 1);
+        var netIncomePrev = LatestAnnualValue(annual, NetIncomeLoss, 1);
+        var ocfCurrent = LatestAnnualValue(annual, OperatingCashFlow, 0);
+        var assetsCurrent = LatestAnnualValue(annual, TotalAssets, 0);
+        var assetsPrev = LatestAnnualValue(annual, TotalAssets, 1);
+        var debtCurrent = LatestAnnualValue(annual, LongTermDebt, 0);
+        var debtPrev = LatestAnnualValue(annual, LongTermDebt, 1);
 
         if (assetsCurrent is null || assetsCurrent.Value == 0) return null;
 
         int scored = 0;
-        int score  = 0;
+        int score = 0;
 
         // ── Profitability ─────────────────────────────────────────────────────
 
@@ -356,21 +375,23 @@ public static class EdgarMetricsComputer
 
         // ── Operating efficiency ──────────────────────────────────────────────
 
-        var revenueName = RevenueConceptMap
-            .FirstOrDefault(n => annual.Any(r => r.Concept == n));
+        var revCurrent = LatestAnnual(annual, IsRevenue);
+        var revPrev = LatestAnnualSkip(annual, IsRevenue, 1);
 
-        if (revenueName is not null)
+        if (revCurrent is not null)
         {
-            var gpCurrent  = LatestAnnualValue(annual, GrossProfit, 0);
-            var gpPrev     = LatestAnnualValue(annual, GrossProfit, 1);
-            var revCurrent = LatestAnnualValue(annual, revenueName, 0);
-            var revPrev    = LatestAnnualValue(annual, revenueName, 1);
+            var gpCurrent = LatestAnnualValue(annual, GrossProfit, 0)
+                ?? (revCurrent.Value - (LatestAnnualValue(annual, CostOfRevenue, 0) ?? double.NaN));
+            var gpPrev = LatestAnnualValue(annual, GrossProfit, 1)
+                ?? (revPrev.HasValue ? revPrev.Value - (LatestAnnualValue(annual, CostOfRevenue, 1) ?? double.NaN) : null);
 
             // F6: Δ gross margin improved
-            if (gpCurrent.HasValue && gpPrev.HasValue && revCurrent is > 0 && revPrev is > 0)
+            if (gpCurrent is double gpC && !double.IsNaN(gpC) &&
+                gpPrev is double gpP && !double.IsNaN(gpP) &&
+                revCurrent is > 0 && revPrev is > 0)
             {
                 scored++;
-                if (gpCurrent.Value / revCurrent.Value > gpPrev.Value / revPrev.Value) score++;
+                if (gpC / revCurrent.Value > gpP / revPrev.Value) score++;
             }
 
             // F7: Asset turnover improved
@@ -392,6 +413,24 @@ public static class EdgarMetricsComputer
             .Select(r => (double?)r.Value)
             .FirstOrDefault();
 
+    private static double? LatestAnnualSkip(IEnumerable<EdgarFundamental> annual, Func<EdgarFundamental, bool> predicate, int skip) =>
+        annual
+            .Where(predicate)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Skip(skip)
+            .Select(r => (double?)r.Value)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// Builds a lookup of revenue values by PeriodEnd, matching any revenue concept.
+    /// Uses TryAdd so the first match per period wins (dedup-safe).
+    /// </summary>
+    private static Dictionary<DateOnly, double> BuildRevenueMap(IEnumerable<EdgarFundamental> rows) =>
+        rows
+            .Where(IsRevenue)
+            .GroupBy(r => r.PeriodEnd)
+            .ToDictionary(g => g.Key, g => (double)g.First().Value);
+
     /// <summary>Ordinary least-squares slope of an ordered sequence.</summary>
     private static double OlsSlope(IReadOnlyList<double> values)
     {
@@ -410,32 +449,37 @@ public static class EdgarMetricsComputer
     /// <summary>
     /// OLS slope of gross margin over the last 5 annual filings (oldest → newest).
     /// Positive = moat widening; negative = pricing power eroding.
+    /// Falls back to computing gross profit as Revenue − CostOfRevenue when GrossProfit is not filed.
     /// Returns null when fewer than 3 annual filings have both gross profit and revenue.
     /// </summary>
-    private static double? ComputeGrossMarginTrend(
-        IReadOnlyList<EdgarFundamental> annual, string[] revenueMap)
+    private static double? ComputeGrossMarginTrend(IReadOnlyList<EdgarFundamental> annual)
     {
-        // Build revenue lookup by period end
-        var revenueByPeriod = new Dictionary<DateOnly, double>();
-        foreach (var name in revenueMap)
+        var revenueByPeriod = BuildRevenueMap(annual);
+
+        var costByPeriod = annual
+            .Where(r => r.Concept == CostOfRevenue)
+            .ToDictionary(r => r.PeriodEnd, r => (double)r.Value);
+
+        // Build gross profit per period: prefer filed GrossProfit, fall back to Revenue − COGS
+        var gpByPeriod = new Dictionary<DateOnly, double>();
+        foreach (var r in annual.Where(r => r.Concept == GrossProfit))
+            gpByPeriod.TryAdd(r.PeriodEnd, (double)r.Value);
+
+        foreach (var (period, rev) in revenueByPeriod)
         {
-            foreach (var r in annual.Where(x => x.Concept == name))
-                revenueByPeriod.TryAdd(r.PeriodEnd, (double)r.Value);
-            if (revenueByPeriod.Count > 0) break;
+            if (!gpByPeriod.ContainsKey(period) && costByPeriod.TryGetValue(period, out var cogs))
+                gpByPeriod.TryAdd(period, rev - cogs);
         }
 
-        var grossProfitRows = annual
-            .Where(r => r.Concept == GrossProfit && revenueByPeriod.ContainsKey(r.PeriodEnd) && revenueByPeriod[r.PeriodEnd] != 0)
-            .OrderByDescending(r => r.PeriodEnd)
+        var margins = gpByPeriod
+            .Where(kv => revenueByPeriod.ContainsKey(kv.Key) && revenueByPeriod[kv.Key] != 0)
+            .OrderByDescending(kv => kv.Key)
             .Take(5)
-            .OrderBy(r => r.PeriodEnd)
+            .OrderBy(kv => kv.Key)
+            .Select(kv => kv.Value / revenueByPeriod[kv.Key])
             .ToList();
 
-        if (grossProfitRows.Count < 3) return null;
-
-        var margins = grossProfitRows
-            .Select(r => (double)r.Value / revenueByPeriod[r.PeriodEnd])
-            .ToArray();
+        if (margins.Count < 3) return null;
 
         return OlsSlope(margins);
     }
@@ -446,10 +490,155 @@ public static class EdgarMetricsComputer
     /// </summary>
     private static double? ComputeInterestCoverage(IReadOnlyList<EdgarFundamental> annual)
     {
-        var ebit     = LatestAnnualSingle(annual, OperatingIncome);
+        var ebit = LatestAnnualSingle(annual, OperatingIncome);
         var interest = LatestAnnualSingle(annual, InterestExpense);
 
         if (ebit is null || interest is null || interest.Value <= 0) return null;
         return ebit.Value / interest.Value;
+    }
+
+    /// <summary>
+    /// YoY change in weighted-average diluted shares outstanding.
+    /// Negative = net buybacks (shareholder-friendly); positive = dilution.
+    /// Expressed as a fraction (0.03 = 3% dilution).
+    /// </summary>
+    private static double? ComputeDilutionRate(IReadOnlyList<EdgarFundamental> annual)
+    {
+        var shares = annual
+            .Where(r => r.Concept == DilutedShares)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(2)
+            .ToList();
+
+        if (shares.Count < 2) return null;
+
+        var current = (double)shares[0].Value;
+        var prior = (double)shares[1].Value;
+
+        if (prior <= 0) return null;
+        return (current - prior) / prior;
+    }
+
+    /// <summary>
+    /// OLS slope of SGA/Revenue over the last 5 annual filings (oldest → newest).
+    /// Negative = improving operating leverage (scale economies).
+    /// Positive = SGA growing faster than revenue (loss of efficiency).
+    /// Returns null when fewer than 3 annual filings have both SGA and revenue.
+    /// </summary>
+    private static double? ComputeSgaToRevenueTrend(IReadOnlyList<EdgarFundamental> annual)
+    {
+        var revenueByPeriod = BuildRevenueMap(annual);
+
+        var sgaRows = annual
+            .Where(r => r.Concept == Sga && revenueByPeriod.ContainsKey(r.PeriodEnd) && revenueByPeriod[r.PeriodEnd] != 0)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(5)
+            .OrderBy(r => r.PeriodEnd)
+            .ToList();
+
+        if (sgaRows.Count < 3) return null;
+
+        var ratios = sgaRows
+            .Select(r => (double)r.Value / revenueByPeriod[r.PeriodEnd])
+            .ToList();
+
+        return OlsSlope(ratios);
+    }
+
+    /// <summary>
+    /// OLS slope of net margin (NI/Revenue) over the last 8 quarterly periods.
+    /// Positive = margin expanding; negative = compression.
+    /// More responsive than annual-only NetMarginLatest — catches trends between 10-K filings.
+    /// </summary>
+    private static double? ComputeNetMarginSlope8Q(IReadOnlyList<EdgarFundamental> quarterly)
+    {
+        var niQ = quarterly
+            .Where(r => r.Concept == NetIncomeLoss)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(8)
+            .ToDictionary(r => r.PeriodEnd, r => (double)r.Value);
+
+        if (niQ.Count < 4) return null;
+
+        var revMap = BuildRevenueMap(quarterly);
+
+        var margins = niQ.Keys
+            .Where(d => revMap.ContainsKey(d) && revMap[d] != 0)
+            .OrderBy(d => d)
+            .Select(d => niQ[d] / revMap[d])
+            .ToList();
+
+        if (margins.Count < 4) return null;
+        return OlsSlope(margins);
+    }
+
+    /// <summary>
+    /// OLS slope of YoY quarterly revenue growth rates over the last 6 quarters.
+    /// For each quarter, computes (Revenue_Q − Revenue_Q-4) / Revenue_Q-4.
+    /// Positive slope = growth is accelerating (inflection point — O'Neil "C" criterion).
+    /// Negative slope = deceleration, even if absolute growth is still positive.
+    /// </summary>
+    private static double? ComputeRevenueGrowthAcceleration(IReadOnlyList<EdgarFundamental> quarterly)
+    {
+        var revByPeriod = quarterly
+            .Where(IsRevenue)
+            .OrderByDescending(r => r.PeriodEnd)
+            .GroupBy(r => r.PeriodEnd)
+            .ToDictionary(g => g.Key, g => (double)g.First().Value);
+
+        if (revByPeriod.Count < 8) return null; // need 6 quarters + 4 prior quarters for YoY
+
+        var periods = revByPeriod.Keys.OrderByDescending(d => d).ToList();
+
+        var growthRates = new List<double>();
+        for (int i = 0; i < Math.Min(6, periods.Count - 4); i++)
+        {
+            var current = periods[i];
+            // Find the period ~4 quarters back (closest to 365 days prior)
+            var targetPrior = current.AddDays(-365);
+            var prior = periods.Skip(i + 1)
+                .OrderBy(d => Math.Abs(d.DayNumber - targetPrior.DayNumber))
+                .FirstOrDefault();
+
+            if (prior == default || !revByPeriod.TryGetValue(prior, out var priorRev) || priorRev <= 0)
+                continue;
+
+            growthRates.Add((revByPeriod[current] - priorRev) / priorRev);
+        }
+
+        if (growthRates.Count < 4) return null;
+
+        // Reverse so oldest is first for OLS (slope direction: positive = accelerating)
+        growthRates.Reverse();
+        return OlsSlope(growthRates);
+    }
+
+    /// <summary>
+    /// OLS slope of quarterly ROE (NI/Equity) over the last 6 quarters.
+    /// Positive = capital efficiency improving (cyclical turn or scale).
+    /// Negative = returns deteriorating.
+    /// </summary>
+    private static double? ComputeQuarterlyRoeTrend(IReadOnlyList<EdgarFundamental> quarterly)
+    {
+        var niQ = quarterly
+            .Where(r => r.Concept == NetIncomeLoss)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(8)
+            .ToDictionary(r => r.PeriodEnd, r => (double)r.Value);
+
+        var eqQ = quarterly
+            .Where(r => r.Concept == StockholdersEquity)
+            .ToDictionary(r => r.PeriodEnd, r => (double)r.Value);
+
+        if (niQ.Count < 4) return null;
+
+        var roeValues = niQ.Keys
+            .Where(d => eqQ.ContainsKey(d) && eqQ[d] != 0)
+            .OrderBy(d => d)
+            .Select(d => niQ[d] / eqQ[d])
+            .ToList();
+
+        if (roeValues.Count < 4) return null;
+        return OlsSlope(roeValues);
     }
 }

@@ -166,7 +166,7 @@ public sealed class RingFeatureBuilderTests
     public void Build_FinvizPresent_RsiAndShortFloatPopulated()
     {
         var finviz = new FinvizSnapshot { Id = 1, StockId = 1, Date = DateOnly.MinValue, Rsi14 = 60.0, ShortFloat = 0.05, InstitutionalOwnership = 0.70 };
-        var data = EmptyData() with { LatestFinviz = finviz };
+        var data = EmptyData() with { FinvizHistory = [finviz] };
         var vec = RingFeatureBuilder.Build(data, FullRing());
 
         vec.Rsi14.Should().BeApproximately(0.60f, 0.001f);

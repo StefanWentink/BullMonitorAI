@@ -15,13 +15,17 @@ namespace BullMonitor.Data.Analysis.Models;
 /// <param name="Icon">Single emoji icon shown on the chip.</param>
 /// <param name="Tooltip">Full explanation shown on hover — why this modifier fired and what it means.</param>
 /// <param name="Points">Score adjustment: positive = bonus, negative = penalty.</param>
+/// <param name="SignalType">Actionable classification: Buy, TakeProfit, Exit, etc.</param>
 public record ConvictionModifier(
     string Key,
     string Label,
     string Icon,
     string Tooltip,
-    double Points)
+    double Points,
+    ConvictionSignalType SignalType)
 {
     public bool IsBonus  => Points > 0;
     public bool IsMalus  => Points < 0;
+    public bool IsSellSignal => SignalType is ConvictionSignalType.TakeProfit
+        or ConvictionSignalType.ReducePosition or ConvictionSignalType.Exit;
 }

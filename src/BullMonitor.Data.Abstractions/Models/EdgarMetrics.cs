@@ -112,4 +112,56 @@ public record EdgarMetrics
     /// Null when either concept is unavailable or interest expense is zero.
     /// </summary>
     public double? InterestCoverage { get; init; }
+
+    // ── Untapped EDGAR signals ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// SBC-adjusted free cash flow margin: (OCF − CapEx − SBC) / Revenue.
+    /// More conservative than <see cref="FcfMarginLatest"/> for tech companies
+    /// that fund growth via stock-based compensation (dilution cost).
+    /// Null when SBC, OCF, CapEx, or Revenue is unavailable.
+    /// </summary>
+    public double? SbcAdjustedFcfMargin { get; init; }
+
+    /// <summary>
+    /// Year-over-year change in weighted-average diluted shares outstanding.
+    /// Expressed as a fraction: 0.03 = 3% dilution; −0.02 = 2% buyback.
+    /// Negative = shareholder-friendly capital allocation.
+    /// Null when fewer than 2 annual filings report share count.
+    /// </summary>
+    public double? DilutionRate { get; init; }
+
+    /// <summary>
+    /// OLS slope of SGA/Revenue over the last 5 annual 10-K filings (oldest → newest).
+    /// Negative = improving operating leverage (fixed costs amortised over growing revenue).
+    /// Positive = SGA growing faster than revenue (loss of scale efficiency).
+    /// Null when fewer than 3 annual filings have both SGA and revenue.
+    /// </summary>
+    public double? SgaToRevenueTrend { get; init; }
+
+    // ── Quarterly trend metrics ───────────────────────────────────────────────────
+
+    /// <summary>
+    /// OLS slope of net margin (NI/Revenue) over the last 8 quarterly periods.
+    /// Positive = margin expanding between annual filings.
+    /// More responsive than <see cref="NetMarginLatest"/> which updates only annually.
+    /// Null when fewer than 4 quarters have both NI and revenue.
+    /// </summary>
+    public double? NetMarginSlope8Q { get; init; }
+
+    /// <summary>
+    /// OLS slope of YoY quarterly revenue growth rates over 6 quarters.
+    /// Positive = growth accelerating (inflection point); negative = decelerating.
+    /// Catches momentum shifts 2-3 quarters before annual CAGR moves.
+    /// Null when fewer than 8 quarterly revenue records exist (need 4 for YoY + 4 growth rates).
+    /// </summary>
+    public double? RevenueGrowthAcceleration6Q { get; init; }
+
+    /// <summary>
+    /// OLS slope of quarterly ROE (NI/Equity) over 6 quarters.
+    /// Positive = capital efficiency improving (cyclical turn or scale economies).
+    /// Negative = returns deteriorating despite potentially flat annual ROE.
+    /// Null when fewer than 4 quarters have both NI and equity.
+    /// </summary>
+    public double? QuarterlyRoeTrend6Q { get; init; }
 }

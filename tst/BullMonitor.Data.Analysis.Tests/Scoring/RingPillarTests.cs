@@ -206,8 +206,7 @@ public sealed class RingPillarTests
         {
             Stock    = AStock(),
             RsRating = rs,
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 Rsi14                  = rsi,
                 RelativeVolume         = relVol,
                 Sma20Distance          = sma20,
@@ -217,7 +216,7 @@ public sealed class RingPillarTests
                 PerfMonth              = month,
                 PerfQuarter            = quarter,
                 PerfHalfYear           = halfYear,
-            },
+            }],
         };
 
     private static StockAnalysisData ConvictionData(
@@ -237,13 +236,13 @@ public sealed class RingPillarTests
                     AnalystSellCount       = sell,
                 },
             ],
-            LatestFinviz = shortFloat.HasValue || instOwnership.HasValue
-                ? new FinvizSnapshot
+            FinvizHistory = shortFloat.HasValue || instOwnership.HasValue
+                ? [new FinvizSnapshot
                   {
                       ShortFloat           = shortFloat,
                       InstitutionalOwnership = instOwnership,
-                  }
-                : null,
+                  }]
+                : [],
         };
 
     private static StockAnalysisData GrowthData(
@@ -290,7 +289,7 @@ public sealed class RingPillarTests
                 FcfMarginLatest   = fcfMargin,
                 DebtTrend         = debtTrend,
             },
-            LatestFinviz = new FinvizSnapshot { CurrentRatio = (decimal)currentRatio },
+            FinvizHistory = [new FinvizSnapshot { CurrentRatio = (decimal)currentRatio }],
         };
 
     private static StockAnalysisData FullRingData() =>
@@ -331,8 +330,7 @@ public sealed class RingPillarTests
                 EpsCagr5Y         = 0.22,
                 PiotroskiScore    = 7,
             },
-            LatestFinviz = new FinvizSnapshot
-            {
+            FinvizHistory = [new FinvizSnapshot {
                 Rsi14                    = 58,
                 RelativeVolume           = 1.8,
                 Sma20Distance            = 0.04,
@@ -345,6 +343,6 @@ public sealed class RingPillarTests
                 ShortFloat               = 0.03,
                 InstitutionalOwnership   = 0.58,
                 CurrentRatio             = 2.1m,
-            },
+            }],
         };
 }
