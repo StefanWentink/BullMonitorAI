@@ -40,6 +40,10 @@ export class SyncService {
       `${this.base}/sync/macro/history?years=${years}`, null);
   }
 
+  syncPolygonPrices(): Observable<SyncResult> {
+    return this.http.post<SyncResult>(`${this.base}/sync/prices/polygon`, null);
+  }
+
   syncFinra(): Observable<void> {
     return this.http.post<void>(`${this.base}/sync/finra`, null);
   }

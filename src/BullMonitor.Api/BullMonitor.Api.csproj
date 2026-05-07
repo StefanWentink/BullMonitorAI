@@ -35,6 +35,7 @@
     <ProjectReference Include="..\BullMonitor.Mine.Finviz\BullMonitor.Mine.Finviz.csproj" />
     <ProjectReference Include="..\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
     <ProjectReference Include="..\BullMonitor.ServiceDefaults\BullMonitor.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.Polygon\BullMonitor.Mine.Polygon.csproj" />
   </ItemGroup>
 
     <ItemGroup>

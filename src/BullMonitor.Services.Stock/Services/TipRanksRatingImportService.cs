@@ -41,23 +41,32 @@ public sealed class TipRanksRatingImportService(
     protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateOnly date)
         => data.ToRatingEntity(stockId, date);
 
-    // TipRanks supplies a single-session close + volume (Open/High/Low all equal Close).
-    // It is used as the volume source when no Yahoo price has been recorded yet for today.
+    // Insert real OHLCV bars from TipRanks PriceHistory (sourced from stock-aianalyst payload).
+    // Only bars newer than the latest stored price are inserted — no flat snapshot bars.
     protected override async Task AlsoSync(
         TipRanksData data,
         int stockId,
+        string symbol,
         DateOnly date,
         CancellationToken cancellationToken)
     {
-        if (data.LatestPrice is not null)
+        var latestPrice = await StockPriceQuery.GetLatestForStock(stockId, cancellationToken);
+        var latestStored = latestPrice?.Date;
+
+        // 1. Insert real OHLCV bars from TipRanks historical price data (lags 2-3 days)
+        if (data.PriceHistory.Count > 0)
         {
-            var existingPrice = await StockPriceQuery.GetForStockOnDate(stockId, date, cancellationToken);
-            if (existingPrice is null)
+            var newBars = latestStored is null
+                ? data.PriceHistory
+                : data.PriceHistory.Where(p => p.Date > latestStored).ToList();
+
+            if (newBars.Count > 0)
             {
-                await StockPriceRepository.Insert(data.LatestPrice.ToEntity(stockId), cancellationToken);
+                var entities = newBars.Select(p => p.ToEntity(stockId)).ToList();
+                await StockPriceRepository.Insert(entities, cancellationToken);
                 Logger.LogDebug(
-                    "Saved TipRanks price for stock {StockId}: close={Price} volume={Volume}",
-                    stockId, data.LatestPrice.Close, data.LatestPrice.Volume);
+                    "Inserted {Count} price bars for {Symbol} from TipRanks history (latest stored: {Date})",
+                    entities.Count, symbol, latestStored);
             }
         }
 

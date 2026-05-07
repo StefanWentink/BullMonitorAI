@@ -1,5 +1,6 @@
 using BullMonitor.Api.Extensions;
 using BullMonitor.Application.Commands;
+using BullMonitor.Services.Stock.Interfaces;
 using BullMonitor.Services.Stock.Services;
 
 namespace BullMonitor.Api.Endpoints;
@@ -29,6 +30,10 @@ internal static class SyncEndpoints
         group.MapPost("/prices", SyncPricesAllAsync)
             .WithName("SyncAllLatestPrices")
             .WithSummary("Fire-and-forget: fetches missing daily prices for all active stocks up to today.");
+
+        group.MapPost("/prices/polygon", SyncPricesPolygonAsync)
+            .WithName("SyncPricesPolygon")
+            .WithSummary("Bulk-fills missing prices for all active stocks using Polygon.io grouped daily bars. One API call per missing trading day.");
 
         group.MapPost("/prices/{symbol}", SyncPricesBySymbolAsync)
             .WithName("SyncLatestPriceBySymbol")
@@ -114,6 +119,18 @@ internal static class SyncEndpoints
         SyncProgressService progressService,
         IHostApplicationLifetime lifetime) =>
         SyncEndpointHelper.AcceptCommand(new SyncPricesAllCommand(), "prices", scopeFactory, progressService, lifetime);
+
+    private static IResult SyncPricesPolygonAsync(
+        IServiceScopeFactory scopeFactory,
+        SyncProgressService progressService,
+        IHostApplicationLifetime lifetime) =>
+        SyncEndpointHelper.AcceptAsync(
+            async (sp, ct) =>
+            {
+                var svc = sp.GetRequiredService<IPriceImportService>();
+                await svc.BulkFillFromPolygon(ct);
+            },
+            "polygon-prices", scopeFactory, progressService, lifetime);
 
     private static async Task<IResult> SyncPricesBySymbolAsync(
         string symbol,

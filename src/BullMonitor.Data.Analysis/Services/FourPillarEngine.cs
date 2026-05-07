@@ -227,25 +227,35 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Estimate Revisions (30% of Trajectory): Zacks rank direction, EPS estimate revision, PT velocity, analyst upside.
+    /// Estimate Revisions (30% of Trajectory): Zacks rank direction, EPS estimate revision,
+    /// PT velocity, analyst upside, and revision breadth (how many analysts revised, not just magnitude).
     /// </summary>
     private static double? ComputeEstimateRevisions(StockAnalysisData data, ScoreDimension? estimateEngine)
     {
         double? L(string name) => estimateEngine?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
+        var revisionBreadth = ComputeRevisionBreadth(data.AnalystRatings);
+
         ScoreDimension[] leaves =
         [
-            new("ZacksRankLevel",        "Zacks Rank",        "", 0, L("ZacksRankLevel"),        0.25, []),
-            new("EpsEstimateRevision",   "EPS Revision (30d)","", 1, L("EpsEstimateRevision"),   0.25, []),
-            new("PtRevisionVelocity",    "PT Velocity (90d)", "", 2, L("PtRevisionVelocity"),    0.25, []),
-            new("AnalystUpside",         "Analyst Upside",    "", 3, L("AnalystUpside"),         0.25, []),
+            new("ZacksRankLevel",        "Zacks Rank",             "", 0, L("ZacksRankLevel"),        0.20, []),
+            new("EpsEstimateRevision",   "EPS Revision (30d)",     "", 1, L("EpsEstimateRevision"),   0.20, []),
+            new("PtRevisionVelocity",    "PT Velocity (90d)",      "", 2, L("PtRevisionVelocity"),    0.20, []),
+            new("AnalystUpside",         "Analyst Upside",         "", 3, L("AnalystUpside"),         0.20, []),
+            new("RevisionBreadth",       "Revision Breadth (30d)", "", 4, revisionBreadth,            0.20, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
     }
 
     /// <summary>
-    /// Earnings Proof (25% of Trajectory): EPS beat streak, revenue beat streak, latest surprise, surprise acceleration.
+    /// Earnings Proof (25% of Trajectory): EPS beat streak, revenue beat streak, dual beat pattern,
+    /// latest surprise, surprise acceleration (OLS slope across last 4 quarters).
+    /// <para>
+    /// The dual beat pattern captures guidance durability: a company beating on BOTH EPS and revenue
+    /// for 3+ consecutive quarters signals structural demand, not accounting tricks or cost-cutting.
+    /// This separates transient momentum from durable re-ratings.
+    /// </para>
     /// </summary>
     private static double? ComputeEarningsProof(StockAnalysisData data, ScoreDimension? growth)
     {
@@ -255,12 +265,15 @@ internal static class FourPillarEngine
         var surpriseAccel = ComputeEpsSurpriseAccelerationLocal(data.EarningsHistory);
         double? surpriseAccelScore = surpriseAccel.HasValue ? ScoringCurves.GrowthAcceleration(surpriseAccel.Value) * 100.0 : null;
 
+        var dualBeatScore = ComputeDualBeatStreak(data.EarningsHistory);
+
         ScoreDimension[] leaves =
         [
-            new("EpsBeatStreak",          "EPS Beat Streak",      "", 0, L("EpsBeatStreak"),      0.30, []),
-            new("RevenueBeatStreak",      "Revenue Beat Streak",  "", 1, L("RevenueBeatStreak"),  0.25, []),
-            new("EpsSurprise",            "Latest EPS Surprise",  "", 2, L("EpsSurprise"),        0.25, []),
-            new("SurpriseAcceleration",   "Surprise Acceleration","", 3, surpriseAccelScore,      0.20, []),
+            new("EpsBeatStreak",          "EPS Beat Streak",        "", 0, L("EpsBeatStreak"),      0.20, []),
+            new("RevenueBeatStreak",      "Revenue Beat Streak",    "", 1, L("RevenueBeatStreak"),  0.15, []),
+            new("DualBeatPattern",        "Dual Beat Pattern",      "", 2, dualBeatScore,           0.25, []),
+            new("EpsSurprise",            "Latest EPS Surprise",    "", 3, L("EpsSurprise"),        0.15, []),
+            new("SurpriseAcceleration",   "Surprise Acceleration",  "", 4, surpriseAccelScore,      0.25, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -295,6 +308,76 @@ internal static class FourPillarEngine
             den += (i - meanX) * (i - meanX);
         }
         return den == 0 ? 0.0 : num / den;
+    }
+
+    /// <summary>
+    /// Dual Beat Streak: counts consecutive quarters where BOTH EPS and revenue surprised positively.
+    /// A dual beat signals structural demand and guidance durability — not just cost-cutting or one-off items.
+    /// <para>
+    /// Score mapping: 0 dual beats = 0, 1 = 30, 2 = 55, 3 = 80, 4+ = 100.
+    /// </para>
+    /// </summary>
+    private static double? ComputeDualBeatStreak(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        if (records.Count == 0) return null;
+
+        var ordered = records
+            .OrderByDescending(r => r.FiscalYear)
+            .ThenByDescending(r => r.FiscalQuarter);
+
+        var streak = 0;
+        foreach (var r in ordered)
+        {
+            if (!r.EpsSurprisePercent.HasValue || !r.RevenueSurprisePercent.HasValue)
+                continue;
+
+            if (r.EpsSurprisePercent > 0 && r.RevenueSurprisePercent > 0)
+                streak++;
+            else
+                break;
+        }
+
+        return streak switch
+        {
+            0 => 0.0,
+            1 => 30.0,
+            2 => 55.0,
+            3 => 80.0,
+            _ => 100.0,
+        };
+    }
+
+    /// <summary>
+    /// Revision Breadth (30d): ratio of distinct analysts who raised their PT in the last 30 days
+    /// vs total distinct analysts who issued any rating in that window.
+    /// <para>
+    /// A broad revision (many analysts revising up) signals consensus shift, not a single outlier.
+    /// Score: breadth 0% = 0, 50% = 50, 80%+ = 100 (linear).
+    /// </para>
+    /// </summary>
+    private static double? ComputeRevisionBreadth(IReadOnlyList<TipRanksAnalystRating> ratings)
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+        var recent = ratings.Where(r => r.Date >= cutoff).ToList();
+
+        if (recent.Count < 2) return null;
+
+        var totalAnalysts = recent
+            .Select(r => r.AnalystName ?? r.AnalystFirm ?? r.ExternalId)
+            .Distinct()
+            .Count();
+
+        if (totalAnalysts == 0) return null;
+
+        var upwardRevisions = recent
+            .Where(r => r.PriceTarget.HasValue && r.PreviousPriceTarget.HasValue
+                        && r.PriceTarget > r.PreviousPriceTarget)
+            .Select(r => r.AnalystName ?? r.AnalystFirm ?? r.ExternalId)
+            .Distinct()
+            .Count();
+
+        var breadthRatio = (double)upwardRevisions / totalAnalysts;
+        return Math.Min(100.0, breadthRatio * 125.0); // 80% breadth = 100
     }
 
     /// <summary>
@@ -379,7 +462,7 @@ internal static class FourPillarEngine
     }
 
     // ── Timing — "Is there an unpriced catalyst RIGHT NOW?" ──────────────────────
-    // Weighted: FreshCatalysts 40%, SentimentShift 30%, PriceLagDetection 30%
+    // Weighted: FreshCatalysts 35%, SentimentShift 25%, PriceLagDetection 25%, EarningsProximity 15%
 
     private static (double? TimingScore,
                     double? FreshCatalystsScore,
@@ -393,12 +476,14 @@ internal static class FourPillarEngine
         var freshCatalysts = ComputeFreshCatalysts(data, estimateEngine, options);
         var sentimentShift = ComputeSentimentShift(data);
         var priceLag = ComputePriceLagDetection(data, estimateEngine);
+        var earningsProximity = ComputeEarningsProximity(data);
 
         ScoreDimension[] subPillars =
         [
-            new("FreshCatalystsScore",      "Fresh Catalysts",       "", 0, freshCatalysts, 0.40, []),
-            new("SentimentShiftScore",      "Sentiment Shift",       "", 1, sentimentShift, 0.30, []),
-            new("PriceLagDetectionScore",   "Price Lag Detection",   "", 2, priceLag,       0.30, []),
+            new("FreshCatalystsScore",      "Fresh Catalysts",       "", 0, freshCatalysts,     0.35, []),
+            new("SentimentShiftScore",      "Sentiment Shift",       "", 1, sentimentShift,     0.25, []),
+            new("PriceLagDetectionScore",   "Price Lag Detection",   "", 2, priceLag,           0.25, []),
+            new("EarningsProximityScore",   "Earnings Proximity",    "", 3, earningsProximity,  0.15, []),
         ];
 
         var timingScore = StockScoringEngine.WeightedDimensionScore(subPillars);
@@ -406,7 +491,7 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Fresh Catalysts (40% of Timing): PT revision burst (14d), recent insider buy, consensus drift acceleration, post-earnings PEAD.
+    /// Fresh Catalysts (35% of Timing): PT revision burst (14d), recent insider buy, consensus drift acceleration, post-earnings PEAD, options activity spike.
     /// </summary>
     private static double? ComputeFreshCatalysts(StockAnalysisData data, ScoreDimension? estimateEngine, StockAnalysisOptions options)
     {
@@ -420,12 +505,15 @@ internal static class FourPillarEngine
 
         double? peadScore = ComputePostEarningsDriftScore(data);
 
+        double? optionsSpikeScore = ComputeOptionsActivitySpike(data);
+
         ScoreDimension[] leaves =
         [
-            new("PtRevisionBurst14D",     "PT Revision Burst (14d)",   "", 0, ptBurstScore,        0.30, []),
-            new("InsiderBuyRecency",      "Recent Insider Buy",        "", 1, insiderRecencyScore, 0.25, []),
-            new("ConsensusDriftAccel",    "Consensus Drift (30d)",     "", 2, consensusDriftScore, 0.25, []),
-            new("PostEarningsDrift",      "Post-Earnings Drift (<14d)","", 3, peadScore,           0.20, []),
+            new("PtRevisionBurst14D",     "PT Revision Burst (14d)",   "", 0, ptBurstScore,        0.25, []),
+            new("InsiderBuyRecency",      "Recent Insider Buy",        "", 1, insiderRecencyScore, 0.20, []),
+            new("ConsensusDriftAccel",    "Consensus Drift (30d)",     "", 2, consensusDriftScore, 0.20, []),
+            new("PostEarningsDrift",      "Post-Earnings Drift (<14d)","", 3, peadScore,           0.15, []),
+            new("OptionsActivitySpike",   "Options Activity Spike",    "", 4, optionsSpikeScore,   0.20, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -500,38 +588,56 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Sentiment Shift (30% of Timing): News sentiment, blogger sentiment, SmartScore change, recent analyst upgrade.
+    /// Sentiment Shift (25% of Timing): SmartScore trajectory, Zacks rank delta, insider sell pressure,
+    /// news sentiment, recent analyst upgrade.
     /// </summary>
     private static double? ComputeSentimentShift(StockAnalysisData data)
     {
         var tr = data.LatestTipRanks;
         var prev = data.PreviousTipRanks;
+        var oldest = data.OldestTipRanks;
 
         double? newsScore = tr?.NewsSentimentScore is double ns ? ScoringCurves.NewsSentiment(ns) * 100.0 : null;
-        double? bloggerScore = tr?.BloggerRatioPositive is double bp ? ScoringCurves.BloggerSentiment(bp) * 100.0 : null;
 
-        double? smartScoreChangeScore = null;
+        // SmartScore trajectory — continuous sigmoid, compares recent delta vs 21d trend.
+        // A fresh improvement scores higher than a "dip recovery" back to the same level.
+        double? smartScoreTrajectoryScore = null;
         if (tr?.SmartScore is int curr && prev?.SmartScore is int prevSs)
         {
-            var delta = curr - prevSs;
-            smartScoreChangeScore = delta switch
-            {
-                >= 2 => 100.0,
-                1 => 75.0,
-                0 => 50.0,
-                -1 => 25.0,
-                _ => 5.0,
-            };
+            var recentDelta = curr - prevSs;        // 7d delta
+            var trendDelta = oldest?.SmartScore is int oldSs ? curr - oldSs : recentDelta; // ~21d delta
+
+            // Blend: recent matters more, but trend context penalizes "dip recovery"
+            var blended = recentDelta * 0.6 + trendDelta * 0.4;
+            // Continuous sigmoid: maps [-3, +3] → [0, 100] with inflection at 0 → 45
+            smartScoreTrajectoryScore = 100.0 / (1.0 + Math.Exp(-1.5 * blended));
         }
+
+        // Zacks rank delta — week-over-week and full-window comparison.
+        // Lower Zacks rank = better (1=Strong Buy, 5=Strong Sell), so negative delta = improvement.
+        double? zacksRankDeltaScore = null;
+        if (data.LatestZacks?.ZacksRank is byte currentZacks && data.PreviousZacks?.ZacksRank is byte prevZacks)
+        {
+            var weekDelta = (int)currentZacks - prevZacks;  // negative = improved
+            var trendDelta = data.OldestZacks?.ZacksRank is byte oldZacks ? (int)currentZacks - oldZacks : weekDelta;
+            var blended = weekDelta * 0.6 + trendDelta * 0.4;
+            // Map [-3, +3] → [100, 0]: −2 improvement = 95, 0 = 40, +2 worsening = 5
+            zacksRankDeltaScore = 100.0 / (1.0 + Math.Exp(2.0 * blended));
+        }
+
+        // Insider sell pressure — mirrors buy logic but inverted.
+        // Many recent sellers = strong negative signal, no sellers = neutral/positive.
+        double? insiderSellPressure = ComputeInsiderSellPressure(data);
 
         double? upgradeScore = ComputeRecentUpgradeScore(data);
 
         ScoreDimension[] leaves =
         [
-            new("NewsSentiment",       "News Sentiment",        "", 0, newsScore,             0.30, []),
-            new("BloggerSentiment",    "Blogger Sentiment",     "", 1, bloggerScore,          0.25, []),
-            new("SmartScoreChange",    "SmartScore Change (7d)","", 2, smartScoreChangeScore, 0.25, []),
-            new("RecentUpgrade",       "Analyst Upgrade (<30d)","", 3, upgradeScore,          0.20, []),
+            new("SmartScoreTrajectory", "SmartScore Trajectory",   "", 0, smartScoreTrajectoryScore, 0.25, []),
+            new("ZacksRankDelta",       "Zacks Rank Delta",        "", 1, zacksRankDeltaScore,       0.20, []),
+            new("InsiderSellPressure",  "Insider Sell Pressure",   "", 2, insiderSellPressure,       0.20, []),
+            new("NewsSentiment",        "News Sentiment",          "", 3, newsScore,                 0.20, []),
+            new("RecentUpgrade",        "Analyst Upgrade (<30d)",  "", 4, upgradeScore,              0.15, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -552,28 +658,195 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
+    /// Insider sell pressure: distinct sellers × recency decay.
+    /// Inverted scale: 0 sellers in 30d = 85 (no sell pressure = positive), 3+ distinct sellers = 10.
+    /// </summary>
+    private static double? ComputeInsiderSellPressure(StockAnalysisData data)
+    {
+        if (data.InsiderTransactions.Count == 0) return null;
+
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+        var recentSells = data.InsiderTransactions
+            .Where(t => t.Date >= cutoff &&
+                        string.Equals(t.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (recentSells.Count == 0) return 85.0; // no sellers = positive signal
+
+        var distinctSellers = recentSells.Select(t => t.InsiderName).Distinct().Count();
+
+        // Recency weighting: more recent sells weigh heavier
+        var recencyWeight = recentSells.Average(t =>
+        {
+            var daysSince = (DateTime.UtcNow.Date - t.Date.ToDateTime(TimeOnly.MinValue)).Days;
+            return Math.Exp(-daysSince / 15.0); // halflife ~15 days
+        });
+
+        // Combined pressure: sellers × recency
+        var pressure = distinctSellers * recencyWeight;
+        // Map: 0 = 85, 1 = 60, 2 = 35, 3+ = 10
+        return Math.Max(5.0, 85.0 - pressure * 25.0);
+    }
+
+    /// <summary>
+    /// Options activity spike: detects unusual call/put activity relative to recent average.
+    /// High call-side spike = bullish catalyst bet, high put-side = bearish hedge.
+    /// </summary>
+    private static double? ComputeOptionsActivitySpike(StockAnalysisData data)
+    {
+        if (data.OptionsFlow.Count < 5) return null;
+
+        var latest = data.OptionsFlow[0];
+        if (latest.CallVolume is not > 0) return null;
+
+        var avgCallVol = data.OptionsFlow.Skip(1).Take(10)
+            .Where(o => o.CallVolume is > 0)
+            .Select(o => (double)o.CallVolume!.Value)
+            .DefaultIfEmpty(0)
+            .Average();
+
+        if (avgCallVol <= 0) return null;
+
+        var callSpike = (double)latest.CallVolume.Value / avgCallVol;
+        var putCallRatio = latest.PutVolume is > 0
+            ? (double)latest.PutVolume.Value / (double)latest.CallVolume.Value
+            : 0.5;
+
+        // High call spike with low P/C ratio = bullish catalyst bet
+        if (callSpike >= 3.0 && putCallRatio < 0.5) return 95.0;
+        if (callSpike >= 2.0 && putCallRatio < 0.7) return 80.0;
+        if (callSpike >= 1.5 && putCallRatio < 1.0) return 65.0;
+        if (callSpike >= 1.0) return 45.0;
+
+        // High put spike = bearish, low score
+        if (putCallRatio > 2.0) return 10.0;
+        if (putCallRatio > 1.5) return 20.0;
+
+        return 40.0;
+    }
+
+    /// <summary>
+    /// Earnings proximity: days until next earnings report.
+    /// Stocks approaching earnings with a beat streak get a timing boost — the market hasn't priced
+    /// the upcoming catalyst yet. Far from earnings = neutral (50).
+    /// </summary>
+    private static double? ComputeEarningsProximity(StockAnalysisData data)
+    {
+        if (data.EarningsHistory.Count == 0) return null;
+
+        // Estimate next earnings: most recent earnings date + ~90 days (quarterly cadence)
+        var lastEarnings = data.EarningsHistory
+            .Where(e => e.Date.HasValue)
+            .Select(e => e.Date!.Value)
+            .OrderByDescending(d => d)
+            .FirstOrDefault();
+
+        if (lastEarnings == default) return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var estimatedNext = lastEarnings.AddDays(90); // approximate next quarter
+        var days = estimatedNext.DayNumber - today.DayNumber;
+        if (days < -14) return null; // too far past — no signal
+
+        // Compute EPS beat streak as a quality multiplier
+        var beatStreak = 0;
+        foreach (var e in data.EarningsHistory)
+        {
+            if (e.EpsSurprisePercent is > 0) beatStreak++;
+            else break;
+        }
+
+        // Base proximity score: closer = higher (exponential decay from 100 at day 0)
+        double proximityBase = days switch
+        {
+            <= 3 => 95.0,     // imminent
+            <= 7 => 85.0,     // this week
+            <= 14 => 70.0,    // next two weeks
+            <= 21 => 55.0,    // three weeks
+            <= 30 => 40.0,    // next month
+            <= 60 => 25.0,    // still visible horizon
+            _ => 10.0,        // far away — no timing catalyst
+        };
+
+        // Beat streak multiplier: a stock with 4+ consecutive beats approaching earnings
+        // is a much stronger timing signal than a stock with 0 beats
+        var streakMultiplier = beatStreak switch
+        {
+            >= 4 => 1.3,
+            3 => 1.15,
+            2 => 1.05,
+            1 => 1.0,
+            _ => 0.85,  // no beat streak = slight penalty
+        };
+
+        return Math.Min(100.0, proximityBase * streakMultiplier);
+    }
+
+    /// <summary>
     /// Price Lag Detection (30% of Timing): PT gap widening, analyst upside expanding, institutional buying + flat price, post-earnings drift opportunity.
     /// </summary>
     private static double? ComputePriceLagDetection(StockAnalysisData data, ScoreDimension? estimateEngine)
     {
+        // Distribution-day gate: if the stock is in active decline, PriceLag is a false signal.
+        // A "distribution day" = close < prior close AND volume above 20-day average.
+        // ≥4 distribution days in the last 10 trading days = active breakdown, not a lag.
+        if (IsActivelyDeclining(data.PriceHistory))
+            return 12.0; // Floor: breakdown in progress, not a buying opportunity
+
         double? ptGapScore = ComputePtGapWideningScore(data);
         double? upsideExpandScore = estimateEngine?.SubScores.FirstOrDefault(s => s.Name == "AnalystUpside")?.Score;
 
         // Institutional buying + flat price: hedge fund accumulation is positive but price hasn't moved
         double? instBuyingFlatScore = ComputeInstitutionalBuyingFlatScore(data);
 
-        // Post-earnings drift opportunity: already computed in FreshCatalysts, reuse here
-        double? peadOpportunityScore = ComputePostEarningsDriftScore(data);
+        // Higher-low pattern: detects bullish price structure forming
+        double? higherLowScore = ComputeHigherLowPattern(data.PriceHistory);
 
         ScoreDimension[] leaves =
         [
-            new("PtGapWidening",         "PT Gap Widening",              "", 0, ptGapScore,            0.30, []),
-            new("UpsideExpanding",       "Analyst Upside Expanding",     "", 1, upsideExpandScore,     0.30, []),
+            new("PtGapWidening",         "PT Gap Widening",              "", 0, ptGapScore,            0.25, []),
+            new("UpsideExpanding",       "Analyst Upside Expanding",     "", 1, upsideExpandScore,     0.25, []),
             new("InstBuyingFlat",        "Inst Buying + Flat Price",     "", 2, instBuyingFlatScore,   0.20, []),
-            new("PeadOpportunity",       "PEAD Opportunity",             "", 3, peadOpportunityScore,  0.20, []),
+            new("HigherLowPattern",      "Higher Low Pattern",           "", 3, higherLowScore,        0.30, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Detects active price breakdown: ≥4 distribution days in the last 10 trading days.
+    /// A distribution day = close below prior close AND volume above 20-day average volume.
+    /// Secondary gate: weekly return below −5% also triggers suppression.
+    /// </summary>
+    private static bool IsActivelyDeclining(IReadOnlyList<StockPrice> priceHistory)
+    {
+        if (priceHistory.Count < 11) return false;
+
+        // Compute 20-day average volume (or as many days as available up to 20)
+        var volumeWindow = Math.Min(20, priceHistory.Count);
+        var avgVolume = priceHistory.Take(volumeWindow).Average(p => (double)p.Volume);
+        if (avgVolume <= 0) return false;
+
+        // Count distribution days in the last 10 trading days (index 0 = most recent)
+        var distributionDays = 0;
+        for (int i = 0; i < 10 && i + 1 < priceHistory.Count; i++)
+        {
+            var today = priceHistory[i];
+            var prior = priceHistory[i + 1];
+            if (today.Close < prior.Close && (double)today.Volume > avgVolume)
+                distributionDays++;
+        }
+
+        if (distributionDays >= 4) return true;
+
+        // Secondary: weekly return below −5%
+        if (priceHistory.Count >= 5)
+        {
+            var weekReturn = (double)((priceHistory[0].Close - priceHistory[4].Close) / priceHistory[4].Close);
+            if (weekReturn < -0.05) return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -582,20 +855,21 @@ internal static class FourPillarEngine
     /// </summary>
     private static double? ComputePtGapWideningScore(StockAnalysisData data)
     {
-        // PT velocity from AnalystRatings (90d OLS slope)
         var ptVelocity = ComputePtVelocity90D(data.AnalystRatings);
         if (ptVelocity is null) return null;
 
-        // Price velocity from PriceHistory (90d return)
         var priceVelocity = ComputePriceVelocity90D(data.PriceHistory);
         if (priceVelocity is null) return null;
 
-        // If PT rising (>0) and price flat/down (<=0), gap is widening
-        if (ptVelocity > 0 && priceVelocity <= 0) return 100.0;
-        if (ptVelocity > 0 && priceVelocity > 0 && ptVelocity > priceVelocity * 2) return 75.0; // PT rising 2× faster than price
-        if (ptVelocity > 0) return 50.0; // PT rising, price also rising but slower
+        if (ptVelocity <= 0) return 5.0; // PT flat or declining = no gap signal
 
-        return 0.0;
+        // Gap ratio: how much faster PT is moving vs price. Higher = bigger unpriced gap.
+        var gapRatio = priceVelocity.Value <= 0
+            ? 3.0 + Math.Min(2.0, ptVelocity.Value * 10.0) // PT rising, price flat/down = strong
+            : ptVelocity.Value / Math.Max(0.001, priceVelocity.Value); // both rising, compare speeds
+
+        // Continuous sigmoid mapping: gapRatio 0→20, 1→45, 2→70, 3→85, 5→95
+        return Math.Min(100.0, 20.0 + 80.0 / (1.0 + Math.Exp(-0.8 * (gapRatio - 2.0))));
     }
 
     private static double? ComputePtVelocity90D(IReadOnlyList<TipRanksAnalystRating> ratings)
@@ -643,6 +917,64 @@ internal static class FourPillarEngine
         if (priceVelocity < 0.05) return 75.0; // buying, price barely up = moderate signal
 
         return 50.0; // buying, price rising = neutral (already priced in)
+    }
+
+    /// <summary>
+    /// Higher-low pattern: detects bullish price structure in last 20 trading days.
+    /// Finds swing lows (local minima in 5-day windows) and counts how many consecutive
+    /// lows are higher than the previous low. More higher lows = stronger base forming.
+    /// Score: 0 higher lows = 15 (breakdown), 1 = 35, 2 = 60, 3+ = 90.
+    /// </summary>
+    private static double? ComputeHigherLowPattern(IReadOnlyList<StockPrice> priceHistory)
+    {
+        if (priceHistory.Count < 20) return null;
+
+        // Find swing lows in the last 20 days using 5-day windows
+        var prices = priceHistory.Take(20).Select(p => (double)p.Low).ToList();
+        var swingLows = new List<double>();
+
+        for (int i = 2; i < prices.Count - 2; i++)
+        {
+            if (prices[i] <= prices[i - 1] && prices[i] <= prices[i - 2] &&
+                prices[i] <= prices[i + 1] && prices[i] <= prices[i + 2])
+            {
+                swingLows.Add(prices[i]);
+            }
+        }
+
+        if (swingLows.Count < 2) return 50.0; // insufficient swing lows to detect pattern
+
+        // Count consecutive higher lows (from most recent backward)
+        swingLows.Reverse(); // most recent first
+        var higherLowCount = 0;
+        for (int i = 0; i < swingLows.Count - 1; i++)
+        {
+            if (swingLows[i] > swingLows[i + 1])
+                higherLowCount++;
+            else
+                break;
+        }
+
+        // Also detect lower lows (bearish)
+        var lowerLowCount = 0;
+        for (int i = 0; i < swingLows.Count - 1; i++)
+        {
+            if (swingLows[i] < swingLows[i + 1])
+                lowerLowCount++;
+            else
+                break;
+        }
+
+        if (lowerLowCount >= 2) return 10.0; // active breakdown
+        if (lowerLowCount == 1) return 25.0;  // weakening
+
+        return higherLowCount switch
+        {
+            0 => 40.0,   // flat / consolidation
+            1 => 60.0,   // one higher low
+            2 => 80.0,   // two higher lows — base forming
+            _ => 95.0,   // three+ — strong ascending structure
+        };
     }
 
     // ── Environment — "Is the market structure supportive?" ──────────────────────
@@ -706,15 +1038,16 @@ internal static class FourPillarEngine
 
         double? shortVolTrendScore = momentum?.SubScores.FirstOrDefault(s => s.Name == "ShortVolumeTrend")?.Score;
 
-        // Accumulation/distribution: placeholder for now (would need full A/D line implementation)
-        double? accumulationScore = null;
+        // Accumulation/Distribution: simplified A/D ratio from price position within daily range × volume.
+        // Up-close days (close near high) with volume = accumulation. Down-close days = distribution.
+        double? accumulationScore = ComputeAccumulationDistribution(data.PriceHistory);
 
         ScoreDimension[] leaves =
         [
-            new("RelativeVolume",        "Relative Volume",       "", 0, relVolScore,        0.30, []),
-            new("DistributionDays",      "Distribution Days",     "", 1, distributionScore,  0.30, []),
+            new("RelativeVolume",        "Relative Volume",       "", 0, relVolScore,        0.25, []),
+            new("DistributionDays",      "Distribution Days",     "", 1, distributionScore,  0.25, []),
             new("ShortVolumeTrend",      "Short Volume Trend",    "", 2, shortVolTrendScore, 0.25, []),
-            new("AccumulationLine",      "Accumulation/Distribution", "", 3, accumulationScore,  0.15, []),
+            new("AccumulationLine",      "Accumulation/Distribution", "", 3, accumulationScore,  0.25, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -741,6 +1074,37 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
+    /// Simplified Accumulation/Distribution score based on the Money Flow Multiplier.
+    /// For each of the last 20 days: MFM = ((Close - Low) - (High - Close)) / (High - Low).
+    /// MFM ranges [-1, +1]: +1 = close at high (accumulation), -1 = close at low (distribution).
+    /// Volume-weighted average MFM → score: +0.5 = 95 (strong accumulation), -0.5 = 5 (strong distribution).
+    /// </summary>
+    private static double? ComputeAccumulationDistribution(IReadOnlyList<StockPrice> priceHistory)
+    {
+        if (priceHistory.Count < 10) return null;
+
+        var days = priceHistory.Take(20).ToList();
+        double totalWeightedMfm = 0;
+        double totalVolume = 0;
+
+        foreach (var day in days)
+        {
+            var range = (double)(day.High - day.Low);
+            if (range <= 0 || day.Volume <= 0) continue;
+
+            var mfm = ((double)(day.Close - day.Low) - (double)(day.High - day.Close)) / range;
+            totalWeightedMfm += mfm * (double)day.Volume;
+            totalVolume += (double)day.Volume;
+        }
+
+        if (totalVolume <= 0) return null;
+
+        var avgMfm = totalWeightedMfm / totalVolume; // [-1, +1]
+        // Map [-1, +1] → [0, 100] using sigmoid for smooth distribution
+        return 100.0 / (1.0 + Math.Exp(-4.0 * avgMfm));
+    }
+
+    /// <summary>
     /// Risk Level (25% of Environment): Two-tailed RSI (oversold = danger, not safety), breakdown detection,
     /// overextension signals, and post-run exhaustion.
     /// </summary>
@@ -749,23 +1113,26 @@ internal static class FourPillarEngine
         var fv = data.LatestFinviz;
 
         // Two-tailed RSI: both oversold AND overbought are risks in Environment context.
-        // Sweet zone 45-60 = 100 (healthy trend). Below 30 = 0 (breakdown). Above 75 = 20 (overheated).
+        // Tighter sweet zone 48-55 = 100. Below 30 = 0 (breakdown). Above 75 = 15 (overheated).
         double? rsiRiskScore = null;
         if (fv?.Rsi14 is double rsi)
         {
             rsiRiskScore = rsi switch
             {
-                < 25 => 0.0,    // severe breakdown
-                < 30 => 10.0,   // breakdown
-                < 35 => 25.0,   // weak
-                < 40 => 45.0,   // recovering but fragile
-                < 45 => 65.0,   // slightly below sweet zone
-                <= 60 => 100.0, // sweet zone — healthy momentum
-                <= 65 => 90.0,  // slightly extended
-                <= 70 => 70.0,  // getting warm
-                <= 75 => 45.0,  // overheated
-                <= 80 => 25.0,  // overbought
-                _ => 10.0,      // extreme overbought
+                < 20 => 0.0,    // capitulation
+                < 25 => 5.0,    // severe breakdown
+                < 30 => 12.0,   // breakdown
+                < 35 => 22.0,   // weak
+                < 40 => 35.0,   // recovering but fragile
+                < 45 => 55.0,   // below sweet zone
+                < 48 => 75.0,   // approaching sweet zone
+                <= 55 => 100.0, // sweet zone — healthy momentum (tightened from 45-60)
+                <= 60 => 85.0,  // slightly above sweet zone
+                <= 65 => 65.0,  // getting extended
+                <= 70 => 45.0,  // warm
+                <= 75 => 25.0,  // overheated
+                <= 80 => 12.0,  // overbought
+                _ => 5.0,       // extreme overbought
             };
         }
 
@@ -980,7 +1347,7 @@ internal static class FourPillarEngine
     /// <para>
     /// EnvironmentMultiplier = 0.5 + (Environment / 100) × 0.7 → [0.5, 1.2]<br />
     /// TimingBoost = 0.9 + (Timing / 100) × 0.3 → [0.9, 1.2]<br />
-    /// FoundationFloor = max(0.7, min(1.0, Foundation / 50)) → [0.7, 1.0]
+    /// FoundationFloor = 0.7 + (Foundation / 100) × 0.3 → [0.7, 1.0] linear ramp
     /// </para>
     /// </summary>
     private static double? ComputeConviction(
@@ -993,7 +1360,7 @@ internal static class FourPillarEngine
 
         var envMultiplier = environment.HasValue ? 0.5 + (environment.Value / 100.0) * 0.7 : 1.0; // default neutral 1.0 if missing
         var timingBoost = timing.HasValue ? 0.9 + (timing.Value / 100.0) * 0.3 : 1.0;            // default neutral 1.0 if missing
-        var foundationFloor = foundation.HasValue ? Math.Max(0.7, Math.Min(1.0, foundation.Value / 50.0)) : 0.85; // default 0.85 if missing
+        var foundationFloor = foundation.HasValue ? 0.7 + (foundation.Value / 100.0) * 0.3 : 0.85; // default 0.85 if missing
 
         var rawScore = trajectory.Value * envMultiplier * timingBoost * foundationFloor;
         return Math.Round(rawScore, 1);

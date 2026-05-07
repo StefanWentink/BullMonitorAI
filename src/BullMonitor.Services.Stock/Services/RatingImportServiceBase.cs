@@ -226,7 +226,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
 
         try
         {
-            await AlsoSync(ratingResult.Result!, stock.Id, today, cancellationToken);
+            await AlsoSync(ratingResult.Result!, stock.Id, stock.Symbol, today, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -241,6 +241,7 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
     protected virtual Task AlsoSync(
         TData data,
         int stockId,
+        string symbol,
         DateOnly date,
         CancellationToken cancellationToken) => Task.CompletedTask;
 }

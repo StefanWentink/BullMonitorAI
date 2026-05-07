@@ -51,6 +51,8 @@ internal static class ScoringCurves
         ["RevenueAcceleration"]      = "Revenue Acceleration (Q)",
         ["RoeTrend"]                 = "ROE Trend (Q)",
         ["BestAnalystRatio"]         = "Top Analyst Ratio",
+        ["DualBeatPattern"]          = "Dual Beat Pattern",
+        ["RevisionBreadth"]          = "Revision Breadth (30D)",
         // ── Legacy leaf labels ────────────────────────────────────────────────────
         ["ConsensusLabel"]        = "Consensus Label",
         ["AnalystRatio"]          = "Analyst Ratio",

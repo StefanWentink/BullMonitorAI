@@ -17,6 +17,9 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
     // TipRanksPriceExtensions — Models.Stocks
     public StockPriceData? LatestPrice { get; init; }
 
+    /// <summary>Historical OHLCV bars from Models.Stocks[].PriceHistory — used to fill price table gaps.</summary>
+    public IReadOnlyList<StockPriceData> PriceHistory { get; init; } = [];
+
     // TipRanksRatingExtensions — Models
     public IReadOnlyList<RatingEvent> RatingEvents { get; init; } = [];
     public RatingConsensus? RatingConsensus { get; init; }

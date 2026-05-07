@@ -253,6 +253,7 @@ public sealed class FinraShortImportService(
     protected override async Task AlsoSync(
         FinraData data,
         int stockId,
+        string symbol,
         DateOnly date,
         CancellationToken cancellationToken)
     {

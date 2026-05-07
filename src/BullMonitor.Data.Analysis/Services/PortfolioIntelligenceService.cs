@@ -193,6 +193,11 @@ public sealed class PortfolioIntelligenceService(
                         CurrentRank = r.Rank,
                         BuyAdvice = r.Scores.BuyAdvice,
                         ScoreImprovement = Math.Round(scoreDiff, 1),
+                        ConvictionScore = r.Scores.FourPillar?.ConvictionScore,
+                        FoundationScore = r.Scores.FourPillar?.FoundationScore,
+                        TrajectoryScore = r.Scores.FourPillar?.TrajectoryScore,
+                        TimingScore = r.Scores.FourPillar?.TimingScore,
+                        EnvironmentScore = r.Scores.FourPillar?.EnvironmentScore,
                         NetBenefit = Math.Round(netBenefit, 1),
                         Reasons = BuildProactiveReasons(r, heldScore, scoreDiff, momentumAdvantage, toVel, heldVel, opts),
                     };

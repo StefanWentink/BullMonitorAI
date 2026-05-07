@@ -14,6 +14,7 @@
     <Project Path="src/BullMonitor.Mine.FinancialModelingPrep/BullMonitor.Mine.FinancialModelingPrep.csproj" />
     <Project Path="src/BullMonitor.Mine.Finviz/BullMonitor.Mine.Finviz.csproj" />
     <Project Path="src/BullMonitor.Mine.Fred/BullMonitor.Mine.Fred.csproj" />
+    <Project Path="src/BullMonitor.Mine.Polygon/BullMonitor.Mine.Polygon.csproj" />
     <Project Path="src/BullMonitor.Mine.TipRanks/BullMonitor.Mine.TipRanks.csproj" />
     <Project Path="src/BullMonitor.Mine.YahooFinance/BullMonitor.Mine.YahooFinance.csproj" />
     <Project Path="src/BullMonitor.Mine.Zacks/BullMonitor.Mine.Zacks.csproj" />

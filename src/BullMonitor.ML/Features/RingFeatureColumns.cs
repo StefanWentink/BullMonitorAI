@@ -8,7 +8,7 @@ namespace BullMonitor.ML.Features;
 /// </summary>
 public static class RingFeatureColumns
 {
-    /// <summary>All 20 ring-outcome feature columns.</summary>
+    /// <summary>All 39 ring-outcome feature columns.</summary>
     public static readonly string[] All =
     [
         nameof(MlRingFeatureVector.ConvictionScore),
@@ -31,5 +31,29 @@ public static class RingFeatureColumns
         nameof(MlRingFeatureVector.InstitutionalOwnership),
         nameof(MlRingFeatureVector.FcfMargin),
         nameof(MlRingFeatureVector.RoeTtm),
+        // Four-pillar main scores
+        nameof(MlRingFeatureVector.FourPillarFoundation),
+        nameof(MlRingFeatureVector.FourPillarTrajectory),
+        nameof(MlRingFeatureVector.FourPillarTiming),
+        nameof(MlRingFeatureVector.FourPillarEnvironment),
+        nameof(MlRingFeatureVector.FourPillarConviction),
+        // Foundation sub-pillars
+        nameof(MlRingFeatureVector.Profitability),
+        nameof(MlRingFeatureVector.FinancialHealth),
+        nameof(MlRingFeatureVector.CompetitivePosition),
+        nameof(MlRingFeatureVector.QuarterlyMomentum),
+        // Trajectory sub-pillars
+        nameof(MlRingFeatureVector.EstimateRevisions),
+        nameof(MlRingFeatureVector.EarningsProof),
+        nameof(MlRingFeatureVector.InstitutionalRecognition),
+        nameof(MlRingFeatureVector.SmartMoneyPositioning),
+        // Timing sub-pillars
+        nameof(MlRingFeatureVector.FreshCatalysts),
+        nameof(MlRingFeatureVector.SentimentShift),
+        nameof(MlRingFeatureVector.PriceLagDetection),
+        // Environment sub-pillars
+        nameof(MlRingFeatureVector.TrendHealth),
+        nameof(MlRingFeatureVector.VolumeDynamics),
+        nameof(MlRingFeatureVector.RiskLevel),
     ];
 }

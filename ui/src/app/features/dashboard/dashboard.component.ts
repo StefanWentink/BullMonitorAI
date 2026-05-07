@@ -15,6 +15,9 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { FormsModule } from '@angular/forms';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { SyncStateService, SyncProviderStatus } from '../../core/services/sync-state.service';
@@ -37,17 +40,125 @@ interface SyncItem {
 
 interface CommandCard {
   stock: StockSummary;
-  scoreBars: Array<{ label: string; color: string; value: number | null }>;
+  scoreBars: Array<{ label: string; color: string; value: number | null; maxValue?: number }>;
 }
 
 interface MatrixDot {
   stock: StockSummary;
   cx: number;
   cy: number;
+  /** Base radius — velocity-scaled for non-diamonds. */
   r: number;
   color: string;
   profileLabel: string;
+  /** Short-interest ring colour: 'high' (>20%), 'mid' (10-20%), or null. */
+  shortRing: 'high' | 'mid' | null;
+  /** True when insiderBuyCount3M > 2 and insiderSellCount3M === 0. */
+  insiderBadge: boolean;
+  /** Pre-built multiline tooltip text. */
+  tooltip: string;
 }
+
+// ── Matrix axis definitions ────────────────────────────────────────────────
+export interface MatrixAxis {
+  key: string;
+  label: string;
+  shortLabel: string;
+  getValue: (s: StockSummary) => number | null;
+  /** Range [min, max] used to normalise cx/cy within the plot area. */
+  range: [number, number];
+  /** Grid tick values. */
+  ticks: number[];
+  /** Format a tick label for the axis. */
+  formatTick: (v: number) => string;
+}
+
+const MATRIX_AXES: MatrixAxis[] = [
+  {
+    key: 'analystUpside',
+    label: 'Analyst Upside %',
+    shortLabel: 'Upside',
+    getValue: s => s.analystUpsidePercent != null ? s.analystUpsidePercent * 100 : null,
+    range: [-10, 60],
+    ticks: [-10, 0, 20, 40, 60],
+    formatTick: v => `${v}%`,
+  },
+  {
+    key: 'trajectoryScore',
+    label: 'Trajectory Score',
+    shortLabel: 'Trajectory',
+    getValue: s => s.scores.fourPillar?.trajectoryScore ?? null,
+    range: [0, 100],
+    ticks: [0, 25, 50, 75, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'timingScore',
+    label: 'Timing Score',
+    shortLabel: 'Timing',
+    getValue: s => s.scores.fourPillar?.timingScore ?? null,
+    range: [0, 100],
+    ticks: [0, 25, 50, 75, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'environmentScore',
+    label: 'Environment Score',
+    shortLabel: 'Environment',
+    getValue: s => s.scores.fourPillar?.environmentScore ?? null,
+    range: [0, 100],
+    ticks: [0, 25, 50, 75, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'convictionScore',
+    label: 'Conviction Score',
+    shortLabel: 'Conviction',
+    getValue: s => s.scores.fourPillar?.convictionScore ?? null,
+    range: [0, 120],
+    ticks: [0, 30, 60, 90, 120],
+    formatTick: v => `${v}`,
+  },
+];
+
+const MATRIX_Y_AXES: MatrixAxis[] = [
+  {
+    key: 'overallScore',
+    label: 'Overall Score',
+    shortLabel: 'Overall',
+    getValue: s => s.scores.overallScore,
+    range: [50, 100],
+    ticks: [50, 60, 70, 80, 90, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'foundationScore',
+    label: 'Foundation Score',
+    shortLabel: 'Foundation',
+    getValue: s => s.scores.fourPillar?.foundationScore ?? s.scores.foundationScore ?? null,
+    range: [0, 100],
+    ticks: [0, 25, 50, 75, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'trajectoryScore',
+    label: 'Trajectory Score',
+    shortLabel: 'Trajectory',
+    getValue: s => s.scores.fourPillar?.trajectoryScore ?? null,
+    range: [0, 100],
+    ticks: [0, 25, 50, 75, 100],
+    formatTick: v => `${v}`,
+  },
+  {
+    key: 'convictionScore',
+    label: 'Conviction Score',
+    shortLabel: 'Conviction',
+    getValue: s => s.scores.fourPillar?.convictionScore ?? null,
+    range: [0, 120],
+    ticks: [0, 30, 60, 90, 120],
+    formatTick: v => `${v}`,
+  },
+];
 
 @Component({
   selector: 'bm-dashboard',
@@ -57,6 +168,7 @@ interface MatrixDot {
     MatCardModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
+    MatSelectModule, MatFormFieldModule, FormsModule,
     ScoreBadgeComponent,
   ],
   templateUrl: './dashboard.component.html',
@@ -148,6 +260,15 @@ export class DashboardComponent implements OnInit {
   readonly sellAlertCount = computed(() => this.ownedWithScores().filter(p => p.shouldSell).length);
 
   readonly hoveredDot = signal<MatrixDot | null>(null);
+
+  // ── Matrix axis selectors ─────────────────────────────────────────────────
+  readonly matrixXAxes = MATRIX_AXES;
+  readonly matrixYAxes = MATRIX_Y_AXES;
+  readonly matrixXKey  = signal<string>('analystUpside');
+  readonly matrixYKey  = signal<string>('overallScore');
+
+  readonly matrixXAxis = computed(() => this.matrixXAxes.find(a => a.key === this.matrixXKey()) ?? this.matrixXAxes[0]);
+  readonly matrixYAxis = computed(() => this.matrixYAxes.find(a => a.key === this.matrixYKey()) ?? this.matrixYAxes[0]);
 
   readonly portfolioSummary  = signal<PortfolioSummary | null>(null);
   readonly portfolioLoading  = signal(false);
@@ -277,35 +398,89 @@ export class DashboardComponent implements OnInit {
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
   readonly commandCards = computed<CommandCard[]>(() =>
-    this.allStocks().slice(0, 24).map(s => ({
-      stock: s,
-      scoreBars: [
-        { label: 'O',  color: '#80deea', value: s.scores.overallScore },
-        { label: 'F',  color: '#69f0ae', value: s.scores.foundationScore  ?? s.scores.fundamentalScore },
-        { label: 'Op', color: '#ffd740', value: s.scores.opportunityScore ?? s.scores.momentumScore },
-      ],
-    }))
+    this.allStocks().slice(0, 24).map(s => {
+      const fp = s.scores.fourPillar;
+      return {
+        stock: s,
+        scoreBars: [
+          { label: 'F',   color: '#69f0ae', value: fp?.foundationScore  ?? s.scores.foundationScore  ?? s.scores.fundamentalScore },
+          { label: 'T',   color: '#ffd740', value: fp?.trajectoryScore  ?? null },
+          { label: 'Tm',  color: '#ce93d8', value: fp?.timingScore      ?? null },
+          { label: 'E',   color: '#ff8a65', value: fp?.environmentScore ?? null },
+          { label: 'CV',  color: '#80deea', value: fp?.convictionScore  ?? null, maxValue: 120 },
+        ],
+      };
+    })
   );
 
   readonly matrixDots = computed<MatrixDot[]>(() => {
     const plotW = 630, plotH = 340, L = 50, T = 20;
+    const axisX = this.matrixXAxis();
+    const axisY = this.matrixYAxis();
+    const [xMin, xMax] = axisX.range;
+    const [yMin, yMax] = axisY.range;
+
     return this.allStocks()
-      .filter(s => s.scores.overallScore != null)
+      .filter(s => axisX.getValue(s) != null && axisY.getValue(s) != null)
       .map(s => {
-        const score  = s.scores.overallScore!;
-        const upside = Math.min(Math.max(s.analystUpsidePercent ?? 0, -0.1), 0.6);
-        const cx = L + ((upside + 0.1) / 0.7) * plotW;
-        const minScore = 50;
-        const cy = T + plotH - (Math.max(score, minScore) - minScore) / (100 - minScore) * plotH;
+        const xVal = Math.min(Math.max(axisX.getValue(s)!, xMin), xMax);
+        const yVal = Math.min(Math.max(axisY.getValue(s)!, yMin), yMax);
+        const cx = L + ((xVal - xMin) / (xMax - xMin)) * plotW;
+        const cy = T + plotH - ((yVal - yMin) / (yMax - yMin)) * plotH;
+
         const { isDiamond, isLongTermBuy, isMediumTermBuy, isQuickWin } = s.scores.investmentProfile;
         let color: string;
         let profileLabel: string;
-        if (isDiamond)          { color = '#80deea'; profileLabel = 'Diamond';    }
-        else if (isLongTermBuy) { color = '#69f0ae'; profileLabel = 'Compounder'; }
-        else if (isMediumTermBuy){ color = '#ffd740'; profileLabel = 'Catalyst';  }
-        else if (isQuickWin)    { color = '#ce93d8'; profileLabel = 'Quick Win';  }
-        else                    { color = '#455a64'; profileLabel = '–';          }
-        return { stock: s, cx, cy, r: isDiamond ? 6 : 4, color, profileLabel };
+        if (isDiamond)           { color = '#80deea'; profileLabel = 'Diamond';    }
+        else if (isLongTermBuy)  { color = '#69f0ae'; profileLabel = 'Compounder'; }
+        else if (isMediumTermBuy){ color = '#ffd740'; profileLabel = 'Catalyst';   }
+        else if (isQuickWin)     { color = '#ce93d8'; profileLabel = 'Quick Win';  }
+        else                     { color = '#455a64'; profileLabel = '–';          }
+
+        // Suggestion 2: velocity-scaled radius
+        const vel28 = s.scoreVelocity28d ?? 0;
+        let r: number;
+        if (isDiamond) {
+          r = 6;
+        } else if (s.isAccelerating) {
+          r = Math.min(4 + Math.abs(vel28) * 0.4, 8);
+        } else if (vel28 < 0) {
+          r = 3;
+        } else {
+          r = 4;
+        }
+
+        // Suggestion 3: short-interest ring
+        const si = s.scores.shortInterestPercent != null ? Number(s.scores.shortInterestPercent) : null;
+        const shortRing: MatrixDot['shortRing'] =
+          si == null       ? null :
+          si > 0.20        ? 'high' :
+          si > 0.10        ? 'mid'  : null;
+
+        // Suggestion 6: insider badge
+        const insiderBadge =
+          (s.scores.insiderBuyCount3M ?? 0) > 2 &&
+          (s.scores.insiderSellCount3M ?? 0) === 0;
+
+        // Suggestion 5: enriched tooltip
+        const fp = s.scores.fourPillar;
+        const pillarLine = fp
+          ? `Foundation: ${fp.foundationScore?.toFixed(0) ?? '–'}  Trajectory: ${fp.trajectoryScore?.toFixed(0) ?? '–'}  Timing: ${fp.timingScore?.toFixed(0) ?? '–'}  Environment: ${fp.environmentScore?.toFixed(0) ?? '–'}`
+          : null;
+        const velLine = s.scoreVelocity28d != null
+          ? `Score Δ28d: ${s.scoreVelocity28d > 0 ? '+' : ''}${s.scoreVelocity28d.toFixed(1)}${s.isAccelerating ? ' 🔥' : ''}`
+          : null;
+        const insiderLine = insiderBadge ? `Insiders: ${s.scores.insiderBuyCount3M} buys, 0 sells (90d) 🟢` : null;
+        const shortLine   = si != null ? `Short Interest: ${(si * 100).toFixed(1)}%` : null;
+        const tooltip = [
+          `${s.symbol} (${s.name})`,
+          `Profile: ${profileLabel}`,
+          `${axisY.shortLabel}: ${axisY.getValue(s)?.toFixed(0) ?? '–'}  ${axisX.shortLabel}: ${axisX.getValue(s)?.toFixed(axisX.key === 'analystUpside' ? 0 : 0)}${axisX.key === 'analystUpside' ? '%' : ''}`,
+          `Advice: ${s.scores.buyAdvice}`,
+          pillarLine, velLine, shortLine, insiderLine,
+        ].filter(Boolean).join('\n');
+
+        return { stock: s, cx, cy, r, color, profileLabel, shortRing, insiderBadge, tooltip };
       });
   });
 
@@ -319,6 +494,7 @@ export class DashboardComponent implements OnInit {
     { id: 'finra',             label: 'FINRA',             description: 'Short interest + daily short volume (both datasets per stock)',                     icon: 'balance'         },
     { id: 'edgar',             label: 'EDGAR',             description: 'SEC fundamental time-series (XBRL) — revenue, EPS, assets, equity and more',         icon: 'account_balance' },
     { id: 'finviz',            label: 'Finviz',            description: 'Technical snapshot: RSI, SMA, short interest, performance, analyst consensus',        icon: 'candlestick_chart' },
+    { id: 'prices/polygon',     label: 'Polygon Prices',    description: 'Bulk OHLCV fill via Polygon.io grouped-daily — backfills gaps for all tracked stocks', icon: 'cloud_download'    },
   ];
 
   readonly adviceClass = adviceClass;

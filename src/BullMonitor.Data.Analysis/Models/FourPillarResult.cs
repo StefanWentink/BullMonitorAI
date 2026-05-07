@@ -86,7 +86,7 @@ public record FourPillarResult
     /// <para>
     /// <b>EnvironmentMultiplier</b> = 0.5 + (Environment / 100) × 0.7 → ranges [0.5, 1.2]<br />
     /// <b>TimingBoost</b> = 0.9 + (Timing / 100) × 0.3 → ranges [0.9, 1.2]<br />
-    /// <b>FoundationFloor</b> = max(0.7, min(1.0, Foundation / 50)) → ranges [0.7, 1.0]
+    /// <b>FoundationFloor</b> = 0.7 + (Foundation / 100) × 0.3 → [0.7, 1.0] linear ramp
     /// </para>
     /// <para>
     /// <b>Interpretation</b>: Returns come from Trajectory (recognition); Environment can amplify or cut in half;
@@ -124,13 +124,15 @@ public record FourPillarResult
 
     /// <summary>
     /// Estimate Revisions (0–100, 30% of Trajectory): Zacks rank direction, EPS estimate revision (30d), PT revision
-    /// velocity (90d OLS), analyst upside gap (consensus PT vs. price).
+    /// velocity (90d OLS), analyst upside gap (consensus PT vs. price), revision breadth (30d distinct upward revisors
+    /// vs total active analysts — broad revision = consensus shift, not a single outlier).
     /// </summary>
     public double? EstimateRevisionsScore { get; init; }
 
     /// <summary>
-    /// Earnings Proof (0–100, 25% of Trajectory): EPS beat streak, revenue beat streak, latest EPS surprise magnitude,
-    /// EPS surprise acceleration trend.
+    /// Earnings Proof (0–100, 25% of Trajectory): EPS beat streak, revenue beat streak,
+    /// dual beat pattern (both EPS + revenue beating = structural demand signal), latest surprise magnitude,
+    /// OLS surprise acceleration across last 4 quarters.
     /// </summary>
     public double? EarningsProofScore { get; init; }
 

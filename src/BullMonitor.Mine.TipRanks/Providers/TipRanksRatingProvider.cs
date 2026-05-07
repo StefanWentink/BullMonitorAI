@@ -86,6 +86,7 @@ internal sealed class TipRanksRatingProvider
             var stock = models?.Stocks?.FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
 
             var latestPrice = stock?.ToLatestPrice(symbol);
+            var priceHistory = stock?.ToPriceHistory(symbol) ?? [];
             var ratingEvents = models?.ToRatingEvents(symbol, null) ?? [];
             var ratingConsensus = models?.ToRatingConsensus(symbol);
             var consensusHistory = models?.ToConsensusHistory(symbol, null) ?? [];
@@ -131,6 +132,7 @@ internal sealed class TipRanksRatingProvider
                 {
                     Snapshot = snapshot,
                     LatestPrice = latestPrice,
+                    PriceHistory = priceHistory,
                     RatingEvents = ratingEvents,
                     RatingConsensus = ratingConsensus,
                     ConsensusHistory = consensusHistory,

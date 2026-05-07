@@ -91,6 +91,81 @@ public sealed class MlRingFeatureVector
     /// <summary>Return on equity TTM. Clipped to [-1, 1], scaled to [0, 1].</summary>
     [LoadColumn(19)] public float RoeTtm { get; set; }
 
+    // ── P: Four-Pillar scores ────────────────────────────────────────────────
+    // Main pillars (0–100 → 0–1) and sub-pillar decomposition.
+    // Gives the ring-outcome model direct access to the four-pillar engine's
+    // improved scoring signals (Foundation, Trajectory, Timing, Environment).
+
+    /// <summary>Foundation pillar (0–100 → 0–1). Business quality floor.</summary>
+    [LoadColumn(20)] public float FourPillarFoundation { get; set; }
+
+    /// <summary>Trajectory pillar (0–100 → 0–1). Recognition engine.</summary>
+    [LoadColumn(21)] public float FourPillarTrajectory { get; set; }
+
+    /// <summary>Timing pillar (0–100 → 0–1). Fresh catalyst window.</summary>
+    [LoadColumn(22)] public float FourPillarTiming { get; set; }
+
+    /// <summary>Environment pillar (0–100 → 0–1). Market structure support.</summary>
+    [LoadColumn(23)] public float FourPillarEnvironment { get; set; }
+
+    /// <summary>Four-pillar ConvictionScore (0–120 → 0–1 clipped). Multiplicative blend.</summary>
+    [LoadColumn(24)] public float FourPillarConviction { get; set; }
+
+    // Foundation sub-pillars
+    /// <summary>Profitability sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(25)] public float Profitability { get; set; }
+
+    /// <summary>Financial Health sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(26)] public float FinancialHealth { get; set; }
+
+    /// <summary>Competitive Position sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(27)] public float CompetitivePosition { get; set; }
+
+    /// <summary>Quarterly Momentum sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(28)] public float QuarterlyMomentum { get; set; }
+
+    // Trajectory sub-pillars
+    /// <summary>Estimate Revisions sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(29)] public float EstimateRevisions { get; set; }
+
+    /// <summary>Earnings Proof sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(30)] public float EarningsProof { get; set; }
+
+    /// <summary>Institutional Recognition sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(31)] public float InstitutionalRecognition { get; set; }
+
+    /// <summary>Smart Money Positioning sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(32)] public float SmartMoneyPositioning { get; set; }
+
+    // Timing sub-pillars
+    /// <summary>Fresh Catalysts sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(33)] public float FreshCatalysts { get; set; }
+
+    /// <summary>Sentiment Shift sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(34)] public float SentimentShift { get; set; }
+
+    /// <summary>Price Lag Detection sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(35)] public float PriceLagDetection { get; set; }
+
+    // Environment sub-pillars
+    /// <summary>Trend Health sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(36)] public float TrendHealth { get; set; }
+
+    /// <summary>Volume Dynamics sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(37)] public float VolumeDynamics { get; set; }
+
+    /// <summary>Risk Level sub-pillar (0–100 → 0–1).</summary>
+    [LoadColumn(38)] public float RiskLevel { get; set; }
+
+    // ── Meta / training-only ─────────────────────────────────────────────────
+
+    /// <summary>
+    /// Recency weight assigned during training (exponential decay by snapshot age).
+    /// Not a model feature — used as ExampleWeightColumnName for sample weighting.
+    /// </summary>
+    [ColumnName("SampleWeight")]
+    public float SampleWeight { get; set; } = 1f;
+
     // ── Label ────────────────────────────────────────────────────────────────
 
     /// <summary>
@@ -99,5 +174,5 @@ public sealed class MlRingFeatureVector
     /// Reuses the same label column name as <see cref="MlFeatureVector.IsTopQuintileRiser28D"/>
     /// so the shared <see cref="MlPrediction"/> class and trainer pipeline work unchanged.
     /// </summary>
-    [LoadColumn(20), ColumnName("Label")] public bool IsWinner { get; set; }
+    [LoadColumn(39), ColumnName("Label")] public bool IsWinner { get; set; }
 }

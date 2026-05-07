@@ -1067,7 +1067,8 @@ public sealed class StockAnalysisService(
             relativeReturn7d: relativeReturn7d,
             expectedUpsidePercent: expectedUpsidePercentage,
             recentPrices: recentPrices,
-            options: Options.Value);
+            options: Options.Value,
+            data: data);
 
         return new StockDetailResult
         {
@@ -1134,6 +1135,9 @@ public sealed class StockAnalysisService(
                 },
                 shortInterestPercent: data.LatestTipRanks?.ShortInterestPercent is decimal siPct ? (double)siPct : null,
                 sellAnalysis: sellAnalysis),
+            Narrative = fourPillar is not null
+                ? StockNarrativeEngine.Generate(fourPillar, data, sellAnalysis)
+                : [],
         };
     }
 

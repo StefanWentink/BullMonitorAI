@@ -21,6 +21,7 @@ public static class RingFeatureBuilder
         var velocity = data.ScoreVelocity;
         var finviz   = data.LatestFinviz;
         var edgar    = data.EdgarMetrics;
+        var fp       = ring.FourPillar;
 
         var pillarMap = ring.RingDimensions.ToDictionary(d => d.Name, d => d.Score);
 
@@ -53,6 +54,33 @@ public static class RingFeatureBuilder
             // ── E: EDGAR quality ──────────────────────────────────────────────
             FcfMargin = edgar?.FcfMarginLatest.HasValue == true ? ClipScale((float)edgar.FcfMarginLatest!.Value, -0.5f, 0.5f, -0.5f) : MlMissing.Value,
             RoeTtm    = edgar?.RoeTtm.HasValue          == true ? ClipScale((float)edgar.RoeTtm!.Value,          -1f,   1f,   -1f)   : MlMissing.Value,
+
+            // ── P: Four-pillar scores ─────────────────────────────────────────
+            FourPillarFoundation  = ScaleScore(fp?.FoundationScore),
+            FourPillarTrajectory  = ScaleScore(fp?.TrajectoryScore),
+            FourPillarTiming      = ScaleScore(fp?.TimingScore),
+            FourPillarEnvironment = ScaleScore(fp?.EnvironmentScore),
+            FourPillarConviction  = fp?.ConvictionScore.HasValue == true
+                ? Math.Clamp((float)(fp.ConvictionScore!.Value / 120.0), 0f, 1f)
+                : MlMissing.Value,
+            // Foundation sub-pillars
+            Profitability         = ScaleScore(fp?.ProfitabilityScore),
+            FinancialHealth       = ScaleScore(fp?.FinancialHealthScore),
+            CompetitivePosition   = ScaleScore(fp?.CompetitivePositionScore),
+            QuarterlyMomentum     = ScaleScore(fp?.QuarterlyMomentumScore),
+            // Trajectory sub-pillars
+            EstimateRevisions     = ScaleScore(fp?.EstimateRevisionsScore),
+            EarningsProof         = ScaleScore(fp?.EarningsProofScore),
+            InstitutionalRecognition = ScaleScore(fp?.InstitutionalRecognitionScore),
+            SmartMoneyPositioning = ScaleScore(fp?.SmartMoneyPositioningScore),
+            // Timing sub-pillars
+            FreshCatalysts        = ScaleScore(fp?.FreshCatalystsScore),
+            SentimentShift        = ScaleScore(fp?.SentimentShiftScore),
+            PriceLagDetection     = ScaleScore(fp?.PriceLagDetectionScore),
+            // Environment sub-pillars
+            TrendHealth           = ScaleScore(fp?.TrendHealthScore),
+            VolumeDynamics        = ScaleScore(fp?.VolumeDynamicsScore),
+            RiskLevel             = ScaleScore(fp?.RiskLevelScore),
         };
     }
 

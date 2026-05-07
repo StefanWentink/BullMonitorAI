@@ -131,6 +131,11 @@ export interface ProactiveSwitchOpportunity {
   currentRank: number | null;
   buyAdvice: string;
   scoreImprovement: number;
+  convictionScore: number | null;
+  foundationScore: number | null;
+  trajectoryScore: number | null;
+  timingScore: number | null;
+  environmentScore: number | null;
   netBenefit: number;
   reasons: string[];
 }

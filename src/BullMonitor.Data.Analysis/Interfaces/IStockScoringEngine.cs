@@ -68,7 +68,8 @@ public interface IStockScoringEngine
         double? relativeReturn7d,
         double? expectedUpsidePercent,
         IReadOnlyList<StockPrice> recentPrices,
-        StockAnalysisOptions options);
+        StockAnalysisOptions options,
+        StockAnalysisData? data = null);
 }
 
 public enum SignalType

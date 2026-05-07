@@ -226,8 +226,8 @@ public sealed class ForwardMomentumTests
         var data = FullForwardData();
         var result = FactorRingEngine.Compute(data, Opts);
 
-        // ScoreVelocity20D is always null → max 6 active in Phase 2
-        result.ActiveForwardSignals.Should().BeInRange(0, 6);
+        // ScoreVelocity20D is always null → max 7 active with new timing leaves
+        result.ActiveForwardSignals.Should().BeInRange(0, 7);
     }
 
     // ── Sweet-spot test — the philosophy check ────────────────────────────────────

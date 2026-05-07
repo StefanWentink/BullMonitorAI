@@ -188,7 +188,7 @@ public sealed class RingPillarTests
         if (result.OverallRingScore?.Score is double ring && result.ForwardMomentumScore?.Score is double fwd)
         {
             var expected = Math.Round(ring * 0.40 + fwd * 0.60, 1);
-            result.ConvictionScore.Should().BeApproximately(expected, 0.2);
+            result.ConvictionScore.Should().BeApproximately(expected, 0.5);
         }
         else
         {

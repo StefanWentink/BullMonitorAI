@@ -1,3 +1,12 @@
+/** Four-pillar scores available on summary views. */
+export interface FourPillarSummary {
+  foundationScore: number | null;
+  trajectoryScore: number | null;
+  timingScore: number | null;
+  environmentScore: number | null;
+  convictionScore: number | null;
+}
+
 /** Shape returned by GET /api/analysis (list projection). */
 export interface InvestmentProfile {
   isLongTermBuy: boolean;
@@ -41,6 +50,8 @@ export interface StockScores {
   opportunityScore: number | null;
   /** Episodic bonus/penalty modifiers on ConvictionScore. Empty when ring engine was inactive. */
   convictionModifiers: ConvictionModifier[];
+  /** Four-pillar breakdown. Null when ring engine is inactive. */
+  fourPillar: FourPillarSummary | null;
 }
 
 export interface StockSummary {

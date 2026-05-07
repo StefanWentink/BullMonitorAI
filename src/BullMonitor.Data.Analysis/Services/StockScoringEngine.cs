@@ -1912,9 +1912,10 @@ internal static class StockScoringEngine
         double? relativeReturn7d,
         double? expectedUpsidePercent,
         IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices,
-        StockAnalysisOptions options)
+        StockAnalysisOptions options,
+        StockAnalysisData? data = null)
     {
-        var conditions = new List<SellCondition>(7);
+        var conditions = new List<SellCondition>(12);
 
         // ── 1. Thesis collapsed — overall score below the hard floor ─────────────
         {
@@ -2031,6 +2032,118 @@ internal static class StockScoringEngine
                 $"{triggerCount}+ consecutive trading days with a lower closing price.",
                 isMet,
                 $"{consecutiveDown} consecutive down day(s) vs ≥{triggerCount} trigger"));
+        }
+
+        // ── 8. Overextension — RSI > 75 AND price > 2σ above 50d MA ───────────
+        {
+            var fv = data?.LatestFinviz;
+            bool isMet = false;
+            string detail;
+            if (fv?.Rsi14 is double rsi && recentPrices.Count >= 50 && recentPrices[0].Close > 0)
+            {
+                var prices50 = recentPrices.Take(50).Select(p => (double)p.Close).ToList();
+                var ma50 = prices50.Average();
+                var stdDev = Math.Sqrt(prices50.Average(p => (p - ma50) * (p - ma50)));
+                var currentPrice = (double)recentPrices[0].Close;
+                var sigmasAbove = stdDev > 0 ? (currentPrice - ma50) / stdDev : 0;
+                isMet = rsi > 75 && sigmasAbove > 2.0;
+                detail = $"RSI {rsi:F1}, price {sigmasAbove:F1}σ above 50d MA";
+            }
+            else
+            {
+                detail = "RSI or price history unavailable";
+            }
+            conditions.Add(new SellCondition(
+                "Overextension",
+                "Stock is overextended — RSI above 75 with price more than 2 standard deviations above 50d MA.",
+                isMet,
+                detail));
+        }
+
+        // ── 9. Volume divergence — price making highs on declining volume ─────────
+        {
+            bool isMet = false;
+            string detail;
+            if (recentPrices.Count >= 20)
+            {
+                var last5 = recentPrices.Take(5).ToList();
+                var prev15 = recentPrices.Skip(5).Take(15).ToList();
+                var priceHigher = last5.Max(p => p.Close) >= prev15.Max(p => p.Close);
+                var avgVolRecent = last5.Average(p => (double)p.Volume);
+                var avgVolPrior = prev15.Average(p => (double)p.Volume);
+                var volumeDecline = avgVolPrior > 0 ? (avgVolRecent - avgVolPrior) / avgVolPrior : 0;
+                isMet = priceHigher && volumeDecline < -0.20;
+                detail = $"Volume change {volumeDecline * 100:F1}% while price at recent highs";
+            }
+            else
+            {
+                detail = "Insufficient price history (need ≥20 days)";
+            }
+            conditions.Add(new SellCondition(
+                "VolumeDivergence",
+                "Price is making new highs but volume is declining by 20%+ — distribution may be occurring.",
+                isMet,
+                detail));
+        }
+
+        // ── 10. Insider selling cluster — 3+ distinct sellers in 30 days ──────────
+        {
+            bool isMet = false;
+            string detail;
+            if (data is not null)
+            {
+                var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+                var recentSells = data.InsiderTransactions
+                    .Where(t => t.Date >= cutoff &&
+                                string.Equals(t.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                var distinctSellers = recentSells.Select(t => t.InsiderName).Distinct().Count();
+                isMet = distinctSellers >= 3;
+                detail = $"{distinctSellers} distinct insider seller(s) in last 30 days";
+            }
+            else
+            {
+                detail = "Insider transaction data unavailable";
+            }
+            conditions.Add(new SellCondition(
+                "InsiderSellingCluster",
+                "3+ distinct insiders sold shares in the last 30 days — coordinated selling is a strong warning.",
+                isMet,
+                detail));
+        }
+
+        // ── 11. Estimate cut — EPS estimate revised down >5% in 30 days ───────────
+        {
+            bool isMet = false;
+            string detail;
+            if (data?.AnalystRatings is { Count: > 0 } ratings)
+            {
+                var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+                var recentRevisions = ratings
+                    .Where(r => r.Date >= cutoff && r.PriceTarget.HasValue && r.PreviousPriceTarget.HasValue && r.PreviousPriceTarget > 0)
+                    .ToList();
+
+                if (recentRevisions.Count >= 2)
+                {
+                    var avgCut = recentRevisions
+                        .Average(r => (double)(r.PriceTarget!.Value - r.PreviousPriceTarget!.Value) / (double)r.PreviousPriceTarget.Value);
+                    isMet = avgCut <= -0.05;
+                    detail = $"Average PT revision {avgCut * 100:F1}% across {recentRevisions.Count} analyst(s)";
+                }
+                else
+                {
+                    detail = "Fewer than 2 recent analyst revisions";
+                }
+            }
+            else
+            {
+                detail = "Analyst rating data unavailable";
+            }
+            conditions.Add(new SellCondition(
+                "EstimateCut",
+                "Analyst price targets cut by an average of 5%+ in the last 30 days — earnings expectations are deteriorating.",
+                isMet,
+                detail));
         }
 
         return new SellAnalysis(conditions.Any(c => c.IsMet), conditions);

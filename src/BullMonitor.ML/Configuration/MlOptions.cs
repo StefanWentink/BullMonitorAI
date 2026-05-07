@@ -119,4 +119,25 @@ public sealed class MlOptions
     /// Higher values detect more anomalies; lower values only flag extreme deviations.
     /// </summary>
     public double AnomalySensitivity { get; set; } = 0.35;
+
+    // ── Training improvements ─────────────────────────────────────────────────
+
+    /// <summary>
+    /// Use LightGBM instead of FastTree for training. LightGBM often achieves 5–10% better AUC
+    /// on financial tabular data due to histogram binning and leaf-wise growth.
+    /// </summary>
+    public bool UseLightGbm { get; set; } = true;
+
+    /// <summary>
+    /// Recency weighting half-life in days. A row from this many days ago gets 50% the weight
+    /// of the most recent row. Set to 0 to disable recency weighting.
+    /// </summary>
+    public int RecencyHalfLifeDays { get; set; } = 90;
+
+    /// <summary>
+    /// Number of monthly walk-forward checkpoints to retain for ensemble blending (#7).
+    /// The inference pipeline averages probabilities across the last N checkpoints.
+    /// Set to 1 to disable ensemble (use only the latest model).
+    /// </summary>
+    public int EnsembleCheckpoints { get; set; } = 3;
 }

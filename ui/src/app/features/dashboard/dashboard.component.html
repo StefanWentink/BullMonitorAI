@@ -339,11 +339,12 @@
 
                   <div class="cmd-bars">
                     @for (bar of card.scoreBars; track bar.label) {
+                      @let fillPct = bar.value != null ? (bar.value / (bar.maxValue ?? 100)) * 100 : 0;
                       <div class="cmd-bar-row">
                         <span class="cmd-bar-label">{{ bar.label }}</span>
                         <div class="cmd-bar-track">
                           <div class="cmd-bar-fill"
-                               [style.width.%]="bar.value ?? 0"
+                               [style.width.%]="fillPct > 100 ? 100 : fillPct"
                                [style.background]="bar.color">
                           </div>
                         </div>
@@ -450,59 +451,93 @@
             <div class="centered"><mat-spinner diameter="40" /></div>
           } @else {
             <div class="matrix-wrap">
+
+              <!-- Axis selectors -->
+              <div class="matrix-axis-selectors">
+                <mat-form-field appearance="outline" class="matrix-axis-select">
+                  <mat-label>Y Axis</mat-label>
+                  <mat-select [ngModel]="matrixYKey()" (ngModelChange)="matrixYKey.set($event); hoveredDot.set(null)">
+                    @for (ax of matrixYAxes; track ax.key) {
+                      <mat-option [value]="ax.key">{{ ax.label }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="matrix-axis-select">
+                  <mat-label>X Axis</mat-label>
+                  <mat-select [ngModel]="matrixXKey()" (ngModelChange)="matrixXKey.set($event); hoveredDot.set(null)">
+                    @for (ax of matrixXAxes; track ax.key) {
+                      <mat-option [value]="ax.key">{{ ax.label }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+
               <svg class="matrix-svg" viewBox="0 0 700 420" width="100%">
 
-                <!-- Quadrant fills (score ≥60 / upside ≥25%) -->
-                <rect x="50"  y="20"  width="330" height="272" class="quad quad--conviction" />
-                <rect x="380" y="20"  width="300" height="272" class="quad quad--sweet"      />
-                <rect x="50"  y="292" width="330" height="68"  class="quad quad--avoid"      />
-                <rect x="380" y="292" width="300" height="68"  class="quad quad--speculative"/>
-
-                <!-- Quadrant labels -->
-                <text x="56"  y="38"  class="quad-label quad-label--conviction">High Conviction</text>
-                <text x="386" y="38"  class="quad-label quad-label--sweet">Sweet Spot</text>
-                <text x="56"  y="310" class="quad-label quad-label--avoid">Avoid</text>
-                <text x="386" y="310" class="quad-label quad-label--speculative">Speculative</text>
-
-                <!-- Y grid lines + labels (score 50/60/70/80/90/100) -->
-                @for (v of [50, 60, 70, 80, 90, 100]; track v) {
-                  @let yg = 20 + 340 * (1 - (v - 50) / 50);
+                <!-- Y grid lines + labels (dynamic ticks) -->
+                @for (v of matrixYAxis().ticks; track v) {
+                  @let yg = 20 + 340 * (1 - (v - matrixYAxis().range[0]) / (matrixYAxis().range[1] - matrixYAxis().range[0]));
                   <line x1="50"  [attr.y1]="yg" x2="680" [attr.y2]="yg" class="matrix-grid" />
-                  <text x="44"  [attr.y]="yg + 4" class="matrix-axis-lbl matrix-axis-lbl--y">{{ v }}</text>
+                  <text x="44"  [attr.y]="yg + 4" class="matrix-axis-lbl matrix-axis-lbl--y">{{ matrixYAxis().formatTick(v) }}</text>
                 }
 
-                <!-- X grid lines + labels (upside -10/0/20/40/60%) -->
-                @for (v of [-10, 0, 20, 40, 60]; track v) {
-                  @let xg = 50 + ((v + 10) / 70) * 630;
+                <!-- X grid lines + labels (dynamic ticks) -->
+                @for (v of matrixXAxis().ticks; track v) {
+                  @let xg = 50 + ((v - matrixXAxis().range[0]) / (matrixXAxis().range[1] - matrixXAxis().range[0])) * 630;
                   <line [attr.x1]="xg" y1="20" [attr.x2]="xg" y2="360" class="matrix-grid" />
-                  <text [attr.x]="xg" y="374" class="matrix-axis-lbl matrix-axis-lbl--x">{{ v }}%</text>
+                  <text [attr.x]="xg" y="374" class="matrix-axis-lbl matrix-axis-lbl--x">{{ matrixXAxis().formatTick(v) }}</text>
                 }
 
                 <!-- Axis titles -->
-                <text x="365" y="393" class="matrix-axis-title">Analyst Upside %</text>
-                <text x="14"  y="195" class="matrix-axis-title matrix-axis-title--y" transform="rotate(-90 14 195)">Overall Score</text>
+                <text x="365" y="393" class="matrix-axis-title">{{ matrixXAxis().label }}</text>
+                <text x="14"  y="195" class="matrix-axis-title matrix-axis-title--y" transform="rotate(-90 14 195)">{{ matrixYAxis().label }}</text>
 
                 <!-- All dots — non-diamonds first, diamonds on top -->
                 @for (dot of matrixDots(); track dot.stock.symbol) {
                   @if (!dot.stock.scores.investmentProfile.isDiamond) {
+                    <!-- Short-interest ring (suggestion 3) -->
+                    @if (dot.shortRing === 'high') {
+                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
+                              fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2" />
+                    } @else if (dot.shortRing === 'mid') {
+                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
+                              fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2" />
+                    }
+                    <!-- Main dot (suggestion 2: velocity radius) -->
                     <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
                             [attr.fill]="dot.color" class="matrix-dot"
-                            [matTooltip]="dot.stock.symbol + ' (' + dot.stock.name + ')\nProfile: ' + dot.profileLabel + '\nOverall Score: ' + (dot.stock.scores.overallScore | number:'1.0-0') + ' / 100\nAnalyst Upside: ' + (dot.stock.analystUpsidePercent != null ? (dot.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%' : '–') + '\nAdvice: ' + dot.stock.scores.buyAdvice"
+                            [matTooltip]="dot.tooltip"
                             matTooltipClass="multiline-tooltip"
                             (mouseenter)="onDotEnter(dot)"
                             (mouseleave)="onDotLeave()"
                             (click)="navigate(dot.stock.symbol)" />
+                    <!-- Insider badge (suggestion 6) -->
+                    @if (dot.insiderBadge) {
+                      <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
+                            class="matrix-insider-badge">+</text>
+                    }
                   }
                 }
                 @for (dot of matrixDots(); track dot.stock.symbol) {
                   @if (dot.stock.scores.investmentProfile.isDiamond) {
+                    @if (dot.shortRing === 'high') {
+                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
+                              fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2" />
+                    } @else if (dot.shortRing === 'mid') {
+                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
+                              fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2" />
+                    }
                     <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
                             [attr.fill]="dot.color" class="matrix-dot matrix-dot--diamond"
-                            [matTooltip]="dot.stock.symbol + ' (' + dot.stock.name + ')\nProfile: Diamond \ud83d\udc8e\nOverall Score: ' + (dot.stock.scores.overallScore | number:'1.0-0') + ' / 100\nAnalyst Upside: ' + (dot.stock.analystUpsidePercent != null ? (dot.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%' : '–') + '\nAdvice: ' + dot.stock.scores.buyAdvice"
+                            [matTooltip]="dot.tooltip"
                             matTooltipClass="multiline-tooltip"
                             (mouseenter)="onDotEnter(dot)"
                             (mouseleave)="onDotLeave()"
                             (click)="navigate(dot.stock.symbol)" />
+                    @if (dot.insiderBadge) {
+                      <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
+                            class="matrix-insider-badge">+</text>
+                    }
                   }
                 }
 
@@ -520,7 +555,17 @@
                 <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#ce93d8"/></svg>Quick Win</span>
                 <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#455a64"/></svg>Other</span>
                 <span class="matrix-legend-divider"></span>
-                <span class="matrix-legend-note">Dot size: ● large = Diamond, ● small = other profiles</span>
+                <span class="matrix-legend-item">
+                  <svg width="22" height="14"><circle cx="7" cy="7" r="4" fill="#455a64"/><circle cx="7" cy="7" r="7" fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2"/></svg>
+                  Short &gt;20%
+                </span>
+                <span class="matrix-legend-item">
+                  <svg width="22" height="14"><circle cx="7" cy="7" r="4" fill="#455a64"/><circle cx="7" cy="7" r="7" fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2"/></svg>
+                  Short 10–20%
+                </span>
+                <span class="matrix-legend-divider"></span>
+                <span class="matrix-legend-note">Size: large = 🔥 accelerating, small = declining</span>
+                <span class="matrix-legend-note matrix-legend-note--badge"><b>+</b> Insiders buying (90d, no sells)</span>
               </div>
             </div>
           }

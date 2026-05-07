@@ -17,6 +17,7 @@
     <ProjectReference Include="..\BullMonitor.Common\BullMonitor.Common.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Abstractions\BullMonitor.Data.Abstractions.csproj" />
     <ProjectReference Include="..\BullMonitor.Mine.Abstractions\BullMonitor.Mine.Abstractions.csproj" />
+    <ProjectReference Include="..\BullMonitor.Mine.Polygon\BullMonitor.Mine.Polygon.csproj" />
   </ItemGroup>
 
   <ItemGroup>

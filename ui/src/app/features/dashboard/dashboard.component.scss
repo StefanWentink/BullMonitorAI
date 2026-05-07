@@ -1369,6 +1369,31 @@ mat-divider { opacity: 0.3; }
   font-size: 0.68rem;
   color: #546e7a;
   font-style: italic;
+
+  &--badge {
+    color: #80cbc4;
+    font-style: normal;
+  }
+}
+
+.matrix-axis-selectors {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 0 4px 4px;
+}
+
+.matrix-axis-select {
+  width: 200px;
+  font-size: 0.8rem;
+}
+
+.matrix-insider-badge {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #80cbc4;
+  pointer-events: none;
+  dominant-baseline: auto;
 }
 
 // ── Signals feed ──────────────────────────────────────────────────────────────

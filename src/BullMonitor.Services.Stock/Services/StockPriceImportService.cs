@@ -6,6 +6,7 @@ using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.Abstractions.YahooFinance;
+using BullMonitor.Mine.Polygon.Providers;
 using BullMonitor.Services.Stock.Configuration;
 using BullMonitor.Services.Stock.Extensions;
 using BullMonitor.Services.Stock.Interfaces;
@@ -27,6 +28,7 @@ public sealed class StockPriceImportService(
     IExternalDataProvider<ProviderResult<TipRanksPriceData>> tipRanksPriceProvider,
     IExternalDataProvider<ProviderResult<YahooFinanceData>> yahooPriceProvider,
     IExternalDataProvider<ProviderResult<YahooFinanceBenchmarkData>> benchmarkPriceProvider,
+    IPolygonGroupedDailyProvider polygonProvider,
     IOptions<PriceImportOptions> options,
     IStockService stockQuery,
     IEntityRepositoryService<StockPrice> stockPriceRepository,
@@ -109,6 +111,162 @@ public sealed class StockPriceImportService(
         syncProgress.Finish("prices", $"{imported} inserted, {updated} updated in {stopwatch.Elapsed.TotalSeconds:F1}s");
 
         return StockImportResult.Success(imported, 0, updated, stopwatch.Elapsed);
+    }
+
+    // ── Polygon bulk fill ─────────────────────────────────────────────────────────
+
+    /// <inheritdoc />
+    public async Task<StockImportResult> BulkFillFromPolygon(CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var lastTradingDay = dateTimeProvider.MostRecentTradingDay;
+
+        // Get all active stocks with their latest stored price date
+        var stocksWithPrices = await stockQuery.GetAllActiveIncludingLatestPrice(cancellationToken);
+
+        if (stocksWithPrices.Count == 0)
+            return StockImportResult.Success(0, 0, 0, stopwatch.Elapsed);
+
+        // Find the earliest gap: the oldest "latest stored" date across the portfolio
+        // (or 7 days ago if no prices exist at all). We only need to fill from there to today.
+        var oldestLatest = stocksWithPrices
+            .Where(s => s.LatestPrice.HasValue)
+            .Where(s => s.LatestPrice >= lastTradingDay.AddDays(14))
+            .Select(s => s.LatestPrice!.Value)
+            .DefaultIfEmpty(lastTradingDay.AddDays(-7))
+            .Min();
+
+        // Build the list of trading days we need to fill
+        var datesToFill = new List<DateOnly>();
+        var current = oldestLatest.AddDays(1);
+        while (current <= lastTradingDay)
+        {
+            if (current.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                datesToFill.Add(current);
+            current = current.AddDays(1);
+        }
+
+        if (datesToFill.Count == 0)
+        {
+            logger.LogInformation("Polygon bulk fill: all prices up to date ({Date})", lastTradingDay);
+            return StockImportResult.Success(0, 0, 0, stopwatch.Elapsed);
+        }
+
+        logger.LogInformation(
+            "Polygon bulk fill: {Days} trading days to fill ({From} → {To}) for {Stocks} stocks",
+            datesToFill.Count, datesToFill[0], datesToFill[^1], stocksWithPrices.Count);
+
+        syncProgress.Start("polygon-prices", datesToFill.Count);
+
+        // Build a lookup: symbol → (stockId, latestStoredDate) for fast matching
+        var stockLookup = stocksWithPrices
+            .GroupBy(s => s.Stock.Symbol)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(s => (s.Stock.Id, s.LatestPrice)).OrderByDescending(s => s.LatestPrice).First(),
+                StringComparer.OrdinalIgnoreCase);
+
+
+        var idToSymbol = stocksWithPrices.ToDictionary(s => s.Stock.Id, s => s.Stock.Symbol);
+
+        var totalInserted = 0;
+        var unmatchedTickers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var date in datesToFill)
+        {
+            var result = await polygonProvider.GetGroupedDaily(date, cancellationToken);
+
+            if (result is null)
+            {
+                logger.LogDebug("Polygon returned no data for {Date} — skipping", date);
+                syncProgress.Tick("polygon-prices");
+                continue;
+            }
+
+            var toInsert = new List<StockPrice>();
+
+            var stockWithPriceMissingForDate = stockLookup
+                .Where(x => x.Value.LatestPrice < date)
+                .ToList();
+
+            var stocksWithFoundPrices = result
+                .Bars
+                .Where(x => stockWithPriceMissingForDate.Select(y => y.Key).Contains(x.Key))
+                .ToList();
+
+            var stocksWithoutFoundPrices = stockWithPriceMissingForDate
+                .Where(symbol => !result.Bars.ContainsKey(symbol.Key))
+                .ToList();
+
+            logger.LogDebug("Polygon {Date}: found price data for {Count} stock", date, stocksWithFoundPrices.Count);
+            logger.LogDebug("Polygon {Date}: misses price data for {Count} stock", date, stocksWithoutFoundPrices.Count);
+
+            foreach (var kvp in stocksWithFoundPrices)
+            {
+                if (!stockLookup.TryGetValue(kvp.Key, out var info))
+                {
+                    unmatchedTickers.Add(kvp.Key);
+                    continue; // not a tracked stock
+                }
+
+                // Only insert if this date is newer than the stock's latest stored price
+                if (info.LatestPrice.HasValue && date <= info.LatestPrice.Value)
+                    continue;
+
+                toInsert.Add(new StockPrice
+                {
+                    StockId = info.Id,
+                    Date = date,
+                    Open = kvp.Value.Open,
+                    High = kvp.Value.High,
+                    Low = kvp.Value.Low,
+                    Close = kvp.Value.Close,
+                    AdjustedClose = kvp.Value.AdjustedClose,
+                    Volume = kvp.Value.Volume,
+                });
+            }
+
+            if (toInsert.Count > 0)
+            {
+                await stockPriceRepository.Insert(toInsert, cancellationToken);
+                totalInserted += toInsert.Count;
+
+                // Update local lookup so subsequent days don't re-insert
+                foreach (var price in toInsert)
+                {
+                    var sym = idToSymbol[price.StockId];
+                    stockLookup[sym] = (price.StockId, price.Date);
+                }
+
+                logger.LogDebug("Polygon {Date}: inserted {Count} bars", date, toInsert.Count);
+            }
+
+            syncProgress.Tick("polygon-prices");
+        }
+
+        stopwatch.Stop();
+
+        if (unmatchedTickers.Count > 0)
+        {
+            // Log tracked symbols that Polygon returned but we couldn't match
+            var trackedButUnmatched = unmatchedTickers
+                .Where(t => stockLookup.Keys.Any(k => k.Contains(t) || t.Contains(k)))
+                .Take(20)
+                .ToList();
+
+            logger.LogWarning(
+                "Polygon bulk fill: {UnmatchedCount} unmatched tickers total. Potential near-matches with tracked stocks: [{NearMatches}]",
+                unmatchedTickers.Count,
+                string.Join(", ", trackedButUnmatched));
+        }
+
+        logger.LogInformation(
+            "Polygon bulk fill complete: {Inserted} bars inserted across {Days} days in {Elapsed}",
+            totalInserted, datesToFill.Count, stopwatch.Elapsed);
+        syncProgress.Finish("polygon-prices",
+            $"{totalInserted} bars across {datesToFill.Count} days in {stopwatch.Elapsed.TotalSeconds:F1}s");
+
+        return StockImportResult.Success(totalInserted, 0, 0, stopwatch.Elapsed);
     }
 
     // ── Core orchestration ────────────────────────────────────────────────────────
@@ -286,7 +444,15 @@ public sealed class StockPriceImportService(
             : priceHistory?.Where(x => x.Date > latestStored).ToList();
 
         if (priceData is null || priceData.Count == 0)
-            return (StockImportResult.Failure($"No price data available for {stock.Symbol}"), false);
+        {
+            // No new bars available — signal as "not found" so Yahoo fallback can activate.
+            // This handles the case where TipRanks stock-historical-prices returns an empty
+            // price array (endpoint degraded) despite the symbol being valid.
+            logger.LogDebug(
+                "No new price bars from {Provider} for {Symbol} (latest stored: {Date})",
+                provider.ProviderName, stock.Symbol, latestStored);
+            return (StockImportResult.Success(0, 1, 0, stopwatch.Elapsed), true);
+        }
 
         var prices = priceData.Select(p => p.ToEntity(stock.Id)).ToList();
         await stockPriceRepository.Insert(prices, cancellationToken);

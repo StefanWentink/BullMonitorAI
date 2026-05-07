@@ -22,4 +22,11 @@ public interface IPriceImportService
     Task<StockImportResult> UpdateLatestBenchmarkPrice(
         string symbol,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Bulk-fills missing prices for all active stocks using Polygon.io grouped daily bars.
+    /// One API call per missing trading day — fetches OHLCV for all US tickers in that day.
+    /// Fills the gap between the oldest missing date across the portfolio and the latest trading day.
+    /// </summary>
+    Task<StockImportResult> BulkFillFromPolygon(CancellationToken cancellationToken);
 }

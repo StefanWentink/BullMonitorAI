@@ -315,4 +315,14 @@ public sealed class MlFeatureVector
     /// A count of 4–5 is a strong confluence signal; 0–1 is noise.
     /// </summary>
     [LoadColumn(95)] public float BullishConfluenceCount { get; set; }
+
+    // ── Meta / training-only columns ──────────────────────────────────────────
+
+    /// <summary>
+    /// Recency weight assigned during training (exponential decay by snapshot age).
+    /// Not a model feature — used as ExampleWeightColumnName for sample weighting.
+    /// Defaults to 1.0 (no weight) during inference.
+    /// </summary>
+    [ColumnName("SampleWeight")]
+    public float SampleWeight { get; set; } = 1f;
 }

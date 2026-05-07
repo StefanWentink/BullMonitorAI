@@ -34,6 +34,21 @@ public record ProactiveSwitchOpportunity
     /// <summary>Raw score improvement over the held position (before transaction friction).</summary>
     public double ScoreImprovement { get; init; }
 
+    /// <summary>Four-pillar ConvictionScore (multiplicative blend). Null when ring engine is inactive.</summary>
+    public double? ConvictionScore { get; init; }
+
+    /// <summary>Four-pillar Foundation score of the candidate. Null when unavailable.</summary>
+    public double? FoundationScore { get; init; }
+
+    /// <summary>Four-pillar Trajectory score of the candidate. Null when unavailable.</summary>
+    public double? TrajectoryScore { get; init; }
+
+    /// <summary>Four-pillar Timing score of the candidate. Null when unavailable.</summary>
+    public double? TimingScore { get; init; }
+
+    /// <summary>Four-pillar Environment score of the candidate. Null when unavailable.</summary>
+    public double? EnvironmentScore { get; init; }
+
     /// <summary>
     /// Net benefit after transaction cost penalty.
     /// <c>SwitchScore = scoreImprovement + momentum_delta × 2 − TransactionCostPenalty</c>.

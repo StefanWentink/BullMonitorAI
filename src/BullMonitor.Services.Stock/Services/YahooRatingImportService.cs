@@ -43,6 +43,7 @@ public sealed class YahooRatingImportService(
     protected override async Task AlsoSync(
         YahooFinanceData data,
         int stockId,
+        string symbol,
         DateOnly date,
         CancellationToken cancellationToken)
     {
