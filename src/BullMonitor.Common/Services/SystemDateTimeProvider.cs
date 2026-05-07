@@ -50,9 +50,14 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
 
     private static DateOnly ComputeMostRecentWorkingDay(DateTimeOffset utcNow)
     {
-        var todayCounts = utcNow.ToTimeZoneFromUtc(TimeZoneInfoUtilities.DutchTimeZoneInfo).Hour > 15;
+        // After US market close (~22:00 Dutch / 16:00 ET) today's data is available,
+        // so today counts as the most recent trading day.
+        // Before that cutoff, the most recent complete trading day is yesterday.
+        // Using 22:00 Dutch time aligns with US-market providers (TipRanks, Zacks, Finviz).
+        var dutchHour = utcNow.ToTimeZoneFromUtc(TimeZoneInfoUtilities.DutchTimeZoneInfo).Hour;
+        var todayCounts = dutchHour >= 22;
 
-        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(todayCounts ? 1 : -1);
+        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(todayCounts ? 0 : -1);
         while (candidate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             candidate = candidate.AddDays(-1);
         return candidate;

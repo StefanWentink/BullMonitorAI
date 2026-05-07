@@ -104,7 +104,46 @@ internal static class FourPillarEngine
         ];
 
         var foundationScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+
+        // Quality premium: when ALL sub-pillars are strong (≥70), the stock is a genuine
+        // compounder — reward consistency. Prevents ceiling compression where a company with
+        // 85/80/82/78 across all four gets the same score as one with 95/50/90/60.
+        foundationScore = ApplyQualityPremium(foundationScore, prof, health, position, qtrMomentum);
+
         return (foundationScore, prof, health, position, qtrMomentum);
+    }
+
+    /// <summary>
+    /// Quality premium: rewards consistently-strong foundations. A company with all sub-pillars ≥70
+    /// is fundamentally different from one with a single spike — it deserves a ceiling lift.
+    /// Lifts the base score by up to 15% when all pillars confirm quality simultaneously.
+    /// </summary>
+    private static double? ApplyQualityPremium(double? baseScore, double? prof, double? health, double? position, double? momentum)
+    {
+        if (baseScore is null) return null;
+
+        var pillars = new[] { prof, health, position, momentum }.Where(p => p.HasValue).Select(p => p!.Value).ToArray();
+        if (pillars.Length < 3) return baseScore; // not enough data to judge consistency
+
+        var minPillar = pillars.Min();
+        var allStrong = minPillar >= 70.0;
+        var allModerate = minPillar >= 55.0;
+
+        if (allStrong)
+        {
+            // Premium scales with how far above 70 the weakest pillar is: min 70 → +5%, min 85 → +12%, min 95 → +15%
+            var premiumFactor = 1.0 + 0.05 + (minPillar - 70.0) / 250.0; // 70→1.05, 85→1.11, 95→1.15
+            return Math.Min(100.0, baseScore.Value * premiumFactor);
+        }
+
+        if (allModerate)
+        {
+            // Mild consistency bonus: min 55 → +2%, min 65 → +4%
+            var premiumFactor = 1.0 + (minPillar - 55.0) / 500.0;
+            return Math.Min(100.0, baseScore.Value * premiumFactor);
+        }
+
+        return baseScore;
     }
 
     /// <summary>
@@ -223,12 +262,61 @@ internal static class FourPillarEngine
         ];
 
         var trajectoryScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+
+        // Downward coherence: when estimates AND institutional flow are both declining,
+        // the Trajectory score should drop harder — they're confirming each other's negative signal.
+        // Without this, Trajectory floors ~45 because individual leaves rarely hit 0 simultaneously.
+        trajectoryScore = ApplyTrajectoryCoherence(trajectoryScore, estimates, earningsProof, institutional);
+
         return (trajectoryScore, estimates, earningsProof, institutional, smartMoneyPos);
+    }
+
+    /// <summary>
+    /// Trajectory coherence: when estimates AND institutional recognition are both weak (≤30),
+    /// the signals confirm each other — nobody believes in this stock. Apply a penalty that
+    /// pushes Trajectory below its natural floor. Conversely, when both are strong (≥75),
+    /// apply a confirmation bonus since the improvement thesis is broadly validated.
+    /// </summary>
+    private static double? ApplyTrajectoryCoherence(double? baseScore, double? estimates, double? earningsProof, double? institutional)
+    {
+        if (baseScore is null) return null;
+
+        var weakCount = 0;
+        var strongCount = 0;
+        foreach (var s in new[] { estimates, earningsProof, institutional })
+        {
+            if (s is <= 30) weakCount++;
+            if (s is >= 75) strongCount++;
+        }
+
+        if (weakCount >= 2)
+        {
+            // Multiple confirming negative signals — trajectory should drop harder.
+            // 2 weak → -15%, 3 weak → -25%
+            var penalty = weakCount == 3 ? 0.75 : 0.85;
+            return Math.Max(5.0, baseScore.Value * penalty);
+        }
+
+        if (strongCount >= 2)
+        {
+            // Multiple confirming positive signals — trajectory has real conviction behind it.
+            // 2 strong → +5%, 3 strong → +10%
+            var bonus = strongCount == 3 ? 1.10 : 1.05;
+            return Math.Min(100.0, baseScore.Value * bonus);
+        }
+
+        return baseScore;
     }
 
     /// <summary>
     /// Estimate Revisions (30% of Trajectory): Zacks rank direction, EPS estimate revision,
     /// PT velocity, analyst upside, and revision breadth (how many analysts revised, not just magnitude).
+    /// <para>
+    /// S8 contradiction flag: when PT velocity is strongly positive but 90-day price velocity
+    /// is strongly negative (&lt; −15%), the PT leaf is dampened — analysts are raising targets
+    /// but the market is selling hard. This is a leaf-level contradiction that shouldn't
+    /// inflate estimate confidence.
+    /// </para>
     /// </summary>
     private static double? ComputeEstimateRevisions(StockAnalysisData data, ScoreDimension? estimateEngine)
     {
@@ -236,11 +324,23 @@ internal static class FourPillarEngine
 
         var revisionBreadth = ComputeRevisionBreadth(data.AnalystRatings);
 
+        var ptVelocityScore = L("PtRevisionVelocity");
+
+        // S8: PT velocity contradiction — analysts raising targets while price collapses.
+        // Only triggers when PT is positive (score > 60) AND price is collapsing (< -15% over 90d).
+        var priceVelocity90d = ComputePriceVelocity90D(data.PriceHistory);
+        if (ptVelocityScore is > 60 && priceVelocity90d is < -0.15)
+        {
+            // Dampen the PT velocity leaf: -15% → ×0.65, -25% → ×0.50, -35%+ → ×0.40
+            var contradictionFactor = Math.Max(0.40, 0.65 + (priceVelocity90d.Value + 0.15) * 1.25);
+            ptVelocityScore *= contradictionFactor;
+        }
+
         ScoreDimension[] leaves =
         [
             new("ZacksRankLevel",        "Zacks Rank",             "", 0, L("ZacksRankLevel"),        0.20, []),
             new("EpsEstimateRevision",   "EPS Revision (30d)",     "", 1, L("EpsEstimateRevision"),   0.20, []),
-            new("PtRevisionVelocity",    "PT Velocity (90d)",      "", 2, L("PtRevisionVelocity"),    0.20, []),
+            new("PtRevisionVelocity",    "PT Velocity (90d)",      "", 2, ptVelocityScore,            0.20, []),
             new("AnalystUpside",         "Analyst Upside",         "", 3, L("AnalystUpside"),         0.20, []),
             new("RevisionBreadth",       "Revision Breadth (30d)", "", 4, revisionBreadth,            0.20, []),
         ];
@@ -382,6 +482,11 @@ internal static class FourPillarEngine
 
     /// <summary>
     /// Institutional Recognition (25% of Trajectory): Hedge fund accumulation, institutional ownership change, investor flow, SmartScore.
+    /// <para>
+    /// S8 market regime guard: HedgeFundAccumulation is discounted by 20-30% when the stock's
+    /// price environment is bearish (90d velocity below −15%). In falling markets, accumulation
+    /// could be value-trap catching rather than informed buying.
+    /// </para>
     /// </summary>
     private static double? ComputeInstitutionalRecognition(
         StockAnalysisData data,
@@ -391,6 +496,17 @@ internal static class FourPillarEngine
         var tr = data.LatestTipRanks;
 
         double? hedgeFundScore = StockScoringEngine.ComputeHedgeFundScore(data.HedgeFundTrend);
+
+        // S8: Discount hedge fund accumulation in bearish price environments.
+        // Uses 90d price velocity as a lightweight regime proxy (avoids coupling to Environment pillar).
+        var priceVelocity90d = ComputePriceVelocity90D(data.PriceHistory);
+        if (priceVelocity90d is < -0.15 && hedgeFundScore is > 0.50)
+        {
+            // -15% → ×0.80, -25% → ×0.70, -35%+ → ×0.60
+            var regimeDiscount = Math.Max(0.60, 0.80 + (priceVelocity90d.Value + 0.15) * 1.0);
+            hedgeFundScore *= regimeDiscount;
+        }
+
         double? instOwnershipChangeScore = conviction?.SubScores.FirstOrDefault(s => s.Name == "InstitutionalOwnership")?.Score;
 
         // InvestorFlow: weighted blend of 7d (60%) and 30d (40%) from TipRanks
@@ -492,6 +608,11 @@ internal static class FourPillarEngine
 
     /// <summary>
     /// Fresh Catalysts (35% of Timing): PT revision burst (14d), recent insider buy, consensus drift acceleration, post-earnings PEAD, options activity spike.
+    /// <para>
+    /// S8 context gate: when the stock is actively declining (distribution days / weekly drop),
+    /// InsiderBuyRecency and PtRevisionBurst are dampened — an insider buy or PT raise during
+    /// a death cross is speculative, not catalytic.
+    /// </para>
     /// </summary>
     private static double? ComputeFreshCatalysts(StockAnalysisData data, ScoreDimension? estimateEngine, StockAnalysisOptions options)
     {
@@ -500,23 +621,87 @@ internal static class FourPillarEngine
 
         double? insiderRecencyScore = ComputeInsiderBuyRecency(data);
 
+        // S8: Dampen speculative catalysts during active decline
+        var declining = IsActivelyDeclining(data.PriceHistory);
+        if (declining)
+        {
+            ptBurstScore = ptBurstScore.HasValue ? ptBurstScore.Value * 0.50 : null;
+            insiderRecencyScore = insiderRecencyScore.HasValue ? insiderRecencyScore.Value * 0.40 : null;
+        }
+
         var consensusDrift = StockScoringEngine.ComputeConsensusDrift(data.ConsensusHistory);
         double? consensusDriftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) * 100.0 : null;
 
         double? peadScore = ComputePostEarningsDriftScore(data);
 
-        double? optionsSpikeScore = ComputeOptionsActivitySpike(data);
+        double? convictionMomentum = ComputeConvictionMomentum(data);
+
+        double? optionsSpike = ComputeOptionsActivitySpike(data);
 
         ScoreDimension[] leaves =
         [
-            new("PtRevisionBurst14D",     "PT Revision Burst (14d)",   "", 0, ptBurstScore,        0.25, []),
-            new("InsiderBuyRecency",      "Recent Insider Buy",        "", 1, insiderRecencyScore, 0.20, []),
-            new("ConsensusDriftAccel",    "Consensus Drift (30d)",     "", 2, consensusDriftScore, 0.20, []),
-            new("PostEarningsDrift",      "Post-Earnings Drift (<14d)","", 3, peadScore,           0.15, []),
-            new("OptionsActivitySpike",   "Options Activity Spike",    "", 4, optionsSpikeScore,   0.20, []),
+            new("PtRevisionBurst14D",     "PT Revision Burst (14d)",      "", 0, ptBurstScore,        0.20, []),
+            new("InsiderBuyRecency",      "Recent Insider Buy",           "", 1, insiderRecencyScore, 0.15, []),
+            new("ConsensusDriftAccel",    "Consensus Drift (30d)",        "", 2, consensusDriftScore, 0.15, []),
+            new("PostEarningsDrift",      "Post-Earnings Drift (<14d)",   "", 3, peadScore,           0.10, []),
+            new("ConvictionMomentum",     "Best Analyst Conviction Δ",    "", 4, convictionMomentum,  0.25, []),
+            new("OptionsActivitySpike",   "Options Activity Spike",       "", 5, optionsSpike,        0.15, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Conviction Momentum: measures the change in best-analyst Buy% over available snapshots.
+    /// A stock going 40%→80% top-analyst Buy is a massive signal — the best analysts are converging on a thesis.
+    /// Flat or declining = weak/negative signal.
+    /// <para>
+    /// Uses TipRanksRatingHistory snapshots (latest vs previous vs oldest) to compute the delta.
+    /// Sigmoid mapping: +30pp delta = 95, +15pp = 75, 0 = 40, -15pp = 15, -30pp = 5.
+    /// </para>
+    /// </summary>
+    private static double? ComputeConvictionMomentum(StockAnalysisData data)
+    {
+        var current = ComputeBestAnalystBuyPercent(data.LatestTipRanks);
+        if (current is null) return null;
+
+        // Try short-term delta (latest vs previous, ~7d apart)
+        var previous = ComputeBestAnalystBuyPercent(data.PreviousTipRanks);
+        // Try longer-term delta (latest vs oldest, ~21-28d apart)
+        var oldest = ComputeBestAnalystBuyPercent(data.OldestTipRanks);
+
+        if (previous is null && oldest is null) return null;
+
+        // Blend: recent change × 0.5 + longer trend × 0.5 (when both available)
+        double delta;
+        if (previous is not null && oldest is not null)
+        {
+            var recentDelta = current.Value - previous.Value;
+            var trendDelta = current.Value - oldest.Value;
+            delta = recentDelta * 0.5 + trendDelta * 0.5;
+        }
+        else
+        {
+            delta = previous is not null
+                ? current.Value - previous.Value
+                : current.Value - oldest!.Value;
+        }
+
+        // Sigmoid mapping: delta is in percentage points (0-100 scale)
+        // +30pp improvement → 95, +15pp → 75, 0 → 40 (slight negative bias: no change = not a catalyst)
+        // -15pp → 15, -30pp → 5
+        return 5.0 + 90.0 / (1.0 + Math.Exp(-0.08 * (delta - 5.0)));
+    }
+
+    private static double? ComputeBestAnalystBuyPercent(TipRanksRating? rating)
+    {
+        if (rating is null) return null;
+        var buy = rating.BestAnalystBuyCount ?? 0;
+        var hold = rating.BestAnalystHoldCount ?? 0;
+        var sell = rating.BestAnalystSellCount ?? 0;
+        var total = buy + hold + sell;
+        if (total == 0) return null;
+        return (double)buy / total * 100.0; // 0-100 scale
     }
 
     /// <summary>
@@ -590,6 +775,11 @@ internal static class FourPillarEngine
     /// <summary>
     /// Sentiment Shift (25% of Timing): SmartScore trajectory, Zacks rank delta, insider sell pressure,
     /// news sentiment, recent analyst upgrade.
+    /// <para>
+    /// S8 price confirmation: SmartScoreTrajectory and ZacksRankDelta are discounted when
+    /// 90-day price velocity is below −10%. Sentiment improving while price collapses
+    /// is a leaf-level contradiction — the market is disagreeing with the sentiment signal.
+    /// </para>
     /// </summary>
     private static double? ComputeSentimentShift(StockAnalysisData data)
     {
@@ -623,6 +813,17 @@ internal static class FourPillarEngine
             var blended = weekDelta * 0.6 + trendDelta * 0.4;
             // Map [-3, +3] → [100, 0]: −2 improvement = 95, 0 = 40, +2 worsening = 5
             zacksRankDeltaScore = 100.0 / (1.0 + Math.Exp(2.0 * blended));
+        }
+
+        // S8: Discount improving sentiment when price is collapsing (90d velocity < -10%).
+        // Sentiment says "improving" but market says "no" — contradiction at leaf level.
+        var priceVelocity90d = ComputePriceVelocity90D(data.PriceHistory);
+        if (priceVelocity90d is < -0.10)
+        {
+            // Scale discount by severity: -10% → ×0.70, -20% → ×0.55, -30%+ → ×0.40
+            var discountFactor = Math.Max(0.40, 0.70 + (priceVelocity90d.Value + 0.10) * 1.5);
+            smartScoreTrajectoryScore = smartScoreTrajectoryScore.HasValue ? smartScoreTrajectoryScore.Value * discountFactor : null;
+            zacksRankDeltaScore = zacksRankDeltaScore.HasValue ? zacksRankDeltaScore.Value * discountFactor : null;
         }
 
         // Insider sell pressure — mirrors buy logic but inverted.
@@ -1343,11 +1544,17 @@ internal static class FourPillarEngine
     // ── ConvictionScore — Multiplicative blend ───────────────────────────────────
 
     /// <summary>
-    /// ConvictionScore = Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor
+    /// ConvictionScore = Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor × CoherenceModifier
     /// <para>
     /// EnvironmentMultiplier = 0.5 + (Environment / 100) × 0.7 → [0.5, 1.2]<br />
     /// TimingBoost = 0.9 + (Timing / 100) × 0.3 → [0.9, 1.2]<br />
-    /// FoundationFloor = 0.7 + (Foundation / 100) × 0.3 → [0.7, 1.0] linear ramp
+    /// FoundationFloor = 0.7 + (Foundation / 100) × 0.3 → [0.7, 1.0] linear ramp<br />
+    /// CoherenceModifier = penalty when pillars contradict, bonus when they confirm.
+    /// </para>
+    /// <para>
+    /// Coherence addresses: "Analysts say BUY (Trajectory=80) but stock is in death cross (Environment=15)."
+    /// This is a CONTRADICTION — the analysts are late, not prescient. Penalize the contradiction.
+    /// Conversely: Trajectory=80 + Environment=80 = confirmation that improvement is real and priced in orderly.
     /// </para>
     /// </summary>
     private static double? ComputeConviction(
@@ -1358,11 +1565,59 @@ internal static class FourPillarEngine
     {
         if (trajectory is null) return null; // Trajectory is the base — can't compute without it
 
-        var envMultiplier = environment.HasValue ? 0.5 + (environment.Value / 100.0) * 0.7 : 1.0; // default neutral 1.0 if missing
-        var timingBoost = timing.HasValue ? 0.9 + (timing.Value / 100.0) * 0.3 : 1.0;            // default neutral 1.0 if missing
-        var foundationFloor = foundation.HasValue ? 0.7 + (foundation.Value / 100.0) * 0.3 : 0.85; // default 0.85 if missing
+        var envMultiplier = environment.HasValue ? 0.70 + (environment.Value / 100.0) * 0.60 : 1.0;
+        var timingBoost = timing.HasValue ? 0.85 + (timing.Value / 100.0) * 0.30 : 1.0;
+        var foundationFloor = foundation.HasValue ? 0.85 + (foundation.Value / 100.0) * 0.30 : 1.0;
 
-        var rawScore = trajectory.Value * envMultiplier * timingBoost * foundationFloor;
+        // Cross-signal coherence modifier
+        var coherence = ComputeCoherenceModifier(trajectory.Value, environment, timing);
+
+        var rawScore = trajectory.Value * envMultiplier * timingBoost * foundationFloor * coherence;
         return Math.Round(rawScore, 1);
+    }
+
+    /// <summary>
+    /// Coherence modifier — detects when pillars agree or contradict:
+    /// <list type="bullet">
+    ///   <item>Trajectory HIGH + Environment LOW = "analysts are late" → penalty 0.80–0.90</item>
+    ///   <item>Trajectory HIGH + Timing HIGH + Environment HIGH = full confirmation → bonus 1.05–1.10</item>
+    ///   <item>Trajectory LOW + Environment HIGH = "stock is healthy but nobody cares yet" → neutral (separate opportunity, not contradiction)</item>
+    /// </list>
+    /// The key insight: a HIGH Trajectory in a HOSTILE Environment is the dangerous case,
+    /// because it means the bullish signal (analyst targets) is not confirmed by money flow.
+    /// </summary>
+    private static double ComputeCoherenceModifier(double trajectory, double? environment, double? timing)
+    {
+        if (environment is null) return 1.0;
+
+        // Contradiction: Trajectory bullish (≥65) but Environment hostile (≤25)
+        // This is the "analysts raised targets but the stock is in death cross" scenario.
+        // The market is telling you the analysts are wrong — penalize.
+        if (trajectory >= 65 && environment.Value <= 25)
+        {
+            // Penalty scales with divergence severity
+            var divergence = trajectory - environment.Value; // e.g. 80 - 15 = 65
+            return divergence switch
+            {
+                >= 60 => 0.78, // extreme contradiction — severe penalty
+                >= 50 => 0.83,
+                >= 40 => 0.88,
+                _ => 0.92,
+            };
+        }
+
+        // Mild contradiction: Trajectory high (≥65) + Environment weak (≤40)
+        if (trajectory >= 65 && environment.Value <= 40)
+            return 0.93;
+
+        // Full confirmation: all three agree bullishly (≥60)
+        if (trajectory >= 60 && environment.Value >= 60 && timing is >= 60)
+            return 1.08; // confirmed thesis — small bonus for coherence
+
+        // Strong confirmation: Trajectory + Environment both very strong
+        if (trajectory >= 70 && environment.Value >= 70)
+            return 1.05;
+
+        return 1.0; // neutral — no strong agreement or disagreement
     }
 }

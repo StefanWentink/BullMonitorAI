@@ -77,6 +77,25 @@ public class StockSummaryResult
     /// <summary>True when ScoreVelocity exceeds the configured threshold — the 🔥 rising-star signal.</summary>
     public bool IsAccelerating { get; init; }
 
+    /// <summary>
+    /// Standard deviation of OverallScore over the last 20 snapshots.
+    /// Low stability (high σ) = thesis uncertainty. High stability + high score = high-conviction compounder.
+    /// Null when fewer than 5 snapshots are available.
+    /// </summary>
+    public double? ScoreStability { get; init; }
+
     /// <summary>True when at least one top-rated analyst (quality ≥ threshold) has a buy-equivalent rating within the configured look-back window.</summary>
     public bool IsTopAnalystPick { get; init; }
+
+    /// <summary>Calendar days until the next scheduled earnings announcement. Null when unknown.</summary>
+    public int? DaysUntilEarnings { get; init; }
+
+    /// <summary>Consecutive fiscal quarters beating EPS consensus. Null when no earnings history.</summary>
+    public int? EpsBeatStreak { get; init; }
+
+    /// <summary>
+    /// Percentile rank (0–100) within the stock's own sector, based on ConvictionScore (ring engine) or OverallScore (legacy).
+    /// 95 means the stock ranks in the top 5% of its sector. Null when sector has fewer than 5 stocks.
+    /// </summary>
+    public double? SectorPercentile { get; set; }
 }

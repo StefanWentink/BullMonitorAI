@@ -55,6 +55,7 @@ public sealed class StockAnalysisService(
         await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
 
         var velocities = ScoreVelocityCalculator.Compute(velocityWindowTask.Result);
+        var stabilities = ScoreVelocityCalculator.ComputeStability(velocityWindowTask.Result);
         foreach (var d in rawData)
             if (velocities.TryGetValue(d.Stock.Id, out var vel))
                 d.ScoreVelocity = vel;
@@ -62,7 +63,7 @@ public sealed class StockAnalysisService(
         var threshold = Options.Value.AcceleratingVelocityThreshold;
 
         var result = rawData
-            .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result))
+            .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result, stabilities))
             .OrderByDescending(r =>
             {
                 // When UseRingEngine is enabled and ConvictionScore is available, rank by that.
@@ -76,6 +77,9 @@ public sealed class StockAnalysisService(
 
         for (var i = 0; i < result.Count; i++)
             result[i].Rank = i + 1;
+
+        // Compute sector-relative percentile: rank each stock within its sector.
+        ApplySectorPercentiles(result);
 
         var bytes = CompressToJson(result);
 
@@ -806,7 +810,8 @@ public sealed class StockAnalysisService(
         Dictionary<int, Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold,
         Dictionary<int, Abstractions.Entities.StockScoreHistory>? history7d = null,
-        Dictionary<int, Abstractions.Entities.StockScoreHistory>? history28d = null)
+        Dictionary<int, Abstractions.Entities.StockScoreHistory>? history28d = null,
+        Dictionary<int, double>? stabilities = null)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
 
@@ -907,7 +912,10 @@ public sealed class StockAnalysisService(
             ScoreVelocity7d = velocity7d,
             ScoreVelocity28d = velocity28d,
             IsAccelerating = accelerating,
+            ScoreStability = stabilities?.TryGetValue(stock.Id, out var stab) is true ? stab : null,
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
+            DaysUntilEarnings = daysUntilEarnings,
+            EpsBeatStreak = epsBeatStreak,
         };
     }
 
@@ -1040,9 +1048,9 @@ public sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
-        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.OverallScore);
-        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FoundationScore);
-        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.OpportunityScore);
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.ConvictionScore ?? s.OverallScore);
+        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FourPillarFoundationScore ?? s.FoundationScore);
+        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.TrajectoryScore ?? s.OpportunityScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         // Apply velocity-based early exit — mirrors the override in ToStockScores.
@@ -1236,7 +1244,7 @@ public sealed class StockAnalysisService(
         double? currentScore,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         int maxAgeDays) =>
-        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.OverallScore);
+        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.ConvictionScore ?? s.OverallScore);
 
     private static double? ComputeVelocity(
         int stockId,
@@ -1250,8 +1258,45 @@ public sealed class StockAnalysisService(
         var snap = snapshotScore(snapshot);
         if (snap is null) return null;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        if (today.DayNumber - snapshot.SnapshotDate.DayNumber > maxAgeDays) return null;
+        var ageDays = today.DayNumber - snapshot.SnapshotDate.DayNumber;
+        if (ageDays > maxAgeDays) return null;
+
+        // Minimum age gate: snapshot must be at least 40% of the target window old.
+        // This prevents first-score artifacts where a stock's initial snapshot (2-3 days old)
+        // produces a large delta that is really just "data became available," not momentum.
+        var minAgeDays = (int)(maxAgeDays * 0.4);
+        if (ageDays < minAgeDays) return null;
+
         return Math.Round(currentScore.Value - snap.Value, 1);
+    }
+
+    // ── Sector percentile ────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Groups stocks by sector and assigns a percentile rank (0–100) within each group.
+    /// Uses ConvictionScore when available (ring engine), otherwise OverallScore.
+    /// Sectors with fewer than 5 stocks are skipped (too small to be meaningful).
+    /// </summary>
+    private static void ApplySectorPercentiles(List<StockSummaryResult> results)
+    {
+        var groups = results
+            .Where(r => r.Sector is not null)
+            .GroupBy(r => r.Sector!);
+
+        foreach (var group in groups)
+        {
+            var ordered = group
+                .OrderBy(r => r.Scores.FourPillar?.ConvictionScore ?? r.Scores.OverallScore ?? 0)
+                .ToList();
+
+            if (ordered.Count < 5) continue;
+
+            for (var i = 0; i < ordered.Count; i++)
+            {
+                var percentile = (double)i / (ordered.Count - 1) * 100.0;
+                ordered[i].SectorPercentile = Math.Round(percentile, 1);
+            }
+        }
     }
 
     // ── Cache compression ─────────────────────────────────────────────────────────────────

@@ -85,8 +85,8 @@ public abstract class RatingImportServiceBase<TData, TEntity>(
         var availabilities = await AvailabilityService.GetAllAvailabilities(provider, cancellationToken);
         var alreadySynced = await GetAlreadySyncedAsync(cancellationToken);
         Logger.LogInformation(
-            "Syncing {Provider} ratings for {Count} active stocks ({AlreadySynced} already synced)",
-            provider, stocks.Count, alreadySynced.Count);
+            "Syncing {Provider} ratings for {Count} active stocks ({AlreadySynced} already synced, MinFreshDate={MinFreshDate})",
+            provider, stocks.Count, alreadySynced.Count, MinFreshDate);
 
         SyncProgress.Start(progressKey, stocks.Count);
 

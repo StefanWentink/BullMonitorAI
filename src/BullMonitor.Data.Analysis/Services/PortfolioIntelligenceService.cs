@@ -91,8 +91,8 @@ public sealed class PortfolioIntelligenceService(
         var to = ranked.FirstOrDefault(r => r.StockId == toStockId);
         if (from is null || to is null) return null;
 
-        var fromScore = from.Scores.OverallScore ?? 0;
-        var toScore = to.Scores.OverallScore ?? 0;
+        var fromScore = from.Scores.EffectiveScore ?? 0;
+        var toScore = to.Scores.EffectiveScore ?? 0;
         var fromVel = from.ScoreVelocity28d ?? 0;
         var toVel = to.ScoreVelocity28d ?? 0;
 
@@ -140,7 +140,7 @@ public sealed class PortfolioIntelligenceService(
         // to the held score, so we do not want to pre-filter with a fixed number.
         var pool = ranked
             .Where(r => !heldIds.Contains(r.StockId))
-            .Where(r => r.Scores.OverallScore.HasValue && r.TipRanksDataDate is not null)
+            .Where(r => r.Scores.EffectiveScore.HasValue && r.TipRanksDataDate is not null)
             .Take(opts.ProactiveSwitchCandidatePoolSize)
             .ToList();
 
@@ -154,7 +154,7 @@ public sealed class PortfolioIntelligenceService(
             var allQualifying = pool
                 .Select(r =>
                 {
-                    var toScore = r.Scores.OverallScore!.Value;
+                    var toScore = r.Scores.EffectiveScore!.Value;
                     var toVel = r.ScoreVelocity28d ?? 0;
 
                     // ── Gate 1: trajectory must be meaningfully better ───────────
@@ -304,7 +304,7 @@ public sealed class PortfolioIntelligenceService(
             velocities.TryGetValue(pos.StockId, out var vel);
             anomalyScores.TryGetValue(pos.StockId, out var anomaly);
 
-            var currentScore = summary?.Scores.OverallScore;
+            var currentScore = summary?.Scores.EffectiveScore;
             var scoreDelta = (currentScore.HasValue && pos.EntryOverallScore.HasValue)
                 ? currentScore.Value - pos.EntryOverallScore.Value
                 : (double?)null;
@@ -477,11 +477,11 @@ public sealed class PortfolioIntelligenceService(
 
         return ranked
             .Where(r => !heldStockIds.Contains(r.StockId))
-            .Where(r => r.Scores.OverallScore.HasValue)
+            .Where(r => r.Scores.EffectiveScore.HasValue)
             // For the exit/replacement path the candidate must score at least as well.
             // (Unlike the proactive scan we are not buying trajectory — we are evacuating
             // a deteriorating position and need at minimum equal quality.)
-            .Where(r => r.Scores.OverallScore!.Value >= exitScore + opts.ReplacementMinScoreImprovement)
+            .Where(r => r.Scores.EffectiveScore!.Value >= exitScore + opts.ReplacementMinScoreImprovement)
             .Where(r => r.TipRanksDataDate is not null)
             // Exclude candidates whose score is actively declining.
             .Where(r =>
@@ -492,7 +492,7 @@ public sealed class PortfolioIntelligenceService(
             .Select(r =>
             {
                 velocities.TryGetValue(r.StockId, out var vel);
-                var improvement = r.Scores.OverallScore!.Value - exitScore;
+                var improvement = r.Scores.EffectiveScore!.Value - exitScore;
                 // Momentum bonus: prefer candidates that are accelerating, not just scoring higher.
                 var velBonus = (r.ScoreVelocity28d ?? 0) > 0 ? (r.ScoreVelocity28d ?? 0) * 0.3 : 0;
                 var accelerationBonus = r.IsAccelerating ? opts.AccelerationBonus : 0.0;
@@ -502,7 +502,7 @@ public sealed class PortfolioIntelligenceService(
                     StockId = r.StockId,
                     Symbol = r.Symbol,
                     Name = r.Name,
-                    CurrentScore = Math.Round(r.Scores.OverallScore!.Value, 1),
+                    CurrentScore = Math.Round(r.Scores.EffectiveScore!.Value, 1),
                     CurrentRank = r.Rank,
                     ScoreMomentum = vel?.Momentum ?? "Insufficient data",
                     ScoreVelocity7d = r.ScoreVelocity7d,
@@ -525,8 +525,8 @@ public sealed class PortfolioIntelligenceService(
     {
         var reasons = new List<string>(3);
 
-        if (r.Scores.OverallScore.HasValue)
-            reasons.Add($"Score {r.Scores.OverallScore:F0}/100 — {improvement:F1} pts quality improvement over the exited position.");
+        if (r.Scores.EffectiveScore.HasValue)
+            reasons.Add($"Score {r.Scores.EffectiveScore:F0}/100 — {improvement:F1} pts quality improvement over the exited position.");
 
         if (r.ScoreVelocity28d is double vel28 && vel28 > 0)
             reasons.Add($"28d score velocity +{vel28:F1} pts — building momentum, not a dead-cat bounce.");
@@ -606,9 +606,9 @@ public sealed class PortfolioIntelligenceService(
 
         // Score comparison: be honest whether it is up, down, or flat.
         if (scoreDiff > 1.0)
-            reasons.Add($"Also scores higher: {candidate.Scores.OverallScore:F0}/100 vs held {heldScore:F0}/100 (+{scoreDiff:F1} pts quality improvement).");
+            reasons.Add($"Also scores higher: {candidate.Scores.EffectiveScore:F0}/100 vs held {heldScore:F0}/100 (+{scoreDiff:F1} pts quality improvement).");
         else if (scoreDiff >= -opts.ProactiveMaxScoreDiscount)
-            reasons.Add($"Comparable quality: {candidate.Scores.OverallScore:F0}/100 vs held {heldScore:F0}/100 — the momentum advantage is the edge here.");
+            reasons.Add($"Comparable quality: {candidate.Scores.EffectiveScore:F0}/100 vs held {heldScore:F0}/100 — the momentum advantage is the edge here.");
 
         // Acceleration kicker.
         if (candidate.IsAccelerating)

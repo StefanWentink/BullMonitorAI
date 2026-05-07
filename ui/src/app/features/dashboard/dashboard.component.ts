@@ -250,9 +250,11 @@ export class DashboardComponent implements OnInit {
           const s = map.get(p.symbol);
           if (!s) return false;
           const advice = s.scores.buyAdvice?.toLowerCase() ?? '';
+          const effectiveScore = s.scores.fourPillar?.convictionScore ?? s.scores.overallScore;
           return advice === 'sell' || advice === 'strong sell'
-              || (s.scores.overallScore != null && s.scores.overallScore < 40)
-              || (s.scoreVelocity28d != null && s.scoreVelocity28d < -5);
+              || (effectiveScore != null && effectiveScore < 40)
+              || (s.scoreVelocity28d != null && s.scoreVelocity28d < -5)
+              || s.scores.investmentProfile?.isExitSignal === true;
         })(),
       }));
   });
@@ -659,7 +661,7 @@ export class DashboardComponent implements OnInit {
     return this.syncStatus(id) === 'syncing';
   }
 
-  recalc(period: 'week' | 'month' | 'all'): void {
+  recalc(period: 'week' | 'quarter' | 'month' | 'all'): void {
     const today = new Date();
     let from: string;
     let to = today.toISOString().slice(0, 10);
@@ -674,6 +676,10 @@ export class DashboardComponent implements OnInit {
       const month = new Date(today);
       month.setDate(today.getDate() - 30);
       from = month.toISOString().slice(0, 10);
+    } else if (period === 'quarter') {
+      const quarter = new Date(today);
+      quarter.setDate(today.getDate() - 90);
+      from = quarter.toISOString().slice(0, 10);
     } else {
       from = '2025-01-01';
     }

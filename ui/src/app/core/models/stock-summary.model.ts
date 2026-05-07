@@ -16,6 +16,8 @@ export interface InvestmentProfile {
   isSqueezeSetup: boolean;
   isOnRegShoThreshold: boolean;
   hedgeFundAccumulating: boolean;
+  isExitSignal: boolean;
+  exitReason: string | null;
 }
 
 export interface StockScores {
@@ -78,8 +80,16 @@ export interface StockSummary {
   scoreVelocity28d: number | null;
   /** True when scoreVelocity exceeds the configured threshold. */
   isAccelerating: boolean;
+  /** Score stability (0–100). High = consistent thesis, low = volatile/uncertain. Null when < 5 snapshots. */
+  scoreStability: number | null;
   /** True when at least one top-rated analyst has a buy rating within the last 90 days. */
   isTopAnalystPick: boolean;
+  /** Percentile rank (0–100) within the stock's sector. 95 = top 5%. Null when sector has < 5 stocks. */
+  sectorPercentile: number | null;
+  /** Calendar days until next earnings announcement. Null when unknown. */
+  daysUntilEarnings: number | null;
+  /** Consecutive quarters beating EPS consensus. Null when no earnings history. */
+  epsBeatStreak: number | null;
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */

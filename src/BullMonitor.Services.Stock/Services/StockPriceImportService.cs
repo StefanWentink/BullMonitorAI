@@ -189,13 +189,21 @@ public sealed class StockPriceImportService(
                 .Where(x => x.Value.LatestPrice < date)
                 .ToList();
 
+            var missingSymbols = new HashSet<string>(
+                stockWithPriceMissingForDate.Select(y => y.Key),
+                StringComparer.OrdinalIgnoreCase);
+
             var stocksWithFoundPrices = result
                 .Bars
-                .Where(x => stockWithPriceMissingForDate.Select(y => y.Key).Contains(x.Key))
+                .Where(x => missingSymbols.Contains(x.Key))
                 .ToList();
 
+            var foundSymbols = new HashSet<string>(
+                stocksWithFoundPrices.Select(x => x.Key),
+                StringComparer.OrdinalIgnoreCase);
+
             var stocksWithoutFoundPrices = stockWithPriceMissingForDate
-                .Where(symbol => !result.Bars.ContainsKey(symbol.Key))
+                .Where(symbol => !foundSymbols.Contains(symbol.Key))
                 .ToList();
 
             logger.LogDebug("Polygon {Date}: found price data for {Count} stock", date, stocksWithFoundPrices.Count);

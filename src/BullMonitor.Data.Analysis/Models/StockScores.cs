@@ -74,6 +74,14 @@ public record StockScores
     /// </summary>
     public double? OverallScore { get; init; }
 
+    /// <summary>
+    /// The effective primary score used for ranking, comparison, and portfolio intelligence.
+    /// Returns <c>FourPillar.ConvictionScore</c> when available (ring engine), otherwise <c>OverallScore</c>.
+    /// Use this instead of accessing <c>OverallScore</c> directly to avoid legacy/ring-engine mismatch.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? EffectiveScore => FourPillar?.ConvictionScore ?? OverallScore;
+
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from OverallScore.</summary>
     public string BuyAdvice { get; init; } = "Unknown";
 

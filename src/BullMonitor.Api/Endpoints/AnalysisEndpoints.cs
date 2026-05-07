@@ -78,6 +78,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/conviction-pick", GetConvictionPickAsync)
             .WithName("GetConvictionPick")
             .WithSummary("Returns the single highest-conviction stock recommendation for the next 3 months, scored by combining OverallScore, ML forward momentum and analyst conviction. Includes human-readable reasoning bullets explaining why this is the best bet.");
+
+        group.MapGet("/earnings-watch", GetEarningsWatchAsync)
+            .WithName("GetEarningsWatch")
+            .WithSummary("Returns stocks approaching earnings (DaysUntilEarnings \u2264 maxDays, default 14) with a configurable minimum EPS beat streak. Ordered by DaysUntilEarnings ascending, then ConvictionScore descending.");
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -296,5 +300,21 @@ internal static class AnalysisEndpoints
         return result is null
             ? Results.NotFound(new { error = "No qualifying conviction pick found — ensure score snapshots are up to date." })
             : Results.Ok(result);
+    }
+
+    private static async Task<IResult> GetEarningsWatchAsync(
+        ISender sender,
+        CancellationToken cancellationToken,
+        int maxDays = 14,
+        int minBeatStreak = 2)
+    {
+        var results = await sender.Send(new GetRankedStocksQuery(null), cancellationToken);
+        var earningsWatch = results
+            .Where(r => r.DaysUntilEarnings is > 0 and var d && d <= Math.Clamp(maxDays, 1, 60))
+            .Where(r => r.EpsBeatStreak is null || r.EpsBeatStreak >= Math.Max(0, minBeatStreak))
+            .OrderBy(r => r.DaysUntilEarnings)
+            .ThenByDescending(r => r.Scores.EffectiveScore)
+            .ToList();
+        return Results.Ok(earningsWatch);
     }
 }

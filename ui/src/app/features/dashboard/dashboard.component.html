@@ -355,26 +355,26 @@
                     }
                   </div>
 
-                  <div class="cmd-rise-row" matTooltip="Overall score change over 7 and 28 days">
-                    <span class="cmd-rise-label">Rise</span>
+                  <div class="cmd-rise-row" matTooltip="Score delta: point change over 7 and 28 days">
+                    <span class="cmd-rise-label">Δ</span>
                     <span class="cmd-rise-val"
                           [class.rise-up]="(card.stock.scoreVelocity7d ?? 0) > 0"
                           [class.rise-down]="(card.stock.scoreVelocity7d ?? 0) < 0"
-                          matTooltip="vs 7 days ago">
+                          matTooltip="Score change vs 7 days ago (points)">
                       {{ card.stock.scoreVelocity7d != null
                           ? ((card.stock.scoreVelocity7d > 0 ? '+' : '') + (card.stock.scoreVelocity7d | number:'1.1-1'))
                           : '–' }}
-                      <span class="cmd-rise-window">7d</span>
+                      <span class="cmd-rise-window">Δ7d</span>
                     </span>
                     <span class="cmd-rise-sep">/</span>
                     <span class="cmd-rise-val"
                           [class.rise-up]="(card.stock.scoreVelocity28d ?? 0) > 0"
                           [class.rise-down]="(card.stock.scoreVelocity28d ?? 0) < 0"
-                          matTooltip="vs 28 days ago">
+                          matTooltip="Score change vs 28 days ago (points, not rate)">
                       {{ card.stock.scoreVelocity28d != null
                           ? ((card.stock.scoreVelocity28d > 0 ? '+' : '') + (card.stock.scoreVelocity28d | number:'1.1-1'))
                           : '–' }}
-                      <span class="cmd-rise-window">28d</span>
+                      <span class="cmd-rise-window">Δ28d</span>
                     </span>
                   </div>
 
@@ -1154,6 +1154,13 @@
                   @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
                   @else { <mat-icon>date_range</mat-icon> }
                   Month
+                </button>
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="recalcLoading()" (click)="recalc('quarter')"
+                        matTooltip="Recalculate scores for the last 90 days">
+                  @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>event_note</mat-icon> }
+                  Quarter
                 </button>
                 <button mat-stroked-button class="recalc-btn"
                         [disabled]="recalcLoading()" (click)="recalc('all')"

@@ -6,101 +6,102 @@ Items parked for later pickup. Ordered roughly by impact.
 
 ## 🟢 Active Sprint — Pillar Band Widening & Signal Depth
 
-### S1. Timing Pillar — Score Delta Signals (Zacks + SmartScore)
-**Problem**: Timing range 17–57 because leaves use step functions and ignore trajectory.
-- [ ] Add `ZacksRankDelta` leaf: week-over-week AND month-over-month rank change with recency decay.
-  - A "dip recovery" (back to where it was 3 weeks ago) scores lower than a fresh improvement.
-  - Continuous scoring: −2 rank improvement in 1 week = 95, −1 in 1 week = 70, no change = 40, worsening = 10.
-- [ ] Replace SmartScoreChange 5-step function with continuous sigmoid.
-  - Compare current vs 7d ago AND vs 21d ago: `recentDelta * 0.6 + trendDelta * 0.4`.
-  - Penalize "recovered from dip" vs "fresh breakout" differently.
-- [ ] Both go into **SentimentShift** sub-pillar.
+### S1. Timing Pillar — Score Delta Signals (Zacks + SmartScore) ✅
+- [x] Added `ZacksRankDelta` leaf with continuous sigmoid in SentimentShift sub-pillar.
+- [x] Replaced SmartScoreChange with `SmartScoreTrajectory` (continuous sigmoid, 7d×0.6 + 21d×0.4 blend).
 
-### S2. Timing Pillar — Conviction Momentum (Best Analyst Trend)
-- [ ] Add `ConvictionMomentum` leaf: delta of best-analyst Buy% over 14d and 28d.
-  - A stock going 40%→80% top-analyst Buy in 2 weeks = 95 (massive signal).
-  - Flat or declining = 20.
-- [ ] Goes into **FreshCatalysts** or as a new Timing sub-pillar.
+### S2. Timing Pillar — Conviction Momentum (Best Analyst Trend) ✅
+- [x] Added `ConvictionMomentum` leaf (30% of FreshCatalysts): best-analyst Buy% delta using TipRanksRatingHistory snapshots.
+- [x] Sigmoid mapping: +30pp = 95, 0 = 40, -30pp = 5. Blends short-term vs trend delta.
 
-### S3. Timing Pillar — Insider Sell Pressure
-- [ ] Add `InsiderSellPressure` leaf: distinct sellers × volume × recency decay (mirrors buy logic).
-  - 3+ distinct sellers in 30d = score 10 (strong warning).
-  - 0 sellers = score 80 (neutral/positive).
-  - Goes into **SentimentShift** sub-pillar (replaces weight from SmartScoreChange).
+### S3. Timing Pillar — Insider Sell Pressure ✅
+- [x] Added `InsiderSellPressure` leaf in SentimentShift (distinct sellers × recency decay, inverted 85→5).
 
-### S4. Timing Pillar — Price Pattern Recognition
-- [ ] Add `HigherLowPattern` leaf: detect higher-low sequence in last 20 trading days.
-  - 3+ consecutive higher lows = 90 (bullish structure forming).
-  - Lower lows = 15 (breakdown).
-  - Consolidation (flat) = 50.
-- [ ] Goes into **PriceLagDetection** sub-pillar.
+### S4. Timing Pillar — Price Pattern Recognition ✅
+- [x] Added `HigherLowPattern` leaf in PriceLagDetection (swing low detection in 20d, 0→95 scoring).
 
-### S5. Foundation Pillar — Widen Ceiling Past 68
-- [ ] Add `RevenueGrowthRate` leaf (absolute YoY growth rate, not just trend) to QuarterlyMomentum.
-- [ ] Adjust Profitability curves: GrossMargin/ROE scoring is too flat at the top.
-  - Top-decile profitability (ROE > 30%, Gross Margin > 60%) should score 95+, currently caps ~70.
+### S5. Foundation Pillar — Widen Ceiling Past 68 ✅
+- [x] Added `ApplyQualityPremium`: when ALL sub-pillars ≥70, Foundation gets a consistency bonus (up to +15%).
+  - Separates genuine compounders (85/80/82/78 across all four) from one-dimensional stocks (95/50/90/60).
+  - When all ≥55, mild +2-4% bonus. Below that, no adjustment.
+- [ ] ~~Add `RevenueGrowthRate` leaf~~ — deferred (ring engine already has RevenueAcceleration).
+- [ ] ~~Adjust Profitability curves~~ — deferred (premium approach lifts ceiling without needing curve surgery).
 
-### S6. Trajectory Pillar — Lower the 48 Floor
-- [ ] Make EstimateRevisions return 0–10 when estimates are actively declining (currently floors ~40).
-- [ ] Add `InstitutionalMomentum` leaf: change in institutional ownership % over 90d.
-- [ ] EarningsProof: DualBeatStreak 0 beats should score 5, not 0 (complete absence is still data).
+### S6. Trajectory Pillar — Lower the 48 Floor ✅
+- [x] Added `ApplyTrajectoryCoherence`: when 2+ of (estimates, earningsProof, institutional) are all ≤30, apply 15-25% penalty.
+  - When all three weak = floor drops to ~32 instead of ~48.
+  - When 2+ are strong (≥75), apply 5-10% confirmation bonus.
+- [ ] ~~Make EstimateRevisions return 0–10 when declining~~ — solved by coherence penalty instead.
+- [ ] Add `InstitutionalMomentum` leaf: change in institutional ownership % over 90d (future sprint).
 
-### S7. Environment Pillar — Upper Band Compression
-- [ ] Widen RiskLevel RSI sweet zone: currently 45–60 = 100, too generous.
-  - New: 48–55 = 100 (tighter sweet zone), 40–48 = 85, 55–62 = 85.
-- [ ] AccumulationLine placeholder (currently null) → implement simple A/D ratio from price+volume.
+### S8. Leaf-Level Price Context — Remaining 30% of Cross-Signal Work ✅
+- [x] **FreshCatalysts context gate**: When `IsActivelyDeclining`, PtRevisionBurst ×0.50 and InsiderBuyRecency ×0.40 — speculative catalysts during death cross are dampened.
+- [x] **SentimentShift price confirmation**: SmartScoreTrajectory and ZacksRankDelta discounted when 90d price velocity < −10%. Discount scales: −10%→×0.70, −20%→×0.55, −30%+→×0.40.
+- [x] **InstitutionalRecognition market regime**: HedgeFundAccumulation discounted when 90d price velocity < −15% (value-trap guard). Uses price velocity as lightweight regime proxy instead of coupling to Environment pillar. −15%→×0.80, −25%→×0.70, −35%+→×0.60.
+- [x] **EstimateRevisions contradiction**: PtRevisionVelocity leaf dampened when score > 60 AND 90d price velocity < −15%. Analysts raising targets while price collapses = leaf-level contradiction. −15%→×0.65, −25%→×0.50, −35%+→×0.40.
+
+### S7. Environment Pillar — Upper Band Compression ✅
+- [x] Tighter RSI sweet zone (48–55 = 100) already implemented in prior sprint.
+- [x] AccumulationDistribution already implemented (MFM × volume-weighted average).
+- [x] NEW: Cross-signal coherence modifier in ConvictionScore formula.
+  - Trajectory ≥65 + Environment ≤25 → 0.78–0.92 penalty ("analysts are late, market disagrees").
+  - Trajectory ≥65 + Environment ≤40 → 0.93 mild penalty.
+  - Trajectory ≥60 + Environment ≥60 + Timing ≥60 → 1.08 confirmation bonus.
+  - Trajectory ≥70 + Environment ≥70 → 1.05 confirmation bonus.
 
 ---
 
 ## 🟡 Queued — Signal Quality & Trustworthiness
 
-### Q0a. PriceLag Context Guard — Suppress on Active Decline
-**Problem**: PriceLag sub-pillar (70% of leaves) fires strongly on a declining stock, interpreting breakdown as "opportunity." 3 of 4 leaves (PtGapWidening, UpsideExpanding, InstBuyingFlat) score 85-100 when price drops — only HigherLowPattern catches the contradiction.
-- [ ] Add **distribution-day gate**: count days in last 10 where close < prior close AND volume > 20d average volume.
-- [ ] If distribution days ≥ 4 → suppress PriceLag (return null or floor at 15).
-- [ ] This distinguishes "price lagging fundamentals" (healthy divergence) from "price breaking down" (unhealthy denial).
-- [ ] Consider also gating on weekly return < −5% as secondary suppression.
+### Q0a. PriceLag Context Guard — Suppress on Active Decline ✅
+- [x] Added `IsActivelyDeclining` gate: ≥4 distribution days in last 10 OR weekly return < −5% → PriceLag floors at 12.
 
-### Q0b. ScoreVelocity28d — Misleading Metric
-**Problem**: UI shows "28d velocity" but it's just `currentScore − scoreFromSnapshot28dAgo` — a raw point delta, not a rate. Traditional/mining stocks score artificially high because (a) first-score artifacts inflate delta, (b) stable fundamentals mean any data refresh creates a jump.
-- [ ] Rename UI label → "Score Δ 28d" (honest label, no "velocity" implication).
-- [ ] Gate: require ≥ 2 historical snapshots before reporting velocity (eliminates first-score artifacts).
-- [ ] Consider normalising to per-day rate (`delta / actualDaysBetween`) for FactorRing's ScoreVelocity20D leaf.
-- [ ] Document what the number actually means in tooltip: "Change in overall score vs 28 days ago."
+### Q0b. ScoreVelocity28d — Misleading Metric ✅
+- [x] UI labels renamed: "Rise 7d/28d" → "Δ7d / Δ28d" with descriptive tooltips.
+- [x] Minimum-age gate: snapshot must be ≥40% of target window old (prevents first-score artifacts).
+- [x] Per-day normalisation deferred (raw delta is more intuitive for users).
+
+### Q0c. Score System Reading Wrong Field — ConvictionScore vs OverallScore ✅
+- [x] **Root cause**: `ScoreVelocityCalculator`, `ComputeVelocity`, `ComputeStability`, and `PortfolioIntelligenceService` all read the **legacy obsolete** `OverallScore` field from `StockScoreHistory`, while the ranking system uses `ConvictionScore` (four-pillar). Velocity/stability/delta numbers tracked the wrong metric.
+- [x] Added `EffectiveScore` helper on `StockScoreHistory` (in `ScoreVelocityCalculator`) and `StockScores` (computed property) that returns `ConvictionScore ?? OverallScore`.
+- [x] Updated all velocity, stability, and portfolio intelligence calculations to use `EffectiveScore`.
+- [x] Updated entry-score capture in `PortfolioEndpoints` to use `ConvictionScore ?? OverallScore`.
 
 ---
 
 ## 🟡 Queued — Sync Performance & Architecture
 
-### Q1. Sync Staleness Bug — Stocks Restarting Instead of Skipping
-- [ ] Investigate `GetAlreadySyncedAsync` / `MinFreshDate` logic per provider
-- [ ] Add diagnostic logging to identify which stocks are NOT being skipped
-- [ ] Profile sync endpoint timing
+### Q1. Sync Staleness Bug — Stocks Restarting Instead of Skipping ✅
+- [x] **Root cause found**: `ComputeMostRecentWorkingDay` had `AddDays(todayCounts ? 1 : -1)` — the `+1` produced a **future date** (tomorrow). `MinFreshDate = tomorrow` meant `HasRatingOnOrAfter(stockId, tomorrow)` was always false → nothing ever skipped → full re-sync every run.
+- [x] Fixed to `AddDays(todayCounts ? 0 : -1)` — today (when data is ready) or yesterday (when not yet).
+- [x] Adjusted cutoff from 15:00 Dutch to 22:00 Dutch (aligns with US market close + data provider refresh).
+- [x] Added `MinFreshDate` to sync diagnostic log message for visibility.
 
-### Q2. Separate Sync Worker API (Aspire)
-- [ ] Create `BullMonitor.SyncWorker` project (Minimal API, sync endpoints only)
-- [ ] Move sync endpoints from `BullMonitor.Api` to SyncWorker
-- [ ] Register in AppHost as separate Aspire resource
+### Q2. ~~Separate Sync Worker API (Aspire)~~ — DROPPED
+> **Rationale**: Q1 fix (future-date bug) was the real issue — syncs were re-processing everything every run. With skipping working correctly, sync overhead is minimal. Splitting into a separate API adds operational complexity (two deployments, shared DB, Aspire orchestration) for no user-visible benefit. Invest in Q3 (N+1 audit) instead.
 
-### Q3. General Sync Performance Audit
-- [ ] Profile `UpdateAllLatestPrices` for N+1 queries
-- [ ] Review `Parallel.ForEachAsync` degree optimization
-- [ ] Batch DB operations in `SyncOne`
+### Q3. General Sync Performance Audit ✅
+- [x] **Fixed O(N×M) LINQ in `BulkFillFromPolygon`**: `stockWithPriceMissingForDate.Select().Contains()` was O(N) per bar — replaced with `HashSet` lookup (O(1)). ~500 stocks × ~5000 bars/day = 2.5M → 5K comparisons per trading day.
+- [x] `UpdateAllLatestPrices` is serial but each iteration is I/O-bound (single API call + DB) — parallelism here is rate-limited by TipRanks, not code.
+- [x] `MaxDegreeOfParallelism = 1` is intentional — external providers throttle. Safe to override per-provider if rate limits allow.
+- [x] `SyncOne` single inserts are fine — bulk `GetAlreadySyncedAsync` pre-filters, so only new stocks hit the DB. No N+1.
+- [x] No batching opportunity in `SyncOne` — each stock produces exactly 1 entity.
 
 ---
 
 ## 🟠 Queued — Stock Narrative & Sell Signals
 
-### Q4. StockNarrativeEngine (Replace Strengths/Warnings)
-- [ ] Create `StockNarrativeEngine` (static, pure) in `BullMonitor.Data.Analysis`
-- [ ] Generate categorized narrative items: Strengths, Concerns, Catalysts, Key Metrics
-- [ ] Natural language: "Revenue grew 23% YoY while margins expanded — rare combination"
-- [ ] Each item: category, headline, detail, severity
+### Q4. StockNarrativeEngine (Replace Strengths/Warnings) ✅
+- [x] Created `StockNarrativeEngine` (static, pure) with Generate() method.
+- [x] Wired to `StockDetailResult.Narrative` property.
+- [x] Categories: strength, concern, catalyst, metric, sell_signal with severity levels.
 
-### Q5. Dashboard — Wire MyPortfolio Panel
-- [ ] Investigate why MyPortfolio panel never loads
-- [ ] Show active sell signals per position
-- [ ] Show overall portfolio health summary
+### Q5. Dashboard — Wire MyPortfolio Panel ✅ (Code Complete)
+- [x] **Investigated**: Both backend (`GET /api/portfolio`) and frontend (`dashboard.component.ts` → `loadRateThenPortfolio()`) are fully wired. Panel has: sell alerts, replacement counts, P&L in USD/EUR, 7d/30d trends, FX effect.
+- [x] Panel displays "No positions held yet" when no transactions exist — this is expected behavior, not a bug.
+- [x] Sell signals already shown: `shouldSell` flag (buyAdvice = Sell/Strong Sell OR overallScore < 40 OR velocity28d < -5). Produces ⚠ badge and warning icon per row.
+- [x] Switch opportunities loaded via `getSwitchOpportunities()` — replacement count column already implemented.
+- [ ] **Remaining**: Portfolio health summary (aggregate stats like total P&L, weighted avg score, % in sell-alert) could be added as a header row — low priority, purely cosmetic.
 
 ---
 
@@ -113,17 +114,21 @@ Items parked for later pickup. Ordered roughly by impact.
 
 ## High Impact
 
-### 1. Sector-Relative Scoring
-Add `SectorPercentile` to `StockSummaryResult` — computed during `GetRankedStocks` by grouping stocks by sector and ranking within each group. Answers "is this the best semiconductor right now?" without requiring a separate endpoint.
+### 1. Sector-Relative Scoring ✅
+- [x] Added `SectorPercentile` (0–100) to `StockSummaryResult` + TypeScript model.
+- [x] Computed via `ApplySectorPercentiles` after ranking — groups by sector, percentile-ranks within each (min 5 stocks).
 
 ### 2. Historical Backtest
 Use StockScoreHistory to simulate: "if I bought every Diamond stock at signal and sold on ExitSignal, what's my annualised return?" Validates the scoring philosophy empirically. Could be a simple endpoint returning CAGR, Sharpe, max drawdown.
 
-### 3. Score Stability Indicator
-Standard deviation of OverallScore over the last 20 snapshots (data already available via `GetRecentWindowAllAsync`). High volatility = thesis uncertainty. Low volatility + high score = high-conviction compounder. Add `ScoreStability` to `StockSummaryResult`.
+### 3. Score Stability Indicator ✅
+- [x] Added `ScoreStability` (0–100) to `StockSummaryResult` + TypeScript model.
+- [x] Computed via `ScoreVelocityCalculator.ComputeStability` — σ of OverallScore over 20 snapshots, mapped to 0–100 (100 = stable).
 
-### 4. Earnings Countdown / Earnings Watch Panel
-Stocks approaching earnings (DaysUntilEarnings ≤ 7) with high EpsBeatStreak deserve a dedicated filtered endpoint. Data already exists — purely a presentation endpoint.
+### 4. Earnings Countdown / Earnings Watch Panel ✅
+- [x] Added `DaysUntilEarnings` and `EpsBeatStreak` to `StockSummaryResult` + TypeScript model.
+- [x] Added `GET /api/analysis/earnings-watch?maxDays=14&minBeatStreak=2` endpoint — filters ranked stocks by earnings proximity and beat streak, ordered by imminence then ConvictionScore.
+- [x] Reuses existing `GetRankedStocksQuery` (no new DB query needed).
 
 ### 5. Price Alert / Notification Integration
 When SellAnalysis flips to "Sell" or `SellConviction` hits High, push notification (SignalR or email). Turns passive dashboard into active advisor.
@@ -132,8 +137,8 @@ When SellAnalysis flips to "Sell" or `SellConviction` hits High, push notificati
 
 ## Medium Impact
 
-### 6. Multi-Currency P&L
-Portfolio positions are USD-denominated. Add FX conversion using ECB daily EUR/USD rate for accurate EUR-based P&L.
+### 6. Multi-Currency P&L ✅
+- [x] Already implemented: Dashboard portfolio panel shows Cost/Value/P&L in both USD and EUR, plus FX Effect column. EUR rate loaded via `loadRateThenPortfolio()` → `getUsdEur()`.
 
 ### 7. Watchlist with Entry Targets
 "I want MU but only below $100." Store target price per symbol, surface alert when price crosses down. Simple entity + endpoint.
@@ -151,8 +156,8 @@ Backend already emits `StockInsightItem.Type` = "foundation" / "opportunity" / "
 ### 10. Score History Graph — Additional Series
 Endpoint now returns `MomentumScore`, `FundamentalScore`, `GrowthScore` alongside Overall/Foundation/Opportunity. Add 3 new chart series (toggleable) to the Angular component.
 
-### 11. Portfolio Dashboard — Qualifying Alternatives Badge
-`GET /api/portfolio/switch-opportunities` returns `QualifyingAlternativeCount` + `SellConviction` per held position. Display as colored badge: ≥10 = red, ≥5 = orange, <5 = default.
+### 11. Portfolio Dashboard — Qualifying Alternatives Badge ✅
+- [x] Already implemented: `replacementCountMap()` feeds a `replacement-count` span with `--warn` (≥5) and `--danger` (≥10) CSS classes + tooltip.
 
 ---
 
@@ -165,3 +170,31 @@ Endpoint now returns `MomentumScore`, `FundamentalScore`, `GrowthScore` alongsid
 3. Place in configured model path
 
 Feature vector: 9 ring sub-node scores (already normalized 0–100). EDGAR/Finviz raw values are redundant unless model accuracy plateaus — then add 3–4 supplementary features (EV/EBITDA, RevenueGrowthYoY, RSI14, ShortInterestPercent) as v2.
+
+---
+
+## 🔴 Tech Debt — Legacy Cleanup
+
+### 13. Remove Obsolete Legacy Scoring Fields
+**Problem**: The four-pillar engine + ConvictionScore is now the primary scoring system, but the codebase and database still carry the full legacy scoring layer. This causes confusion (Q0c bug: portfolio reading wrong field) and bloats the schema.
+
+**Code cleanup:**
+- [ ] Remove `[Obsolete]` fields from `StockScoreHistory` entity: `OverallScore`, `MomentumScore`, `FundamentalScore`, `GrowthScore`, `FoundationScore`, `OpportunityScore`.
+- [ ] Remove legacy dimension scores from `StockScores`: `AnalystConvictionScore`, `MomentumScore`, `FundamentalScore`, `GrowthScore`, `SentimentScore`, `AiInsightScore`, `IncomeScore`, `ExecutionScore`.
+- [ ] Remove the legacy `ComputeLegacy` / `ComputeWeightedOverall` path from `StockScoringEngine` (the non-ring-engine branch).
+- [ ] Remove `UseRingEngine` feature flag and all conditional branches — ring engine is the only engine now.
+- [ ] Remove `EffectiveScore` fallback (once legacy fields are gone, `ConvictionScore` is the only score).
+- [ ] Clean up `StockScoreSnapshotService`: remove `#pragma warning disable CS0618` blocks for obsolete field writes.
+- [ ] Remove legacy score properties from `InvestmentProfile` if they reference old dimension weights.
+
+**Database migration:**
+- [ ] Generate EF migration to drop legacy columns from `StockScoreHistory` table.
+- [ ] Back up existing data before migration (the legacy columns have historical value for backtest validation, but should be archived, not kept in the live schema).
+- [ ] Drop any indexes that only reference legacy columns.
+
+**Frontend cleanup:**
+- [ ] Remove `overallScore`, `momentumScore`, `fundamentalScore`, `growthScore` from TypeScript models where they duplicate four-pillar scores.
+- [ ] Remove any chart series or display logic referencing legacy score fields.
+- [ ] Audit `stock-summary.model.ts` and `stock-detail.model.ts` for dead fields.
+
+**Risk**: Medium — this is a breaking change for any historical analysis that relied on legacy scores. Must run backfill after migration to ensure `ConvictionScore` is populated for all historical snapshots.
