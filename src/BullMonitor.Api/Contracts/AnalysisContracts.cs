@@ -20,4 +20,25 @@ public record ScoreHistoryPoint(
     double? OpportunityScore,
     double? MomentumScore,
     double? FundamentalScore,
-    double? GrowthScore);
+    double? GrowthScore,
+    double? FourPillarFoundationScore,
+    double? TrajectoryScore,
+    double? TimingScore,
+    double? EnvironmentScore,
+    double? ConvictionScore);
+
+/// <summary>
+/// A single daily four-pillar snapshot returned by pillar-history queries.
+/// Used for charting pillar trends and velocities over time.
+/// </summary>
+public record PillarHistoryPoint(
+    DateOnly Date,
+    double? FoundationScore,
+    double? TrajectoryScore,
+    double? TimingScore,
+    double? EnvironmentScore,
+    double? ConvictionScore,
+    double? FoundationVelocity,
+    double? TrajectoryVelocity,
+    double? TimingVelocity,
+    double? EnvironmentVelocity);

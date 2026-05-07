@@ -57,7 +57,16 @@ internal static class FactorRingEngine
         else if (foundationScore is double fOnly)
             convictionScore = fOnly;
 
-        var modifiers = ComputeConvictionModifiers(data, quality, estimateEngine, forwardMomentum);
+        // ── Four-Pillar Architecture (Phase 1) ───────────────────────────────────
+        // Runs in parallel with ring engine; produces Foundation/Trajectory/Timing/Environment scores
+        // with ConvictionScore computed via multiplicative formula.
+        var fourPillar = FourPillarEngine.Compute(
+            data, quality, compoundingQuality, growth, valueCatalyst,
+            momentum, smartMoney, conviction, estimateEngine, options);
+
+        // ── Conviction Modifiers (episodic events) ───────────────────────────────────
+        // Computed after fourPillar so modifiers can check pillar scores/velocities for refined signals
+        var modifiers = ComputeConvictionModifiers(data, quality, estimateEngine, forwardMomentum, fourPillar);
         var modifierSum = modifiers.Sum(m => m.Points);
         double? adjustedConviction = convictionScore.HasValue
             ? Math.Clamp(Math.Round(convictionScore.Value + modifierSum, 1), 0, 100)
@@ -80,6 +89,7 @@ internal static class FactorRingEngine
             ConvictionModifiers = modifiers,
             ActiveForwardSignals = activeSignals,
             ConvergencePremiumApplied = convergencePremium,
+            FourPillar = fourPillar,
         };
     }
 
@@ -829,12 +839,17 @@ internal static class FactorRingEngine
     /// <summary>
     /// Episodic bonus/penalty signals applied to ConvictionScore only.
     /// Foundation and Opportunity scores are never modified.
+    /// <summary>
+    /// Computes conviction modifiers (bonuses and penalties) based on episodic events that don't fit
+    /// cleanly into structural pillar scores. When four-pillar data is available, checks Environment
+    /// and Timing scores for refined signals.
     /// </summary>
     private static IReadOnlyList<ConvictionModifier> ComputeConvictionModifiers(
         StockAnalysisData data,
         ScoreDimension? quality,
         ScoreDimension? estimateEngine,
-        ScoreDimension? forwardMomentum)
+        ScoreDimension? forwardMomentum,
+        FourPillarResult? fourPillar)
     {
         var result = new List<ConvictionModifier>();
         var tr = data.LatestTipRanks;
@@ -912,6 +927,7 @@ internal static class FactorRingEngine
         // ── Sell Signals / Penalties ──────────────────────────────────────────────
 
         // Overextension risk: RSI overbought + at 52W high + price above analyst consensus PT
+        // When four-pillar data is available, also check Environment.RiskLevel (technical exhaustion signal)
         var rsi = fv?.Rsi14;
         var highDist = fv?.FiftyTwoWeekHighDistance;
         var livePrice = p?.Close;
@@ -925,6 +941,10 @@ internal static class FactorRingEngine
         if (priceAbovePt >= 0) overextensionSignals++;
         if (shortsIncreasing) overextensionSignals++;
 
+        // Four-pillar integration: Environment.RiskLevel < 20 = hostile tape (high volatility, distribution)
+        var environmentRisk = fourPillar?.EnvironmentScore < 20;
+        if (environmentRisk == true) overextensionSignals++;
+
         if (overextensionSignals >= 3)
         {
             var details = new List<string>();
@@ -932,12 +952,13 @@ internal static class FactorRingEngine
             if (highDist is >= -0.03) details.Add($"52W high dist={highDist * 100:F1}%");
             if (priceAbovePt >= 0) details.Add($"price {priceAbovePt * 100:F0}% above PT");
             if (shortsIncreasing) details.Add("shorts rising");
+            if (environmentRisk == true) details.Add($"Environment={fourPillar?.EnvironmentScore:F0}");
 
             int penalty = overextensionSignals >= 4 ? -10 : -7;
             result.Add(new ConvictionModifier(
                 "OverextensionRisk", "Overextension Risk", "🔻",
                 $"Technical overextension: {string.Join(", ", details)}. " +
-                $"Mean reversion is likely when {overextensionSignals}/4 exhaustion signals fire simultaneously. " +
+                $"Mean reversion is likely when {overextensionSignals}/{(environmentRisk == true ? 5 : 4)} exhaustion signals fire simultaneously. " +
                 $"Consider taking profits or tightening stops (Jegadeesh 1990 short-term reversal effect).",
                 penalty, ConvictionSignalType.TakeProfit));
         }
@@ -998,6 +1019,49 @@ internal static class FactorRingEngine
                 $"Price is {priceAbovePt * 100:F0}% above consensus PT (${consensusPt:F0}). " +
                 $"When the street is this far behind, either PTs must rise fast or the price corrects (Womack 1996).",
                 -5, ConvictionSignalType.TakeProfit));
+        }
+
+        // ── Four-Pillar Specific Modifiers ────────────────────────────────────────────
+
+        // Timing edge expired: Timing score critically low (< 30)
+        // Velocity check requires historical data, so this is a static threshold
+        if (fourPillar?.TimingScore < 30)
+        {
+            result.Add(new ConvictionModifier(
+                "TimingEdgeExpired", "Timing Edge Expired", "⏰",
+                $"Timing score {fourPillar?.TimingScore:F0}. The fresh catalyst window has closed — " +
+                $"edge duration is typically 5-10 days. Consider reducing position.",
+                -6, ConvictionSignalType.ReducePosition));
+        }
+
+        // Foundation thesis weak: Foundation < 40 indicates business quality concerns
+        if (fourPillar?.FoundationScore < 40)
+        {
+            result.Add(new ConvictionModifier(
+                "WeakFoundation", "Weak Foundation", "⚠️",
+                $"Foundation score {fourPillar?.FoundationScore:F0} (weak business quality). " +
+                $"Profitability, financial health, or competitive position concerns. Higher risk — size position accordingly.",
+                -8, ConvictionSignalType.ReducePosition));
+        }
+
+        // Trajectory fading: Trajectory < 50 = losing recognition
+        if (fourPillar?.TrajectoryScore < 50)
+        {
+            result.Add(new ConvictionModifier(
+                "LosingRecognition", "Losing Recognition", "📉",
+                $"Trajectory score {fourPillar?.TrajectoryScore:F0}. Recognition is fading — " +
+                $"estimates flat or down, funds may be selling. Watch for further deterioration.",
+                -5, ConvictionSignalType.ReducePosition));
+        }
+
+        // Environment hostile: Environment < 30 = hostile tape (high volatility, distribution, risk-off)
+        if (fourPillar?.EnvironmentScore < 30)
+        {
+            result.Add(new ConvictionModifier(
+                "HostileEnvironment", "Hostile Environment", "🌧️",
+                $"Environment score {fourPillar?.EnvironmentScore:F0}. Market structure unsupportive — " +
+                $"high volatility, distribution days, or risk-off sentiment. Reduce exposure until conditions improve.",
+                -6, ConvictionSignalType.ReducePosition));
         }
 
         return result;

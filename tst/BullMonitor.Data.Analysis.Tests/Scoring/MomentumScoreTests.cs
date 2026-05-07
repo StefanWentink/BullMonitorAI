@@ -127,7 +127,7 @@ public sealed class MomentumScoreTests
         {
             Stock = SomeStock(),
             RsRating = 80.0,
-            LatestPrice = new StockPrice { Close = 200m },
+            PriceHistory = [new StockPrice { Close = 200m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 TechnicalSma21 = 150.0, TechnicalSma50 = 120.0, TechnicalSma200 = 100.0,
@@ -173,7 +173,7 @@ public sealed class MomentumScoreTests
         new()
         {
             Stock = SomeStock(),
-            LatestPrice = new StockPrice { Close = price },
+            PriceHistory = [new StockPrice { Close = price }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 TechnicalSma21 = sma21,

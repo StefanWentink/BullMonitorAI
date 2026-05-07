@@ -177,6 +177,7 @@ public class ScoreHistoryStabilityTests : IDisposable
         public Task<Dictionary<int, StockScoreHistory>> GetClosestPastPerStockAsync(DateOnly targetDate, int searchWindowDays, CancellationToken cancellationToken) => Task.FromResult(new Dictionary<int, StockScoreHistory>());
         public Task<IReadOnlyList<StockScoreHistory>> GetRecentWindowAllAsync(int days, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockScoreHistory>>([]);
         public Task<List<StockScoreHistory>> GetForStockAsync(int stockId, int days, CancellationToken cancellationToken) => Task.FromResult(new List<StockScoreHistory>());
+        public Task<Dictionary<int, List<StockScoreHistory>>> GetWindowForVelocityAsync(DateOnly targetDate, int lookbackDays, CancellationToken cancellationToken) => Task.FromResult(new Dictionary<int, List<StockScoreHistory>>());
     }
 
     private sealed class NullStockPriceService : IStockPriceService

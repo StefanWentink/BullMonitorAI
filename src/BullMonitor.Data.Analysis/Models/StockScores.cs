@@ -107,6 +107,14 @@ public record StockScores
     public InvestmentProfile InvestmentProfile { get; init; } = new();
 
     /// <summary>
+    /// Four-pillar architecture scores (Phase 2+).
+    /// Foundation (business quality), Trajectory (recognition building), Timing (fresh edges), Environment (market structure).
+    /// Null when ring engine is inactive or when legacy scoring path is used.
+    /// Design spec: <c>.github/docs/FOUR_PILLAR_ARCHITECTURE.md</c>
+    /// </summary>
+    public FourPillarResult? FourPillar { get; init; }
+
+    /// <summary>
     /// Plain-language summary of the strongest signal (or exit warning) for this stock.
     /// Suitable for display in a tooltip, card subtitle, or notification message.
     /// Null when there is insufficient data to score the stock.

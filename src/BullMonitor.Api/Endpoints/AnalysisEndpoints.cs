@@ -47,6 +47,10 @@ internal static class AnalysisEndpoints
             .WithName("GetScoreHistoryById")
             .WithSummary("Get historical score snapshots for a stock by integer ID. Days defaults to 90.");
 
+        group.MapGet("/by-id/{id:int}/pillar-history", GetPillarHistoryByIdAsync)
+            .WithName("GetPillarHistoryById")
+            .WithSummary("Get historical four-pillar snapshots (Foundation, Trajectory, Timing, Environment, ConvictionScore + velocities) for a stock by integer ID. Days defaults to 30. Returns empty when UseRingEngine is false or no snapshots exist.");
+
         group.MapPost("/snapshot", SnapshotScoresAsync)
             .WithName("SnapshotScores")
             .WithSummary("Persists today's computed scores for all active stocks to the score-history table. Idempotent — safe to re-run on the same day.");
@@ -170,7 +174,32 @@ internal static class AnalysisEndpoints
         var points = history
             .Select(h => new ScoreHistoryPoint(
                 h.SnapshotDate, h.OverallScore, h.FoundationScore, h.OpportunityScore,
-                h.MomentumScore, h.FundamentalScore, h.GrowthScore))
+                h.MomentumScore, h.FundamentalScore, h.GrowthScore,
+                h.FourPillarFoundationScore, h.TrajectoryScore, h.TimingScore,
+                h.EnvironmentScore, h.ConvictionScore))
+            .ToList();
+        return Results.Ok(points);
+    }
+
+    private static async Task<IResult> GetPillarHistoryByIdAsync(
+        int id,
+        int? days,
+        IStockScoreHistoryRepository scoreHistoryRepo,
+        CancellationToken cancellationToken)
+    {
+        var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 30, cancellationToken);
+        var points = history
+            .Select(h => new PillarHistoryPoint(
+                h.SnapshotDate,
+                h.FourPillarFoundationScore,
+                h.TrajectoryScore,
+                h.TimingScore,
+                h.EnvironmentScore,
+                h.ConvictionScore,
+                h.FoundationVelocity,
+                h.TrajectoryVelocity,
+                h.TimingVelocity,
+                h.EnvironmentVelocity))
             .ToList();
         return Results.Ok(points);
     }

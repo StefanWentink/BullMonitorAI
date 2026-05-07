@@ -1,0 +1,153 @@
+@if (fourPillar()) {
+<div class="pillar-radar-grid">
+
+  <!-- Main radar: 4 pillars -->
+  <div class="radar-panel radar-panel--main">
+    <div class="radar-header">
+      <span class="radar-title">Four Pillars</span>
+      <span class="radar-score" [style.color]="mainFillColor()">
+        {{ fourPillar()!.convictionScore != null ? (fourPillar()!.convictionScore! | number:'1.0-0') : '–' }}
+      </span>
+    </div>
+    <svg viewBox="0 0 300 300" class="radar-svg radar-svg--main">
+      <!-- Background rings -->
+      @for (r of bgRings; track r) {
+        <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff12" stroke-width="1" />
+      }
+      <!-- Axis lines -->
+      @for (p of mainPoints(); track p.axis.label) {
+        <line [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="p.mx" [attr.y2]="p.my" stroke="#ffffff18" stroke-width="1" />
+      }
+      <!-- Score polygon -->
+      <polygon [attr.points]="mainPolygon()" [attr.fill]="mainFillColor()" fill-opacity="0.18"
+               [attr.stroke]="mainFillColor()" stroke-width="2" stroke-opacity="0.7" />
+      <!-- Score dots -->
+      @for (p of mainPoints(); track p.axis.label) {
+        <circle [attr.cx]="p.sx" [attr.cy]="p.sy" r="5" [attr.fill]="p.color"
+                [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
+      }
+      <!-- Labels -->
+      @for (p of mainPoints(); track p.axis.label) {
+        <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
+              class="radar-label" [attr.fill]="p.color">
+          {{ p.axis.label }}
+          <tspan class="radar-value" dx="2">{{ p.axis.value != null ? (p.axis.value | number:'1.0-0') : '–' }}</tspan>
+        </text>
+      }
+    </svg>
+  </div>
+
+  <!-- Foundation breakdown -->
+  <div class="radar-panel">
+    <div class="radar-header">
+      <span class="radar-title">Foundation</span>
+      <span class="radar-score" [style.color]="foundationColor()">
+        {{ fourPillar()!.foundationScore != null ? (fourPillar()!.foundationScore! | number:'1.0-0') : '–' }}
+      </span>
+    </div>
+    <svg viewBox="0 0 300 300" class="radar-svg">
+      @for (r of bgRings; track r) {
+        <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff0a" stroke-width="1" />
+      }
+      @for (p of foundationPoints(); track p.axis.label) {
+        <line [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="p.mx" [attr.y2]="p.my" stroke="#ffffff12" stroke-width="1" />
+      }
+      <polygon [attr.points]="foundationPolygon()" [attr.fill]="foundationColor()" fill-opacity="0.15"
+               [attr.stroke]="foundationColor()" stroke-width="1.5" stroke-opacity="0.6" />
+      @for (p of foundationPoints(); track p.axis.label) {
+        <circle [attr.cx]="p.sx" [attr.cy]="p.sy" r="4" [attr.fill]="p.color"
+                [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
+        <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
+              class="radar-label-sm" [attr.fill]="p.color">
+          {{ p.axis.shortLabel }}
+        </text>
+      }
+    </svg>
+  </div>
+
+  <!-- Trajectory breakdown -->
+  <div class="radar-panel">
+    <div class="radar-header">
+      <span class="radar-title">Trajectory</span>
+      <span class="radar-score" [style.color]="trajectoryColor()">
+        {{ fourPillar()!.trajectoryScore != null ? (fourPillar()!.trajectoryScore! | number:'1.0-0') : '–' }}
+      </span>
+    </div>
+    <svg viewBox="0 0 300 300" class="radar-svg">
+      @for (r of bgRings; track r) {
+        <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff0a" stroke-width="1" />
+      }
+      @for (p of trajectoryPoints(); track p.axis.label) {
+        <line [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="p.mx" [attr.y2]="p.my" stroke="#ffffff12" stroke-width="1" />
+      }
+      <polygon [attr.points]="trajectoryPolygon()" [attr.fill]="trajectoryColor()" fill-opacity="0.15"
+               [attr.stroke]="trajectoryColor()" stroke-width="1.5" stroke-opacity="0.6" />
+      @for (p of trajectoryPoints(); track p.axis.label) {
+        <circle [attr.cx]="p.sx" [attr.cy]="p.sy" r="4" [attr.fill]="p.color"
+                [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
+        <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
+              class="radar-label-sm" [attr.fill]="p.color">
+          {{ p.axis.shortLabel }}
+        </text>
+      }
+    </svg>
+  </div>
+
+  <!-- Timing breakdown -->
+  <div class="radar-panel">
+    <div class="radar-header">
+      <span class="radar-title">Timing</span>
+      <span class="radar-score" [style.color]="timingColor()">
+        {{ fourPillar()!.timingScore != null ? (fourPillar()!.timingScore! | number:'1.0-0') : '–' }}
+      </span>
+    </div>
+    <svg viewBox="0 0 300 300" class="radar-svg">
+      @for (r of bgRings; track r) {
+        <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff0a" stroke-width="1" />
+      }
+      @for (p of timingPoints(); track p.axis.label) {
+        <line [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="p.mx" [attr.y2]="p.my" stroke="#ffffff12" stroke-width="1" />
+      }
+      <polygon [attr.points]="timingPolygon()" [attr.fill]="timingColor()" fill-opacity="0.15"
+               [attr.stroke]="timingColor()" stroke-width="1.5" stroke-opacity="0.6" />
+      @for (p of timingPoints(); track p.axis.label) {
+        <circle [attr.cx]="p.sx" [attr.cy]="p.sy" r="4" [attr.fill]="p.color"
+                [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
+        <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
+              class="radar-label-sm" [attr.fill]="p.color">
+          {{ p.axis.shortLabel }}
+        </text>
+      }
+    </svg>
+  </div>
+
+  <!-- Environment breakdown -->
+  <div class="radar-panel">
+    <div class="radar-header">
+      <span class="radar-title">Environment</span>
+      <span class="radar-score" [style.color]="environmentColor()">
+        {{ fourPillar()!.environmentScore != null ? (fourPillar()!.environmentScore! | number:'1.0-0') : '–' }}
+      </span>
+    </div>
+    <svg viewBox="0 0 300 300" class="radar-svg">
+      @for (r of bgRings; track r) {
+        <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff0a" stroke-width="1" />
+      }
+      @for (p of environmentPoints(); track p.axis.label) {
+        <line [attr.x1]="cx" [attr.y1]="cy" [attr.x2]="p.mx" [attr.y2]="p.my" stroke="#ffffff12" stroke-width="1" />
+      }
+      <polygon [attr.points]="environmentPolygon()" [attr.fill]="environmentColor()" fill-opacity="0.15"
+               [attr.stroke]="environmentColor()" stroke-width="1.5" stroke-opacity="0.6" />
+      @for (p of environmentPoints(); track p.axis.label) {
+        <circle [attr.cx]="p.sx" [attr.cy]="p.sy" r="4" [attr.fill]="p.color"
+                [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
+        <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
+              class="radar-label-sm" [attr.fill]="p.color">
+          {{ p.axis.shortLabel }}
+        </text>
+      }
+    </svg>
+  </div>
+
+</div>
+}

@@ -26,6 +26,16 @@ export interface ScoreHistoryPoint {
   overallScore: number | null;
   foundationScore: number | null;
   opportunityScore: number | null;
+  /** Four-pillar: Foundation pillar score (business quality floor). */
+  fourPillarFoundationScore: number | null;
+  /** Four-pillar: Trajectory pillar score (recognition engine). */
+  trajectoryScore: number | null;
+  /** Four-pillar: Timing pillar score (fresh catalyst window). */
+  timingScore: number | null;
+  /** Four-pillar: Environment pillar score (market structure support). */
+  environmentScore: number | null;
+  /** Four-pillar: Conviction score (multiplicative blend). */
+  convictionScore: number | null;
 }
 
 export interface ConvictionModifier {
@@ -243,6 +253,39 @@ export interface DrugPipelineEntry {
   date: string | null;
 }
 
+/** Four-pillar scoring breakdown: Foundation/Trajectory/Timing/Environment + ConvictionScore. */
+export interface FourPillarResult {
+  // Main pillars (0–100)
+  foundationScore: number | null;
+  trajectoryScore: number | null;
+  timingScore: number | null;
+  environmentScore: number | null;
+  /** Multiplicative blend: Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor. */
+  convictionScore: number | null;
+
+  // Foundation sub-pillars (4 × 25%)
+  profitabilityScore: number | null;
+  financialHealthScore: number | null;
+  competitivePositionScore: number | null;
+  quarterlyMomentumScore: number | null;
+
+  // Trajectory sub-pillars
+  estimateRevisionsScore: number | null;
+  earningsProofScore: number | null;
+  institutionalRecognitionScore: number | null;
+  smartMoneyPositioningScore: number | null;
+
+  // Timing sub-pillars
+  freshCatalystsScore: number | null;
+  sentimentShiftScore: number | null;
+  priceLagDetectionScore: number | null;
+
+  // Environment sub-pillars
+  trendHealthScore: number | null;
+  volumeDynamicsScore: number | null;
+  riskLevelScore: number | null;
+}
+
 /** Shape returned by GET /api/analysis/:symbol (full detail). */
 export interface StockDetail {
   stockId: number;
@@ -270,6 +313,8 @@ export interface StockDetail {
   investmentProfile: InvestmentProfile;
   meta: StockAnalysisMeta;
   scores: ScoreDimension[];
+  /** Four-pillar breakdown (Foundation/Trajectory/Timing/Environment). Null when ring engine inactive. */
+  fourPillar: FourPillarResult | null;
   earningsHistory: EarningsQuarter[];
   latestZacks: ZacksSnapshot | null;
   latestTipRanks: TipRanksSnapshot | null;

@@ -208,7 +208,7 @@ public sealed class GoldenRecordTests
         {
             Stock = SomeStock(),
             RsRating = 85.0,
-            LatestPrice = new StockPrice { Close = 130m },
+            PriceHistory = [new StockPrice { Close = 130m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 // Analyst conviction
@@ -305,7 +305,7 @@ public sealed class GoldenRecordTests
         {
             Stock = new Stock { Symbol = "BEAR", Name = "Bear Corp" },
             RsRating = 5.0,   // bottom 5th percentile
-            LatestPrice = new StockPrice { Close = 50m },
+            PriceHistory = [new StockPrice { Close = 50m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 1,

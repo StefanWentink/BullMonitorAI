@@ -69,4 +69,12 @@ public record RingScoreResult
 
     /// <summary>True when the convergence premium (×1.08) was applied to ForwardMomentumScore.</summary>
     public bool ConvergencePremiumApplied { get; init; }
+
+    /// <summary>
+    /// Four-pillar architecture result — runs in parallel with the ring engine (Phase 1).
+    /// Foundation (business quality), Trajectory (recognition building), Timing (fresh edges), Environment (market structure).
+    /// ConvictionScore computed via multiplicative formula: Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor.
+    /// Design spec: <c>.github/docs/FOUR_PILLAR_ARCHITECTURE.md</c>
+    /// </summary>
+    public FourPillarResult? FourPillar { get; init; }
 }

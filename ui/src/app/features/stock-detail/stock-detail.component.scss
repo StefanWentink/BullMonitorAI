@@ -11,6 +11,13 @@
 /* ── Chart card ── */
 .chart-card { padding: 16px 20px !important; background: #1e1e1e !important; }
 
+/* ── Four-Pillar Radar card ── */
+.pillar-radar-card {
+  padding: 20px !important;
+  background: #1a1a2e !important;
+  border: 1px solid #ffffff12 !important;
+}
+
 /* ── Signal qualifier card ── */
 .qualifier-card {
   padding: 16px 20px !important;
@@ -1206,4 +1213,132 @@
   &--phase1         { background: rgba(255,183,77,.10);  color: #ffd54f; }
   &--preclinical    { background: rgba(255,255,255,.08); color: #b0bec5; }
   &--discontinued   { background: rgba(239,83,80,.12);   color: #ef5350; }
+}
+
+/* ── Hero ring (top panel conviction gauge) ── */
+.hero-ring-wrap {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 6px;
+}
+.hero-ring-svg { width: 100%; height: 100%; }
+.hero-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hero-score { font-size: 1.7rem; font-weight: 700; color: #e0f7fa; line-height: 1; }
+.hero-label { font-size: 0.65rem; color: #90a4ae; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+/* ── Pillar mini bars (top panel) ── */
+.pillar-mini-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  max-width: 160px;
+  margin-top: 8px;
+}
+.pillar-mini {
+  display: grid;
+  grid-template-columns: 72px 1fr 28px;
+  align-items: center;
+  gap: 6px;
+}
+.pillar-mini-label { font-size: 0.65rem; color: #b0bec5; white-space: nowrap; }
+.pillar-mini-track {
+  height: 5px;
+  background: rgba(255,255,255,.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pillar-mini-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+.pillar-mini-val { font-size: 0.65rem; color: #cfd8dc; text-align: right; }
+
+/* ── Four-Pillar Analysis layout ── */
+.pillar-analysis-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+  padding: 16px 0;
+}
+.pillar-radars-col {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+}
+.pillar-leaves-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.pillar-leaf-section {
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.pillar-leaf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.pillar-leaf-title { font-size: 0.85rem; font-weight: 600; color: #e0f7fa; }
+.pillar-leaf-score {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.pillar-leaf-subtitle { font-size: 0.7rem; color: #78909c; margin-bottom: 10px; font-style: italic; }
+
+/* Leaf bar rows */
+.leaf-bars { display: flex; flex-direction: column; gap: 7px; }
+.leaf-bar-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 32px;
+  align-items: center;
+  gap: 8px;
+}
+.leaf-name { font-size: 0.72rem; color: #b0bec5; white-space: nowrap; }
+.leaf-track {
+  height: 7px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.leaf-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.leaf-val { font-size: 0.7rem; color: #cfd8dc; text-align: right; font-weight: 500; }
+
+/* Leaf/pillar score color classes */
+.leaf-fill--strong { background: #69f0ae; }
+.leaf-fill--good   { background: #80deea; }
+.leaf-fill--weak   { background: #ffd740; }
+.leaf-fill--poor   { background: #ff5252; }
+.leaf-fill--na     { background: rgba(255,255,255,0.1); }
+
+.pillar-score--strong { background: rgba(105,240,174,.15); color: #69f0ae; }
+.pillar-score--good   { background: rgba(128,222,234,.12); color: #80deea; }
+.pillar-score--weak   { background: rgba(255,215,64,.12);  color: #ffd740; }
+.pillar-score--poor   { background: rgba(255,82,82,.12);   color: #ff5252; }
+.pillar-score--na     { background: rgba(255,255,255,.05); color: #78909c; }
+
+@media (max-width: 768px) {
+  .pillar-analysis-layout {
+    grid-template-columns: 1fr;
+  }
+  .pillar-radars-col { position: static; }
 }

@@ -20,11 +20,12 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, ConvictionModifier } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, ConvictionModifier, FourPillarResult } from '../../core/models/stock-detail.model';
 import { ProactiveSwitchResult, StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem, PtSeriesPoint } from '../../shared/components/price-chart/price-chart.component';
 import { RingRadarComponent } from '../../shared/components/ring-radar/ring-radar.component';
+import { PillarRadarComponent } from '../../shared/components/pillar-radar/pillar-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
 import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -53,7 +54,7 @@ import { RatingTrendChartComponent } from '../../shared/components/rating-trend-
     MatChipsModule, MatProgressBarModule, MatTableModule,
     DetailRowComponent, PriceChartComponent,
     DimensionBarsComponent, StockInsightsComponent,
-    ScoreBadgeComponent, RingRadarComponent,
+    ScoreBadgeComponent, RingRadarComponent, PillarRadarComponent,
     MatFormFieldModule, MatSelectModule,
     EpsChartComponent,
     ScoreHistoryChartComponent,
@@ -200,6 +201,7 @@ export class StockDetailComponent implements OnInit {
   readonly opportunityScore    = computed(() => this.stock()?.meta?.opportunityScore    ?? null);
   readonly adjustedConvictionScore = computed(() => this.stock()?.meta?.adjustedConvictionScore ?? null);
   readonly convictionModifiers = computed(() => this.stock()?.meta?.convictionModifiers ?? []);
+  readonly fourPillar = computed(() => this.stock()?.fourPillar ?? null);
 
   /** Dimensions excluding the overall/aggregate node, sorted by display order — fed to radar + bar components. */
   readonly scoreDimensions = computed(() =>
@@ -640,5 +642,21 @@ export class StockDetailComponent implements OnInit {
 
   metaFor(key: ScoreKey): ScoreMeta | undefined {
     return this.scoreMeta[key];
+  }
+
+  pillarScoreClass(score: number | null): string {
+    if (score == null) return 'pillar-score--na';
+    if (score >= 70) return 'pillar-score--strong';
+    if (score >= 50) return 'pillar-score--good';
+    if (score >= 30) return 'pillar-score--weak';
+    return 'pillar-score--poor';
+  }
+
+  pillarBarClass(score: number | null): string {
+    if (score == null) return 'leaf-fill--na';
+    if (score >= 70) return 'leaf-fill--strong';
+    if (score >= 50) return 'leaf-fill--good';
+    if (score >= 30) return 'leaf-fill--weak';
+    return 'leaf-fill--poor';
   }
 }

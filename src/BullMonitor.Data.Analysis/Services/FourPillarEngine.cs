@@ -1,0 +1,1001 @@
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Models;
+using BullMonitor.Data.Analysis.Configuration;
+using BullMonitor.Data.Analysis.Models;
+
+namespace BullMonitor.Data.Analysis.Services;
+
+/// <summary>
+/// Four-pillar scoring engine — produces <see cref="FourPillarResult"/> from raw data and ring engine leaves.
+/// <para>
+/// Consumes existing <see cref="FactorRingEngine"/> leaf scores + raw <see cref="StockAnalysisData"/>
+/// to compute four independent pillars:
+/// <list type="number">
+///   <item><b>Foundation</b>: Business quality (profitability, health, position, quarterly trends)</item>
+///   <item><b>Trajectory</b>: Recognition of improvement (estimates, earnings proof, institutional, smart money)</item>
+///   <item><b>Timing</b>: Fresh unpriced catalysts (PT bursts, insider buys, sentiment shift, price lag)</item>
+///   <item><b>Environment</b>: Market structure (trend health, volume dynamics, risk level)</item>
+/// </list>
+/// </para>
+/// <para>
+/// <c>ConvictionScore = Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor</c>
+/// </para>
+/// <para>
+/// Design spec: <c>.github/docs/FOUR_PILLAR_ARCHITECTURE.md</c>
+/// </para>
+/// </summary>
+internal static class FourPillarEngine
+{
+    /// <summary>
+    /// Computes all four pillars and the multiplicative ConvictionScore from ring dimensions and raw data.
+    /// </summary>
+    internal static FourPillarResult Compute(
+        StockAnalysisData data,
+        ScoreDimension? quality,
+        ScoreDimension? compoundingQuality,
+        ScoreDimension? growth,
+        ScoreDimension? valueCatalyst,
+        ScoreDimension? momentum,
+        ScoreDimension? smartMoney,
+        ScoreDimension? conviction,
+        ScoreDimension? estimateEngine,
+        StockAnalysisOptions options)
+    {
+        var foundation = ComputeFoundation(data, quality, compoundingQuality, valueCatalyst);
+        var trajectory = ComputeTrajectory(data, growth, estimateEngine, conviction, smartMoney);
+        var timing = ComputeTiming(data, estimateEngine, options);
+        var environment = ComputeEnvironment(data, momentum, options);
+
+        var convictionScore = ComputeConviction(
+            foundation.FoundationScore,
+            trajectory.TrajectoryScore,
+            timing.TimingScore,
+            environment.EnvironmentScore);
+
+        return new FourPillarResult
+        {
+            FoundationScore = foundation.FoundationScore,
+            TrajectoryScore = trajectory.TrajectoryScore,
+            TimingScore = timing.TimingScore,
+            EnvironmentScore = environment.EnvironmentScore,
+            ConvictionScore = convictionScore,
+            ProfitabilityScore = foundation.ProfitabilityScore,
+            FinancialHealthScore = foundation.FinancialHealthScore,
+            CompetitivePositionScore = foundation.CompetitivePositionScore,
+            QuarterlyMomentumScore = foundation.QuarterlyMomentumScore,
+            EstimateRevisionsScore = trajectory.EstimateRevisionsScore,
+            EarningsProofScore = trajectory.EarningsProofScore,
+            InstitutionalRecognitionScore = trajectory.InstitutionalRecognitionScore,
+            SmartMoneyPositioningScore = trajectory.SmartMoneyPositioningScore,
+            FreshCatalystsScore = timing.FreshCatalystsScore,
+            SentimentShiftScore = timing.SentimentShiftScore,
+            PriceLagDetectionScore = timing.PriceLagDetectionScore,
+            TrendHealthScore = environment.TrendHealthScore,
+            VolumeDynamicsScore = environment.VolumeDynamicsScore,
+            RiskLevelScore = environment.RiskLevelScore,
+        };
+    }
+
+    // ── Foundation — "Is this a business worth owning?" ──────────────────────────
+    // Weighted: Profitability 25%, FinancialHealth 25%, CompetitivePosition 25%, QuarterlyMomentum 25%
+
+    private static (double? FoundationScore,
+                    double? ProfitabilityScore,
+                    double? FinancialHealthScore,
+                    double? CompetitivePositionScore,
+                    double? QuarterlyMomentumScore)
+        ComputeFoundation(
+            StockAnalysisData data,
+            ScoreDimension? quality,
+            ScoreDimension? compoundingQuality,
+            ScoreDimension? valueCatalyst)
+    {
+        var prof = ComputeProfitability(data, quality);
+        var health = ComputeFinancialHealth(data, quality, compoundingQuality, valueCatalyst);
+        var position = ComputeCompetitivePosition(data, quality, compoundingQuality);
+        var qtrMomentum = ComputeQuarterlyMomentum(data, quality, compoundingQuality);
+
+        ScoreDimension[] subPillars =
+        [
+            new("ProfitabilityScore",        "Profitability",         "", 0, prof,        0.25, []),
+            new("FinancialHealthScore",      "Financial Health",      "", 1, health,      0.25, []),
+            new("CompetitivePositionScore",  "Competitive Position",  "", 2, position,    0.25, []),
+            new("QuarterlyMomentumScore",    "Quarterly Momentum",    "", 3, qtrMomentum, 0.25, []),
+        ];
+
+        var foundationScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+        return (foundationScore, prof, health, position, qtrMomentum);
+    }
+
+    /// <summary>
+    /// Profitability (25% of Foundation): Gross margin, net margin, ROE, operating margin.
+    /// </summary>
+    private static double? ComputeProfitability(StockAnalysisData data, ScoreDimension? quality)
+    {
+        var em = data.EdgarMetrics;
+        var fv = data.LatestFinviz;
+
+        double? L(string name) => quality?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("GrossMargin",     "Gross Margin",     "", 0, L("GrossMargin"),     0.25, []),
+            new("NetMargin",       "Net Margin",       "", 1, L("NetMargin"),       0.25, []),
+            new("ReturnOnEquity",  "ROE",              "", 2, L("ReturnOnEquity"),  0.25, []),
+            new("OperatingMargin", "Operating Margin", "", 3, fv?.OperatingMargin is double om ? ScoringCurves.NetMargin(om) * 100.0 : null, 0.25, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Financial Health (25% of Foundation): Piotroski, debt trend, current ratio, interest coverage, earnings quality.
+    /// </summary>
+    private static double? ComputeFinancialHealth(
+        StockAnalysisData data,
+        ScoreDimension? quality,
+        ScoreDimension? compoundingQuality,
+        ScoreDimension? valueCatalyst)
+    {
+        double? L(ScoreDimension? parent, string name) => parent?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("PiotroskiSignal",   "Piotroski F-Score", "", 0, L(valueCatalyst, "PiotroskiSignal"),    0.25, []),
+            new("DebtTrend",         "Debt Trend",        "", 1, L(quality, "DebtTrend"),                0.20, []),
+            new("CurrentRatio",      "Current Ratio",     "", 2, L(quality, "CurrentRatio"),             0.20, []),
+            new("InterestCoverage",  "Interest Coverage", "", 3, L(quality, "InterestCoverage"),         0.15, []),
+            new("EarningsQuality",   "Earnings Quality",  "", 4, L(compoundingQuality, "EarningsQuality"), 0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Competitive Position (25% of Foundation): Gross margin trend, R&amp;D intensity, SGA leverage, dilution, SBC-adjusted FCF.
+    /// </summary>
+    private static double? ComputeCompetitivePosition(
+        StockAnalysisData data,
+        ScoreDimension? quality,
+        ScoreDimension? compoundingQuality)
+    {
+        double? L(ScoreDimension? parent, string name) => parent?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("GrossMarginTrend",      "Gross Margin Trend",     "", 0, L(quality, "GrossMarginTrend"),                0.20, []),
+            new("RdIntensity",           "R&D Intensity",          "", 1, L(compoundingQuality, "RdIntensity"),          0.20, []),
+            new("SgaLeverage",           "SGA Leverage",           "", 2, L(quality, "SgaLeverage"),                     0.20, []),
+            new("DilutionRate",          "Dilution Rate",          "", 3, L(compoundingQuality, "DilutionRate"),         0.20, []),
+            new("SbcAdjustedFcfMargin",  "SBC-Adjusted FCF Margin","", 4, L(compoundingQuality, "SbcAdjustedFcfMargin"), 0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Quarterly Momentum (25% of Foundation): Net margin slope (8Q), FCF trend (8Q), ROE trend (6Q), revenue acceleration (6Q).
+    /// </summary>
+    private static double? ComputeQuarterlyMomentum(
+        StockAnalysisData data,
+        ScoreDimension? quality,
+        ScoreDimension? compoundingQuality)
+    {
+        double? L(ScoreDimension? parent, string name) => parent?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("NetMarginTrend",        "Net Margin Trend (8Q)",   "", 0, L(quality, "NetMarginTrend"),                 0.25, []),
+            new("FcfTrend8Q",            "FCF Trend (8Q)",          "", 1, L(compoundingQuality, "FcfTrend8Q"),          0.25, []),
+            new("RoeTrend6Q",            "ROE Trend (6Q)",          "", 2, L(compoundingQuality, "RoeTrend"),            0.25, []),
+            new("RevenueAcceleration6Q", "Revenue Acceleration (6Q)","",3, L(compoundingQuality, "RevenueAcceleration"), 0.25, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    // ── Trajectory — "Is improvement being recognized?" ──────────────────────────
+    // Weighted: EstimateRevisions 30%, EarningsProof 25%, InstitutionalRecognition 25%, SmartMoneyPositioning 20%
+
+    private static (double? TrajectoryScore,
+                    double? EstimateRevisionsScore,
+                    double? EarningsProofScore,
+                    double? InstitutionalRecognitionScore,
+                    double? SmartMoneyPositioningScore)
+        ComputeTrajectory(
+            StockAnalysisData data,
+            ScoreDimension? growth,
+            ScoreDimension? estimateEngine,
+            ScoreDimension? conviction,
+            ScoreDimension? smartMoney)
+    {
+        var estimates = ComputeEstimateRevisions(data, estimateEngine);
+        var earningsProof = ComputeEarningsProof(data, growth);
+        var institutional = ComputeInstitutionalRecognition(data, conviction, smartMoney);
+        var smartMoneyPos = ComputeSmartMoneyPositioning(data, conviction, smartMoney);
+
+        ScoreDimension[] subPillars =
+        [
+            new("EstimateRevisionsScore",        "Estimate Revisions",         "", 0, estimates,      0.30, []),
+            new("EarningsProofScore",            "Earnings Proof",             "", 1, earningsProof,  0.25, []),
+            new("InstitutionalRecognitionScore", "Institutional Recognition",  "", 2, institutional,  0.25, []),
+            new("SmartMoneyPositioningScore",    "Smart Money Positioning",    "", 3, smartMoneyPos,  0.20, []),
+        ];
+
+        var trajectoryScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+        return (trajectoryScore, estimates, earningsProof, institutional, smartMoneyPos);
+    }
+
+    /// <summary>
+    /// Estimate Revisions (30% of Trajectory): Zacks rank direction, EPS estimate revision, PT velocity, analyst upside.
+    /// </summary>
+    private static double? ComputeEstimateRevisions(StockAnalysisData data, ScoreDimension? estimateEngine)
+    {
+        double? L(string name) => estimateEngine?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("ZacksRankLevel",        "Zacks Rank",        "", 0, L("ZacksRankLevel"),        0.25, []),
+            new("EpsEstimateRevision",   "EPS Revision (30d)","", 1, L("EpsEstimateRevision"),   0.25, []),
+            new("PtRevisionVelocity",    "PT Velocity (90d)", "", 2, L("PtRevisionVelocity"),    0.25, []),
+            new("AnalystUpside",         "Analyst Upside",    "", 3, L("AnalystUpside"),         0.25, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Earnings Proof (25% of Trajectory): EPS beat streak, revenue beat streak, latest surprise, surprise acceleration.
+    /// </summary>
+    private static double? ComputeEarningsProof(StockAnalysisData data, ScoreDimension? growth)
+    {
+        double? L(string name) => growth?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        // Surprise acceleration — recompute here since StockScoringEngine method is private
+        var surpriseAccel = ComputeEpsSurpriseAccelerationLocal(data.EarningsHistory);
+        double? surpriseAccelScore = surpriseAccel.HasValue ? ScoringCurves.GrowthAcceleration(surpriseAccel.Value) * 100.0 : null;
+
+        ScoreDimension[] leaves =
+        [
+            new("EpsBeatStreak",          "EPS Beat Streak",      "", 0, L("EpsBeatStreak"),      0.30, []),
+            new("RevenueBeatStreak",      "Revenue Beat Streak",  "", 1, L("RevenueBeatStreak"),  0.25, []),
+            new("EpsSurprise",            "Latest EPS Surprise",  "", 2, L("EpsSurprise"),        0.25, []),
+            new("SurpriseAcceleration",   "Surprise Acceleration","", 3, surpriseAccelScore,      0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Local copy of EPS surprise acceleration computation (StockScoringEngine.ComputeEpsSurpriseAcceleration is private).
+    /// Computes OLS slope of EPS surprise % across the last 4 quarters.
+    /// </summary>
+    private static double? ComputeEpsSurpriseAccelerationLocal(IReadOnlyList<TipRanksEarningsRecord> history)
+    {
+        var recent = history.Where(e => e.EpsSurprisePercent.HasValue).Take(4).ToList();
+        if (recent.Count < 3) return null;
+
+        var surprises = recent.Select(e => e.EpsSurprisePercent!.Value).ToList();
+        return OlsSlope(surprises);
+    }
+
+    /// <summary>
+    /// Ordinary least-squares slope of an ordered sequence.
+    /// Local copy from StockScoringEngine (private method).
+    /// </summary>
+    private static double OlsSlope(IReadOnlyList<double> values)
+    {
+        var n = values.Count;
+        var meanX = (n - 1) / 2.0;
+        var meanY = values.Average();
+        double num = 0.0, den = 0.0;
+        for (var i = 0; i < n; i++)
+        {
+            num += (i - meanX) * (values[i] - meanY);
+            den += (i - meanX) * (i - meanX);
+        }
+        return den == 0 ? 0.0 : num / den;
+    }
+
+    /// <summary>
+    /// Institutional Recognition (25% of Trajectory): Hedge fund accumulation, institutional ownership change, investor flow, SmartScore.
+    /// </summary>
+    private static double? ComputeInstitutionalRecognition(
+        StockAnalysisData data,
+        ScoreDimension? conviction,
+        ScoreDimension? smartMoney)
+    {
+        var tr = data.LatestTipRanks;
+
+        double? hedgeFundScore = StockScoringEngine.ComputeHedgeFundScore(data.HedgeFundTrend);
+        double? instOwnershipChangeScore = conviction?.SubScores.FirstOrDefault(s => s.Name == "InstitutionalOwnership")?.Score;
+
+        // InvestorFlow: weighted blend of 7d (60%) and 30d (40%) from TipRanks
+        double? investorFlowScore = null;
+        if (tr?.InvestorChange7Days is double c7 && tr.InvestorChange30Days is double c30)
+        {
+            var blended = c7 * 0.60 + c30 * 0.40;
+            investorFlowScore = ScoringCurves.ConsensusDrift(blended) * 100.0;
+        }
+
+        // SmartScore level + momentum (from smartMoney bridge)
+        var smartScoreLeaf = smartMoney?.SubScores.FirstOrDefault(s => s.Name == "SmartScore");
+        double? smartScoreScore = smartScoreLeaf?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("HedgeFundAccumulation",  "Hedge Fund Accumulation",  "", 0, hedgeFundScore.HasValue ? hedgeFundScore.Value * 100.0 : null, 0.30, []),
+            new("InstOwnershipChange",    "Institutional Ownership",  "", 1, instOwnershipChangeScore,  0.25, []),
+            new("InvestorFlow",           "Investor Flow",            "", 2, investorFlowScore,         0.25, []),
+            new("SmartScore",             "SmartScore",               "", 3, smartScoreScore,           0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Smart Money Positioning (20% of Trajectory): Best analyst ratio, insider cluster, options flow, short interest trend.
+    /// </summary>
+    private static double? ComputeSmartMoneyPositioning(
+        StockAnalysisData data,
+        ScoreDimension? conviction,
+        ScoreDimension? smartMoney)
+    {
+        double? bestAnalystRatio = conviction?.SubScores.FirstOrDefault(s => s.Name == "BestAnalystRatio")?.Score;
+        double? insiderClusterScore = ComputeInsiderClusterScore(data);
+        double? optionsFlowScore = StockScoringEngine.ComputeOptionsSentimentScore(data.OptionsFlow);
+        double? shortTrendScore = conviction?.SubScores.FirstOrDefault(s => s.Name == "ShortInterest")?.Score;
+
+        ScoreDimension[] leaves =
+        [
+            new("BestAnalystRatio",  "Best Analyst Ratio",  "", 0, bestAnalystRatio,                                  0.30, []),
+            new("InsiderCluster",    "Insider Cluster",     "", 1, insiderClusterScore,                               0.30, []),
+            new("OptionsFlow",       "Options Flow",        "", 2, optionsFlowScore.HasValue ? optionsFlowScore.Value * 100.0 : null, 0.20, []),
+            new("ShortInterestTrend","Short Interest Trend","", 3, shortTrendScore,                                   0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Insider cluster signal: 3+ distinct buyers in 90d = signal present.
+    /// Linear scale: 1 buyer → 0.20, 3 → 0.60, 5+ → 1.0.
+    /// </summary>
+    private static double? ComputeInsiderClusterScore(StockAnalysisData data)
+    {
+        if (data.InsiderTransactions.Count == 0) return null;
+
+        var cutoff = DateTime.UtcNow.AddDays(-90);
+        var recentBuys = data.InsiderTransactions
+            .Where(t => t.Date >= DateOnly.FromDateTime(cutoff) &&
+                        string.Equals(t.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (recentBuys.Count == 0) return 0.0;
+
+        var distinctBuyers = recentBuys.Select(t => t.InsiderName).Distinct().Count();
+        var clusterScore = Math.Min(1.0, distinctBuyers / 5.0); // 5+ = max
+        return clusterScore * 100.0;
+    }
+
+    // ── Timing — "Is there an unpriced catalyst RIGHT NOW?" ──────────────────────
+    // Weighted: FreshCatalysts 40%, SentimentShift 30%, PriceLagDetection 30%
+
+    private static (double? TimingScore,
+                    double? FreshCatalystsScore,
+                    double? SentimentShiftScore,
+                    double? PriceLagDetectionScore)
+        ComputeTiming(
+            StockAnalysisData data,
+            ScoreDimension? estimateEngine,
+            StockAnalysisOptions options)
+    {
+        var freshCatalysts = ComputeFreshCatalysts(data, estimateEngine, options);
+        var sentimentShift = ComputeSentimentShift(data);
+        var priceLag = ComputePriceLagDetection(data, estimateEngine);
+
+        ScoreDimension[] subPillars =
+        [
+            new("FreshCatalystsScore",      "Fresh Catalysts",       "", 0, freshCatalysts, 0.40, []),
+            new("SentimentShiftScore",      "Sentiment Shift",       "", 1, sentimentShift, 0.30, []),
+            new("PriceLagDetectionScore",   "Price Lag Detection",   "", 2, priceLag,       0.30, []),
+        ];
+
+        var timingScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+        return (timingScore, freshCatalysts, sentimentShift, priceLag);
+    }
+
+    /// <summary>
+    /// Fresh Catalysts (40% of Timing): PT revision burst (14d), recent insider buy, consensus drift acceleration, post-earnings PEAD.
+    /// </summary>
+    private static double? ComputeFreshCatalysts(StockAnalysisData data, ScoreDimension? estimateEngine, StockAnalysisOptions options)
+    {
+        var ptBurst = StockScoringEngine.ComputePtRevisionBurst(data.AnalystRatings, options);
+        double? ptBurstScore = ptBurst.HasValue ? ScoringCurves.PtRevisionVelocity(ptBurst.Value) * 100.0 : null;
+
+        double? insiderRecencyScore = ComputeInsiderBuyRecency(data);
+
+        var consensusDrift = StockScoringEngine.ComputeConsensusDrift(data.ConsensusHistory);
+        double? consensusDriftScore = consensusDrift.HasValue ? ScoringCurves.ConsensusDrift(consensusDrift.Value) * 100.0 : null;
+
+        double? peadScore = ComputePostEarningsDriftScore(data);
+
+        ScoreDimension[] leaves =
+        [
+            new("PtRevisionBurst14D",     "PT Revision Burst (14d)",   "", 0, ptBurstScore,        0.30, []),
+            new("InsiderBuyRecency",      "Recent Insider Buy",        "", 1, insiderRecencyScore, 0.25, []),
+            new("ConsensusDriftAccel",    "Consensus Drift (30d)",     "", 2, consensusDriftScore, 0.25, []),
+            new("PostEarningsDrift",      "Post-Earnings Drift (<14d)","", 3, peadScore,           0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Insider buy recency: days since last buy (within 90d window) + size as % of market cap.
+    /// Exponential decay: 0 days = 1.0, 30 days = 0.50, 60 days = 0.25, 90+ = 0.
+    /// Scaled by size signal (transaction value / market cap).
+    /// </summary>
+    private static double? ComputeInsiderBuyRecency(StockAnalysisData data)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-90);
+        var recentBuys = data.InsiderTransactions
+            .Where(t => t.Date >= DateOnly.FromDateTime(cutoff) &&
+                        string.Equals(t.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(t => t.Date)
+            .ToList();
+
+        if (recentBuys.Count == 0 || data.LatestPrice is null || data.LatestTipRanks?.MarketCap is null)
+            return null;
+
+        var latestBuy = recentBuys.First();
+        var daysSince = (DateTime.UtcNow.Date - latestBuy.Date.ToDateTime(TimeOnly.MinValue)).Days;
+        var recencyFactor = Math.Exp(-daysSince / 30.0); // exponential decay, halflife ~30 days
+
+        var netValue = (double)(latestBuy.SharesAmount ?? 0L) * (double)data.LatestPrice.Close;
+        var mcapValue = (double)data.LatestTipRanks.MarketCap.Value;
+        var sizeFactor = ScoringCurves.InsiderSizeSignal(netValue / mcapValue);
+
+        return (recencyFactor * sizeFactor) * 100.0;
+    }
+
+    /// <summary>
+    /// Post-earnings drift: if latest earnings (<14 days) had a beat AND price is confirming, score positively.
+    /// If beat occurred but price is FALLING (sell-the-news), score NEGATIVELY — this is catalyst exhaustion.
+    /// </summary>
+    private static double? ComputePostEarningsDriftScore(StockAnalysisData data)
+    {
+        var latest = data.EarningsHistory.FirstOrDefault();
+        if (latest?.Date is not DateOnly reportDate) return null;
+
+        var daysSince = DateOnly.FromDateTime(DateTime.UtcNow).DayNumber - reportDate.DayNumber;
+        if (daysSince < 0 || daysSince > 14) return null; // PEAD window is 14 days
+
+        var surprise = latest.EpsSurprisePercent;
+        if (surprise is null || surprise <= 0) return 0.0; // no beat = no PEAD signal
+
+        // Check if price is confirming the beat or rejecting it
+        var fv = data.LatestFinviz;
+        var weeklyPerf = fv?.PerfWeek;
+
+        // Beat + price falling = sell-the-news exhaustion → NEGATIVE signal
+        if (weeklyPerf is < -0.05)
+        {
+            // Stronger beat + bigger selloff = worse signal (market is explicitly rejecting the catalyst)
+            return weeklyPerf switch
+            {
+                < -0.15 => 0.0,   // beat + severe selloff = total catalyst rejection
+                < -0.10 => 10.0,  // beat + strong selloff = significant exhaustion
+                _ => 20.0,        // beat + moderate selloff = profit-taking after catalyst
+            };
+        }
+
+        // Beat + price flat or slightly down → neutral (market already priced it in)
+        if (weeklyPerf is < 0)
+            return 40.0;
+
+        // Beat + price confirming → classical PEAD (positive drift)
+        var surpriseScore = Math.Min(1.0, surprise.Value / 10.0);
+        return surpriseScore * 100.0;
+    }
+
+    /// <summary>
+    /// Sentiment Shift (30% of Timing): News sentiment, blogger sentiment, SmartScore change, recent analyst upgrade.
+    /// </summary>
+    private static double? ComputeSentimentShift(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        var prev = data.PreviousTipRanks;
+
+        double? newsScore = tr?.NewsSentimentScore is double ns ? ScoringCurves.NewsSentiment(ns) * 100.0 : null;
+        double? bloggerScore = tr?.BloggerRatioPositive is double bp ? ScoringCurves.BloggerSentiment(bp) * 100.0 : null;
+
+        double? smartScoreChangeScore = null;
+        if (tr?.SmartScore is int curr && prev?.SmartScore is int prevSs)
+        {
+            var delta = curr - prevSs;
+            smartScoreChangeScore = delta switch
+            {
+                >= 2 => 100.0,
+                1 => 75.0,
+                0 => 50.0,
+                -1 => 25.0,
+                _ => 5.0,
+            };
+        }
+
+        double? upgradeScore = ComputeRecentUpgradeScore(data);
+
+        ScoreDimension[] leaves =
+        [
+            new("NewsSentiment",       "News Sentiment",        "", 0, newsScore,             0.30, []),
+            new("BloggerSentiment",    "Blogger Sentiment",     "", 1, bloggerScore,          0.25, []),
+            new("SmartScoreChange",    "SmartScore Change (7d)","", 2, smartScoreChangeScore, 0.25, []),
+            new("RecentUpgrade",       "Analyst Upgrade (<30d)","", 3, upgradeScore,          0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Recent analyst upgrade: any upgrade (Strong Buy or Buy) within 30 days = 1.0, otherwise 0.
+    /// </summary>
+    private static double? ComputeRecentUpgradeScore(StockAnalysisData data)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-30);
+        var recentUpgrades = data.AnalystRatings
+            .Where(r => r.Date >= DateOnly.FromDateTime(cutoff) &&
+                        (string.Equals(r.NewRating, "buy", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        return recentUpgrades.Count > 0 ? 100.0 : 0.0;
+    }
+
+    /// <summary>
+    /// Price Lag Detection (30% of Timing): PT gap widening, analyst upside expanding, institutional buying + flat price, post-earnings drift opportunity.
+    /// </summary>
+    private static double? ComputePriceLagDetection(StockAnalysisData data, ScoreDimension? estimateEngine)
+    {
+        double? ptGapScore = ComputePtGapWideningScore(data);
+        double? upsideExpandScore = estimateEngine?.SubScores.FirstOrDefault(s => s.Name == "AnalystUpside")?.Score;
+
+        // Institutional buying + flat price: hedge fund accumulation is positive but price hasn't moved
+        double? instBuyingFlatScore = ComputeInstitutionalBuyingFlatScore(data);
+
+        // Post-earnings drift opportunity: already computed in FreshCatalysts, reuse here
+        double? peadOpportunityScore = ComputePostEarningsDriftScore(data);
+
+        ScoreDimension[] leaves =
+        [
+            new("PtGapWidening",         "PT Gap Widening",              "", 0, ptGapScore,            0.30, []),
+            new("UpsideExpanding",       "Analyst Upside Expanding",     "", 1, upsideExpandScore,     0.30, []),
+            new("InstBuyingFlat",        "Inst Buying + Flat Price",     "", 2, instBuyingFlatScore,   0.20, []),
+            new("PeadOpportunity",       "PEAD Opportunity",             "", 3, peadOpportunityScore,  0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// PT gap widening: if PT increased recently but price is flat or down, signal is present.
+    /// Compare PT velocity (90d) vs. price velocity (90d): if PT velocity > 0 and price velocity <= 0, score high.
+    /// </summary>
+    private static double? ComputePtGapWideningScore(StockAnalysisData data)
+    {
+        // PT velocity from AnalystRatings (90d OLS slope)
+        var ptVelocity = ComputePtVelocity90D(data.AnalystRatings);
+        if (ptVelocity is null) return null;
+
+        // Price velocity from PriceHistory (90d return)
+        var priceVelocity = ComputePriceVelocity90D(data.PriceHistory);
+        if (priceVelocity is null) return null;
+
+        // If PT rising (>0) and price flat/down (<=0), gap is widening
+        if (ptVelocity > 0 && priceVelocity <= 0) return 100.0;
+        if (ptVelocity > 0 && priceVelocity > 0 && ptVelocity > priceVelocity * 2) return 75.0; // PT rising 2× faster than price
+        if (ptVelocity > 0) return 50.0; // PT rising, price also rising but slower
+
+        return 0.0;
+    }
+
+    private static double? ComputePtVelocity90D(IReadOnlyList<TipRanksAnalystRating> ratings)
+    {
+        var cutoff = DateTime.UtcNow.AddDays(-90);
+        var recentRatings = ratings.Where(r => r.Date >= DateOnly.FromDateTime(cutoff) && r.PriceTarget.HasValue)
+            .OrderBy(r => r.Date)
+            .ToList();
+
+        if (recentRatings.Count < 2) return null;
+
+        var first = recentRatings.First();
+        var last = recentRatings.Last();
+        var daysDiff = (last.Date.ToDateTime(TimeOnly.MinValue) - first.Date.ToDateTime(TimeOnly.MinValue)).Days;
+        if (daysDiff == 0) return null;
+
+        var ptDiff = (double)(last.PriceTarget!.Value - first.PriceTarget!.Value);
+        return ptDiff / daysDiff; // $/day
+    }
+
+    private static double? ComputePriceVelocity90D(IReadOnlyList<StockPrice> priceHistory)
+    {
+        if (priceHistory.Count < 60) return null; // need at least 60 days for 90d calc (assuming ~45 trading days)
+
+        var latestPrice = priceHistory[0].Close;
+        var price90d = priceHistory.FirstOrDefault(p => p.Date <= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)))?.Close;
+        if (price90d is null || price90d == 0) return null;
+
+        var returnPct = (double)((latestPrice - price90d.Value) / price90d.Value);
+        return returnPct; // fraction per 90 days
+    }
+
+    /// <summary>
+    /// Institutional buying + flat price: if hedge fund score is positive (>0.60) but price is flat/down (price velocity <= 0), opportunity exists.
+    /// </summary>
+    private static double? ComputeInstitutionalBuyingFlatScore(StockAnalysisData data)
+    {
+        var hedgeFundScore = StockScoringEngine.ComputeHedgeFundScore(data.HedgeFundTrend);
+        if (hedgeFundScore is null || hedgeFundScore < 0.60) return null;
+
+        var priceVelocity = ComputePriceVelocity90D(data.PriceHistory);
+        if (priceVelocity is null) return null;
+
+        if (priceVelocity <= 0) return 100.0; // buying but price flat/down = strong signal
+        if (priceVelocity < 0.05) return 75.0; // buying, price barely up = moderate signal
+
+        return 50.0; // buying, price rising = neutral (already priced in)
+    }
+
+    // ── Environment — "Is the market structure supportive?" ──────────────────────
+    // Weighted: TrendHealth 40%, VolumeDynamics 35%, RiskLevel 25%
+
+    private static (double? EnvironmentScore,
+                    double? TrendHealthScore,
+                    double? VolumeDynamicsScore,
+                    double? RiskLevelScore)
+        ComputeEnvironment(
+            StockAnalysisData data,
+            ScoreDimension? momentum,
+            StockAnalysisOptions options)
+    {
+        var trendHealth = ComputeTrendHealth(data, momentum);
+        var volumeDynamics = ComputeVolumeDynamics(data, momentum);
+        var riskLevel = ComputeRiskLevel(data, momentum);
+
+        ScoreDimension[] subPillars =
+        [
+            new("TrendHealthScore",      "Trend Health",       "", 0, trendHealth,    0.40, []),
+            new("VolumeDynamicsScore",   "Volume Dynamics",    "", 1, volumeDynamics, 0.35, []),
+            new("RiskLevelScore",        "Risk Level",         "", 2, riskLevel,      0.25, []),
+        ];
+
+        var environmentScore = StockScoringEngine.WeightedDimensionScore(subPillars);
+        return (environmentScore, trendHealth, volumeDynamics, riskLevel);
+    }
+
+    /// <summary>
+    /// Trend Health (40% of Environment): RS Rating, SMA alignment (magnitude-aware), multi-frame return, momentum reversal.
+    /// </summary>
+    private static double? ComputeTrendHealth(StockAnalysisData data, ScoreDimension? momentum)
+    {
+        double? L(string name) => momentum?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
+
+        var fv = data.LatestFinviz;
+        var smaScore = ComputeMagnitudeSmaAlignment(fv);
+        var reversalScore = ComputeMomentumReversal(fv);
+
+        ScoreDimension[] leaves =
+        [
+            new("RsRating",            "RS Rating",            "", 0, L("RsRating"),    0.25, []),
+            new("SmaAlignment",        "SMA Alignment",        "", 1, smaScore,         0.30, []),
+            new("MultiFrameReturn",    "Multi-Frame Return",   "", 2, L("MultiFrameReturn"), 0.20, []),
+            new("MomentumReversal",    "Momentum Reversal",    "", 3, reversalScore,    0.25, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Volume Dynamics (35% of Environment): Relative volume, distribution days (inverse), short volume trend, accumulation/distribution.
+    /// </summary>
+    private static double? ComputeVolumeDynamics(StockAnalysisData data, ScoreDimension? momentum)
+    {
+        double? relVolScore = momentum?.SubScores.FirstOrDefault(s => s.Name == "RelativeVolume")?.Score;
+
+        var distributionDays = ComputeDistributionDays(data.PriceHistory);
+        double? distributionScore = distributionDays.HasValue ? Math.Max(0.0, 100.0 - distributionDays.Value * 10.0) : null; // 0 days = 100, 5 days = 50, 10+ = 0
+
+        double? shortVolTrendScore = momentum?.SubScores.FirstOrDefault(s => s.Name == "ShortVolumeTrend")?.Score;
+
+        // Accumulation/distribution: placeholder for now (would need full A/D line implementation)
+        double? accumulationScore = null;
+
+        ScoreDimension[] leaves =
+        [
+            new("RelativeVolume",        "Relative Volume",       "", 0, relVolScore,        0.30, []),
+            new("DistributionDays",      "Distribution Days",     "", 1, distributionScore,  0.30, []),
+            new("ShortVolumeTrend",      "Short Volume Trend",    "", 2, shortVolTrendScore, 0.25, []),
+            new("AccumulationLine",      "Accumulation/Distribution", "", 3, accumulationScore,  0.15, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    private static int? ComputeDistributionDays(IReadOnlyList<StockPrice> priceHistory)
+    {
+        if (priceHistory.Count < 25) return null;
+
+        var distributionCount = 0;
+        for (int i = 0; i < Math.Min(25, priceHistory.Count); i++)
+        {
+            var day = priceHistory[i];
+            if (day.Close < day.Open && day.Volume > 0)
+            {
+                // down day — check if volume is above average (using simple 20d MA)
+                var avgVolume = priceHistory.Take(Math.Min(20, priceHistory.Count)).Average(p => (double)p.Volume);
+                if (day.Volume > avgVolume * 1.2) // 20% above average
+                    distributionCount++;
+            }
+        }
+
+        return distributionCount;
+    }
+
+    /// <summary>
+    /// Risk Level (25% of Environment): Two-tailed RSI (oversold = danger, not safety), breakdown detection,
+    /// overextension signals, and post-run exhaustion.
+    /// </summary>
+    private static double? ComputeRiskLevel(StockAnalysisData data, ScoreDimension? momentum)
+    {
+        var fv = data.LatestFinviz;
+
+        // Two-tailed RSI: both oversold AND overbought are risks in Environment context.
+        // Sweet zone 45-60 = 100 (healthy trend). Below 30 = 0 (breakdown). Above 75 = 20 (overheated).
+        double? rsiRiskScore = null;
+        if (fv?.Rsi14 is double rsi)
+        {
+            rsiRiskScore = rsi switch
+            {
+                < 25 => 0.0,    // severe breakdown
+                < 30 => 10.0,   // breakdown
+                < 35 => 25.0,   // weak
+                < 40 => 45.0,   // recovering but fragile
+                < 45 => 65.0,   // slightly below sweet zone
+                <= 60 => 100.0, // sweet zone — healthy momentum
+                <= 65 => 90.0,  // slightly extended
+                <= 70 => 70.0,  // getting warm
+                <= 75 => 45.0,  // overheated
+                <= 80 => 25.0,  // overbought
+                _ => 10.0,      // extreme overbought
+            };
+        }
+
+        // Breakdown detection: price significantly below SMA-50 AND SMA-50 below SMA-200 = death cross territory
+        double? breakdownScore = ComputeBreakdownScore(fv);
+
+        // Post-run exhaustion: had a huge run (PerfQuarter > 40%) but now collapsing (PerfWeek < -10%)
+        double? exhaustionScore = ComputePostRunExhaustion(fv);
+
+        // Distance from 52W high — severity-aware (not just binary)
+        double? drawdownScore = null;
+        if (fv?.FiftyTwoWeekHighDistance is double dist)
+        {
+            drawdownScore = dist switch
+            {
+                >= -0.05 => 90.0,  // within 5% of high — healthy
+                >= -0.10 => 75.0,  // 5-10% pullback — normal
+                >= -0.20 => 55.0,  // 10-20% correction
+                >= -0.30 => 30.0,  // 20-30% bear territory
+                _ => 10.0,         // >30% drawdown — severe
+            };
+        }
+
+        ScoreDimension[] leaves =
+        [
+            new("RsiRisk",            "RSI Risk (Two-Tailed)", "", 0, rsiRiskScore,    0.30, []),
+            new("BreakdownDetection", "Trend Breakdown",       "", 1, breakdownScore,  0.30, []),
+            new("PostRunExhaustion",  "Post-Run Exhaustion",   "", 2, exhaustionScore, 0.20, []),
+            new("DrawdownSeverity",   "Drawdown Severity",     "", 3, drawdownScore,   0.20, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// Magnitude-aware SMA alignment. Instead of binary above/below, scores proportionally
+    /// based on how far price is from each SMA. Deeply below SMA-50/200 = severe penalty.
+    /// </summary>
+    private static double? ComputeMagnitudeSmaAlignment(FinvizSnapshot? fv)
+    {
+        if (fv is null) return null;
+        var items = new List<(double score, double weight)>();
+
+        // SMA-20: short-term trend (weight 1.0)
+        if (fv.Sma20Distance is double sma20)
+        {
+            var score = sma20 switch
+            {
+                >= 0.05 => 100.0,  // 5%+ above = strong
+                >= 0.0 => 80.0,    // above = healthy
+                >= -0.03 => 55.0,  // slightly below = caution
+                >= -0.08 => 30.0,  // significantly below = weak
+                _ => 10.0,         // deeply below = breakdown
+            };
+            items.Add((score, 1.0));
+        }
+
+        // SMA-50: medium-term trend (weight 1.5)
+        if (fv.Sma50Distance is double sma50)
+        {
+            var score = sma50 switch
+            {
+                >= 0.08 => 100.0,
+                >= 0.0 => 85.0,
+                >= -0.05 => 50.0,  // below SMA-50 = trouble
+                >= -0.12 => 25.0,  // deep below = serious
+                _ => 5.0,          // collapsed below = severe breakdown
+            };
+            items.Add((score, 1.5));
+        }
+
+        // SMA-200: primary trend anchor (weight 2.0)
+        if (fv.Sma200Distance is double sma200)
+        {
+            var score = sma200 switch
+            {
+                >= 0.15 => 100.0,  // well above = strong uptrend
+                >= 0.0 => 85.0,    // above = intact trend
+                >= -0.05 => 45.0,  // just broke = major warning
+                >= -0.15 => 20.0,  // confirmed downtrend
+                _ => 5.0,          // bear market territory
+            };
+            items.Add((score, 2.0));
+        }
+
+        if (items.Count == 0) return null;
+        var totalWeight = items.Sum(i => i.weight);
+        return items.Sum(i => i.score * i.weight) / totalWeight;
+    }
+
+    /// <summary>
+    /// Momentum Reversal detection: identifies the "big run → sudden collapse" pattern.
+    /// Compares longer-term performance (quarter/half-year) vs short-term (week/month).
+    /// A stock that ran +50% in a quarter but dropped -15% this week is in reversal.
+    /// Score: 100 = no reversal (or uptrend confirming), 0 = severe reversal.
+    /// </summary>
+    private static double? ComputeMomentumReversal(FinvizSnapshot? fv)
+    {
+        if (fv is null) return null;
+
+        // Need both a longer-term and a shorter-term reference
+        double? longTerm = fv.PerfQuarter ?? fv.PerfHalfYear;
+        double? shortTerm = fv.PerfWeek;
+        double? medTerm = fv.PerfMonth;
+
+        if (longTerm is null || shortTerm is null) return null;
+
+        // Reversal signal: long-term positive but short-term sharply negative
+        // E.g. Quarter +40%, Week -15% → strong reversal signal
+        if (longTerm > 0.20 && shortTerm < -0.08)
+        {
+            // Severity based on how negative the short-term is
+            return shortTerm switch
+            {
+                < -0.20 => 0.0,   // catastrophic reversal
+                < -0.15 => 10.0,  // severe reversal
+                < -0.10 => 20.0,  // strong reversal
+                _ => 35.0,        // moderate reversal
+            };
+        }
+
+        // Medium-term divergence: month sharply negative while quarter was positive
+        if (longTerm > 0.15 && medTerm is < -0.10)
+        {
+            return 25.0; // distribution phase — the run is unwinding
+        }
+
+        // Confirmation: short-term confirming long-term direction (both positive)
+        if (longTerm > 0 && shortTerm > 0)
+            return 100.0; // healthy — no reversal
+
+        // Mild divergence or neutral
+        if (shortTerm >= -0.05)
+            return 75.0; // minor pullback within trend
+
+        // Short-term negative but no prior big run → just a down week, not a reversal per se
+        if (longTerm <= 0.10)
+            return 60.0;
+
+        return 45.0; // ambiguous — some weakness after a moderate run
+    }
+
+    /// <summary>
+    /// Trend Breakdown: SMA structure analysis. Price below SMA-50, SMA-50 below SMA-200 = death cross.
+    /// Score: 100 = bullishly aligned (price > 50 > 200), 0 = confirmed breakdown.
+    /// </summary>
+    private static double? ComputeBreakdownScore(FinvizSnapshot? fv)
+    {
+        if (fv is null) return null;
+
+        var priceBelowSma50 = fv.Sma50Distance is < 0;
+        var priceBelowSma200 = fv.Sma200Distance is < 0;
+        var priceBelowSma20 = fv.Sma20Distance is < 0;
+
+        // Bullish alignment: price > all SMAs
+        if (!priceBelowSma20 && !priceBelowSma50 && !priceBelowSma200)
+            return 100.0;
+
+        // Below SMA-20 only — minor, could be normal pullback
+        if (priceBelowSma20 && !priceBelowSma50 && !priceBelowSma200)
+            return 75.0;
+
+        // Below SMA-20 and SMA-50, but above SMA-200 — significant weakness, trend at risk
+        if (priceBelowSma50 && !priceBelowSma200)
+            return 35.0;
+
+        // Below ALL SMAs — full breakdown, bearish structure
+        if (priceBelowSma50 && priceBelowSma200)
+            return 5.0;
+
+        // Below SMA-200 only (unusual: above 50 but below 200 — choppy recovery)
+        return 45.0;
+    }
+
+    /// <summary>
+    /// Post-run exhaustion: stock had a big run (PerfQuarter > 30% or PerfHalfYear > 60%)
+    /// but is now showing signs of exhaustion (PerfWeek negative + near 52W high still).
+    /// Detects "buy the rumor sell the news" and profit-taking after overvaluation stretch.
+    /// Score: 100 = no exhaustion signs, 0 = severe post-run selloff.
+    /// </summary>
+    private static double? ComputePostRunExhaustion(FinvizSnapshot? fv)
+    {
+        if (fv is null) return null;
+
+        var hadBigRun = (fv.PerfQuarter is > 0.30) || (fv.PerfHalfYear is > 0.60);
+        if (!hadBigRun) return 100.0; // no prior big run → no exhaustion risk
+
+        // Big run exists — check for exhaustion signals
+        var weeklyLoss = fv.PerfWeek ?? 0.0;
+        var monthlyLoss = fv.PerfMonth ?? 0.0;
+
+        // If still going up → no exhaustion yet
+        if (weeklyLoss >= 0 && monthlyLoss >= 0) return 90.0;
+
+        // Mild weekly dip after big run — normal profit-taking
+        if (weeklyLoss >= -0.05 && monthlyLoss >= -0.05) return 70.0;
+
+        // Significant weekly loss after big run — profit-taking accelerating
+        if (weeklyLoss < -0.10 || monthlyLoss < -0.15)
+            return 15.0; // severe exhaustion
+
+        if (weeklyLoss < -0.05 || monthlyLoss < -0.10)
+            return 35.0; // meaningful exhaustion
+
+        return 55.0; // moderate exhaustion signal
+    }
+
+    // ── ConvictionScore — Multiplicative blend ───────────────────────────────────
+
+    /// <summary>
+    /// ConvictionScore = Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor
+    /// <para>
+    /// EnvironmentMultiplier = 0.5 + (Environment / 100) × 0.7 → [0.5, 1.2]<br />
+    /// TimingBoost = 0.9 + (Timing / 100) × 0.3 → [0.9, 1.2]<br />
+    /// FoundationFloor = max(0.7, min(1.0, Foundation / 50)) → [0.7, 1.0]
+    /// </para>
+    /// </summary>
+    private static double? ComputeConviction(
+        double? foundation,
+        double? trajectory,
+        double? timing,
+        double? environment)
+    {
+        if (trajectory is null) return null; // Trajectory is the base — can't compute without it
+
+        var envMultiplier = environment.HasValue ? 0.5 + (environment.Value / 100.0) * 0.7 : 1.0; // default neutral 1.0 if missing
+        var timingBoost = timing.HasValue ? 0.9 + (timing.Value / 100.0) * 0.3 : 1.0;            // default neutral 1.0 if missing
+        var foundationFloor = foundation.HasValue ? Math.Max(0.7, Math.Min(1.0, foundation.Value / 50.0)) : 0.85; // default 0.85 if missing
+
+        var rawScore = trajectory.Value * envMultiplier * timingBoost * foundationFloor;
+        return Math.Round(rawScore, 1);
+    }
+}

@@ -51,4 +51,24 @@ public interface IStockScoreHistoryRepository
     /// ordered by <c>SnapshotDate</c> ascending.  Used for OLS-based score-velocity computation.
     /// </summary>
     Task<IReadOnlyList<StockScoreHistory>> GetRecentWindowAllAsync(int days, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns snapshots for the specified date range, grouped by StockId, ordered by SnapshotDate ascending within each group.
+    /// Used for velocity computation: fetch prior N days of snapshots to compute OLS slope before inserting new snapshot.
+    /// <para>
+    /// Velocity window requirements (from four-pillar design):
+    /// - Foundation: 60 days (quarterly changes, longer window for stable slope)
+    /// - Trajectory: 20 days (recognition building, medium window)
+    /// - Timing: 5 days (fresh edges, short window for responsiveness)
+    /// - Environment: 10 days (technical setup, medium-short window)
+    /// </para>
+    /// </summary>
+    /// <param name="targetDate">The date for which new snapshot is being created (excluded from results).</param>
+    /// <param name="lookbackDays">Number of days to look back from targetDate (e.g., 60 for Foundation velocity).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Dictionary keyed by StockId, each value is a list of snapshots ordered by date ascending.</returns>
+    Task<Dictionary<int, List<StockScoreHistory>>> GetWindowForVelocityAsync(
+        DateOnly targetDate,
+        int lookbackDays,
+        CancellationToken cancellationToken);
 }

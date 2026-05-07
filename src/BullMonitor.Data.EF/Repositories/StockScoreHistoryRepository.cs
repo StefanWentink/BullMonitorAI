@@ -139,4 +139,25 @@ internal sealed class StockScoreHistoryRepository(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Dictionary<int, List<StockScoreHistory>>> GetWindowForVelocityAsync(
+        DateOnly targetDate,
+        int lookbackDays,
+        CancellationToken cancellationToken)
+    {
+        var earliestDate = targetDate.AddDays(-lookbackDays);
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var snapshots = await db.Set<StockScoreHistory>()
+            .Where(h => h.SnapshotDate >= earliestDate && h.SnapshotDate < targetDate)
+            .OrderBy(h => h.StockId)
+            .ThenBy(h => h.SnapshotDate)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return snapshots
+            .GroupBy(h => h.StockId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(h => h.SnapshotDate).ToList());
+    }
 }

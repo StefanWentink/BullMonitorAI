@@ -237,7 +237,7 @@ public sealed class InvestmentProfileTests
         {
             Stock = SomeStock(),
             RsRating = 85.0,
-            LatestPrice = new StockPrice { Close = 130m },
+            PriceHistory = [new StockPrice { Close = 130m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 14,
@@ -298,7 +298,7 @@ public sealed class InvestmentProfileTests
         {
             Stock = SomeStock(),
             RsRating = 60.0,
-            LatestPrice = new StockPrice { Close = 100m },
+            PriceHistory = [new StockPrice { Close = 100m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 10,
@@ -359,7 +359,7 @@ public sealed class InvestmentProfileTests
         {
             Stock = SomeStock(),
             RsRating = 70.0,
-            LatestPrice = new StockPrice { Close = 110m },
+            PriceHistory = [new StockPrice { Close = 110m }],
             TipRanksRatingHistory = [new TipRanksRating
             {
                 AnalystBuyCount = 12,

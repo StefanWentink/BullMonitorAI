@@ -63,7 +63,14 @@ public sealed class StockAnalysisService(
 
         var result = rawData
             .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result))
-            .OrderByDescending(r => r.Scores.OverallScore ?? -1)
+            .OrderByDescending(r =>
+            {
+                // When UseRingEngine is enabled and ConvictionScore is available, rank by that.
+                // Otherwise fall back to legacy OverallScore for backward compatibility.
+                if (Options.Value.UseRingEngine && r.Scores.FourPillar?.ConvictionScore is double conviction)
+                    return conviction;
+                return r.Scores.OverallScore ?? -1;
+            })
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
 
@@ -812,6 +819,7 @@ public sealed class StockAnalysisService(
         double? foundationScore = null, opportunityScore = null;
         IReadOnlyList<ConvictionModifier> convictionModifiers = [];
         double? supplementInsiderScore = null, supplementShortScore = null;
+        FourPillarResult? fourPillar = null;
 
         if (Options.Value.UseRingEngine)
         {
@@ -821,6 +829,7 @@ public sealed class StockAnalysisService(
             foundationScore = ring.FoundationScore;
             opportunityScore = ring.OpportunityScore;
             convictionModifiers = ring.ConvictionModifiers;
+            fourPillar = ring.FourPillar;
             var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
             rawPriceTarget = meta.RawPriceTarget;
             analystCount = meta.AnalystCount;
@@ -866,7 +875,8 @@ public sealed class StockAnalysisService(
             insiderBuyCount3M: data.LatestTipRanks?.InsiderBuyCount3M,
             insiderSellCount3M: data.LatestTipRanks?.InsiderSellCount3M,
             insiderActivityScore: supplementInsiderScore,
-            shortPressureScore: supplementShortScore);
+            shortPressureScore: supplementShortScore,
+            fourPillar: fourPillar);
 
         return new StockSummaryResult
         {
@@ -986,6 +996,7 @@ public sealed class StockAnalysisService(
         int? revenueBeatStreak;
         double? foundationScore = null, opportunityScore = null, ringConvictionScore = null, adjustedConvictionScore = null;
         IReadOnlyList<ConvictionModifier> convictionModifiers = [];
+        FourPillarResult? fourPillar = null;
         if (Options.Value.UseRingEngine)
         {
             var ring = ScoringEngine.ComputeRing(data, Options.Value);
@@ -1003,6 +1014,7 @@ public sealed class StockAnalysisService(
             ringConvictionScore = ring.ConvictionScore;
             adjustedConvictionScore = ring.AdjustedConvictionScore;
             convictionModifiers = ring.ConvictionModifiers;
+            fourPillar = ring.FourPillar;
         }
         else
         {
@@ -1090,6 +1102,7 @@ public sealed class StockAnalysisService(
                 velocity, accelerating, foundationVelocity, opportunityVelocity,
                 ringConvictionScore, adjustedConvictionScore),
             Scores = dimensions,
+            FourPillar = fourPillar,
             EarningsHistory = [.. data.EarningsHistory.OrderBy(e => e.FiscalYear).ThenBy(e => e.FiscalQuarter)],
             LatestZacks = data.LatestZacks,
             LatestTipRanks = data.LatestTipRanks,

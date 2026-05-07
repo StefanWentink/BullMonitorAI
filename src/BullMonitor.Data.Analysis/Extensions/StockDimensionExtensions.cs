@@ -26,7 +26,8 @@ internal static class StockDimensionExtensions
         int? insiderBuyCount3M = null,
         int? insiderSellCount3M = null,
         double? insiderActivityScore = null,
-        double? shortPressureScore = null)
+        double? shortPressureScore = null,
+        FourPillarResult? fourPillar = null)
     {
         // Velocity-based early exit: fire before absolute thresholds are breached.
         // Requires a negative velocity exceeding the configured drop threshold AND no
@@ -77,6 +78,7 @@ internal static class StockDimensionExtensions
             FoundationScore        = foundationScore,
             OpportunityScore       = opportunityScore,
             ConvictionModifiers    = convictionModifiers ?? [],
+            FourPillar             = fourPillar,
             Narrative              = BuildNarrative(
                                         profile,
                                         Score("Overall"),
