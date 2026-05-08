@@ -122,8 +122,8 @@ public sealed class RisePredictionTrainer(
         var testData = mlContext.Data.LoadFromEnumerable(testIndices.Select(i => labeled[i]));
 
         Logger.LogInformation(
-            "[{Model}] Walk-forward split: train {Train} rows (≤{SplitDate}), test {Test} rows (>{SplitDate})",
-            strategy.ModelName, trainIndices.Length, splitDate, testIndices.Length);
+            "[{Model}] Walk-forward split: train {Train} rows (≤{SplitDate}), test {Test} rows (>{SplitDate2})",
+            strategy.ModelName, trainIndices.Length, splitDate, testIndices.Length, splitDate);
 
         // ── #5: Trainer selection + hyperparams ──────────────────────────────
         IEstimator<ITransformer> pipeline;

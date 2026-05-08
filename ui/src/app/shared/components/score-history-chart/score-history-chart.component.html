@@ -7,9 +7,9 @@
 
   <defs>
     <linearGradient id="overall-area-grad" x1="0" x2="0" y1="0" y2="1">
-      <stop offset="0%"   stop-color="#80deea" stop-opacity="0.28"/>
-      <stop offset="75%"  stop-color="#80deea" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#80deea" stop-opacity="0"/>
+      <stop offset="0%"   stop-color="#e040fb" stop-opacity="0.22"/>
+      <stop offset="75%"  stop-color="#e040fb" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#e040fb" stop-opacity="0"/>
     </linearGradient>
   </defs>
 
@@ -111,7 +111,7 @@
 
     @if (hd) {
       <g class="tooltip-card">
-        <rect [attr.x]="cardX" y="18" [attr.width]="152" [attr.height]="74"
+        <rect [attr.x]="cardX" y="18" [attr.width]="152" [attr.height]="16 + hd.values.length * 16 + 10"
               rx="5" ry="5" class="tooltip-bg" />
         <text [attr.x]="cardX + 10" y="34" class="tooltip-date">{{ hd.date }}</text>
         <line [attr.x1]="cardX + 10" [attr.x2]="cardX + 142" y1="38" y2="38" class="tooltip-divider" />
@@ -126,16 +126,17 @@
 
 </svg>
 
-<!-- Legend + delta badge -->
+<!-- Legend + delta badge (clickable toggles) -->
 <div class="legend">
-  @for (s of series; track s.key) {
-    <span class="legend-item">
+  @for (s of allSeries; track s.key) {
+    <span class="legend-item" [class.legend-item--hidden]="!isSeriesVisible(s.key)"
+          (click)="toggleSeries(s.key)" matTooltip="Click to toggle">
       <svg width="22" height="6" class="legend-swatch">
         <line x1="0" y1="3" x2="22" y2="3"
               [attr.stroke]="s.color" [attr.stroke-width]="s.strokeWidth"
-              stroke-linecap="round" />
+              stroke-linecap="round" [attr.opacity]="isSeriesVisible(s.key) ? 1 : 0.25" />
       </svg>
-      <span class="legend-label">{{ s.label }}</span>
+      <span class="legend-label" [style.opacity]="isSeriesVisible(s.key) ? 1 : 0.4">{{ s.label }}</span>
     </span>
   }
   @if (deltaStr()) {

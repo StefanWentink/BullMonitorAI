@@ -102,7 +102,7 @@ public sealed class RingOutcomeTrainer(
         var trainData = mlContext.Data.LoadFromEnumerable(trainVecs);
         var testData = mlContext.Data.LoadFromEnumerable(testVecs);
 
-        Logger.LogInformation("[RingOutcome] Walk-forward: train {Train} (≤{Split}), test {Test} (>{Split})",
+        Logger.LogInformation("[RingOutcome] Walk-forward: train {Train} (≤{SplitDate}), test {Test} (>{SplitDate2})",
             trainVecs.Count, splitDate, testVecs.Count, splitDate);
 
         // ── #5/#8: Trainer selection ─────────────────────────────────────────

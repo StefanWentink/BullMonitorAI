@@ -85,6 +85,20 @@ export interface StockInsightItem {
   text: string;
   detail: string | null;
 }
+
+/** Four-pillar narrative insight with category, severity and pillar association. */
+export interface StockNarrativeItem {
+  /** "strength", "concern", "catalyst", "metric", or "sell_signal". */
+  category: string;
+  /** "positive", "neutral", or "negative". */
+  severity: string;
+  /** One-line summary. */
+  headline: string;
+  /** Optional supporting detail. */
+  detail: string | null;
+  /** "foundation", "trajectory", "timing", "environment", or null for cross-cutting. */
+  pillar: string | null;
+}
 export interface ScoreDimension {
   name: string;
   label: string;
@@ -329,6 +343,8 @@ export interface StockDetail {
   sellAnalysis: SellAnalysis | null;
   /** Pre-evaluated strength and warning signals — no threshold logic needed in the frontend. */
   stockInsights: StockInsightItem[];
+  /** Four-pillar narrative insights, categorized and pillar-tagged. */
+  narrative: StockNarrativeItem[];
   /** Drug pipeline entries from TipRanks. Non-empty only for healthcare/biotech stocks. */
   drugPipeline: DrugPipelineEntry[];
 }

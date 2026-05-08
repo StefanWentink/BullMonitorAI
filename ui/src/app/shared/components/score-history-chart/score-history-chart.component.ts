@@ -61,14 +61,31 @@ export class ScoreHistoryChartComponent {
   readonly zoneY40     = scoreY(40);
 
   readonly hoveredIndex = signal<number | null>(null);
+  readonly hiddenSeries = signal<Set<string>>(new Set());
 
-  readonly series: SeriesMeta[] = [
-    { key: 'overallScore',                label: 'Overall',      color: '#80deea', strokeWidth: 2.5 },
+  readonly allSeries: SeriesMeta[] = [
+    { key: 'convictionScore',             label: 'Conviction',   color: '#e040fb', strokeWidth: 2.5 },
+    { key: 'overallScore',                label: 'Overall',      color: '#80deea', strokeWidth: 2   },
     { key: 'fourPillarFoundationScore',   label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
     { key: 'trajectoryScore',             label: 'Trajectory',   color: '#ffd740', strokeWidth: 1.5 },
     { key: 'timingScore',                 label: 'Timing',       color: '#ce93d8', strokeWidth: 1.5 },
     { key: 'environmentScore',            label: 'Environment',  color: '#ff8a65', strokeWidth: 1.5 },
   ];
+
+  readonly series = computed(() =>
+    this.allSeries.filter(s => !this.hiddenSeries().has(s.key))
+  );
+
+  toggleSeries(key: string): void {
+    const current = new Set(this.hiddenSeries());
+    if (current.has(key)) current.delete(key);
+    else current.add(key);
+    this.hiddenSeries.set(current);
+  }
+
+  isSeriesVisible(key: string): boolean {
+    return !this.hiddenSeries().has(key);
+  }
 
   /** True when no four-pillar values exist in the history — signals a backfill is needed. */
   readonly needsBackfill = computed(() => {
@@ -83,7 +100,7 @@ export class ScoreHistoryChartComponent {
 
     const step = n > 1 ? CHART_CW / (n - 1) : 0;
 
-    const builtSeries: Series[] = this.series.map(s => {
+    const builtSeries: Series[] = this.series().map(s => {
       const dots: Dot[] = pts
         .map((p, i) => {
           const v = p[s.key as keyof ScoreHistoryPoint] as number | null;
@@ -136,7 +153,7 @@ export class ScoreHistoryChartComponent {
     if (!p) return null;
     return {
       date: p.date.slice(0, 10),
-      values: this.series.map(s => ({
+      values: this.allSeries.map(s => ({
         label: s.label, color: s.color,
         value: p[s.key as keyof ScoreHistoryPoint] as number | null,
       })),

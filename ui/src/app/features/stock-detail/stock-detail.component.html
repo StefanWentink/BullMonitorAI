@@ -653,32 +653,91 @@
   }
 
 
-  <!-- ── Strengths & Warnings ── -->
+  <!-- ── Stock Narrative ── -->
   <div class="collapsible-section">
     <div class="collapsible-section-header" (click)="togglePanel('strengths')">
       <div class="panel-header-left">
-        <h2 class="section-title">Strengths &amp; Warnings</h2>
-        <span class="panel-badge panel-badge--strength">{{ strengthPoints().length }}</span>
-        @if (warningPoints().length > 0) {
-          <span class="panel-badge panel-badge--warning">{{ warningPoints().length }}</span>
+        <h2 class="section-title">Stock Narrative</h2>
+        @if (strengthPoints().length > 0) {
+          <span class="panel-badge panel-badge--strength">{{ strengthPoints().length }} strengths</span>
+        }
+        @if (catalystPoints().length > 0) {
+          <span class="panel-badge panel-badge--catalyst">{{ catalystPoints().length }} catalysts</span>
+        }
+        @if (concernPoints().length > 0) {
+          <span class="panel-badge panel-badge--warning">{{ concernPoints().length }} concerns</span>
+        }
+        @if (sellSignalPoints().length > 0) {
+          <span class="panel-badge panel-badge--sell">{{ sellSignalPoints().length }} sell signals</span>
         }
       </div>
       <mat-icon class="toggle-icon">{{ isPanelOpen('strengths') ? 'expand_less' : 'expand_more' }}</mat-icon>
     </div>
     @if (isPanelOpen('strengths')) {
-      @if (strengthPoints().length === 0 && warningPoints().length === 0) {
-        <p class="sw-empty">No signals identified — add more provider data to generate insights.</p>
+      @if (narrativeItems().length === 0) {
+        <p class="sw-empty">No signals identified — enable the four-pillar engine and add more provider data to generate insights.</p>
       } @else {
         <div class="sw-columns">
           @if (strengthPoints().length > 0) {
             <div class="sw-group">
               <div class="sw-group-header sw-group-header--strength">✓ Strengths</div>
               <div class="sw-group-body">
-                @for (item of strengthPoints(); track item.text) {
+                @for (item of strengthPoints(); track item.headline) {
                   <div class="sw-item sw-item--strength">
                     <mat-icon class="sw-icon">check_circle_outline</mat-icon>
                     <div class="sw-text">
-                      <span class="sw-main">{{ item.text }}</span>
+                      <span class="sw-main">{{ item.headline }}</span>
+                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
+                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (catalystPoints().length > 0) {
+            <div class="sw-group">
+              <div class="sw-group-header sw-group-header--catalyst">⚡ Catalysts</div>
+              <div class="sw-group-body">
+                @for (item of catalystPoints(); track item.headline) {
+                  <div class="sw-item sw-item--catalyst">
+                    <mat-icon class="sw-icon">bolt</mat-icon>
+                    <div class="sw-text">
+                      <span class="sw-main">{{ item.headline }}</span>
+                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
+                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (concernPoints().length > 0) {
+            <div class="sw-group">
+              <div class="sw-group-header sw-group-header--warning">⚠ Concerns</div>
+              <div class="sw-group-body">
+                @for (item of concernPoints(); track item.headline) {
+                  <div class="sw-item sw-item--warning">
+                    <mat-icon class="sw-icon">warning_amber</mat-icon>
+                    <div class="sw-text">
+                      <span class="sw-main">{{ item.headline }}</span>
+                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
+                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @if (sellSignalPoints().length > 0) {
+            <div class="sw-group">
+              <div class="sw-group-header sw-group-header--sell">🛑 Sell Signals</div>
+              <div class="sw-group-body">
+                @for (item of sellSignalPoints(); track item.headline) {
+                  <div class="sw-item sw-item--sell">
+                    <mat-icon class="sw-icon">cancel</mat-icon>
+                    <div class="sw-text">
+                      <span class="sw-main">{{ item.headline }}</span>
                       @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
                     </div>
                   </div>
@@ -686,15 +745,15 @@
               </div>
             </div>
           }
-          @if (warningPoints().length > 0) {
+          @if (metricPoints().length > 0) {
             <div class="sw-group">
-              <div class="sw-group-header sw-group-header--warning">⚠ Warnings</div>
+              <div class="sw-group-header sw-group-header--metric">📊 Key Metrics</div>
               <div class="sw-group-body">
-                @for (item of warningPoints(); track item.text) {
-                  <div class="sw-item sw-item--warning">
-                    <mat-icon class="sw-icon">warning_amber</mat-icon>
+                @for (item of metricPoints(); track item.headline) {
+                  <div class="sw-item sw-item--metric">
+                    <mat-icon class="sw-icon">analytics</mat-icon>
                     <div class="sw-text">
-                      <span class="sw-main">{{ item.text }}</span>
+                      <span class="sw-main">{{ item.headline }}</span>
                       @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
                     </div>
                   </div>

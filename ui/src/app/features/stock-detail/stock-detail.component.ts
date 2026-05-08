@@ -20,14 +20,13 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
-import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, ConvictionModifier, FourPillarResult } from '../../core/models/stock-detail.model';
+import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, StockNarrativeItem, ConvictionModifier, FourPillarResult } from '../../core/models/stock-detail.model';
 import { ProactiveSwitchResult, StockPortfolio } from '../../core/models/portfolio.model';
 import { DetailRowComponent } from '../../shared/components/detail-row/detail-row.component';
 import { PriceChartComponent, ScoreBarItem, PtSeriesPoint } from '../../shared/components/price-chart/price-chart.component';
 import { RingRadarComponent } from '../../shared/components/ring-radar/ring-radar.component';
 import { PillarRadarComponent } from '../../shared/components/pillar-radar/pillar-radar.component';
 import { DimensionBarsComponent } from '../../shared/components/dimension-bars/dimension-bars.component';
-import { StockInsightsComponent } from '../../shared/components/stock-insights/stock-insights.component';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import {
   SCORE_META, SCORE_COLUMNS, ScoreKey, ScoreMeta, ComponentMeta, adviceClass, scoreClass
@@ -53,7 +52,7 @@ import { RatingTrendChartComponent } from '../../shared/components/rating-trend-
     MatProgressSpinnerModule, MatDividerModule,
     MatChipsModule, MatProgressBarModule, MatTableModule,
     DetailRowComponent, PriceChartComponent,
-    DimensionBarsComponent, StockInsightsComponent,
+    DimensionBarsComponent,
     ScoreBadgeComponent, RingRadarComponent, PillarRadarComponent,
     MatFormFieldModule, MatSelectModule,
     EpsChartComponent,
@@ -358,9 +357,19 @@ export class StockDetailComponent implements OnInit {
     return this._panels()[key] ?? true;
   }
 
-  // ── Strengths & Warnings ─────────────────────────────────────────────────
-  readonly strengthPoints = computed(() => this.stock()?.stockInsights.filter(i => i.type === 'strength') ?? []);
-  readonly warningPoints  = computed(() => this.stock()?.stockInsights.filter(i => i.type === 'warning') ?? []);
+  // ── Narrative (four-pillar aware) ─────────────────────────────────────────
+  readonly narrativeItems = computed(() => this.stock()?.narrative ?? []);
+  readonly strengthPoints = computed(() => this.narrativeItems().filter(i => i.category === 'strength'));
+  readonly concernPoints  = computed(() => this.narrativeItems().filter(i => i.category === 'concern'));
+  readonly catalystPoints = computed(() => this.narrativeItems().filter(i => i.category === 'catalyst'));
+  readonly metricPoints   = computed(() => this.narrativeItems().filter(i => i.category === 'metric'));
+  readonly sellSignalPoints = computed(() => this.narrativeItems().filter(i => i.category === 'sell_signal'));
+  readonly warningPoints  = computed(() => this.narrativeItems().filter(i => i.severity === 'negative'));
+
+  /** Narrative items for a specific pillar. */
+  narrativeForPillar(pillar: string): StockNarrativeItem[] {
+    return this.narrativeItems().filter(i => i.pillar === pillar);
+  }
 
   readonly drugPipeline = computed(() => this.stock()?.drugPipeline ?? []);
   readonly hasDrugPipeline = computed(() => this.drugPipeline().length > 0);

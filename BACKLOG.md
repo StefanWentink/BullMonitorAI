@@ -140,6 +140,11 @@ When SellAnalysis flips to "Sell" or `SellConviction` hits High, push notificati
 ### 6. Multi-Currency P&L ✅
 - [x] Already implemented: Dashboard portfolio panel shows Cost/Value/P&L in both USD and EUR, plus FX Effect column. EUR rate loaded via `loadRateThenPortfolio()` → `getUsdEur()`.
 
+### 8. ML Training Logger Crash ✅
+- [x] **Root cause**: `RisePredictionTrainer.cs` line 124 — walk-forward log message had 5 placeholders (`{Model}`, `{Train}`, `{SplitDate}`, `{Test}`, `{SplitDate}`) but only 4 arguments. The missing 5th arg for the second `{SplitDate}` caused `IndexOutOfRangeException` in the structured-logging formatter.
+- [x] Fixed by adding the 5th argument and renaming duplicate placeholder to `{SplitDate2}`.
+- [x] Also fixed same duplicate-name pattern in `RingOutcomeTrainer.cs` (preventive).
+
 ### 7. Watchlist with Entry Targets
 "I want MU but only below $100." Store target price per symbol, surface alert when price crosses down. Simple entity + endpoint.
 
@@ -150,14 +155,43 @@ Consider reducing `ValuationFloor` weight within Foundation cross-cut from 20% t
 
 ## Frontend
 
-### 9. Insights Panel Reorganization
-Backend already emits `StockInsightItem.Type` = "foundation" / "opportunity" / "risk". Frontend should embed these within their respective Foundation Analysis and Opportunity Analysis panels, removing the standalone "Strengths & Weaknesses" panel.
+### 9. Insights Panel Reorganization ✅
+- [x] **Bug found**: Old `ComputeInsights` emits types `foundation`/`opportunity`/`risk`, but frontend filtered for `strength`/`warning` — type mismatch meant the panel was **always empty**.
+- [x] Replaced Strengths & Warnings panel with **Stock Narrative** panel consuming `StockNarrativeEngine` output (the `narrative` field on `StockDetailResult`).
+- [x] Added `StockNarrativeItem` to TS model with `category`, `severity`, `headline`, `detail`, `pillar`.
+- [x] Panel now groups by 5 categories: ✓ Strengths, ⚡ Catalysts, ⚠ Concerns, 🛑 Sell Signals, 📊 Key Metrics.
+- [x] Each item shows pillar tag (foundation/trajectory/timing/environment) when available.
+- [x] Added CSS for new categories (catalyst blue, sell red, metric grey) + pillar tag chip.
 
-### 10. Score History Graph — Additional Series
-Endpoint now returns `MomentumScore`, `FundamentalScore`, `GrowthScore` alongside Overall/Foundation/Opportunity. Add 3 new chart series (toggleable) to the Angular component.
+### 10. Score History Graph — Additional Series & Toggle ✅
+- [x] Added `ConvictionScore` as the primary series (purple, thick line) — was missing from the chart.
+- [x] All 6 series now toggleable: click legend items to show/hide individual lines.
+- [x] Tooltip card height is now dynamic based on visible series count.
+- [x] Area fill gradient updated to match ConvictionScore (primary series).
+- [x] Legacy ring fields (`MomentumScore`, `FundamentalScore`, `GrowthScore`) already in backend response but not surfaced — four-pillar series are more useful and already displayed.
 
 ### 11. Portfolio Dashboard — Qualifying Alternatives Badge ✅
 - [x] Already implemented: `replacementCountMap()` feeds a `replacement-count` span with `--warn` (≥5) and `--danger` (≥10) CSS classes + tooltip.
+
+---
+
+## 🟡 Queued — Scoring Improvements
+
+### 14. Timing & Environment Leaf Depth
+**Problem**: Timing and Environment pillars have only 3 sub-pillars each (vs Foundation/Trajectory with 4). The Timing pillar ceiling is capped at ~55.6 in practice — no stock has ever scored higher. This compresses the score range and reduces the pillar's discriminating power.
+**Investigation needed**:
+- Audit which leaves frequently return null (data coverage) vs which are structurally capped (curve shape).
+- Consider adding a 4th sub-pillar to each: ML-based timing signal (e.g. a trained DrawdownRisk or CatalystProbability model) for Timing; macro/sector relative strength for Environment.
+- Review EarningsProximity — the 90-day estimate may systematically produce low scores when earnings are far away (majority of time).
+- Consider widening ScoringCurves or adding a coverage-based floor lift when all 3 leaves are non-null and agree.
+
+### 15. Better Alternatives — 28d Velocity Dominance
+**Problem**: The ProactiveSwitchOpportunities comparison between held and candidate stocks leans almost entirely on `velocity28d` (28-day score velocity). This single metric carries disproportionate weight in determining whether a replacement is "better", which can produce misleading recommendations (a stock with one good week looks like a great swap).
+**Investigation needed**:
+- Trace how `netBenefit` and `reason` are computed in `PortfolioIntelligenceService.GetProactiveSwitchOpportunitiesAsync`.
+- Check whether the comparison uses ConvictionScore level, score stability, foundation quality, or just velocity.
+- Redesign the comparison to be multi-factor: score level gap + velocity difference + foundation floor + sector match.
+- Consider a "swap confidence" score that requires the candidate to be better on ≥2 of 3 axes (level, velocity, stability).
 
 ---
 
