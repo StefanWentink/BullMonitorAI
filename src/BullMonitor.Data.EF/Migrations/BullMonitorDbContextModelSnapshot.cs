@@ -513,67 +513,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("FinvizSnapshots", (string)null);
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FmpRating", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal?>("AveragePriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("BuyCount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ConsensusRating")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date")
-                        .HasColumnName("RatingDate");
-
-                    b.Property<decimal?>("HighPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("HoldCount")
-                        .HasColumnType("int");
-
-                    b.Property<decimal?>("LatestClose")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal?>("LowPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("RatingEventCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SellCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StockId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Date");
-
-                    b.HasIndex("StockId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("IX_FmpRating_Unique_Per_Stock_Date");
-
-                    b.ToTable("FmpRatings", (string)null);
-                });
-
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Industry", b =>
                 {
                     b.Property<int>("Id")
@@ -926,9 +865,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("FinancialHealthScore")
                         .HasColumnType("float");
 
-                    b.Property<double?>("FoundationScore")
-                        .HasColumnType("float");
-
                     b.Property<double?>("FoundationVelocity")
                         .HasColumnType("float");
 
@@ -938,22 +874,7 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("FreshCatalystsScore")
                         .HasColumnType("float");
 
-                    b.Property<double?>("FundamentalScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("GrowthScore")
-                        .HasColumnType("float");
-
                     b.Property<double?>("InstitutionalRecognitionScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("MomentumScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("OpportunityScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("OverallScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("PriceLagDetectionScore")
@@ -1000,7 +921,7 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OverallScore");
+                    b.HasIndex("ConvictionScore");
 
                     b.HasIndex("SnapshotDate");
 
@@ -1739,67 +1660,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("TipRanksRatings", (string)null);
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.YahooRating", b =>
-                {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<decimal?>("AveragePriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("BuyCount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ConsensusRating")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date")
-                        .HasColumnName("RatingDate");
-
-                    b.Property<decimal?>("HighPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("HoldCount")
-                        .HasColumnType("int");
-
-                    b.Property<decimal?>("LatestClose")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal?>("LowPriceTarget")
-                        .HasPrecision(18, 4)
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("RatingEventCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("SellCount")
-                        .HasColumnType("int");
-
-                    b.Property<int>("StockId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Date");
-
-                    b.HasIndex("StockId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("IX_YahooRating_Unique_Per_Stock_Date");
-
-                    b.ToTable("YahooRatings", (string)null);
-                });
-
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.ZacksRating", b =>
                 {
                     b.Property<long>("Id")
@@ -1965,17 +1825,6 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("FinvizSnapshots")
-                        .HasForeignKey("StockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Stock");
-                });
-
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.FmpRating", b =>
-                {
-                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany("FmpRatings")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2175,17 +2024,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("Stock");
                 });
 
-            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.YahooRating", b =>
-                {
-                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany("YahooRatings")
-                        .HasForeignKey("StockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Stock");
-                });
-
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.ZacksRating", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
@@ -2230,8 +2068,6 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Navigation("FinvizSnapshots");
 
-                    b.Navigation("FmpRatings");
-
                     b.Navigation("HedgeFundActivities");
 
                     b.Navigation("InsiderTransactions");
@@ -2251,8 +2087,6 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("TipRanksRatings");
 
                     b.Navigation("Transactions");
-
-                    b.Navigation("YahooRatings");
 
                     b.Navigation("ZacksRatings");
                 });

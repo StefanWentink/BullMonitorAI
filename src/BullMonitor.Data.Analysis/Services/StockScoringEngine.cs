@@ -3,6 +3,7 @@ using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
+using static BullMonitor.Common.Utilities.CalculationUtilities;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -80,10 +81,10 @@ internal static class StockScoringEngine
 
         if (daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && overall is not null)
         {
-            var window      = (double)options.EarningsRiskWindowDays;
-            var fraction    = (window - due) / window;                  // 1.0 on eve, ~0 at window edge
-            var beatFactor  = Math.Max(0.0, 1.0 - (epsBeatStreak ?? 0) * (1.0 / options.EarningsRiskMinBeatStreak));
-            var penalty     = options.EarningsMaxPenaltyPct * fraction * fraction * beatFactor;
+            var window = (double)options.EarningsRiskWindowDays;
+            var fraction = (window - due) / window;                  // 1.0 on eve, ~0 at window edge
+            var beatFactor = Math.Max(0.0, 1.0 - (epsBeatStreak ?? 0) * (1.0 / options.EarningsRiskMinBeatStreak));
+            var penalty = options.EarningsMaxPenaltyPct * fraction * fraction * beatFactor;
             overall = overall with { Score = Math.Round(overall.Score!.Value * (1.0 - penalty), 1) };
         }
 
@@ -127,16 +128,16 @@ internal static class StockScoringEngine
     /// </summary>
     internal static (decimal? RawPriceTarget,
                      decimal? ExpectedPrice,
-                     int      AnalystCount,
-                     int?     DaysUntilEarnings,
+                     int AnalystCount,
+                     int? DaysUntilEarnings,
                      InvestmentProfile InvestmentProfile,
-                     int?     EpsBeatStreak,
-                     int?     RevenueBeatStreak,
-                     double?  InsiderActivityScore,
-                     double?  ShortPressureScore)
+                     int? EpsBeatStreak,
+                     int? RevenueBeatStreak,
+                     double? InsiderActivityScore,
+                     double? ShortPressureScore)
         ComputeMeta(this StockAnalysisData data, RingScoreResult ring, StockAnalysisOptions options)
     {
-        var z  = data.LatestZacks;
+        var z = data.LatestZacks;
         var tr = data.LatestTipRanks;
 
         int? daysUntilEarnings = null;
@@ -147,13 +148,13 @@ internal static class StockScoringEngine
         }
 
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
-        var epsBeatStreak     = ComputeEpsBeatStreak(data.EarningsHistory);
+        var epsBeatStreak = ComputeEpsBeatStreak(data.EarningsHistory);
         var revenueBeatStreak = ComputeRevenueBeatStreak(data.EarningsHistory);
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
         var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
 
         var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
-        double? svrTrend        = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
+        double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
         double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
 
         // Compute insider activity and short pressure for the ring path.
@@ -162,36 +163,36 @@ internal static class StockScoringEngine
         var insiderDim = ComputeInsiderActivityDimension(
             tr, data.InsiderTransactions, data.LatestPrice, options);
         var shortPressureDim = ComputeShortPressureDimension(
-            shortInterestPercent:         tr?.ShortInterestPercent,
+            shortInterestPercent: tr?.ShortInterestPercent,
             previousShortInterestPercent: data.PreviousTipRanks?.ShortInterestPercent,
-            finraChangePercent:           data.LatestFinraShortInterest?.ChangePercent,
-            finraDaysToCover:             finraDaysToCover,
-            svrTrend:                     svrTrend,
-            svr5:                         svr5,
-            options:                      options);
+            finraChangePercent: data.LatestFinraShortInterest?.ChangePercent,
+            finraDaysToCover: finraDaysToCover,
+            svrTrend: svrTrend,
+            svr5: svr5,
+            options: options);
 
         // Map ring dimensions to the profile classifier's legacy-named parameters.
         // The ring pillar scores are on the same 0–100 scale so the configured thresholds remain meaningful.
         ScoreDimension? D(string name) => ring.RingDimensions.FirstOrDefault(d => d.Name == name);
 
         var profile = ClassifyInvestmentProfile(
-            analystConviction:     D("ConvictionPillar"),
-            momentum:              D("MomentumPillar"),
-            fundamental:           D("QualityPillar"),
-            growth:                D("GrowthPillar"),
-            sentiment:             D("SmartMoneyBridge"),
-            insiderActivity:       insiderDim,
-            overall:               ring.OverallRingScore,
-            shortPressure:         shortPressureDim,
-            epsBeatStreak:         epsBeatStreak,
+            analystConviction: D("ConvictionPillar"),
+            momentum: D("MomentumPillar"),
+            fundamental: D("QualityPillar"),
+            growth: D("GrowthPillar"),
+            sentiment: D("SmartMoneyBridge"),
+            insiderActivity: insiderDim,
+            overall: ring.OverallRingScore,
+            shortPressure: shortPressureDim,
+            epsBeatStreak: epsBeatStreak,
             hedgeFundAccumulating: hedgeFundAccumulating,
-            daysUntilEarnings:     daysUntilEarnings,
-            tipRanks:              tr,
-            rsRating:              data.RsRating,
-            finraDaysToCover:      finraDaysToCover,
-            svrTrend:              svrTrend,
-            svrAcceleration:       svrAcceleration,
-            options:               options);
+            daysUntilEarnings: daysUntilEarnings,
+            tipRanks: tr,
+            rsRating: data.RsRating,
+            finraDaysToCover: finraDaysToCover,
+            svrTrend: svrTrend,
+            svrAcceleration: svrAcceleration,
+            options: options);
 
         return (rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak,
                 insiderDim?.Score, shortPressureDim?.Score);
@@ -935,8 +936,6 @@ internal static class StockScoringEngine
                     1);
     }
 
-    private static double OlsSlope(IReadOnlyList<double> values)
-        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// Scores the latest quarter's hedge-fund share change as a fraction of total holdings.
@@ -1213,8 +1212,8 @@ internal static class StockScoringEngine
         // sentiment.  Earnings risk is only a blocker for stocks without a proven beat
         // track record — consistent beaters (streak ≥ EarningsRiskMinBeatStreak) are NOT
         // blocked: for them the pre-earnings window IS the momentum setup.
-        var isProvenBeater  = epsBeatStreak >= options.EarningsRiskMinBeatStreak;
-        var inEarningsRisk  = daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && !isProvenBeater;
+        var isProvenBeater = epsBeatStreak >= options.EarningsRiskMinBeatStreak;
+        var inEarningsRisk = daysUntilEarnings is int due && due <= options.EarningsRiskWindowDays && !isProvenBeater;
         var quickWin =
             !inEarningsRisk &&
             momentum?.Score >= options.QuickWinMinMomentumScore &&
@@ -1462,19 +1461,6 @@ internal static class StockScoringEngine
         return (Math.Round((decimal)weightedAvg, 2), rawPriceTarget, analystCount);
     }
 
-    /// <summary>
-    /// Applies a triangular bell-curve weight to a provider's price target range:
-    /// the consensus average receives 70 %, each tail endpoint 15 %.
-    /// </summary>
-    private static double BellCurveTarget(double avg, double? low, double? high) =>
-        (low, high) switch
-        {
-            (null, null) => avg,
-            (null, double h) => 0.85 * avg + 0.15 * h,
-            (double l, null) => 0.85 * avg + 0.15 * l,
-            (double l, double h) => 0.15 * l + 0.70 * avg + 0.15 * h,
-        };
-
     // ── Overall ───────────────────────────────────────────────────────────────────
     // Weighted composite of the 7 scored dimensions (Income excluded).
 
@@ -1671,165 +1657,179 @@ internal static class StockScoringEngine
         SellAnalysis? sellAnalysis)
     {
         var items = new List<StockInsightItem>(16);
+        var context = InsightContext.Create(dimensions, meta);
 
-        double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
+        AddFoundationInsights(context, items);
+        AddOpportunityInsights(context, items);
+        AddRiskInsights(context, shortInterestPercent, sellAnalysis, items);
 
-        // ── Ring sub-node resolution (ring engine) vs legacy pillars ──────────────
-        // Foundation sub-nodes
-        var profitability    = Score("ProfitabilityPower");
-        var balanceSheet     = Score("BalanceSheetFortress");
-        var compoundGrowth   = Score("CompoundingGrowth");
-        var capitalEff       = Score("CapitalEfficiency");
-        var valuation        = Score("ValuationFloor");
+        return items;
+    }
 
-        // Opportunity sub-nodes
-        var priceMomentum    = Score("PriceMomentum");
-        var earningsCatalyst = Score("EarningsCatalyst");
-        var smartMoney       = Score("SmartMoneyFlow");
-        var breakout         = Score("BreakoutSignals");
-
-        // Legacy pillar fallbacks (used when ring sub-nodes are absent)
-        var legacyFundamental = Score("Fundamental");
-        var legacyGrowth      = Score("Growth");
-        var legacyMomentum    = Score("Momentum");
-        var legacyConviction  = Score("AnalystConviction") ?? Score("ConvictionPillar");
-        var legacyInsider     = Score("InsiderActivity");
-
-        var upside = meta.ExpectedUpsidePercentage ?? 0;
-        var rs     = meta.RsRating;
-        var epsBeat = meta.EpsBeatStreak ?? 0;
-        var revBeat = meta.RevenueBeatStreak ?? 0;
-
-        // ── FOUNDATION — "Is this business worth owning?" ─────────────────────────
-
-        if (profitability is not null)
+    private readonly record struct InsightContext(
+        double? Profitability, double? BalanceSheet, double? CompoundGrowth,
+        double? CapitalEfficiency, double? Valuation,
+        double? PriceMomentum, double? EarningsCatalyst, double? SmartMoney, double? Breakout,
+        double? LegacyFundamental, double? LegacyGrowth, double? LegacyMomentum,
+        double? LegacyConviction, double? LegacyInsider,
+        double Upside, double? RsRating, int EpsBeatStreak, int RevenueBeatStreak)
+    {
+        internal static InsightContext Create(IReadOnlyList<ScoreDimension> dimensions, StockAnalysisMeta meta)
         {
-            if (profitability >= 75)
-                items.Add(new("foundation", $"High profitability ({profitability:F1}) — strong margins, ROE and free cash flow",
+            double? Score(string name) => dimensions.FirstOrDefault(d => d.Name == name)?.Score;
+
+            return new InsightContext(
+                Profitability: Score("ProfitabilityPower"),
+                BalanceSheet: Score("BalanceSheetFortress"),
+                CompoundGrowth: Score("CompoundingGrowth"),
+                CapitalEfficiency: Score("CapitalEfficiency"),
+                Valuation: Score("ValuationFloor"),
+                PriceMomentum: Score("PriceMomentum"),
+                EarningsCatalyst: Score("EarningsCatalyst"),
+                SmartMoney: Score("SmartMoneyFlow"),
+                Breakout: Score("BreakoutSignals"),
+                LegacyFundamental: Score("Fundamental"),
+                LegacyGrowth: Score("Growth"),
+                LegacyMomentum: Score("Momentum"),
+                LegacyConviction: Score("AnalystConviction") ?? Score("ConvictionPillar"),
+                LegacyInsider: Score("InsiderActivity"),
+                Upside: meta.ExpectedUpsidePercentage ?? 0,
+                RsRating: meta.RsRating,
+                EpsBeatStreak: meta.EpsBeatStreak ?? 0,
+                RevenueBeatStreak: meta.RevenueBeatStreak ?? 0);
+        }
+    }
+
+    private static void AddFoundationInsights(in InsightContext ctx, List<StockInsightItem> items)
+    {
+        if (ctx.Profitability is not null)
+        {
+            if (ctx.Profitability >= 75)
+                items.Add(new("foundation", $"High profitability ({ctx.Profitability:F1}) — strong margins, ROE and free cash flow",
                     "Novy-Marx 2013: gross profitability is the single most reliable long-term return predictor."));
-            else if (profitability <= 30)
-                items.Add(new("risk", $"Weak profitability ({profitability:F1}) — margins and capital returns below benchmark",
+            else if (ctx.Profitability <= 30)
+                items.Add(new("risk", $"Weak profitability ({ctx.Profitability:F1}) — margins and capital returns below benchmark",
                     "Low ROE or negative FCF suggests the business is not yet earning its cost of capital."));
         }
-        else if ((legacyFundamental ?? 0) >= 70)
+        else if ((ctx.LegacyFundamental ?? 0) >= 70)
         {
-            items.Add(new("foundation", $"Solid fundamentals ({legacyFundamental:F1})", "Favorable P/E, ROE and balance sheet metrics."));
+            items.Add(new("foundation", $"Solid fundamentals ({ctx.LegacyFundamental:F1})", "Favorable P/E, ROE and balance sheet metrics."));
         }
 
-        if (balanceSheet is not null)
+        if (ctx.BalanceSheet is not null)
         {
-            if (balanceSheet >= 75)
-                items.Add(new("foundation", $"Fortress balance sheet ({balanceSheet:F1}) — low leverage and high Piotroski health score",
+            if (ctx.BalanceSheet >= 75)
+                items.Add(new("foundation", $"Fortress balance sheet ({ctx.BalanceSheet:F1}) — low leverage and high Piotroski health score",
                     "Piotroski F-Score, debt trend and interest coverage all above threshold."));
-            else if (balanceSheet <= 30)
-                items.Add(new("risk", $"Balance sheet under stress ({balanceSheet:F1}) — leverage or liquidity concerns flagged",
+            else if (ctx.BalanceSheet <= 30)
+                items.Add(new("risk", $"Balance sheet under stress ({ctx.BalanceSheet:F1}) — leverage or liquidity concerns flagged",
                     "Piotroski score is low or debt trend is worsening. Review debt-to-equity and current ratio."));
         }
 
-        if (compoundGrowth is not null)
+        if (ctx.CompoundGrowth is not null)
         {
-            if (compoundGrowth >= 70)
-                items.Add(new("foundation", $"Strong compounding growth ({compoundGrowth:F1}) — revenue and EPS growing at above-market CAGR",
+            if (ctx.CompoundGrowth >= 70)
+                items.Add(new("foundation", $"Strong compounding growth ({ctx.CompoundGrowth:F1}) — revenue and EPS growing at above-market CAGR",
                     "Multi-year CAGR backed by an expanding gross margin suggests a widening moat."));
-            else if (compoundGrowth <= 30)
-                items.Add(new("risk", $"Weak historical growth ({compoundGrowth:F1}) — compounding thesis is not yet established",
+            else if (ctx.CompoundGrowth <= 30)
+                items.Add(new("risk", $"Weak historical growth ({ctx.CompoundGrowth:F1}) — compounding thesis is not yet established",
                     "Revenue or EPS CAGR is below benchmark; the business has not demonstrated sustained reinvestment returns."));
         }
-        else if ((legacyGrowth ?? 0) >= 65)
+        else if ((ctx.LegacyGrowth ?? 0) >= 65)
         {
-            items.Add(new("foundation", $"Positive growth trajectory ({legacyGrowth:F1})", "Revenue and EPS growth on track."));
+            items.Add(new("foundation", $"Positive growth trajectory ({ctx.LegacyGrowth:F1})", "Revenue and EPS growth on track."));
         }
 
-        if (capitalEff is not null && capitalEff >= 68)
-            items.Add(new("foundation", $"Capital deployed efficiently ({capitalEff:F1}) — strong earnings quality and reasonable PEG",
+        if (ctx.CapitalEfficiency is not null && ctx.CapitalEfficiency >= 68)
+            items.Add(new("foundation", $"Capital deployed efficiently ({ctx.CapitalEfficiency:F1}) — strong earnings quality and reasonable PEG",
                 "High OCF/NI ratio means earnings are real, not accounting artefacts (Sloan accruals anomaly)."));
 
-        if (valuation is not null)
+        if (ctx.Valuation is not null)
         {
-            if (valuation >= 68)
-                items.Add(new("foundation", $"Valuation is reasonable ({valuation:F1}) — no premium compression risk at current levels",
+            if (ctx.Valuation >= 68)
+                items.Add(new("foundation", $"Valuation is reasonable ({ctx.Valuation:F1}) — no premium compression risk at current levels",
                     "P/E, TipRanks fundamental score and institutional ownership all suggest fair or attractive pricing."));
-            else if (valuation <= 28)
-                items.Add(new("risk", $"Valuation looks stretched ({valuation:F1}) — multiple expansion is already priced in",
+            else if (ctx.Valuation <= 28)
+                items.Add(new("risk", $"Valuation looks stretched ({ctx.Valuation:F1}) — multiple expansion is already priced in",
                     "P/E is elevated relative to growth; a miss or guidance cut could compress the multiple sharply."));
         }
+    }
 
-        // ── OPPORTUNITY — "Is NOW the right time to buy?" ─────────────────────────
-
-        if (priceMomentum is not null)
+    private static void AddOpportunityInsights(in InsightContext ctx, List<StockInsightItem> items)
+    {
+        if (ctx.PriceMomentum is not null)
         {
-            if (priceMomentum >= 75)
-                items.Add(new("opportunity", $"Strong price momentum ({priceMomentum:F1}) — high RS Rating with SMAs aligned upward",
+            if (ctx.PriceMomentum >= 75)
+                items.Add(new("opportunity", $"Strong price momentum ({ctx.PriceMomentum:F1}) — high RS Rating with SMAs aligned upward",
                     "Jegadeesh & Titman 1993: top-decile momentum stocks outperform by 1–1.5% per month over the next 3–12 months."));
-            else if (priceMomentum <= 30)
-                items.Add(new("risk", $"Price momentum is deteriorating ({priceMomentum:F1}) — below key moving averages",
+            else if (ctx.PriceMomentum <= 30)
+                items.Add(new("risk", $"Price momentum is deteriorating ({ctx.PriceMomentum:F1}) — below key moving averages",
                     "RS Rating and SMA alignment are weak; the stock is losing ground relative to the broader market."));
         }
         else
         {
-            if ((legacyMomentum ?? 0) >= 70)
-                items.Add(new("opportunity", $"Strong price momentum ({legacyMomentum:F1})", "Technical trend and 12-month return above peers."));
-            if ((rs ?? 0) >= 80)
-                items.Add(new("opportunity", $"RS Rating {rs:F0} — top-quintile 12-month price performer", null));
+            if ((ctx.LegacyMomentum ?? 0) >= 70)
+                items.Add(new("opportunity", $"Strong price momentum ({ctx.LegacyMomentum:F1})", "Technical trend and 12-month return above peers."));
+            if ((ctx.RsRating ?? 0) >= 80)
+                items.Add(new("opportunity", $"RS Rating {ctx.RsRating:F0} — top-quintile 12-month price performer", null));
         }
 
-        if (earningsCatalyst is not null)
+        if (ctx.EarningsCatalyst is not null)
         {
-            if (earningsCatalyst >= 70)
-                items.Add(new("opportunity", $"Earnings engine firing ({earningsCatalyst:F1}) — beat streak building and estimates revised upward",
+            if (ctx.EarningsCatalyst >= 70)
+                items.Add(new("opportunity", $"Earnings engine firing ({ctx.EarningsCatalyst:F1}) — beat streak building and estimates revised upward",
                     "Bernard & Thomas 1989: post-earnings drift (PEAD) is strongest when beats are consecutive and analysts are upgrading."));
         }
         else
         {
-            if (epsBeat >= 3)
-                items.Add(new("opportunity", $"EPS beat streak: {epsBeat} consecutive quarters",
+            if (ctx.EpsBeatStreak >= 3)
+                items.Add(new("opportunity", $"EPS beat streak: {ctx.EpsBeatStreak} consecutive quarters",
                     "Consistent earnings delivery above analyst estimates — the strongest single earnings-quality signal."));
-            if (revBeat >= 2)
-                items.Add(new("opportunity", $"Revenue beat streak: {revBeat} quarters", null));
+            if (ctx.RevenueBeatStreak >= 2)
+                items.Add(new("opportunity", $"Revenue beat streak: {ctx.RevenueBeatStreak} quarters", null));
         }
 
-        if (smartMoney is not null)
+        if (ctx.SmartMoney is not null)
         {
-            if (smartMoney >= 70)
-                items.Add(new("opportunity", $"Smart money is accumulating ({smartMoney:F1}) — insider buying and institutional inflows are both positive",
+            if (ctx.SmartMoney >= 70)
+                items.Add(new("opportunity", $"Smart money is accumulating ({ctx.SmartMoney:F1}) — insider buying and institutional inflows are both positive",
                     "Lakonishok & Lee 2001: cluster insider buying is the strongest insider signal; hedge fund accumulation adds conviction."));
-            else if (smartMoney <= 28)
-                items.Add(new("risk", $"Smart money flow is absent ({smartMoney:F1}) — no institutional accumulation signal",
+            else if (ctx.SmartMoney <= 28)
+                items.Add(new("risk", $"Smart money flow is absent ({ctx.SmartMoney:F1}) — no institutional accumulation signal",
                     "Neither insiders nor hedge funds are buying. Low flow can precede distribution."));
         }
-        else if ((legacyInsider ?? 0) >= 60)
+        else if ((ctx.LegacyInsider ?? 0) >= 60)
         {
-            items.Add(new("opportunity", $"Net insider buying (score {legacyInsider:F1})",
+            items.Add(new("opportunity", $"Net insider buying (score {ctx.LegacyInsider:F1})",
                 "Multiple insiders acquiring shares in the last 90 days."));
         }
 
-        if (breakout is not null && breakout >= 70)
-            items.Add(new("opportunity", $"Breakout conditions forming ({breakout:F1}) — near 52-week high with improving sentiment and estimate revisions",
+        if (ctx.Breakout is not null && ctx.Breakout >= 70)
+            items.Add(new("opportunity", $"Breakout conditions forming ({ctx.Breakout:F1}) — near 52-week high with improving sentiment and estimate revisions",
                 "O'Neil CAN SLIM: stocks that break out to 52-week highs with above-average volume have the highest odds of sustained runs."));
 
-        if (legacyConviction is not null && earningsCatalyst is null) // avoid double-emitting in ring mode
+        if (ctx.LegacyConviction is not null && ctx.EarningsCatalyst is null)
         {
-            if ((legacyConviction ?? 0) >= 70)
-                items.Add(new("opportunity", $"High analyst conviction ({legacyConviction:F1})", "Broad buy consensus with strong price target."));
+            if ((ctx.LegacyConviction ?? 0) >= 70)
+                items.Add(new("opportunity", $"High analyst conviction ({ctx.LegacyConviction:F1})", "Broad buy consensus with strong price target."));
         }
 
-        if (upside >= 0.15 && priceMomentum is null) // only emit in legacy mode; ring mode covers via BreakoutSignals
-            items.Add(new("opportunity", $"{upside * 100:F1}% expected upside to consensus target", null));
+        if (ctx.Upside >= 0.15 && ctx.PriceMomentum is null)
+            items.Add(new("opportunity", $"{ctx.Upside * 100:F1}% expected upside to consensus target", null));
+    }
 
-        // ── RISK — sell-analysis conditions + structural warnings ─────────────────
-
+    private static void AddRiskInsights(in InsightContext ctx, double? shortInterestPercent, SellAnalysis? sellAnalysis, List<StockInsightItem> items)
+    {
         foreach (var c in (sellAnalysis?.Conditions ?? []).Where(c => c.IsMet))
             items.Add(new("risk", c.Description, c.Detail));
 
         if ((shortInterestPercent ?? 0) >= 0.20)
             items.Add(new("risk", $"High short interest: {(shortInterestPercent ?? 0) * 100:F1}% of float",
                 "Conviction score is penalised. Elevated squeeze potential but also indicates strong bearish conviction."));
-        if (upside < -0.05)
-            items.Add(new("risk", $"Negative expected upside ({upside * 100:F1}%)", "Analyst consensus price target is below the current price."));
-        if ((legacyConviction ?? 100) < 40 && (legacyConviction ?? 100) > 0)
-            items.Add(new("risk", $"Weak analyst conviction ({legacyConviction:F1})", null));
-
-        return items;
+        if (ctx.Upside < -0.05)
+            items.Add(new("risk", $"Negative expected upside ({ctx.Upside * 100:F1}%)", "Analyst consensus price target is below the current price."));
+        if ((ctx.LegacyConviction ?? 100) < 40 && (ctx.LegacyConviction ?? 100) > 0)
+            items.Add(new("risk", $"Weak analyst conviction ({ctx.LegacyConviction:F1})", null));
     }
 
     // ── Short interest classification ─────────────────────────────────────────────
@@ -1875,6 +1875,7 @@ internal static class StockScoringEngine
     }
 
     // ── Sell analysis ─────────────────────────────────────────────────────────────
+    /// <summary>
     /// Pure function — no I/O.  Returns a <see cref="SellAnalysis"/> with each condition
     /// independently assessed so the UI can display all active warnings simultaneously.
     /// </summary>
@@ -1900,237 +1901,248 @@ internal static class StockScoringEngine
         StockAnalysisOptions options,
         StockAnalysisData? data = null)
     {
-        var conditions = new List<SellCondition>(12);
-
-        // ── 1. Thesis collapsed — overall score below the hard floor ─────────────
+        var conditions = new List<SellCondition>(12)
         {
-            var threshold = options.ExitSignalCollapseScore;
-            var isMet = overallScore.HasValue && overallScore.Value <= threshold;
-            conditions.Add(new SellCondition(
-                "ThesisCollapsed",
-                $"Overall score at or below {threshold:F0} — the investment thesis has broken down.",
-                isMet,
-                overallScore.HasValue
-                    ? $"{overallScore.Value:F1} vs ≤{threshold:F0} threshold"
-                    : "Overall score unavailable"));
-        }
-
-        // ── 2. Score drop velocity — rapid deterioration over the velocity window ─
-        {
-            var threshold = options.ExitSignalVelocityThreshold;
-            var isMet = velocity.HasValue && velocity.Value <= -threshold;
-            conditions.Add(new SellCondition(
-                "ScoreDropVelocity",
-                $"Overall score dropped ≥{threshold:F0} points in the last {options.ScoreVelocityWindowDays} days.",
-                isMet,
-                velocity.HasValue
-                    ? $"{velocity.Value:+0.0;-0.0} pts vs ≤−{threshold:F0} threshold"
-                    : "Score velocity unavailable"));
-        }
-
-        // ── 3. 7-day return vs SPY — recent market-relative underperformance ─────
-        {
-            var threshold = options.SellRelativeUnderperformancePct;
-            var isMet = relativeReturn7d.HasValue && relativeReturn7d.Value <= threshold;
-            conditions.Add(new SellCondition(
-                "RelativeUnderperformance7d",
-                $"Stock underperformed the market (SPY) by {Math.Abs(threshold):F0}+ percentage points over the last 7 trading days.",
-                isMet,
-                relativeReturn7d.HasValue
-                    ? $"Relative return {relativeReturn7d.Value:+0.0;-0.0} pp vs ≤{threshold:F0} pp threshold"
-                    : "SPY benchmark prices unavailable"));
-        }
-
-        // ── 4. Analyst upside exhausted — stock has risen above consensus target ─
-        {
-            var threshold = options.SellUpsideExhaustedThreshold;
-            var isMet = expectedUpsidePercent.HasValue && expectedUpsidePercent.Value <= threshold;
-            var pctStr = expectedUpsidePercent.HasValue ? $"{expectedUpsidePercent.Value * 100:+0.0;-0.0}%" : "n/a";
-            conditions.Add(new SellCondition(
-                "UpsideExhausted",
-                "Stock has risen above the analyst consensus price target — the bull thesis is fully priced in.",
-                isMet,
-                expectedUpsidePercent.HasValue
-                    ? $"Expected upside {pctStr} vs ≤{threshold * 100:F0}% threshold"
-                    : "Upside data unavailable"));
-        }
-
-        // ── 5. Below 50-day moving average by meaningful margin ───────────────────
-        {
-            var thresholdPct = options.SellBelowMa50ThresholdPct / 100.0;
-            bool isMet = false;
-            string detail;
-            if (recentPrices.Count >= 50 && recentPrices[0].Close > 0)
-            {
-                var ma50 = (double)recentPrices.Take(50).Average(p => p.Close);
-                var deviation = ((double)recentPrices[0].Close - ma50) / ma50;
-                isMet = deviation <= -thresholdPct;
-                detail = $"{deviation * 100:+0.0;-0.0}% vs 50d MA vs ≤−{options.SellBelowMa50ThresholdPct:F0}% threshold";
-            }
-            else
-            {
-                detail = "Insufficient price history (need ≥50 days)";
-            }
-            conditions.Add(new SellCondition(
-                "Below50dMA",
-                $"Price is more than {options.SellBelowMa50ThresholdPct:F0}% below its 50-day moving average — intermediate uptrend has broken down.",
-                isMet,
-                detail));
-        }
-
-        // ── 6. Sharp 7-day price drop ─────────────────────────────────────────────
-        {
-            var threshold = options.SellPriceDrop7dThresholdPct / 100.0;
-            bool isMet = false;
-            string detail;
-            if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
-            {
-                var drop = (double)((recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close);
-                isMet = drop <= -threshold;
-                detail = $"{drop * 100:+0.0;-0.0}% (7d) vs ≤−{options.SellPriceDrop7dThresholdPct:F0}% threshold";
-            }
-            else
-            {
-                detail = "Insufficient price history (need ≥7 days)";
-            }
-            conditions.Add(new SellCondition(
-                "PriceDropSharp7d",
-                $"Price dropped more than {options.SellPriceDrop7dThresholdPct:F0}% over the last 7 trading days.",
-                isMet,
-                detail));
-        }
-
-        // ── 7. Consecutive down-days ──────────────────────────────────────────────
-        {
-            var triggerCount = options.SellConsecutiveDownDaysTrigger;
-            var consecutiveDown = 0;
-            for (var i = 0; i < recentPrices.Count - 1 && consecutiveDown < triggerCount; i++)
-            {
-                if (recentPrices[i].Close < recentPrices[i + 1].Close)
-                    consecutiveDown++;
-                else
-                    break;
-            }
-            var isMet = consecutiveDown >= triggerCount;
-            conditions.Add(new SellCondition(
-                "ConsecutiveDownDays",
-                $"{triggerCount}+ consecutive trading days with a lower closing price.",
-                isMet,
-                $"{consecutiveDown} consecutive down day(s) vs ≥{triggerCount} trigger"));
-        }
-
-        // ── 8. Overextension — RSI > 75 AND price > 2σ above 50d MA ───────────
-        {
-            var fv = data?.LatestFinviz;
-            bool isMet = false;
-            string detail;
-            if (fv?.Rsi14 is double rsi && recentPrices.Count >= 50 && recentPrices[0].Close > 0)
-            {
-                var prices50 = recentPrices.Take(50).Select(p => (double)p.Close).ToList();
-                var ma50 = prices50.Average();
-                var stdDev = Math.Sqrt(prices50.Average(p => (p - ma50) * (p - ma50)));
-                var currentPrice = (double)recentPrices[0].Close;
-                var sigmasAbove = stdDev > 0 ? (currentPrice - ma50) / stdDev : 0;
-                isMet = rsi > 75 && sigmasAbove > 2.0;
-                detail = $"RSI {rsi:F1}, price {sigmasAbove:F1}σ above 50d MA";
-            }
-            else
-            {
-                detail = "RSI or price history unavailable";
-            }
-            conditions.Add(new SellCondition(
-                "Overextension",
-                "Stock is overextended — RSI above 75 with price more than 2 standard deviations above 50d MA.",
-                isMet,
-                detail));
-        }
-
-        // ── 9. Volume divergence — price making highs on declining volume ─────────
-        {
-            bool isMet = false;
-            string detail;
-            if (recentPrices.Count >= 20)
-            {
-                var last5 = recentPrices.Take(5).ToList();
-                var prev15 = recentPrices.Skip(5).Take(15).ToList();
-                var priceHigher = last5.Max(p => p.Close) >= prev15.Max(p => p.Close);
-                var avgVolRecent = last5.Average(p => (double)p.Volume);
-                var avgVolPrior = prev15.Average(p => (double)p.Volume);
-                var volumeDecline = avgVolPrior > 0 ? (avgVolRecent - avgVolPrior) / avgVolPrior : 0;
-                isMet = priceHigher && volumeDecline < -0.20;
-                detail = $"Volume change {volumeDecline * 100:F1}% while price at recent highs";
-            }
-            else
-            {
-                detail = "Insufficient price history (need ≥20 days)";
-            }
-            conditions.Add(new SellCondition(
-                "VolumeDivergence",
-                "Price is making new highs but volume is declining by 20%+ — distribution may be occurring.",
-                isMet,
-                detail));
-        }
-
-        // ── 10. Insider selling cluster — 3+ distinct sellers in 30 days ──────────
-        {
-            bool isMet = false;
-            string detail;
-            if (data is not null)
-            {
-                var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
-                var recentSells = data.InsiderTransactions
-                    .Where(t => t.Date >= cutoff &&
-                                string.Equals(t.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                var distinctSellers = recentSells.Select(t => t.InsiderName).Distinct().Count();
-                isMet = distinctSellers >= 3;
-                detail = $"{distinctSellers} distinct insider seller(s) in last 30 days";
-            }
-            else
-            {
-                detail = "Insider transaction data unavailable";
-            }
-            conditions.Add(new SellCondition(
-                "InsiderSellingCluster",
-                "3+ distinct insiders sold shares in the last 30 days — coordinated selling is a strong warning.",
-                isMet,
-                detail));
-        }
-
-        // ── 11. Estimate cut — EPS estimate revised down >5% in 30 days ───────────
-        {
-            bool isMet = false;
-            string detail;
-            if (data?.AnalystRatings is { Count: > 0 } ratings)
-            {
-                var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
-                var recentRevisions = ratings
-                    .Where(r => r.Date >= cutoff && r.PriceTarget.HasValue && r.PreviousPriceTarget.HasValue && r.PreviousPriceTarget > 0)
-                    .ToList();
-
-                if (recentRevisions.Count >= 2)
-                {
-                    var avgCut = recentRevisions
-                        .Average(r => (double)(r.PriceTarget!.Value - r.PreviousPriceTarget!.Value) / (double)r.PreviousPriceTarget.Value);
-                    isMet = avgCut <= -0.05;
-                    detail = $"Average PT revision {avgCut * 100:F1}% across {recentRevisions.Count} analyst(s)";
-                }
-                else
-                {
-                    detail = "Fewer than 2 recent analyst revisions";
-                }
-            }
-            else
-            {
-                detail = "Analyst rating data unavailable";
-            }
-            conditions.Add(new SellCondition(
-                "EstimateCut",
-                "Analyst price targets cut by an average of 5%+ in the last 30 days — earnings expectations are deteriorating.",
-                isMet,
-                detail));
-        }
+            EvaluateThesisCollapsed(overallScore, options),
+            EvaluateScoreDropVelocity(velocity, options),
+            EvaluateRelativeUnderperformance(relativeReturn7d, options),
+            EvaluateUpsideExhausted(expectedUpsidePercent, options),
+            EvaluateBelow50dMovingAverage(recentPrices, options),
+            EvaluatePriceDrop7d(recentPrices, options),
+            EvaluateConsecutiveDownDays(recentPrices, options),
+            EvaluateOverextension(recentPrices, data),
+            EvaluateVolumeDivergence(recentPrices),
+            EvaluateInsiderSellingCluster(data),
+            EvaluateEstimateCut(data)
+        };
 
         return new SellAnalysis(conditions.Any(c => c.IsMet), conditions);
+    }
+
+    private static SellCondition EvaluateThesisCollapsed(double? overallScore, StockAnalysisOptions options)
+    {
+        var threshold = options.ExitSignalCollapseScore;
+        var isMet = overallScore.HasValue && overallScore.Value <= threshold;
+        return new SellCondition(
+            "ThesisCollapsed",
+            $"Overall score at or below {threshold:F0} — the investment thesis has broken down.",
+            isMet,
+            overallScore.HasValue
+                ? $"{overallScore.Value:F1} vs ≤{threshold:F0} threshold"
+                : "Overall score unavailable");
+    }
+
+    private static SellCondition EvaluateScoreDropVelocity(double? velocity, StockAnalysisOptions options)
+    {
+        var threshold = options.ExitSignalVelocityThreshold;
+        var isMet = velocity.HasValue && velocity.Value <= -threshold;
+        return new SellCondition(
+            "ScoreDropVelocity",
+            $"Overall score dropped ≥{threshold:F0} points in the last {options.ScoreVelocityWindowDays} days.",
+            isMet,
+            velocity.HasValue
+                ? $"{velocity.Value:+0.0;-0.0} pts vs ≤−{threshold:F0} threshold"
+                : "Score velocity unavailable");
+    }
+
+    private static SellCondition EvaluateRelativeUnderperformance(double? relativeReturn7d, StockAnalysisOptions options)
+    {
+        var threshold = options.SellRelativeUnderperformancePct;
+        var isMet = relativeReturn7d.HasValue && relativeReturn7d.Value <= threshold;
+        return new SellCondition(
+            "RelativeUnderperformance7d",
+            $"Stock underperformed the market (SPY) by {Math.Abs(threshold):F0}+ percentage points over the last 7 trading days.",
+            isMet,
+            relativeReturn7d.HasValue
+                ? $"Relative return {relativeReturn7d.Value:+0.0;-0.0} pp vs ≤{threshold:F0} pp threshold"
+                : "SPY benchmark prices unavailable");
+    }
+
+    private static SellCondition EvaluateUpsideExhausted(double? expectedUpsidePercent, StockAnalysisOptions options)
+    {
+        var threshold = options.SellUpsideExhaustedThreshold;
+        var isMet = expectedUpsidePercent.HasValue && expectedUpsidePercent.Value <= threshold;
+        var pctStr = expectedUpsidePercent.HasValue ? $"{expectedUpsidePercent.Value * 100:+0.0;-0.0}%" : "n/a";
+        return new SellCondition(
+            "UpsideExhausted",
+            "Stock has risen above the analyst consensus price target — the bull thesis is fully priced in.",
+            isMet,
+            expectedUpsidePercent.HasValue
+                ? $"Expected upside {pctStr} vs ≤{threshold * 100:F0}% threshold"
+                : "Upside data unavailable");
+    }
+
+    private static SellCondition EvaluateBelow50dMovingAverage(
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices, StockAnalysisOptions options)
+    {
+        var thresholdPct = options.SellBelowMa50ThresholdPct / 100.0;
+        bool isMet = false;
+        string detail;
+        if (recentPrices.Count >= 50 && recentPrices[0].Close > 0)
+        {
+            var ma50 = (double)recentPrices.Take(50).Average(p => p.Close);
+            var deviation = ((double)recentPrices[0].Close - ma50) / ma50;
+            isMet = deviation <= -thresholdPct;
+            detail = $"{deviation * 100:+0.0;-0.0}% vs 50d MA vs ≤−{options.SellBelowMa50ThresholdPct:F0}% threshold";
+        }
+        else
+        {
+            detail = "Insufficient price history (need ≥50 days)";
+        }
+        return new SellCondition(
+            "Below50dMA",
+            $"Price is more than {options.SellBelowMa50ThresholdPct:F0}% below its 50-day moving average — intermediate uptrend has broken down.",
+            isMet, detail);
+    }
+
+    private static SellCondition EvaluatePriceDrop7d(
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices, StockAnalysisOptions options)
+    {
+        var threshold = options.SellPriceDrop7dThresholdPct / 100.0;
+        bool isMet = false;
+        string detail;
+        if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
+        {
+            var drop = (double)((recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close);
+            isMet = drop <= -threshold;
+            detail = $"{drop * 100:+0.0;-0.0}% (7d) vs ≤−{options.SellPriceDrop7dThresholdPct:F0}% threshold";
+        }
+        else
+        {
+            detail = "Insufficient price history (need ≥7 days)";
+        }
+        return new SellCondition(
+            "PriceDropSharp7d",
+            $"Price dropped more than {options.SellPriceDrop7dThresholdPct:F0}% over the last 7 trading days.",
+            isMet, detail);
+    }
+
+    private static SellCondition EvaluateConsecutiveDownDays(
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices, StockAnalysisOptions options)
+    {
+        var triggerCount = options.SellConsecutiveDownDaysTrigger;
+        var consecutiveDown = 0;
+        for (var i = 0; i < recentPrices.Count - 1 && consecutiveDown < triggerCount; i++)
+        {
+            if (recentPrices[i].Close < recentPrices[i + 1].Close)
+                consecutiveDown++;
+            else
+                break;
+        }
+        return new SellCondition(
+            "ConsecutiveDownDays",
+            $"{triggerCount}+ consecutive trading days with a lower closing price.",
+            consecutiveDown >= triggerCount,
+            $"{consecutiveDown} consecutive down day(s) vs ≥{triggerCount} trigger");
+    }
+
+    private static SellCondition EvaluateOverextension(
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices, StockAnalysisData? data)
+    {
+        var fv = data?.LatestFinviz;
+        bool isMet = false;
+        string detail;
+        if (fv?.Rsi14 is double rsi && recentPrices.Count >= 50 && recentPrices[0].Close > 0)
+        {
+            var prices50 = recentPrices.Take(50).Select(p => (double)p.Close).ToList();
+            var ma50 = prices50.Average();
+            var stdDev = Math.Sqrt(prices50.Average(p => (p - ma50) * (p - ma50)));
+            var currentPrice = (double)recentPrices[0].Close;
+            var sigmasAbove = stdDev > 0 ? (currentPrice - ma50) / stdDev : 0;
+            isMet = rsi > 75 && sigmasAbove > 2.0;
+            detail = $"RSI {rsi:F1}, price {sigmasAbove:F1}σ above 50d MA";
+        }
+        else
+        {
+            detail = "RSI or price history unavailable";
+        }
+        return new SellCondition(
+            "Overextension",
+            "Stock is overextended — RSI above 75 with price more than 2 standard deviations above 50d MA.",
+            isMet, detail);
+    }
+
+    private static SellCondition EvaluateVolumeDivergence(
+        IReadOnlyList<Data.Abstractions.Entities.StockPrice> recentPrices)
+    {
+        bool isMet = false;
+        string detail;
+        if (recentPrices.Count >= 20)
+        {
+            var last5 = recentPrices.Take(5).ToList();
+            var prev15 = recentPrices.Skip(5).Take(15).ToList();
+            var priceHigher = last5.Max(p => p.Close) >= prev15.Max(p => p.Close);
+            var avgVolRecent = last5.Average(p => (double)p.Volume);
+            var avgVolPrior = prev15.Average(p => (double)p.Volume);
+            var volumeDecline = avgVolPrior > 0 ? (avgVolRecent - avgVolPrior) / avgVolPrior : 0;
+            isMet = priceHigher && volumeDecline < -0.20;
+            detail = $"Volume change {volumeDecline * 100:F1}% while price at recent highs";
+        }
+        else
+        {
+            detail = "Insufficient price history (need ≥20 days)";
+        }
+        return new SellCondition(
+            "VolumeDivergence",
+            "Price is making new highs but volume is declining by 20%+ — distribution may be occurring.",
+            isMet, detail);
+    }
+
+    private static SellCondition EvaluateInsiderSellingCluster(StockAnalysisData? data)
+    {
+        bool isMet = false;
+        string detail;
+        if (data is not null)
+        {
+            var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+            var recentSells = data.InsiderTransactions
+                .Where(t => t.Date >= cutoff &&
+                            string.Equals(t.TransactionType, "Sell", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var distinctSellers = recentSells.Select(t => t.InsiderName).Distinct().Count();
+            isMet = distinctSellers >= 3;
+            detail = $"{distinctSellers} distinct insider seller(s) in last 30 days";
+        }
+        else
+        {
+            detail = "Insider transaction data unavailable";
+        }
+        return new SellCondition(
+            "InsiderSellingCluster",
+            "3+ distinct insiders sold shares in the last 30 days — coordinated selling is a strong warning.",
+            isMet, detail);
+    }
+
+    private static SellCondition EvaluateEstimateCut(StockAnalysisData? data)
+    {
+        bool isMet = false;
+        string detail;
+        if (data?.AnalystRatings is { Count: > 0 } ratings)
+        {
+            var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+            var recentRevisions = ratings
+                .Where(r => r.Date >= cutoff && r.PriceTarget.HasValue && r.PreviousPriceTarget.HasValue && r.PreviousPriceTarget > 0)
+                .ToList();
+
+            if (recentRevisions.Count >= 2)
+            {
+                var avgCut = recentRevisions
+                    .Average(r => (double)(r.PriceTarget!.Value - r.PreviousPriceTarget!.Value) / (double)r.PreviousPriceTarget.Value);
+                isMet = avgCut <= -0.05;
+                detail = $"Average PT revision {avgCut * 100:F1}% across {recentRevisions.Count} analyst(s)";
+            }
+            else
+            {
+                detail = "Fewer than 2 recent analyst revisions";
+            }
+        }
+        else
+        {
+            detail = "Analyst rating data unavailable";
+        }
+        return new SellCondition(
+            "EstimateCut",
+            "Analyst price targets cut by an average of 5%+ in the last 30 days — earnings expectations are deteriorating.",
+            isMet, detail);
     }
 }

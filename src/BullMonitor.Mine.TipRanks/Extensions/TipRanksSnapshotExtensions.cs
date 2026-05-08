@@ -36,7 +36,7 @@ internal static class TipRanksSnapshotExtensions
             AllBuyCount = ar?.All?.Buy,
             AllHoldCount = ar?.All?.Hold,
             AllSellCount = ar?.All?.Sell,
-            AllConsensus = NormalizeConsensusLabel(ar?.All?.Id),
+            AllConsensus = TipRanksParsingHelper.NormalizeConsensusLabel(ar?.All?.Id),
             AllPriceTarget = ar?.All?.PriceTarget?.Value,
             AllHighPriceTarget = ar?.All?.HighPriceTarget,
             AllLowPriceTarget = ar?.All?.LowPriceTarget,
@@ -46,7 +46,7 @@ internal static class TipRanksSnapshotExtensions
             BestBuyCount = ar?.Best?.Buy,
             BestHoldCount = ar?.Best?.Hold,
             BestSellCount = ar?.Best?.Sell,
-            BestConsensus = NormalizeConsensusLabel(ar?.Best?.Id),
+            BestConsensus = TipRanksParsingHelper.NormalizeConsensusLabel(ar?.Best?.Id),
             BestPriceTarget = ar?.Best?.PriceTarget?.Value,
             BestHighPriceTarget = ar?.Best?.HighPriceTarget,
             BestLowPriceTarget = ar?.Best?.LowPriceTarget,
@@ -89,7 +89,4 @@ internal static class TipRanksSnapshotExtensions
             Industry = stock?.Company?.Industry,
         };
     }
-
-    private static string? NormalizeConsensusLabel(string? id)
-        => TipRanksParsingHelper.NormalizeConsensusLabel(id);
 }

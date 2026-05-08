@@ -97,7 +97,7 @@ internal sealed class StockScoreSnapshotService(
         var velocityWindow = await HistoryRepository.GetWindowForVelocityAsync(date, lookbackDays: 60, cancellationToken);
 
         var snapshots = ranked
-            .Where(r => r.Scores.OverallScore.HasValue)
+            .Where(r => r.Scores.EffectiveScore.HasValue)
             .Select(r =>
             {
                 // Compute velocities from prior snapshots
@@ -107,16 +107,6 @@ internal sealed class StockScoreSnapshotService(
                 {
                     StockId = r.StockId,
                     SnapshotDate = date,
-
-                    // Legacy scores (Phase 1 compatibility — marked obsolete in entity)
-                    #pragma warning disable CS0618 // Type or member is obsolete
-                    OverallScore = r.Scores.OverallScore,
-                    MomentumScore = r.Scores.MomentumScore,
-                    FundamentalScore = r.Scores.FundamentalScore,
-                    GrowthScore = r.Scores.GrowthScore,
-                    FoundationScore = r.Scores.FoundationScore,
-                    OpportunityScore = r.Scores.OpportunityScore,
-                    #pragma warning restore CS0618
 
                     // Four-pillar architecture (Phase 2+)
                     FourPillarFoundationScore = r.Scores.FourPillar?.FoundationScore,

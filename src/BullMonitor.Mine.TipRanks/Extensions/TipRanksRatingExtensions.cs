@@ -87,7 +87,7 @@ internal static class TipRanksRatingExtensions
             AveragePriceTarget = ar.All.PriceTarget?.Value,
             HighPriceTarget = ar.All.HighPriceTarget,
             LowPriceTarget = ar.All.LowPriceTarget,
-            ConsensusRating = NormalizeConsensusLabel(ar.All.Id),
+            ConsensusRating = TipRanksParsingHelper.NormalizeConsensusLabel(ar.All.Id),
             UpsidePercent = ar.All.PriceTarget?.Upside,
             LastRatingDate = lastRatingDate,
             BestBuyCount = ar.Best?.Buy ?? 0,
@@ -96,7 +96,7 @@ internal static class TipRanksRatingExtensions
             BestAveragePriceTarget = ar.Best?.PriceTarget?.Value,
             BestHighPriceTarget = ar.Best?.HighPriceTarget,
             BestLowPriceTarget = ar.Best?.LowPriceTarget,
-            BestConsensusRating = NormalizeConsensusLabel(ar.Best?.Id),
+            BestConsensusRating = TipRanksParsingHelper.NormalizeConsensusLabel(ar.Best?.Id),
             BestUpsidePercent = ar.Best?.PriceTarget?.Upside
         };
     }
@@ -145,7 +145,7 @@ internal static class TipRanksRatingExtensions
                 Buy            = snap.Buy,
                 Hold           = snap.Hold,
                 Sell           = snap.Sell,
-                ConsensusRating = NormalizeConsensusLabel(snap.Id),
+                ConsensusRating = TipRanksParsingHelper.NormalizeConsensusLabel(snap.Id),
                 IsTopAnalysts  = isTopAnalysts,
             });
         }
@@ -161,9 +161,6 @@ internal static class TipRanksRatingExtensions
             "resumed" => RatingAction.Reiterated,
             _ => RatingAction.Reiterated
         };
-
-    private static string? NormalizeConsensusLabel(string? id)
-        => TipRanksParsingHelper.NormalizeConsensusLabel(id);
 
     private static string Capitalize(string s)
         => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

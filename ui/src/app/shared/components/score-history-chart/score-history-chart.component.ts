@@ -65,7 +65,6 @@ export class ScoreHistoryChartComponent {
 
   readonly allSeries: SeriesMeta[] = [
     { key: 'convictionScore',             label: 'Conviction',   color: '#e040fb', strokeWidth: 2.5 },
-    { key: 'overallScore',                label: 'Overall',      color: '#80deea', strokeWidth: 2   },
     { key: 'fourPillarFoundationScore',   label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
     { key: 'trajectoryScore',             label: 'Trajectory',   color: '#ffd740', strokeWidth: 1.5 },
     { key: 'timingScore',                 label: 'Timing',       color: '#ce93d8', strokeWidth: 1.5 },
@@ -126,21 +125,21 @@ export class ScoreHistoryChartComponent {
     return { series: builtSeries, gridLines: this._gridLines(), xLabels };
   });
 
-  readonly overallDelta = computed<number | null>(() => {
+  readonly scoreDelta = computed<number | null>(() => {
     const pts = [...this.points()].sort((a, b) => a.date.localeCompare(b.date));
     if (pts.length < 2) return null;
-    const first = pts[0].overallScore, last = pts[pts.length - 1].overallScore;
+    const first = pts[0].convictionScore, last = pts[pts.length - 1].convictionScore;
     return (first != null && last != null) ? last - first : null;
   });
 
   readonly deltaStr = computed(() => {
-    const d = this.overallDelta();
+    const d = this.scoreDelta();
     if (d == null) return '';
     return (d > 0 ? '+' : '') + d.toFixed(1) + ' pts';
   });
 
   readonly deltaClass = computed(() => {
-    const d = this.overallDelta();
+    const d = this.scoreDelta();
     if (d == null || Math.abs(d) <= 1) return 'neutral';
     return d > 0 ? 'up' : 'down';
   });

@@ -1,4 +1,5 @@
 using BullMonitor.Common.Utilities;
+using static BullMonitor.Common.Utilities.CalculationUtilities;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
@@ -152,7 +153,6 @@ internal static class FourPillarEngine
     /// </summary>
     private static double? ComputeProfitability(StockAnalysisData data, ScoreDimension? quality)
     {
-        var em = data.EdgarMetrics;
         var fv = data.LatestFinviz;
 
         double? L(string name) => quality?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
@@ -392,9 +392,6 @@ internal static class FourPillarEngine
         var surprises = recent.Select(e => e.EpsSurprisePercent!.Value).ToList();
         return OlsSlope(surprises);
     }
-
-    private static double OlsSlope(IReadOnlyList<double> values)
-        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// Dual Beat Streak: counts consecutive quarters where BOTH EPS and revenue surprised positively.

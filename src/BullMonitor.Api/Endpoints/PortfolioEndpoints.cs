@@ -159,33 +159,11 @@ internal static class PortfolioEndpoints
                 ? await priceService.GetRecentForStock(pos.StockId, 31, cancellationToken)
                 : [];
 
-            var currentValueUsd = latest is not null && pos.NetShares > 0 ? pos.NetShares * latest.Close : (decimal?)null;
-            var currentValueEur = currentValueUsd.HasValue ? currentValueUsd.Value * eurRate : (decimal?)null;
-            var gainUsd = currentValueUsd.HasValue ? currentValueUsd.Value - pos.NetShares * pos.AvgBuyPrice : (decimal?)null;
-            var costBase = pos.NetShares * pos.AvgBuyPrice;
-            var gainUsdPct = gainUsd.HasValue && costBase > 0 ? gainUsd.Value / costBase * 100m : (decimal?)null;
-            var gainEur = (currentValueEur.HasValue && pos.CostEur.HasValue) ? currentValueEur.Value - pos.CostEur.Value : (decimal?)null;
-            var gainEurPct = gainEur.HasValue && pos.CostEur is > 0 ? gainEur.Value / pos.CostEur.Value * 100m : (decimal?)null;
-            var fxContribution = (gainEur.HasValue && gainUsd.HasValue) ? gainEur.Value - gainUsd.Value * eurRate : (decimal?)null;
-
-            decimal? trend7dPct = null;
-            decimal? trend30dPct = null;
-            if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
-                trend7dPct = (recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close * 100m;
-            if (recentPrices.Count >= 30 && recentPrices[29].Close > 0)
-                trend30dPct = (recentPrices[0].Close - recentPrices[29].Close) / recentPrices[29].Close * 100m;
-
-            positions.Add(new PortfolioPositionResponse(
+            positions.Add(BuildPositionResponse(
                 pos.Symbol, pos.StockName, pos.StockId,
                 pos.NetShares, pos.AvgBuyPrice,
                 pos.TotalCostUsd, pos.CostEur,
-                latest?.Close, latest?.Date,
-                currentValueUsd, currentValueEur,
-                gainUsd, gainUsdPct,
-                gainEur, gainEurPct,
-                fxContribution,
-                trend7dPct, trend30dPct,
-                pos.TransactionCount));
+                latest, recentPrices, eurRate, pos.TransactionCount));
         }
 
         var totCostUsd = positions.Sum(p => p.CostUsd);
@@ -232,7 +210,7 @@ internal static class PortfolioEndpoints
                 txnDate, searchWindowDays: 7, cancellationToken);
             if (entryHistory.TryGetValue(stockId, out var snap))
             {
-                entryOverallScore = snap.ConvictionScore ?? snap.OverallScore;
+                entryOverallScore = snap.ConvictionScore;
                 entryRank = null;
             }
         }
@@ -310,33 +288,11 @@ internal static class PortfolioEndpoints
         var latestPrice = await priceService.GetLatestForStock(stock.Id, cancellationToken);
         var recentPrices = netShares > 0 ? await priceService.GetRecentForStock(stock.Id, 31, cancellationToken) : [];
 
-        var currentValueUsd = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
-        var currentValueEur = currentValueUsd.HasValue ? currentValueUsd.Value * eurRate : (decimal?)null;
-        var gainUsd = currentValueUsd.HasValue ? currentValueUsd.Value - netShares * avgBuyPrice : (decimal?)null;
-        var costBase = netShares * avgBuyPrice;
-        var gainUsdPct = gainUsd.HasValue && costBase > 0 ? gainUsd.Value / costBase * 100m : (decimal?)null;
-        var gainEur = (currentValueEur.HasValue && costEur.HasValue) ? currentValueEur.Value - costEur.Value : (decimal?)null;
-        var gainEurPct = gainEur.HasValue && costEur is > 0 ? gainEur.Value / costEur.Value * 100m : (decimal?)null;
-        var fxContribution = (gainEur.HasValue && gainUsd.HasValue) ? gainEur.Value - gainUsd.Value * eurRate : (decimal?)null;
-
-        decimal? trend7dPct = null;
-        decimal? trend30dPct = null;
-        if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
-            trend7dPct = (recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close * 100m;
-        if (recentPrices.Count >= 30 && recentPrices[29].Close > 0)
-            trend30dPct = (recentPrices[0].Close - recentPrices[29].Close) / recentPrices[29].Close * 100m;
-
-        var position = new PortfolioPositionResponse(
+        var position = BuildPositionResponse(
             stock.Symbol, stock.Name, stock.Id,
             netShares, avgBuyPrice,
             totalCostUsd, costEur,
-            latestPrice?.Close, latestPrice?.Date,
-            currentValueUsd, currentValueEur,
-            gainUsd, gainUsdPct,
-            gainEur, gainEurPct,
-            fxContribution,
-            trend7dPct, trend30dPct,
-            txns.Count);
+            latestPrice, recentPrices, eurRate, txns.Count);
 
         return Results.Ok(new
         {
@@ -357,5 +313,41 @@ internal static class PortfolioEndpoints
         if (txn is null) return Results.NotFound(new { error = $"Transaction {id} not found" });
         await transactionRepo.Delete(txn, cancellationToken);
         return Results.NoContent();
+    }
+
+    private static PortfolioPositionResponse BuildPositionResponse(
+        string symbol, string stockName, int stockId,
+        decimal netShares, decimal avgBuyPrice,
+        decimal totalCostUsd, decimal? costEur,
+        StockPrice? latestPrice, IReadOnlyList<StockPrice> recentPrices,
+        decimal eurRate, int transactionCount)
+    {
+        var currentValueUsd = latestPrice is not null && netShares > 0 ? netShares * latestPrice.Close : (decimal?)null;
+        var currentValueEur = currentValueUsd.HasValue ? currentValueUsd.Value * eurRate : (decimal?)null;
+        var gainUsd = currentValueUsd.HasValue ? currentValueUsd.Value - netShares * avgBuyPrice : (decimal?)null;
+        var costBase = netShares * avgBuyPrice;
+        var gainUsdPct = gainUsd.HasValue && costBase > 0 ? gainUsd.Value / costBase * 100m : (decimal?)null;
+        var gainEur = (currentValueEur.HasValue && costEur.HasValue) ? currentValueEur.Value - costEur.Value : (decimal?)null;
+        var gainEurPct = gainEur.HasValue && costEur is > 0 ? gainEur.Value / costEur.Value * 100m : (decimal?)null;
+        var fxContribution = (gainEur.HasValue && gainUsd.HasValue) ? gainEur.Value - gainUsd.Value * eurRate : (decimal?)null;
+
+        decimal? trend7dPct = null;
+        decimal? trend30dPct = null;
+        if (recentPrices.Count >= 7 && recentPrices[6].Close > 0)
+            trend7dPct = (recentPrices[0].Close - recentPrices[6].Close) / recentPrices[6].Close * 100m;
+        if (recentPrices.Count >= 30 && recentPrices[29].Close > 0)
+            trend30dPct = (recentPrices[0].Close - recentPrices[29].Close) / recentPrices[29].Close * 100m;
+
+        return new PortfolioPositionResponse(
+            symbol, stockName, stockId,
+            netShares, avgBuyPrice,
+            totalCostUsd, costEur,
+            latestPrice?.Close, latestPrice?.Date,
+            currentValueUsd, currentValueEur,
+            gainUsd, gainUsdPct,
+            gainEur, gainEurPct,
+            fxContribution,
+            trend7dPct, trend30dPct,
+            transactionCount);
     }
 }

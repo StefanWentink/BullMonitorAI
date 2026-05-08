@@ -5,10 +5,10 @@ import { ScoreHistoryPoint } from '../../../core/models/stock-detail.model';
 const W = 90, H = 28, PAD = 2;
 
 function slopeColor(points: ScoreHistoryPoint[]): string {
-  const valid = points.filter(p => p.overallScore != null);
+  const valid = points.filter(p => p.convictionScore != null);
   if (valid.length < 4) return '#78909c';
-  const first = valid[0].overallScore!;
-  const last  = valid[valid.length - 1].overallScore!;
+  const first = valid[0].convictionScore!;
+  const last  = valid[valid.length - 1].convictionScore!;
   const delta = last - first;
   if (delta >  3) return '#69f0ae';
   if (delta < -3) return '#ef5350';
@@ -16,9 +16,9 @@ function slopeColor(points: ScoreHistoryPoint[]): string {
 }
 
 function buildPath(points: ScoreHistoryPoint[]): string {
-  const valid = points.filter(p => p.overallScore != null);
+  const valid = points.filter(p => p.convictionScore != null);
   if (valid.length < 2) return '';
-  const scores = valid.map(p => p.overallScore!);
+  const scores = valid.map(p => p.convictionScore!);
   const min = Math.min(...scores);
   const max = Math.max(...scores);
   const range = max - min || 1;
@@ -26,7 +26,7 @@ function buildPath(points: ScoreHistoryPoint[]): string {
   return valid
     .map((p, i) => {
       const x = PAD + i * xStep;
-      const y = PAD + H - PAD * 2 - ((p.overallScore! - min) / range) * (H - PAD * 2);
+      const y = PAD + H - PAD * 2 - ((p.convictionScore! - min) / range) * (H - PAD * 2);
       return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
@@ -64,10 +64,10 @@ export class ScoreSparklineComponent {
   protected readonly color   = computed(() => slopeColor(this.points()));
   protected readonly path    = computed(() => buildPath(this.points()));
   protected readonly tooltip = computed(() => {
-    const valid = this.points().filter(p => p.overallScore != null);
+    const valid = this.points().filter(p => p.convictionScore != null);
     if (valid.length < 2) return 'Insufficient history';
-    const first = valid[0].overallScore!;
-    const last  = valid[valid.length - 1].overallScore!;
+    const first = valid[0].convictionScore!;
+    const last  = valid[valid.length - 1].convictionScore!;
     const delta = last - first;
     const sign  = delta > 0 ? '▲' : delta < 0 ? '▼' : '→';
     return `${valid.length}d history · ${first.toFixed(0)} → ${last.toFixed(0)} (${sign} ${Math.abs(delta).toFixed(1)} pts)`;

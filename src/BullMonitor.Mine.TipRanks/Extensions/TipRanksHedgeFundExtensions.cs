@@ -22,7 +22,7 @@ internal static class TipRanksHedgeFundExtensions
         {
             var entry = dto.Holding[i];
             if (entry.Date is null) continue;
-            if (!TryParseDate(entry.Date, out var date)) continue;
+            if (!TipRanksParsingHelper.TryParseDate(entry.Date, out var date)) continue;
 
             var prev = i > 0 ? dto.Holding[i - 1] : null;
             var sharesChange = prev?.Amount is { } prevAmt && entry.Amount.HasValue
@@ -46,7 +46,4 @@ internal static class TipRanksHedgeFundExtensions
 
         return results;
     }
-
-    private static bool TryParseDate(string s, out DateOnly result)
-        => TipRanksParsingHelper.TryParseDate(s, out result);
 }

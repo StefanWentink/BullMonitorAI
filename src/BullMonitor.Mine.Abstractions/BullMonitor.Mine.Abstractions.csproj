@@ -14,4 +14,9 @@
     <ProjectReference Include="..\BullMonitor.Common\BullMonitor.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Extensions\" />
+    <Folder Include="Models\Fmp\" />
+  </ItemGroup>
+
 </Project>

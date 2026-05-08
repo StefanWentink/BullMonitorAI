@@ -15,10 +15,10 @@ internal static class TipRanksDividendExtensions
         foreach (var e in entries)
         {
             if (e.ExecutionDate is null) continue;
-            if (!TryParseDate(e.ExecutionDate, out var exDate)) continue;
+            if (!TipRanksParsingHelper.TryParseDate(e.ExecutionDate, out var exDate)) continue;
 
             DateOnly? payDate = null;
-            if (e.PayDate is not null && TryParseDate(e.PayDate, out var pd))
+            if (e.PayDate is not null && TipRanksParsingHelper.TryParseDate(e.PayDate, out var pd))
                 payDate = pd;
 
             results.Add(new DividendData
@@ -34,7 +34,4 @@ internal static class TipRanksDividendExtensions
 
         return results;
     }
-
-    private static bool TryParseDate(string s, out DateOnly result)
-        => TipRanksParsingHelper.TryParseDate(s, out result);
 }

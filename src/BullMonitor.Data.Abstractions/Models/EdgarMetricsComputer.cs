@@ -1,4 +1,5 @@
 using BullMonitor.Common.Utilities;
+using static BullMonitor.Common.Utilities.CalculationUtilities;
 using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Abstractions.Models;
@@ -431,10 +432,6 @@ public static class EdgarMetricsComputer
             .Where(IsRevenue)
             .GroupBy(r => r.PeriodEnd)
             .ToDictionary(g => g.Key, g => (double)g.First().Value);
-
-    /// <summary>Ordinary least-squares slope of an ordered sequence.</summary>
-    private static double OlsSlope(IReadOnlyList<double> values)
-        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// OLS slope of gross margin over the last 5 annual filings (oldest → newest).

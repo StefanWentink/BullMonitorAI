@@ -26,7 +26,7 @@ internal static class TipRanksOptionsActivityExtensions
         // The API returns ISO-8601 datetime strings so fall back to DateTime.TryParse.
         var latestTrade = contracts
             .Where(c => c.LastTrade is not null)
-            .Select(c => TryParseDate(c.LastTrade!, out var d) ? d : (DateOnly?)null)
+            .Select(c => TipRanksParsingHelper.TryParseDate(c.LastTrade!, out var d) ? d : (DateOnly?)null)
             .Where(d => d.HasValue)
             .Select(d => d!.Value)
             .DefaultIfEmpty(DateOnly.FromDateTime(DateTime.UtcNow))
@@ -41,7 +41,4 @@ internal static class TipRanksOptionsActivityExtensions
             PutCallRatio = callVolume > 0 ? (double)putVolume / callVolume : null,
         };
     }
-
-    private static bool TryParseDate(string s, out DateOnly result)
-        => TipRanksParsingHelper.TryParseDate(s, out result);
 }

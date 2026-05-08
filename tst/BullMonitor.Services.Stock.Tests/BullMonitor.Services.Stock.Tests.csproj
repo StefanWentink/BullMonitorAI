@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,7 +12,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
-    <ProjectReference Include="..\..\src\BullMonitor.Mine.FinancialModelingPrep\BullMonitor.Mine.FinancialModelingPrep.csproj" />
     <ProjectReference Include="..\..\src\BullMonitor.Mine.YahooFinance\BullMonitor.Mine.YahooFinance.csproj" />
     <ProjectReference Include="..\..\src\BullMonitor.Mine.Zacks\BullMonitor.Mine.Zacks.csproj" />
     <ProjectReference Include="..\..\src\BullMonitor.Mine.TipRanks\BullMonitor.Mine.TipRanks.csproj" />

@@ -63,16 +63,5 @@ internal class StockConfiguration : IEntityTypeConfiguration<Stock>
             .HasForeignKey(x => x.StockId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder
-            .HasMany(x => x.FmpRatings)
-            .WithOne(x => x.Stock)
-            .HasForeignKey(x => x.StockId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        builder
-            .HasMany(x => x.YahooRatings)
-            .WithOne(x => x.Stock)
-            .HasForeignKey(x => x.StockId)
-            .OnDelete(DeleteBehavior.Cascade);
-    }
+        }
 }

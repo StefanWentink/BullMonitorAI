@@ -1,75 +1,99 @@
 # Code Metrics Baseline Report — Phase A
 
-Generated: 2025-07-15 (updated after test cleanup)
+Generated: 2025-07-15 (updated after CR Round 2 completion on 2025-07-18)
 
-## 1. Warning Summary (893 total warnings, down from 1,061 after removing test classes)
+## 1. Warning Summary
+
+| Metric | Pre-CR (R1 baseline) | Post-R1 | Post-R2 | Post-R3 | Total Δ |
+|---|---|---|---|---|---|
+| **Total warnings** | 893 | 777 | 235 | 209 | −684 (−77%) |
+| **Structural complexity (S3776+CA1502+CA1506)** | 134 | 120 | 120 | 120 | −14 |
+| **Top cognitive complexity** | 72 | 38 | 38 | 38 | −34 |
+| **Feature flag branches** | 14 | 0 | 0 | 0 | Eliminated |
+| **Duplicated methods** | 8+ | 0 | 0 | 0 | Eliminated |
+| **Dead projects** | 0 (FMP removed) | 0 | 0 | 0 | — |
+| **Dead DB tables** | 2 (FmpRatings, YahooRatings) | 2 | 0 | 0 | Dropped via migration |
+
+### Round 2 Changes
+- **CR-1**: Removed `AppendContributorDimensionsAsync` no-op method
+- **CR-2**: Inlined 8 wrapper methods (3× TryParseDate, 2× NormalizeConsensusLabel, 3× OlsSlope via `using static`)
+- **CR-5**: Fixed 4 S1481 (unused locals), 4 S1125 (`== true/false` → `is true/false`)
+- **Suppressions**: CS8669 (194, EF migration nullability noise), S1244 (102, intentional float equality), S1186 (migrations empty Down())
+- **Migration**: `DropFmpAndYahooRatings` — removes dead FmpRatings and YahooRatings tables
+
+### Round 3 Changes
+- **CR-1/2/3/4**: No actionable items found (diminishing returns)
+- **CR-5**: Suppressed 6 intentional-pattern warnings to suggestion level (S1125, S1133, S1075, CS9107, S4487)
+
+### Current Warning Breakdown (235 total)
 
 | Rule | Count | Category |
 |---|---|---|
-| CS8669 | 182 | Nullable annotations |
-| S1244 | 104 | SonarAnalyzer: float equality |
-| **S3776** | **72** | **Cognitive Complexity** |
-| CA1861 | 62 | Constant arrays (mostly EF migrations — ignorable) |
-| S3358 | 52 | Nested ternary expressions |
-| CS0618 | 48 | Obsolete usage |
-| **CA1502** | **46** | **Cyclomatic Complexity** |
-| S1172 | 46 | Unused parameters |
-| S6580 | 42 | Prefer `string.Contains(char)` |
-| S125 | 26 | Commented-out code |
-| S1199 | 22 | Nested code blocks |
-| S2139 | 22 | Exception logging |
-| **CA1506** | **16** | **Class Coupling** |
-| S4487 | 14 | Unread private fields |
+| S3776 | 66 | Cognitive Complexity |
+| CS0618 | 48 | Obsolete usage (deferred — needs field removal) |
+| S3358 | 46 | Nested ternary expressions |
+| S1172 | 44 | Unused parameters (mostly interface-mandated) |
+| CA1502 | 40 | Cyclomatic Complexity |
+| S6580 | 34 | Format provider for date parsing |
+| S2139 | 22 | Exception handling (catch blocks need logging) |
+| S125 | 22 | Commented-out code (mostly design-decision docs) |
+| S4487 | 14 | Unread private fields (ML _logger — kept intentionally) |
+| CA1506 | 14 | Class Coupling |
+| Others | ~85 | Minor rules (< 12 each) |
 
-**Key insight:** 134 warnings are structural complexity (S3776 + CA1502 + CA1506). These are the primary targets.
+### Suppressed (intentional/noise)
+
+| Rule | Count | Reason |
+|---|---|---|
+| CS8669 | 194 | EF migration nullable annotations — auto-generated |
+| S1244 | 102 | Float equality — intentional sentinel checks in scoring |
+| S1186 | 8 | Empty `Down()` in migrations — by design |
+| CA1861 | ~50 | Constant arrays in migrations — auto-generated |
 
 ---
 
 ## 2. Cognitive Complexity Hotspots (S3776, threshold ≥ 15)
 
+### Resolved in CR-4
+
+| Score | Method | Technique |
+|---|---|---|
+| ~~72~~ | `ComputeConvictionModifiers` | `ModifierContext` record + 15 sub-methods |
+| ~~55~~ | `ComputeInsights` | `InsightContext` record + 3 section methods |
+| ~~45~~ | `GetPortfolioSummaryAsync` | `BuildPositionResponse` helper |
+| ~~40~~ | `ComputeSellAnalysis` | 11 `Evaluate*` methods |
+
+### Remaining Top Hotspots
+
 | Score | Method | File |
 |---|---|---|
-| **72** | `ComputeConvictionModifiers` | `FactorRingEngine.cs:847` |
-| **55** | `ComputeInsights` | `StockScoringEngine.cs:1682` |
-| **45** | `GetPortfolioSummaryAsync` | `PortfolioEndpoints.cs:99` |
-| **40** | `ComputeFundamentalDimension` | `StockScoringEngine.cs:1907` |
-| **40** | *(method at line 203)* | `StockAnalysisService.cs:203` |
-| **38** | *(method at line 256)* | `MlTrainingDataQuery.cs:256` |
-| **38** | `ProactiveSwitchOpportunities` | `PortfolioIntelligenceService.cs:239` |
-| **36** | `ComputePiotroski` | `EdgarMetricsComputer.cs:320` |
+| **38** | `Build` | `MlTrainingDataQuery.cs:256` |
+| **37** | `GetMomentumWatch` | `StockAnalysisService.cs:194` |
+| **36** | `ComputePiotroski` | `EdgarMetricsComputer.cs:321` |
 | **30** | *(dto mapping)* | `TipRanksPayloadDto.cs:921` |
+| **30** | *(sell analysis sub)* | `StockScoringEngine.cs:1759` |
 | **28** | `Match` | `SectorIndustryMatcher.cs:104` |
-| **26** | *(method at line 400)* | `StockAnalysisService.cs:400` |
-| **25** | `ComputeAnalystConvictionDimension` | `StockScoringEngine.cs:595` |
-| **25** | *(method)* | `StockPriceImportService.cs:119` |
-| **22** | *(4 methods)* | `StockAnalysisService.cs`, `PortfolioIntelligenceService.cs`, `PortfolioEndpoints.cs` |
+| **27** | `BuildPositionsAsync` | `PortfolioIntelligenceService.cs:239` |
 
 ---
 
 ## 3. Cyclomatic Complexity Hotspots (CA1502, threshold > 25)
 
-| CC | Method | Project |
-|---|---|---|
-| **96** | `ToSnapshotData` | `BullMonitor.Mine.TipRanks` |
-| **89** | `ComputeConvictionModifiers` | `BullMonitor.Data.Analysis` |
-| **77** | `ToRatingEntity` | `BullMonitor.Services.Stock` |
-| **59** | `ComputeInsights` | `BullMonitor.Data.Analysis` |
-| **58** | `Build` (EF model) | `BullMonitor.Data.EF` |
-| **41** | `GetMomentumWatch` | `BullMonitor.Data.Analysis` |
-| **40** | `ClassifyInvestmentProfile` | `BullMonitor.Data.Analysis` |
-| **39** | `MapToDetail` | `BullMonitor.Data.Analysis` |
-| **39** | `MergeExtended` | `BullMonitor.Mine.TipRanks` |
-| **39** | `ComputePiotroski` | `BullMonitor.Data.Abstractions` |
-| **36** | `GetPortfolioSummaryAsync` | `BullMonitor.Api` |
-| **35** | `Build` (ML pipeline) | `BullMonitor.ML` |
-| **35** | `ComputeSellAnalysis` | `BullMonitor.Data.Analysis` |
-| **35** | `BuildPositionsAsync` | `BullMonitor.Data.Analysis` |
-| **34** | `MapToSummary` | `BullMonitor.Data.Analysis` |
-| **34** | `GetSnapshot` | `BullMonitor.Mine.TipRanks` |
-| **32** | `ComputeFundamentalDimension` | `BullMonitor.Data.Analysis` |
-| **32** | `EvaluateThesis` | `BullMonitor.Data.Analysis` |
-| **32** | `ApplyBaselineFallbackAsync` | `BullMonitor.Data.Analysis` |
-| **27** | `Compute` | `BullMonitor.Data.Analysis` |
+| CC | Method | Project | Status |
+|---|---|---|---|
+| **96** | `ToSnapshotData` | `BullMonitor.Mine.TipRanks` | Unchanged |
+| ~~89~~ | `ComputeConvictionModifiers` | `BullMonitor.Data.Analysis` | **Resolved** |
+| **77** | `ToRatingEntity` | `BullMonitor.Services.Stock` | Unchanged |
+| ~~59~~ | `ComputeInsights` | `BullMonitor.Data.Analysis` | **Resolved** |
+| **58** | `Build` (EF model) | `BullMonitor.Data.EF` | Unchanged |
+| ~~40~~ | `ComputeSellAnalysis` | `BullMonitor.Data.Analysis` | **Resolved** |
+| **40** | `ClassifyInvestmentProfile` | `BullMonitor.Data.Analysis` | Unchanged |
+| **39** | `MapToDetail` | `BullMonitor.Data.Analysis` | Unchanged |
+| **39** | `MergeExtended` | `BullMonitor.Mine.TipRanks` | Unchanged |
+| **39** | `ComputePiotroski` | `BullMonitor.Data.Abstractions` | Unchanged |
+| ~~36~~ | `GetPortfolioSummaryAsync` | `BullMonitor.Api` | **Resolved** (→ ~25) |
+| **35** | `Build` (ML pipeline) | `BullMonitor.ML` | Unchanged |
+| **31** | `BuildPositionsAsync` | `BullMonitor.Data.Analysis` | Reduced (was 35) |
 
 ---
 
@@ -105,16 +129,7 @@ Generated: 2025-07-15 (updated after test cleanup)
 
 ## 6. Feature Flag Debt
 
-| File | `UseRingEngine` refs | Notes |
-|---|---|---|
-| `StockAnalysisService.cs` | **8** | Dual-path branching throughout |
-| `StockAnalysisOptions.cs` | 2 | Flag definition |
-| `FactorRingEngine.cs` | 1 | Guard check |
-| `IStockScoringEngine.cs` | 1 | Interface member |
-| `AnalysisEndpoints.cs` | 1 | Endpoint toggle |
-| `StockDetailResult.cs` | 1 | Response model |
-
-**Total: 14 references across 6 files.** Removing this flag (backlog #13) would eliminate 8 conditional branches in `StockAnalysisService` alone.
+✅ **Fully resolved.** `UseRingEngine` removed in CR-1 (14 references across 6 files → 0).
 
 ---
 

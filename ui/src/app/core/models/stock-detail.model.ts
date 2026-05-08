@@ -23,9 +23,6 @@ export interface EarningsQuarter {
 
 export interface ScoreHistoryPoint {
   date: string;
-  overallScore: number | null;
-  foundationScore: number | null;
-  opportunityScore: number | null;
   /** Four-pillar: Foundation pillar score (business quality floor). */
   fourPillarFoundationScore: number | null;
   /** Four-pillar: Trajectory pillar score (recognition engine). */
@@ -34,7 +31,7 @@ export interface ScoreHistoryPoint {
   timingScore: number | null;
   /** Four-pillar: Environment pillar score (market structure support). */
   environmentScore: number | null;
-  /** Four-pillar: Conviction score (multiplicative blend). */
+  /** Four-pillar: Conviction score (multiplicative blend) — primary ranking score. */
   convictionScore: number | null;
 }
 

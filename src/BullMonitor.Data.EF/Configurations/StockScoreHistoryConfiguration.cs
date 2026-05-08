@@ -16,7 +16,7 @@ internal class StockScoreHistoryConfiguration : IEntityTypeConfiguration<StockSc
             .IsUnique();
 
         builder.HasIndex(x => x.SnapshotDate);
-        builder.HasIndex(x => x.OverallScore);
+        builder.HasIndex(x => x.ConvictionScore);
 
         builder
             .HasOne(x => x.Stock)

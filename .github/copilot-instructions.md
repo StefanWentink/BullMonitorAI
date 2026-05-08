@@ -3,6 +3,7 @@
 ## General Guidelines
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
 - Always create skill files for new technical domains. Each skill file should provide a detailed technical reference for the area it covers.
+- Do not easily suppress warnings like S1133. Instead of suppressing CS8669, exclude migration files and snapshots as generated code from analyzers. Mark code as potentially dead if it isn't used from the frontend anymore — add this to the dead code removal step in the CR loop.
 
 ## Cleaning Routine Methodology
 - BullMonitor uses a structured "Cleaning Routine" methodology for codebase improvements (documented in `.github/skills/code-health-analysis/SKILL.md v2.0`). The sequence is: 

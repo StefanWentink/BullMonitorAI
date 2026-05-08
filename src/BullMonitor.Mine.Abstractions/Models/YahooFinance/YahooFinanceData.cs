@@ -3,27 +3,15 @@ using BullMonitor.Mine.Abstractions.Interfaces;
 namespace BullMonitor.Mine.Abstractions.YahooFinance;
 
 /// <summary>
-/// Combined Yahoo Finance data payload returned by <c>YahooFinanceProvider.GetSnapshot</c>.
-/// Preserves every piece of information returned by the Yahoo Finance API in a single
-/// round-trip so callers can store or process each record without re-fetching.
+/// Yahoo Finance data payload — price data only.
+/// Rating data was removed as TipRanks is the authoritative rating source.
 /// </summary>
-public sealed class YahooFinanceData : IProviderData<RatingConsensus>
+public sealed class YahooFinanceData : IProviderData<StockPriceData>
 {
-    // ── Analyst consensus ─────────────────────────────────────────────────────
-
     /// <summary>
-    /// Aggregated buy/hold/sell analyst consensus with price targets.
-    /// Derived from the Yahoo Finance <c>recommendationTrend</c> and
-    /// <c>financialData</c> modules.
+    /// Returns the latest price as the snapshot for provider availability checks.
     /// </summary>
-    public RatingConsensus? Snapshot { get; init; }
-
-    // ── Rating events ─────────────────────────────────────────────────────────
-
-    /// <summary>Full upgrade/downgrade history from the <c>upgradeDowngradeHistory</c> module.</summary>
-    public IReadOnlyList<RatingEvent> RatingEvents { get; init; } = [];
-
-    // ── Price data ────────────────────────────────────────────────────────────
+    public StockPriceData? Snapshot => LatestPrice;
 
     /// <summary>Latest session price extracted from the chart endpoint meta.</summary>
     public StockPriceData? LatestPrice { get; init; }

@@ -37,6 +37,16 @@ dotnet_diagnostic.CA1869.severity = warning
 # ── SonarAnalyzer: Cognitive Complexity ──────────────────────────────
 # S3776: Cognitive Complexity of methods should not be too high (default threshold: 15)
 dotnet_diagnostic.S3776.severity = warning
+# S1244: Floating-point equality — intentional in scoring engine for sentinel/zero checks
+dotnet_diagnostic.S1244.severity = suggestion
+# S1125: Boolean literals in comparisons — `is true/false` pattern used intentionally for nullable booleans
+dotnet_diagnostic.S1125.severity = suggestion
+# S1075: Hardcoded URIs — API base URLs in provider services are intentional
+dotnet_diagnostic.S1075.severity = suggestion
+# CS9107: Primary constructor parameter captured in derived and base — intentional inheritance pattern
+dotnet_diagnostic.CS9107.severity = suggestion
+# S4487: Unread private fields — _logger in ML contributors kept for future logging
+dotnet_diagnostic.S4487.severity = suggestion
 
 # ── Roslynator ──────────────────────────────────────────────────────
 # RCS1163: Unused parameter
@@ -53,6 +63,13 @@ dotnet_diagnostic.RCS1058.severity = suggestion
 resharper_auto_property_can_be_made_get_only_global_highlighting = none
 resharper_unused_auto_property_accessor_global_highlighting = none
 dotnet_diagnostic.CA2227.severity = none
+
+# ── EF Migrations & Snapshots: treat as generated code ─────────────────
+[**/Migrations/*.cs]
+generated_code = true
+
+[**/*ModelSnapshot.cs]
+generated_code = true
 
 [*.{yaml,yml}]
 indent_style = space

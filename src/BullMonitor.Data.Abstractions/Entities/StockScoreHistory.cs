@@ -20,26 +20,6 @@ public class StockScoreHistory
     /// <summary>UTC calendar date on which this snapshot was taken.</summary>
     public DateOnly SnapshotDate { get; set; }
 
-    // ── Legacy Scores (Obsolete, Phase 1 compatibility) ──────────────────────
-
-    [Obsolete("Use ConvictionScore from four-pillar architecture instead. Will be removed in future version.")]
-    public double? OverallScore { get; set; }
-
-    [Obsolete("Use EnvironmentScore (TrendHealth sub-pillar) from four-pillar architecture instead. Will be removed in future version.")]
-    public double? MomentumScore { get; set; }
-
-    [Obsolete("Use FoundationScore (Profitability + FinancialHealth sub-pillars) from four-pillar architecture instead. Will be removed in future version.")]
-    public double? FundamentalScore { get; set; }
-
-    [Obsolete("Use TrajectoryScore (EarningsProof sub-pillar) from four-pillar architecture instead. Will be removed in future version.")]
-    public double? GrowthScore { get; set; }
-
-    [Obsolete("Use new FoundationScore from four-pillar architecture (4 sub-pillars: Profitability, FinancialHealth, CompetitivePosition, QuarterlyMomentum). Will be removed in future version.")]
-    public double? FoundationScore { get; set; }
-
-    [Obsolete("Use new TrajectoryScore + TimingScore from four-pillar architecture instead. Will be removed in future version.")]
-    public double? OpportunityScore { get; set; }
-
     // ── Four-Pillar Architecture (Phase 2+) ──────────────────────────────────
 
     /// <summary>

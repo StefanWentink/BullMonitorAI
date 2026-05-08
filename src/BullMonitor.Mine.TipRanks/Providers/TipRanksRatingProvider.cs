@@ -218,9 +218,6 @@ internal sealed class TipRanksRatingProvider
         );
     }
 
-    private static bool IsInsiderAction(string? action)
-        => action is "informativeBuy" or "informativeSell" or "buy" or "sell";
-
     /// <summary>
     /// Fetches financial ratios, margin data, short-selling statistics, and supplementary
     /// fundamentals (Beta, EpsGrowth, EpsTtm, etc.) from the stock-statistics tab.

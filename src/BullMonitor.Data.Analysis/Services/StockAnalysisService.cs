@@ -38,15 +38,17 @@ internal sealed class StockAnalysisService(
 
         var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
 
-        //rawData = rawData.Where(x => x.Stock.Id == 19512).ToList();
-
         await ApplyBaselineFallbackAsync(rawData, cancellationToken);
 
         var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
 
         foreach (var d in rawData)
+        {
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
+            {
                 d.RsRating = rs;
+            }
+        }
 
         var historyTask = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
         var history7dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 4, cancellationToken);
@@ -64,7 +66,7 @@ internal sealed class StockAnalysisService(
 
         var result = rawData
             .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result, stabilities))
-            .OrderByDescending(r => r.Scores.FourPillar?.ConvictionScore ?? r.Scores.OverallScore ?? -1)
+            .OrderByDescending(r => r.Scores.EffectiveScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
 
@@ -92,8 +94,7 @@ internal sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(symbol, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var detail = await BuildStockDetailAsync(rawData, date, cancellationToken);
-        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
+        return await BuildStockDetailAsync(rawData, date, cancellationToken);
     }
 
     public async Task<StockDetailResult?> GetStockAnalysis(
@@ -105,8 +106,7 @@ internal sealed class StockAnalysisService(
         var rawData = await Query.GetWithLatestData(stockId, date, stalenessCutoff, cancellationToken);
         if (rawData is null) return null;
 
-        var detail = await BuildStockDetailAsync(rawData, date, cancellationToken);
-        return await AppendContributorDimensionsAsync(detail, rawData, cancellationToken);
+        return await BuildStockDetailAsync(rawData, date, cancellationToken);
     }
 
     /// <summary>
@@ -159,13 +159,14 @@ internal sealed class StockAnalysisService(
 
         return currentTask.Result
             .Where(r => r.TipRanksDataDate != null
-                     && r.Scores.OverallScore != null
-                     && r.Scores.OverallScore.Value >= 50)
+                     && r.Scores.EffectiveScore != null
+                     && r.Scores.EffectiveScore.Value >= 50)
             .Select(c =>
             {
                 if (!pastLookup.TryGetValue(c.StockId, out var p)) return null;
-                if (p.OverallScore is null) return null;
-                var delta = c.Scores.OverallScore!.Value - p.OverallScore.Value;
+                var pastScore = p.ConvictionScore;
+                if (pastScore is null) return null;
+                var delta = c.Scores.EffectiveScore!.Value - pastScore.Value;
                 if (delta < 3.0) return null;
                 return new StockRiserResult
                 {
@@ -175,14 +176,14 @@ internal sealed class StockAnalysisService(
                     Sector = c.Sector,
                     Exchange = c.Exchange,
                     CurrentPrice = c.CurrentPrice,
-                    CurrentScore = Math.Round(c.Scores.OverallScore!.Value, 1),
-                    PastScore = Math.Round(p.OverallScore.Value, 1),
+                    CurrentScore = Math.Round(c.Scores.EffectiveScore!.Value, 1),
+                    PastScore = Math.Round(pastScore.Value, 1),
                     ScoreDelta = Math.Round(delta, 1),
-                    RankScore = Math.Round(delta * (c.Scores.OverallScore!.Value / 50.0), 2),
+                    RankScore = Math.Round(delta * (c.Scores.EffectiveScore!.Value / 50.0), 2),
                     CurrentAdvice = c.Scores.BuyAdvice,
                     // Derive past advice from the persisted score (BuyAdvice not stored in history).
-                    PastAdvice = p.OverallScore.Value >= 65 ? "Buy"
-                                  : p.OverallScore.Value >= 50 ? "Hold"
+                    PastAdvice = pastScore.Value >= 65 ? "Buy"
+                                  : pastScore.Value >= 50 ? "Hold"
                                   : "Sell",
                     PastDate = p.SnapshotDate,   // actual snapshot date — 14d, 15d, 16d, etc.
                 };
@@ -205,7 +206,7 @@ internal sealed class StockAnalysisService(
         // signals (inner loop already requires overallScore >= 50 and strongDimensions >= 2).
         var ranked = await GetRankedStocks(null, cancellationToken);
         var candidateIds = ranked
-            .Where(r => r.TipRanksDataDate != null && (r.Scores.OverallScore ?? 0) >= 40)
+            .Where(r => r.TipRanksDataDate != null && (r.Scores.EffectiveScore ?? 0) >= 40)
             .Select(r => r.StockId)
             .ToList();
 
@@ -463,9 +464,9 @@ internal sealed class StockAnalysisService(
     {
         var results = await GetRankedStocks(referenceDate, cancellationToken);
         var scoreable = results.Where(r => r.TipRanksDataDate != null).ToList();
-        var scored = scoreable.Where(r => r.Scores.OverallScore != null).ToList();
-        var avgScore = scored.Count > 0 ? scored.Average(r => r.Scores.OverallScore!.Value) : (double?)null;
-        var highConviction = scored.Count(r => r.Scores.OverallScore!.Value >= 70);
+        var scored = scoreable.Where(r => r.Scores.EffectiveScore != null).ToList();
+        var avgScore = scored.Count > 0 ? scored.Average(r => r.Scores.EffectiveScore!.Value) : (double?)null;
+        var highConviction = scored.Count(r => r.Scores.EffectiveScore!.Value >= 70);
         return new AnalysisStatsResult(scoreable.Count, scored.Count, highConviction, avgScore);
     }
 
@@ -551,8 +552,8 @@ internal sealed class StockAnalysisService(
             .Where(data =>
             {
                 if (latestHistory.TryGetValue(data.Stock.Id, out var h)
-                    && h.OverallScore.HasValue
-                    && h.OverallScore.Value < minScore)
+                    && h.ConvictionScore is double histScore
+                    && histScore < minScore)
                     return false;
                 return true;
             })
@@ -573,7 +574,7 @@ internal sealed class StockAnalysisService(
             // Use persisted overall score when available; fall back to live compute only when
             // no history exists (new stock) to avoid the full ScoringEngine.Compute in the hot path.
             latestHistory.TryGetValue(data.Stock.Id, out var hist);
-            double? overallScore = hist?.OverallScore;
+            double? overallScore = hist?.ConvictionScore;
             if (overallScore is null)
             {
                 overallScore = ScoringEngine.ComputeRing(data, options).OverallRingScore?.Score;
@@ -607,7 +608,7 @@ internal sealed class StockAnalysisService(
 
         // Only consider stocks with a strong profile and solid quality floor
         var candidates = ranked
-            .Where(r => r.Scores.OverallScore >= 60
+            .Where(r => r.Scores.EffectiveScore >= 60
                      && (r.Scores.InvestmentProfile.IsDiamond
                          || (r.Scores.InvestmentProfile.IsQuickWin && r.Scores.InvestmentProfile.IsMediumTermBuy)
                          || (r.Scores.InvestmentProfile.IsQuickWin && r.Scores.InvestmentProfile.IsLongTermBuy)))
@@ -615,7 +616,7 @@ internal sealed class StockAnalysisService(
             .ToList();
 
         if (candidates.Count == 0)
-            candidates = ranked.Where(r => r.Scores.OverallScore >= 55).Take(25).ToList();
+            candidates = ranked.Where(r => r.Scores.EffectiveScore >= 55).Take(25).ToList();
         if (candidates.Count == 0)
             return null;
 
@@ -654,7 +655,7 @@ internal sealed class StockAnalysisService(
 
         double BestConvictionScore(StockSummaryResult r, double mlScore)
         {
-            var overall = r.Scores.OverallScore ?? 0;
+            var overall = r.Scores.EffectiveScore ?? 0;
             var analyst = r.Scores.AnalystConvictionScore ?? overall * 0.7;
             var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
             var velBonus = Math.Max(0, velocity) * 0.5;
@@ -701,7 +702,7 @@ internal sealed class StockAnalysisService(
             PriceTarget: bestCandidate.AnalystPriceTarget,
             AnalystUpsidePercent: bestCandidate.AnalystUpsidePercent,
             AnalystCount: bestCandidate.AnalystCount,
-            OverallScore: Math.Round(bestCandidate.Scores.OverallScore ?? 0, 1),
+            OverallScore: Math.Round(bestCandidate.Scores.EffectiveScore ?? 0, 1),
             MlScore: Math.Round(bestMlScore, 1),
             ConvictionScore: Math.Round(bestConviction, 1),
             BuyAdvice: bestCandidate.Scores.BuyAdvice,
@@ -766,7 +767,7 @@ internal sealed class StockAnalysisService(
             reasons.Add($"Short interest at {(double)siDec * 100:F0}% of float — a positive catalyst could trigger a squeeze and amplify gains.");
 
         // 7 — overall score context
-        reasons.Add($"Overall score {r.Scores.OverallScore:F0}/100 ({r.Scores.BuyAdvice}), ranking in the top tier of the {r.Sector} sector.");
+        reasons.Add($"Overall score {r.Scores.EffectiveScore:F0}/100 ({r.Scores.BuyAdvice}), ranking in the top tier of the {r.Sector} sector.");
 
         // 8 — conviction modifiers (bonuses first, then penalties)
         if (modifiers is { Count: > 0 })
@@ -878,15 +879,7 @@ internal sealed class StockAnalysisService(
         };
     }
 
-    private async Task<StockDetailResult> AppendContributorDimensionsAsync(
-        StockDetailResult detail,
-        StockAnalysisData data,
-        CancellationToken cancellationToken)
-    {
-        // Ring engine owns the Scores list exclusively (4 pillars + 4 bridges + OverallRingScore).
-        // ML contributors are consumed via ConvictionScore / ComputeMeta — never appended as extra dimensions.
-        return detail;
-    }
+
 
     /// <summary>
     /// Returns stock 7-day return minus SPY 7-day return (percentage points), or null
@@ -954,9 +947,9 @@ internal sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
-        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.ConvictionScore ?? s.OverallScore);
-        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FourPillarFoundationScore ?? s.FoundationScore);
-        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.TrajectoryScore ?? s.OpportunityScore);
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.ConvictionScore);
+        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FourPillarFoundationScore);
+        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.TrajectoryScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         // Apply velocity-based early exit — mirrors the override in ToStockScores.
@@ -1150,7 +1143,7 @@ internal sealed class StockAnalysisService(
         double? currentScore,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         int maxAgeDays) =>
-        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.ConvictionScore ?? s.OverallScore);
+        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.ConvictionScore);
 
     private static double? ComputeVelocity(
         int stockId,
@@ -1192,7 +1185,7 @@ internal sealed class StockAnalysisService(
         foreach (var group in groups)
         {
             var ordered = group
-                .OrderBy(r => r.Scores.FourPillar?.ConvictionScore ?? r.Scores.OverallScore ?? 0)
+                .OrderBy(r => r.Scores.EffectiveScore ?? 0)
                 .ToList();
 
             if (ordered.Count < 5) continue;

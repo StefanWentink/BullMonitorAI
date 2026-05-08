@@ -35,15 +35,10 @@ internal sealed class StockAnalysisQuery(
 
         var basicQuery = BuildIntervalQuery(query, lower, upper);
 
-        var sql = basicQuery.ToQueryString();
-
         var stocks = await basicQuery.ToListAsync(cancellationToken);
 
-        //stocks = stocks.Where(x => x.Id == 19512).ToList();
-
         return stocks
-            .Select(stock => stock.ToStockAnalysisData())
-            .ToList();
+            .ConvertAll(stock => stock.ToStockAnalysisData());
     }
 
     public async Task<StockAnalysisData?> GetWithLatestData(

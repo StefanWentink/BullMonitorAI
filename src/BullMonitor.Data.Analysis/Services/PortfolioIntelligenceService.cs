@@ -261,7 +261,6 @@ internal sealed class PortfolioIntelligenceService(
             {
                 var buys = g.Where(t => t.Quantity > 0).OrderBy(t => t.TransactionDate).ToList();
                 var firstBuy = buys[0];
-                var netQty = g.Sum(t => t.Quantity);
                 var totalBuyQty = buys.Sum(t => t.Quantity);
                 var avgPrice = totalBuyQty > 0
                     ? buys.Sum(t => t.Quantity * t.PricePerShare) / totalBuyQty
@@ -309,7 +308,7 @@ internal sealed class PortfolioIntelligenceService(
                 ? currentScore.Value - pos.EntryOverallScore.Value
                 : (double?)null;
 
-            var currentRank = summary?.Rank;  // populated by GetRankedStocks
+            var currentRank = summary?.Rank;
             var rankDelta = (currentRank.HasValue && pos.EntryRank.HasValue)
                 ? currentRank.Value - pos.EntryRank.Value
                 : (int?)null;
@@ -318,18 +317,8 @@ internal sealed class PortfolioIntelligenceService(
                 summary, scoreDelta, rankDelta, vel, anomaly, opts);
 
             var status = exitSignals.Count >= 2 ? ThesisStatus.Exit
-                       : exitSignals.Count == 1 ? ThesisStatus.Exit   // 1 exit + any watch = Exit
-                       : watchSignals.Count >= 1 ? ThesisStatus.Watch
+                       : exitSignals.Count >= 1 || watchSignals.Count >= 1 ? ThesisStatus.Watch
                        : ThesisStatus.Intact;
-
-            // Correct: need 2 exit signals for Exit; 1 exit signal should be Watch
-            // Re-evaluate:
-            status = exitSignals.Count >= 2 ? ThesisStatus.Exit
-                   : watchSignals.Count >= 1 || exitSignals.Count >= 1 ? ThesisStatus.Watch
-                   : ThesisStatus.Intact;
-
-            // Override to Exit when 2+ fire (exit signals carry more weight)
-            if (exitSignals.Count >= 2) status = ThesisStatus.Exit;
 
             ReplacementCandidate? top = null;
             if (status == ThesisStatus.Exit && summary is not null)

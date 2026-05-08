@@ -141,7 +141,7 @@
   }
   @if (deltaStr()) {
     <span class="delta-badge" [class]="'delta-badge--' + deltaClass()">
-      {{ (overallDelta() ?? 0) > 1 ? '▲' : (overallDelta() ?? 0) < -1 ? '▼' : '●' }}
+      {{ (scoreDelta() ?? 0) > 1 ? '▲' : (scoreDelta() ?? 0) < -1 ? '▼' : '●' }}
       {{ deltaStr() }}
     </span>
   }

@@ -141,7 +141,7 @@ export class StockDetailComponent implements OnInit {
   readonly velocitySparkline = computed(() => {
     const pts = this.scoreHistory28d();
     const scores = pts
-      .map(p => p.overallScore)
+      .map(p => p.convictionScore)
       .filter((s): s is number => s != null);
     if (scores.length < 3) return null;
 

@@ -52,31 +52,21 @@ internal sealed class YahooFinanceProvider
             var cleanSymbol = TickerSymbolUtilities.CleanUrlTicker(symbol);
 
             await EnforceRateLimit(cancellationToken);
-            var quoteSummaryTask = FetchQuoteSummary(cleanSymbol, symbol, crumb, cancellationToken);
-            var chartTask = FetchChart(cleanSymbol, symbol, crumb, cancellationToken);
+            var chartResult = await FetchChart(cleanSymbol, symbol, crumb, cancellationToken);
 
-            var summaryResult = await quoteSummaryTask;
-            var chartResult = await chartTask;
-
-            // If either call returned 401 the crumb has expired; invalidate so
-            // the next invocation automatically fetches a fresh crumb.
-            if (IsUnauthorized(summaryResult) || IsUnauthorized(chartResult))
+            if (IsUnauthorized(chartResult))
                 CrumbService.Invalidate();
 
-            if (!summaryResult.IsSuccess && !chartResult.IsSuccess)
-                return ProviderResultFactory.MergeFailure<ProviderResult<YahooFinanceData>>(summaryResult, chartResult);
-
-            var summaryData = summaryResult.Result;
-            var ratingEvents = summaryData?.ToRatingEvents(symbol) ?? [];
-            var ratingConsensus = summaryData?.ToRatingConsensus(symbol);
+            if (!chartResult.IsSuccess)
+                return ProviderResultFactory.CreateFailure<ProviderResult<YahooFinanceData>>(chartResult);
 
             var chartData = chartResult.Result;
             var priceHistory = chartData?.ToStockPrices(symbol) ?? [];
             var latestPrice = ExtractLatestPrice(chartData, symbol);
 
             Logger.LogInformation(
-                "Yahoo Finance snapshot for {Symbol}: {EventCount} rating events, {PriceCount} price points, consensus={Consensus}",
-                symbol, ratingEvents.Count, priceHistory.Count, ratingConsensus?.ConsensusRating);
+                "Yahoo Finance snapshot for {Symbol}: {PriceCount} price points",
+                symbol, priceHistory.Count);
 
             return new ProviderResult<YahooFinanceData>
             {
@@ -85,8 +75,6 @@ internal sealed class YahooFinanceProvider
                 IsSuccess = true,
                 Result = new YahooFinanceData
                 {
-                    Snapshot = ratingConsensus,
-                    RatingEvents = ratingEvents,
                     LatestPrice = latestPrice,
                     PriceHistory = priceHistory,
                 }
@@ -97,27 +85,6 @@ internal sealed class YahooFinanceProvider
             Logger.LogError(ex, "Error fetching Yahoo Finance snapshot for {Symbol}", symbol);
             return ProviderResultFactory.CreateFailure<ProviderResult<YahooFinanceData>>(symbol, ProviderName, ex.Message);
         }
-    }
-
-    private async Task<ProviderResult<YahooQuoteSummaryResult>> FetchQuoteSummary(
-        string cleanSymbol,
-        string symbol,
-        string crumb,
-        CancellationToken cancellationToken)
-    {
-        using var client = CreateClient();
-        var url = $"/v10/finance/quoteSummary/{cleanSymbol}"
-                + $"?modules=upgradeDowngradeHistory,recommendationTrend"
-                + $"&crumb={Uri.EscapeDataString(crumb)}";
-        var raw = await FetchJsonAsync<YahooQuoteSummaryResponse>(client, url, symbol, cancellationToken);
-        if (!raw.IsSuccess)
-            return ProviderResultFactory.CreateFailure<ProviderResult<YahooQuoteSummaryResult>>(raw);
-        return new ProviderResult<YahooQuoteSummaryResult>
-        {
-            Symbol = symbol,
-            ProviderName = ProviderName,
-            Result = raw.Result?.QuoteSummary?.Result?.FirstOrDefault()
-        };
     }
 
     private async Task<ProviderResult<YahooChartResult>> FetchChart(

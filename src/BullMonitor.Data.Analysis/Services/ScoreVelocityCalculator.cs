@@ -13,11 +13,10 @@ internal static class ScoreVelocityCalculator
     private const int MinDataPoints = 5;
 
     /// <summary>
-    /// Returns the effective primary score for a snapshot — <c>ConvictionScore</c> (four-pillar)
-    /// when available, otherwise falls back to legacy <c>OverallScore</c>.
+    /// Returns the effective primary score for a snapshot — <c>ConvictionScore</c> (four-pillar).
     /// </summary>
     private static double? EffectiveScore(StockScoreHistory h)
-        => h.ConvictionScore ?? h.OverallScore;
+        => h.ConvictionScore;
 
     /// <summary>
     /// Given a flat list of recent history rows (all stocks, ordered by date ascending),

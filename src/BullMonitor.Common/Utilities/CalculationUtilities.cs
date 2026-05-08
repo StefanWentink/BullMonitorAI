@@ -37,7 +37,6 @@ public static class CalculationUtilities
     {
         if (points.Count < 2) return null;
 
-        var n = points.Count;
         var meanX = points.Average(p => p.X);
         var meanY = points.Average(p => p.Y);
 
@@ -50,6 +49,8 @@ public static class CalculationUtilities
             denominator += (x - meanX) * (x - meanX);
         }
 
-        return denominator == 0 ? 0.0 : numerator / denominator;
+        return denominator == 0
+            ? 0.0
+            : numerator / denominator;
     }
 }

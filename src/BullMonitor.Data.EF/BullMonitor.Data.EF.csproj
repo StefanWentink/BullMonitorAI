@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- CS8669: nullable annotations in auto-generated EF migrations — safe to suppress project-wide -->
+    <NoWarn>$(NoWarn);CS8669</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,13 +31,19 @@
   <ItemGroup>
     <ProjectReference Include="..\BullMonitor.Data.Abstractions\BullMonitor.Data.Abstractions.csproj" />
     <ProjectReference Include="..\BullMonitor.Common\BullMonitor.Common.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.FinancialModelingPrep\BullMonitor.Mine.FinancialModelingPrep.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />
     <ProjectReference Include="..\BullMonitor.ML\BullMonitor.ML.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Interfaces\" />
+  </ItemGroup>
+
+  <!-- Treat EF migrations and model snapshot as generated code — suppress analyzers -->
+  <ItemGroup>
+    <Compile Update="Migrations\**\*.cs">
+      <AutoGen>true</AutoGen>
+    </Compile>
   </ItemGroup>
 
 </Project>

@@ -71,7 +71,7 @@ internal sealed class ProviderAvailabilityService(
         }
 
         // Unavailable path: only write when the state actually changes.
-        if (status.IsKnown == false) return Task.CompletedTask;
+        if (status.IsKnown is false) return Task.CompletedTask;
 
         return status.Id is null
             ? InsertAvailability(status, available: false, cancellationToken)
