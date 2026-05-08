@@ -1,29 +1,27 @@
 # Code Metrics Baseline Report — Phase A
 
-Generated: 2025-07-15
+Generated: 2025-07-15 (updated after test cleanup)
 
-## 1. Warning Summary (1,061 total warnings)
+## 1. Warning Summary (893 total warnings, down from 1,061 after removing test classes)
 
 | Rule | Count | Category |
 |---|---|---|
 | CS8669 | 182 | Nullable annotations |
 | S1244 | 104 | SonarAnalyzer: float equality |
-| CS0618 | 82 | Obsolete usage |
-| **S3776** | **80** | **Cognitive Complexity** |
-| CA1861 | 70 | Constant arrays (mostly in EF migrations — ignorable) |
-| S2699 | 58 | Test assertions (test projects) |
-| S3358 | 56 | Nested ternary expressions |
-| **CA1502** | **48** | **Cyclomatic Complexity** |
-| S1172 | 48 | Unused parameters |
+| **S3776** | **72** | **Cognitive Complexity** |
+| CA1861 | 62 | Constant arrays (mostly EF migrations — ignorable) |
+| S3358 | 52 | Nested ternary expressions |
+| CS0618 | 48 | Obsolete usage |
+| **CA1502** | **46** | **Cyclomatic Complexity** |
+| S1172 | 46 | Unused parameters |
 | S6580 | 42 | Prefer `string.Contains(char)` |
-| S1199 | 30 | Nested code blocks |
-| S125 | 28 | Commented-out code |
+| S125 | 26 | Commented-out code |
+| S1199 | 22 | Nested code blocks |
 | S2139 | 22 | Exception logging |
 | **CA1506** | **16** | **Class Coupling** |
-| S1481 | 14 | Unused local variables |
 | S4487 | 14 | Unread private fields |
 
-**Key insight:** 144 warnings are structural complexity (S3776 + CA1502 + CA1506). These are the primary targets.
+**Key insight:** 134 warnings are structural complexity (S3776 + CA1502 + CA1506). These are the primary targets.
 
 ---
 
@@ -127,7 +125,7 @@ Generated: 2025-07-15
 | `StockScoreHistory.cs` | 8 |
 | `StockScoreSnapshotService.cs` | 2 (+ `#pragma warning disable CS0618`) |
 
-These generate 82 CS0618 warnings throughout the build.
+These generate 48 CS0618 warnings throughout the build (down from 82 after test removal).
 
 ---
 

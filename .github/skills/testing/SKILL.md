@@ -225,3 +225,109 @@ public sealed class StockAnalysisDataBuilder
 - Integration tests run manually or on a dedicated agent with secrets configured.
 - `[Trait("Category", "Integration")]` attribute on integration test classes.
 
+---
+
+## DI Integration Fixture Pattern (Generic)
+
+All provider integration test projects use an identical generic fixture pattern. When regenerating tests, follow this template:
+
+```csharp
+internal sealed class ProviderIntegrationFixture<T> : IDisposable
+{
+    private readonly ServiceProvider _serviceProvider;
+
+    internal ProviderIntegrationFixture()
+    {
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddJsonFile("appsettings.Local.json", optional: true)
+            .Build();
+
+        var services = new ServiceCollection();
+
+        services.AddLogging(b => b
+            .SetMinimumLevel(LogLevel.Debug)
+            .AddConsole());
+
+        services.Add{Provider}Providers(configuration);  // Provider-specific registration
+
+        _serviceProvider = services.BuildServiceProvider();
+    }
+
+    internal T Create() => _serviceProvider.GetRequiredService<T>();
+
+    public void Dispose() => _serviceProvider.Dispose();
+}
+```
+
+**Provider registration methods** (each project has one):
+- `AddTipRanksProviders(IConfiguration)` — BullMonitor.Mine.TipRanks
+- `AddZacksProviders(IConfiguration)` — BullMonitor.Mine.Zacks
+- `AddFinancialModelingPrepProviders(IConfiguration)` — BullMonitor.Mine.FinancialModelingPrep
+- `AddYahooFinanceProviders(IConfiguration)` — BullMonitor.Mine.YahooFinance (also needs `AddBullMonitorCommon()`)
+
+---
+
+## Moq-based Service Test Pattern
+
+Services with many repository dependencies use field-level mocks:
+
+```csharp
+public sealed class SomeServiceTests
+{
+    private readonly Mock<IEntityQuery<SomeEntity>> _query = new();
+    private readonly Mock<IEntityRepositoryService<SomeEntity>> _repo = new();
+    private readonly Mock<ILogger<SomeService>> _logger = new();
+
+    private SomeService CreateSut() => new(
+        _query.Object,
+        _repo.Object,
+        _logger.Object
+    );
+}
+```
+
+---
+
+## Raw API Probe Test Pattern
+
+Tests that call external APIs directly for exploration/documentation:
+
+```csharp
+public sealed class EdgarRawApiTests
+{
+    private readonly ITestOutputHelper _output;
+    private readonly HttpClient _http = new();
+
+    public EdgarRawApiTests(ITestOutputHelper output) => _output = output;
+
+    [Fact]
+    public async Task SomeEndpoint_ReturnsExpectedShape()
+    {
+        var response = await _http.GetAsync("https://...");
+        response.EnsureSuccessStatusCode();
+        _output.WriteLine(await response.Content.ReadAsStringAsync());
+    }
+}
+```
+
+---
+
+## DTO Serialization Test Pattern
+
+```csharp
+public sealed class SomeDtoSerializationTests
+{
+    private const string Json = """[{"field": "value", ...}]""";
+
+    [Fact]
+    public void Deserializes_LiveResponseShape()
+    {
+        var records = JsonSerializer.Deserialize<List<SomeDto>>(Json);
+        records.Should().NotBeNullOrEmpty();
+    }
+}
+```
+
+
