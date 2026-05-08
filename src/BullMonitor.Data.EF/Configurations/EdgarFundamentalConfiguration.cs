@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class EdgarFundamentalConfiguration : IEntityTypeConfiguration<EdgarFundamental>
+internal class EdgarFundamentalConfiguration : IEntityTypeConfiguration<EdgarFundamental>
 {
     public void Configure(EntityTypeBuilder<EdgarFundamental> builder)
     {

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class ZacksRatingImportService(
+internal sealed class ZacksRatingImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<ZacksData>> SnapshotProvider,

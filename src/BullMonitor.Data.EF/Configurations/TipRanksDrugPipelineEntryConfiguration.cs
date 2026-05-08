@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class TipRanksDrugPipelineEntryConfiguration : IEntityTypeConfiguration<TipRanksDrugPipelineEntry>
+internal class TipRanksDrugPipelineEntryConfiguration : IEntityTypeConfiguration<TipRanksDrugPipelineEntry>
 {
     public void Configure(EntityTypeBuilder<TipRanksDrugPipelineEntry> builder)
     {

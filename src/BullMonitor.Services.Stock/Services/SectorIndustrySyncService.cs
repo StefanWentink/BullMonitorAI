@@ -18,7 +18,7 @@ namespace BullMonitor.Services.Stock.Services;
 /// <see cref="SectorIndustryMatcher.IsMatch"/>, creates missing ones, and updates the stock.
 /// Processing is sequential — TipRanks enforces rate-limiting inside <c>GetSnapshot</c>.
 /// </summary>
-public sealed class SectorIndustrySyncService(
+internal sealed class SectorIndustrySyncService(
     IEntityQueryService<stockEntity> StockQuery,
     IEntityQueryService<Sector> SectorQuery,
     IEntityQueryService<Industry> IndustryQuery,

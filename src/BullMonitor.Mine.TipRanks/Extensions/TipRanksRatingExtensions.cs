@@ -163,16 +163,7 @@ internal static class TipRanksRatingExtensions
         };
 
     private static string? NormalizeConsensusLabel(string? id)
-        => id switch
-        {
-            "strongBuy" => "Strong Buy",
-            "moderateBuy" => "Moderate Buy",
-            "hold" => "Hold",
-            "moderateSell" => "Moderate Sell",
-            "strongSell" => "Strong Sell",
-            null => null,
-            _ => id
-        };
+        => TipRanksParsingHelper.NormalizeConsensusLabel(id);
 
     private static string Capitalize(string s)
         => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];

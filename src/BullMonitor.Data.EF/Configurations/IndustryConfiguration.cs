@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class IndustryConfiguration : IEntityTypeConfiguration<Industry>
+internal class IndustryConfiguration : IEntityTypeConfiguration<Industry>
 {
     public void Configure(EntityTypeBuilder<Industry> builder)
     {

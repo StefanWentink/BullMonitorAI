@@ -415,15 +415,6 @@ public class StockAnalysisOptions
     /// </summary>
     public double SellBelowMa50ThresholdPct { get; set; } = 7.0;
 
-    // ── Factor Ring — UseRingEngine flag ──────────────────────────────────────────
-
-    /// <summary>
-    /// When <see langword="true"/>, the Factor Ring engine runs via <c>IStockScoringEngine.ComputeRing()</c>,
-    /// populating Foundation, Opportunity, and ConvictionScore in every scored stock.
-    /// Default: <see langword="true"/>.
-    /// </summary>
-    public bool UseRingEngine { get; set; } = true;
-
     // ── Factor Ring — node relative weights ──────────────────────────────────────
     // Pillars carry weight 2.0; bridges carry weight 1.25 (spec: scoring-engine.md).
     // These are RELATIVE weights passed to WeightedDimensionScore — not fractions summing to 1.

@@ -16,7 +16,7 @@ namespace BullMonitor.Services.Stock.Services;
 /// result in one paginated run, matches records against the active stock universe
 /// in-memory, and inserts only rows that are not yet in the database.
 /// </summary>
-public sealed class FinraThresholdListImportService(
+internal sealed class FinraThresholdListImportService(
     IStockService StockService,
     IFinraThresholdListProvider Provider,
     IFinraThresholdListQueryService QueryService,

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Data.Analysis.Services;
 
-public sealed class StockAnalysisService(
+internal sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
     IStockScoreHistoryRepository ScoreHistory,
     IStockPriceService PriceService,
@@ -64,14 +64,7 @@ public sealed class StockAnalysisService(
 
         var result = rawData
             .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result, stabilities))
-            .OrderByDescending(r =>
-            {
-                // When UseRingEngine is enabled and ConvictionScore is available, rank by that.
-                // Otherwise fall back to legacy OverallScore for backward compatibility.
-                if (Options.Value.UseRingEngine && r.Scores.FourPillar?.ConvictionScore is double conviction)
-                    return conviction;
-                return r.Scores.OverallScore ?? -1;
-            })
+            .OrderByDescending(r => r.Scores.FourPillar?.ConvictionScore ?? r.Scores.OverallScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
 
@@ -247,27 +240,14 @@ public sealed class StockAnalysisService(
             int? daysUntilEarnings;
             InvestmentProfile profile;
             int? epsBeatStreak;
-            if (options.UseRingEngine)
-            {
-                var ring = ScoringEngine.ComputeRing(data, options);
-                var meta = ScoringEngine.ComputeMeta(data, ring, options);
-                dimensions = ring.RingDimensions;
-                rawPriceTarget = meta.RawPriceTarget;
-                analystCount = meta.AnalystCount;
-                daysUntilEarnings = meta.DaysUntilEarnings;
-                profile = meta.InvestmentProfile;
-                epsBeatStreak = meta.EpsBeatStreak;
-            }
-            else
-            {
-                var (dims, rpt, _, ac, due, prof, ebs, _, _, _, _) = ScoringEngine.Compute(data, options);
-                dimensions = dims;
-                rawPriceTarget = rpt;
-                analystCount = ac;
-                daysUntilEarnings = due;
-                profile = prof;
-                epsBeatStreak = ebs;
-            }
+            var ring = ScoringEngine.ComputeRing(data, options);
+            var meta = ScoringEngine.ComputeMeta(data, ring, options);
+            dimensions = ring.RingDimensions;
+            rawPriceTarget = meta.RawPriceTarget;
+            analystCount = meta.AnalystCount;
+            daysUntilEarnings = meta.DaysUntilEarnings;
+            profile = meta.InvestmentProfile;
+            epsBeatStreak = meta.EpsBeatStreak;
 
             var overallScore = dimensions.FirstOrDefault(d => d.Name is "Overall" or "OverallRingScore")?.Score;
             var analystConvictionScore = dimensions.FirstOrDefault(d => d.Name is "AnalystConviction" or "ConvictionPillar")?.Score;
@@ -596,13 +576,7 @@ public sealed class StockAnalysisService(
             double? overallScore = hist?.OverallScore;
             if (overallScore is null)
             {
-                if (options.UseRingEngine)
-                    overallScore = ScoringEngine.ComputeRing(data, options).OverallRingScore?.Score;
-                else
-                {
-                    var (dims, _, _, _, _, _, _, _, _, _, _) = ScoringEngine.Compute(data, options);
-                    overallScore = dims.FirstOrDefault(d => d.Name == "Overall")?.Score;
-                }
+                overallScore = ScoringEngine.ComputeRing(data, options).OverallRingScore?.Score;
             }
 
             var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
@@ -708,8 +682,7 @@ public sealed class StockAnalysisService(
         // Compute ring scores for the best candidate from the already-loaded data.
         double? foundationScore = null, opportunityScore = null, adjustedConviction = null;
         IReadOnlyList<ConvictionModifier> modifiers = [];
-        if (Options.Value.UseRingEngine
-            && candidateDataLookup.TryGetValue(bestCandidate.StockId, out var bestRawData))
+        if (candidateDataLookup.TryGetValue(bestCandidate.StockId, out var bestRawData))
         {
             var ring = ScoringEngine.ComputeRing(bestRawData, Options.Value);
             foundationScore = ring.FoundationScore;
@@ -826,35 +799,21 @@ public sealed class StockAnalysisService(
         double? supplementInsiderScore = null, supplementShortScore = null;
         FourPillarResult? fourPillar = null;
 
-        if (Options.Value.UseRingEngine)
-        {
-            var ring = ScoringEngine.ComputeRing(data, Options.Value);
+        var ring = ScoringEngine.ComputeRing(data, Options.Value);
 
-            dimensions = ring.RingDimensions;
-            foundationScore = ring.FoundationScore;
-            opportunityScore = ring.OpportunityScore;
-            convictionModifiers = ring.ConvictionModifiers;
-            fourPillar = ring.FourPillar;
-            var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
-            rawPriceTarget = meta.RawPriceTarget;
-            analystCount = meta.AnalystCount;
-            daysUntilEarnings = meta.DaysUntilEarnings;
-            profile = meta.InvestmentProfile;
-            epsBeatStreak = meta.EpsBeatStreak;
-            supplementInsiderScore = meta.InsiderActivityScore;
-            supplementShortScore = meta.ShortPressureScore;
-        }
-        else
-        {
-            var legacy = ScoringEngine.Compute(data, Options.Value);
-
-            dimensions = legacy.Dimensions;
-            rawPriceTarget = legacy.RawPriceTarget;
-            analystCount = legacy.AnalystCount;
-            daysUntilEarnings = legacy.DaysUntilEarnings;
-            profile = legacy.InvestmentProfile;
-            epsBeatStreak = legacy.EpsBeatStreak;
-        }
+        dimensions = ring.RingDimensions;
+        foundationScore = ring.FoundationScore;
+        opportunityScore = ring.OpportunityScore;
+        convictionModifiers = ring.ConvictionModifiers;
+        fourPillar = ring.FourPillar;
+        var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
+        rawPriceTarget = meta.RawPriceTarget;
+        analystCount = meta.AnalystCount;
+        daysUntilEarnings = meta.DaysUntilEarnings;
+        profile = meta.InvestmentProfile;
+        epsBeatStreak = meta.EpsBeatStreak;
+        supplementInsiderScore = meta.InsiderActivityScore;
+        supplementShortScore = meta.ShortPressureScore;
 
         var stock = data.Stock;
 
@@ -926,45 +885,6 @@ public sealed class StockAnalysisService(
     {
         // Ring engine owns the Scores list exclusively (4 pillars + 4 bridges + OverallRingScore).
         // ML contributors are consumed via ConvictionScore / ComputeMeta — never appended as extra dimensions.
-        if (Options.Value.UseRingEngine) return detail;
-
-        if (!Contributors.Any()) return detail;
-
-        var extra = new List<ScoreDimension>();
-        var nextOrder = detail.Scores.Count > 0
-            ? detail.Scores.Max(d => d.Order) + 1
-            : 100;
-
-        foreach (var contributor in Contributors)
-        {
-            var result = await contributor.ComputeAsync(data, cancellationToken);
-            if (result is null) continue;
-
-            var subOrder = 0;
-            var subDimensions = result.SubScores?
-                .Select(s => new ScoreDimension(
-                    Name: s.Name,
-                    Label: s.Label,
-                    Description: $"{s.Label} sub-score: probability 0–100.",
-                    Order: subOrder++,
-                    Score: s.Score,
-                    Weight: s.Weight,
-                    SubScores: []))
-                .ToList() ?? [];
-
-            extra.Add(new ScoreDimension(
-                Name: contributor.Name,
-                Label: contributor.Name,
-                Description: $"ML contributor: {contributor.Name}. Score 0–100; probability the stock will be a top-quintile 30-day relative performer.",
-                Order: nextOrder++,
-                Score: result.Score,
-                Weight: contributor.Weight,
-                SubScores: subDimensions));
-        }
-
-        if (extra.Count == 0) return detail;
-
-        detail.Scores = [.. detail.Scores, .. extra];
         return detail;
     }
 
@@ -1005,37 +925,23 @@ public sealed class StockAnalysisService(
         double? foundationScore = null, opportunityScore = null, ringConvictionScore = null, adjustedConvictionScore = null;
         IReadOnlyList<ConvictionModifier> convictionModifiers = [];
         FourPillarResult? fourPillar = null;
-        if (Options.Value.UseRingEngine)
-        {
-            var ring = ScoringEngine.ComputeRing(data, Options.Value);
-            var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
-            dimensions = [.. ring.RingDimensions, .. ring.FoundationDimensions, .. ring.OpportunityDimensions];
-            rawPriceTarget = meta.RawPriceTarget;
-            expectedPrice = meta.ExpectedPrice;
-            analystCount = meta.AnalystCount;
-            daysUntilEarnings = meta.DaysUntilEarnings;
-            profile = meta.InvestmentProfile;
-            epsBeatStreak = meta.EpsBeatStreak;
-            revenueBeatStreak = meta.RevenueBeatStreak;
-            foundationScore = ring.FoundationScore;
-            opportunityScore = ring.OpportunityScore;
-            ringConvictionScore = ring.ConvictionScore;
-            adjustedConvictionScore = ring.AdjustedConvictionScore;
-            convictionModifiers = ring.ConvictionModifiers;
-            fourPillar = ring.FourPillar;
-        }
-        else
-        {
-            var (dims, rpt, ep, ac, due, prof, ebs, rbs, _, _, _) = ScoringEngine.Compute(data, Options.Value);
-            dimensions = dims;
-            rawPriceTarget = rpt;
-            expectedPrice = ep;
-            analystCount = ac;
-            daysUntilEarnings = due;
-            profile = prof;
-            epsBeatStreak = ebs;
-            revenueBeatStreak = rbs;
-        }
+
+        var ring = ScoringEngine.ComputeRing(data, Options.Value);
+        var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
+        dimensions = [.. ring.RingDimensions, .. ring.FoundationDimensions, .. ring.OpportunityDimensions];
+        rawPriceTarget = meta.RawPriceTarget;
+        expectedPrice = meta.ExpectedPrice;
+        analystCount = meta.AnalystCount;
+        daysUntilEarnings = meta.DaysUntilEarnings;
+        profile = meta.InvestmentProfile;
+        epsBeatStreak = meta.EpsBeatStreak;
+        revenueBeatStreak = meta.RevenueBeatStreak;
+        foundationScore = ring.FoundationScore;
+        opportunityScore = ring.OpportunityScore;
+        ringConvictionScore = ring.ConvictionScore;
+        adjustedConvictionScore = ring.AdjustedConvictionScore;
+        convictionModifiers = ring.ConvictionModifiers;
+        fourPillar = ring.FourPillar;
 
         var stock = data.Stock;
 

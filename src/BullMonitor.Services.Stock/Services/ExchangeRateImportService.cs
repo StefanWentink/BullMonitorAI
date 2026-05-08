@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class ExchangeRateImportService(
+internal sealed class ExchangeRateImportService(
     IHttpClientFactory httpClientFactory,
     IEntityQuery<ExchangeRateHistory> rateQuery,
     IEntityRepositoryService<ExchangeRateHistory> rateRepository,

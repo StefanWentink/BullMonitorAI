@@ -20,7 +20,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// </list>
 /// </para>
 /// </summary>
-public sealed class PortfolioIntelligenceService(
+internal sealed class PortfolioIntelligenceService(
     IEntityQueryService<StockTransaction> TransactionQuery,
     IEntityQueryService<Stock> StockQuery,
     IStockAnalysisService AnalysisService,

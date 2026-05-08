@@ -84,7 +84,7 @@ public class StockDetailResult
     public IReadOnlyList<ScoreDimension> Scores { get; set; } = [];
 
     /// <summary>
-    /// Four-pillar breakdown when <c>UseRingEngine</c> is enabled. Exposes Foundation, Trajectory,
+    /// Four-pillar breakdown. Exposes Foundation, Trajectory,
     /// Timing, Environment, ConvictionScore and all 14 sub-pillar scores for charting and drill-down.
     /// Null when ring engine is inactive or legacy scoring path is used.
     /// See <see cref="FourPillarResult"/> for pillar semantics and <c>.github/docs/FOUR_PILLAR_ARCHITECTURE.md</c> for design spec.

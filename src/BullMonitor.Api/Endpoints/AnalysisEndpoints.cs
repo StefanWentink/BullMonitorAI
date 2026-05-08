@@ -49,7 +49,7 @@ internal static class AnalysisEndpoints
 
         group.MapGet("/by-id/{id:int}/pillar-history", GetPillarHistoryByIdAsync)
             .WithName("GetPillarHistoryById")
-            .WithSummary("Get historical four-pillar snapshots (Foundation, Trajectory, Timing, Environment, ConvictionScore + velocities) for a stock by integer ID. Days defaults to 30. Returns empty when UseRingEngine is false or no snapshots exist.");
+            .WithSummary("Get historical four-pillar snapshots (Foundation, Trajectory, Timing, Environment, ConvictionScore + velocities) for a stock by integer ID. Days defaults to 30. Returns empty when no snapshots exist.");
 
         group.MapPost("/snapshot", SnapshotScoresAsync)
             .WithName("SnapshotScores")

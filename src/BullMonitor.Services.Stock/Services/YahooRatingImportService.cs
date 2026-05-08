@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class YahooRatingImportService(
+internal sealed class YahooRatingImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<YahooFinanceData>> SnapshotProvider,

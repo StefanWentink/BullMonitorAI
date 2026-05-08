@@ -1,3 +1,4 @@
+using BullMonitor.Common.Utilities;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
@@ -392,23 +393,8 @@ internal static class FourPillarEngine
         return OlsSlope(surprises);
     }
 
-    /// <summary>
-    /// Ordinary least-squares slope of an ordered sequence.
-    /// Local copy from StockScoringEngine (private method).
-    /// </summary>
     private static double OlsSlope(IReadOnlyList<double> values)
-    {
-        var n = values.Count;
-        var meanX = (n - 1) / 2.0;
-        var meanY = values.Average();
-        double num = 0.0, den = 0.0;
-        for (var i = 0; i < n; i++)
-        {
-            num += (i - meanX) * (values[i] - meanY);
-            den += (i - meanX) * (i - meanX);
-        }
-        return den == 0 ? 0.0 : num / den;
-    }
+        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// Dual Beat Streak: counts consecutive quarters where BOTH EPS and revenue surprised positively.

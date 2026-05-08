@@ -43,7 +43,7 @@ public interface IStockScoringEngine
     /// <summary>
     /// Returns a <see cref="RingScoreResult"/> with all ring nodes, forward momentum,
     /// and the blended ConvictionScore (ring × 0.40 + forward × 0.60).
-    /// Safe to call regardless of <see cref="StockAnalysisOptions.UseRingEngine"/> —
+    /// Safe to call regardless of configuration —
     /// the flag is advisory; callers decide whether to consume the result.
     /// </summary>
     RingScoreResult ComputeRing(StockAnalysisData data, StockAnalysisOptions options);

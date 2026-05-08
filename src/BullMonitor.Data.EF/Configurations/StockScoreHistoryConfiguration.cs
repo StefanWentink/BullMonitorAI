@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class StockScoreHistoryConfiguration : IEntityTypeConfiguration<StockScoreHistory>
+internal class StockScoreHistoryConfiguration : IEntityTypeConfiguration<StockScoreHistory>
 {
     public void Configure(EntityTypeBuilder<StockScoreHistory> builder)
     {

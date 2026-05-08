@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class FinvizSnapshotImportService(
+internal sealed class FinvizSnapshotImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<FinvizSnapshotData>> SnapshotProvider,

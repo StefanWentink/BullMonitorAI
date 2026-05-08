@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class FinraShortVolumeDailyConfiguration : IEntityTypeConfiguration<FinraShortVolumeDaily>
+internal class FinraShortVolumeDailyConfiguration : IEntityTypeConfiguration<FinraShortVolumeDaily>
 {
     public void Configure(EntityTypeBuilder<FinraShortVolumeDaily> builder)
     {

@@ -36,14 +36,5 @@ internal static class TipRanksDividendExtensions
     }
 
     private static bool TryParseDate(string s, out DateOnly result)
-    {
-        if (DateOnly.TryParse(s, out result)) return true;
-        if (DateTime.TryParse(s, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt))
-        {
-            result = DateOnly.FromDateTime(dt);
-            return true;
-        }
-        result = default;
-        return false;
-    }
+        => TipRanksParsingHelper.TryParseDate(s, out result);
 }

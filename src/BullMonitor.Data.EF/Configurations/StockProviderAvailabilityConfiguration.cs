@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class StockProviderAvailabilityConfiguration : IEntityTypeConfiguration<StockProviderAvailability>
+internal class StockProviderAvailabilityConfiguration : IEntityTypeConfiguration<StockProviderAvailability>
 {
     public void Configure(EntityTypeBuilder<StockProviderAvailability> builder)
     {

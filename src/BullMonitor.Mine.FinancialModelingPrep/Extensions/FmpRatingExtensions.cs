@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Extensions;
 
 namespace BullMonitor.Mine.FinancialModelingPrep.Extensions;
 
@@ -259,59 +260,10 @@ internal static class FmpRatingExtensions
         int holdCount,
         int sellCount,
         int totalAnalysts)
-    {
-        if (totalAnalysts == 0)
-        {
-            return null;
-        }
-
-        var buyPercentage = (double)buyCount / totalAnalysts;
-        var sellPercentage = (double)sellCount / totalAnalysts;
-        var holdPercentage = (double)holdCount / totalAnalysts;
-
-        // More nuanced consensus calculation with hold consideration
-        return (buyPercentage, holdPercentage, sellPercentage) switch
-        {
-            // Strong Buy: Overwhelming buy support
-            ( >= 0.7, _, < 0.15) => "Strong Buy",
-
-            // Buy: Strong buy support with limited sell ratings
-            ( >= 0.5, _, < 0.25) => "Buy",
-
-            // Moderate Buy: Majority buy but significant hold/sell
-            ( >= 0.4, <= 0.4, < 0.3) => "Moderate Buy",
-
-            // Strong Sell: Overwhelming sell sentiment
-            ( < 0.15, _, >= 0.7) => "Strong Sell",
-
-            // Sell: Strong sell support with limited buy ratings
-            ( < 0.25, _, >= 0.5) => "Sell",
-
-            // Moderate Sell: Majority sell but significant hold/buy
-            ( < 0.3, <= 0.4, >= 0.4) => "Moderate Sell",
-
-            // Hold: Balanced or hold-dominated
-            _ => "Hold"
-        };
-    }
+        => ConsensusRatingHelper.CalculateConsensusRating(buyCount, holdCount, sellCount, totalAnalysts);
 
     private static RatingAction DetermineRatingAction(string? action)
-    {
-        if (string.IsNullOrWhiteSpace(action))
-        {
-            return RatingAction.Maintained;
-        }
-
-        return action.ToLowerInvariant() switch
-        {
-            "up" or "upgrade" or "upgraded" => RatingAction.Upgrade,
-            "down" or "downgrade" or "downgraded" => RatingAction.Downgrade,
-            "init" or "initiated" or "initiates" => RatingAction.Initiated,
-            "main" or "maintained" or "maintains" => RatingAction.Maintained,
-            "reit" or "reiterated" or "reiterates" => RatingAction.Reiterated,
-            _ => RatingAction.Maintained
-        };
-    }
+        => ConsensusRatingHelper.DetermineRatingAction(action);
 }
 
 #region Internal DTOs for FMP Rating API

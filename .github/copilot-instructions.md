@@ -131,6 +131,10 @@ Front-end: Angular 19 standalone components with signals.
 - Provider-agnostic fetch-and-insert loops use `FetchAndInsertPrices<TResult>` (or equivalent) to avoid duplicating availability-check / not-found / insert logic.
 - `RatingImportServiceBase<TData, TEntity>` handles the `SyncAll` / `Sync` / `SyncOne` skeleton; override `ToEntity` and optionally `AlsoSyncOne`.
 
+### Access Modifiers
+- Static helper methods and utility functions should be `internal` by preference, not `public` unless required by cross-project access. Access modifier discipline is a code quality concern.
+- "Not true duplicates" should still be evaluated for harmonization through abstraction — extract shared logic even when implementations differ slightly.
+
 ---
 
 ## Performance Notes
@@ -138,6 +142,17 @@ Front-end: Angular 19 standalone components with signals.
 - **TipRanks**: uses cookie-based auth; `FetchPayloadModels` can be called for any tab name without code changes.
 - `StockAnalysisQuery.GetPriceAnchors` uses two separate window queries (GROUP BY + ROW_NUMBER) which SQL Server handles efficiently; avoid loading full price history for RS computation.
 - RS Rating percentile is computed in a single in-process O(N log N) sort after the two batch DB queries — no additional DB round-trips.
+
+---
+
+## EF / Migrations
+- Entities live in `BullMonitor.Data.Abstractions/Entities/`.
+- Fluent configuration lives in `BullMonitor.Data.EF/Configurations/`.
+- Add migrations with: `dotnet ef migrations add <Name> --project src\BullMonitor.Data.EF --startup-project src\BullMonitor.Api`
+- Migrations are **never manually written** — always generated via `dotnet ef`.
+
+---
+
 ## Angular / Frontend
 - Use **signals** (`signal`, `computed`) — no RxJS `BehaviorSubject` for local component state.
 - Standalone components only (`standalone: true`).

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class FinraShortInterestConfiguration : IEntityTypeConfiguration<FinraShortInterest>
+internal class FinraShortInterestConfiguration : IEntityTypeConfiguration<FinraShortInterest>
 {
     public void Configure(EntityTypeBuilder<FinraShortInterest> builder)
     {

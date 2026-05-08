@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class YahooRatingConfiguration : IEntityTypeConfiguration<YahooRating>
+internal class YahooRatingConfiguration : IEntityTypeConfiguration<YahooRating>
 {
     public void Configure(EntityTypeBuilder<YahooRating> builder)
     {

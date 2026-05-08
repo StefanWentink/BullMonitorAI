@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating>
+internal class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating>
 {
     public void Configure(EntityTypeBuilder<ZacksRating> builder)
     {

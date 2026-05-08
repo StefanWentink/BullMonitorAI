@@ -29,7 +29,7 @@ namespace BullMonitor.Services.Stock.Services;
 /// per day is impractically large.
 /// </para>
 /// </summary>
-public sealed class FinraShortImportService(
+internal sealed class FinraShortImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<FinraData>> SnapshotProvider,

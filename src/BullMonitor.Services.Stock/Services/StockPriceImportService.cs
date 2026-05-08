@@ -24,7 +24,7 @@ namespace BullMonitor.Services.Stock.Services;
 /// Fallback: Yahoo Finance — activated when TipRanks marks a symbol as unavailable,
 /// or when the symbol is not found and <c>PriceImport.EnableYahooFallback</c> is true.
 /// </summary>
-public sealed class StockPriceImportService(
+internal sealed class StockPriceImportService(
     IExternalDataProvider<ProviderResult<TipRanksPriceData>> tipRanksPriceProvider,
     IExternalDataProvider<ProviderResult<YahooFinanceData>> yahooPriceProvider,
     IExternalDataProvider<ProviderResult<YahooFinanceBenchmarkData>> benchmarkPriceProvider,

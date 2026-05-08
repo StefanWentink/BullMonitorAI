@@ -15,7 +15,7 @@ namespace BullMonitor.Data.Analysis.Services;
 ///     Run after every scoring-algorithm change to keep velocity baselines accurate.</item>
 /// </list>
 /// </summary>
-public sealed class StockScoreSnapshotService(
+internal sealed class StockScoreSnapshotService(
     IStockAnalysisService AnalysisService,
     IStockScoreHistoryRepository HistoryRepository,
     IDistributedCache Cache,

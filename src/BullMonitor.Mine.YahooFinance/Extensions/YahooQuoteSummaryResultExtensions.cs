@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Extensions;
 
 namespace BullMonitor.Mine.YahooFinance.Extensions;
 
@@ -112,44 +113,15 @@ internal static class YahooQuoteSummaryResultExtensions
         int holdCount,
         int sellCount,
         int totalAnalysts)
-    {
-        if (totalAnalysts == 0)
-        {
-            return null;
-        }
-
-        var buyPercentage = (double)buyCount / totalAnalysts;
-        var sellPercentage = (double)sellCount / totalAnalysts;
-
-        return (buyPercentage, sellPercentage) switch
-        {
-            ( >= 0.6, _) => "Strong Buy",
-            ( >= 0.4, < 0.2) => "Buy",
-            (_, >= 0.6) => "Strong Sell",
-            (_, >= 0.4) => "Sell",
-            _ => "Hold"
-        };
-    }
+        => ConsensusRatingHelper.CalculateConsensusRating(buyCount, holdCount, sellCount, totalAnalysts);
 
     private static RatingAction DetermineRatingAction(string? fromGrade, string? toGrade, string? action)
     {
-        if (action != null)
-        {
-            return action.ToLowerInvariant() switch
-            {
-                "up" or "upgrade" => RatingAction.Upgrade,
-                "down" or "downgrade" => RatingAction.Downgrade,
-                "init" or "initiated" => RatingAction.Initiated,
-                "main" or "maintained" => RatingAction.Maintained,
-                "reit" or "reiterated" => RatingAction.Reiterated,
-                _ => RatingAction.Maintained
-            };
-        }
+        if (action is not null)
+            return ConsensusRatingHelper.DetermineRatingAction(action);
 
         if (string.IsNullOrEmpty(fromGrade))
-        {
             return RatingAction.Initiated;
-        }
 
         var ratingOrder = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {

@@ -935,23 +935,8 @@ internal static class StockScoringEngine
                     1);
     }
 
-    /// <summary>
-    /// Ordinary least-squares slope for a series of values indexed 0…n-1 (oldest first).
-    /// Returns 0 when the denominator is zero (constant series).
-    /// </summary>
     private static double OlsSlope(IReadOnlyList<double> values)
-    {
-        var n = values.Count;
-        var meanX = (n - 1) / 2.0;
-        var meanY = values.Average();
-        double num = 0.0, den = 0.0;
-        for (var i = 0; i < n; i++)
-        {
-            num += (i - meanX) * (values[i] - meanY);
-            den += (i - meanX) * (i - meanX);
-        }
-        return den > 0 ? num / den : 0.0;
-    }
+        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// Scores the latest quarter's hedge-fund share change as a fraction of total holdings.

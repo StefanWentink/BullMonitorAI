@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class ProviderAvailabilityService(
+internal sealed class ProviderAvailabilityService(
         IEntityQuery<StockProviderAvailability> availabilityQuery,
         IEntityRepositoryService<StockProviderAvailability> availabilityRepository,
         IDateTimeProvider dateTimeProvider)

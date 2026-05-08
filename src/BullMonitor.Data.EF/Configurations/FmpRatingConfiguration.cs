@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class FmpRatingConfiguration : IEntityTypeConfiguration<FmpRating>
+internal class FmpRatingConfiguration : IEntityTypeConfiguration<FmpRating>
 {
     public void Configure(EntityTypeBuilder<FmpRating> builder)
     {

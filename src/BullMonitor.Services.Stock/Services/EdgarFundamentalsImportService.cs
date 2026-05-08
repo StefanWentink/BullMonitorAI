@@ -23,7 +23,7 @@ namespace BullMonitor.Services.Stock.Services;
 ///         and insert only genuinely new facts.</item>
 /// </list>
 /// </summary>
-public sealed class EdgarFundamentalsImportService(
+internal sealed class EdgarFundamentalsImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<EdgarFundamentalsData>> Provider,

@@ -11,7 +11,7 @@ namespace BullMonitor.Services.Stock.Services;
 /// Syncs FRED macro series (T10Y2Y, FEDFUNDS, VIXCLS) to the MacroIndicators table
 /// and computes the current market-regime label from the stored data.
 /// </summary>
-public sealed class MacroImportService(
+internal sealed class MacroImportService(
     IMacroDataProvider fredProvider,
     IEntityQuery<MacroIndicator> indicatorQuery,
     IEntityRepositoryService<MacroIndicator> indicatorRepository,

@@ -1,3 +1,4 @@
+using BullMonitor.Common.Utilities;
 using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Analysis.Services;
@@ -66,30 +67,6 @@ internal static class VelocityComputer
             .Select(p => (X: (double)(p.SnapshotDate.DayNumber - baseDate.DayNumber), Y: p.Score!.Value))
             .ToList();
 
-        return OlsSlope(xyPairs);
-    }
-
-    /// <summary>
-    /// Ordinary least-squares slope computation for (X, Y) pairs.
-    /// Returns slope in Y-units per X-unit (e.g., score points per day).
-    /// </summary>
-    private static double? OlsSlope(List<(double X, double Y)> points)
-    {
-        if (points.Count < 2) return null;
-
-        var n = points.Count;
-        var meanX = points.Average(p => p.X);
-        var meanY = points.Average(p => p.Y);
-
-        double numerator = 0.0;
-        double denominator = 0.0;
-
-        foreach (var (x, y) in points)
-        {
-            numerator += (x - meanX) * (y - meanY);
-            denominator += (x - meanX) * (x - meanX);
-        }
-
-        return denominator == 0 ? 0.0 : numerator / denominator;
+        return CalculationUtilities.OlsSlope(xyPairs);
     }
 }

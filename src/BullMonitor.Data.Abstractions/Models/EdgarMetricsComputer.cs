@@ -1,3 +1,4 @@
+using BullMonitor.Common.Utilities;
 using BullMonitor.Data.Abstractions.Entities;
 
 namespace BullMonitor.Data.Abstractions.Models;
@@ -433,18 +434,7 @@ public static class EdgarMetricsComputer
 
     /// <summary>Ordinary least-squares slope of an ordered sequence.</summary>
     private static double OlsSlope(IReadOnlyList<double> values)
-    {
-        int n = values.Count;
-        double xMean = (n - 1) / 2.0;
-        double yMean = values.Average();
-        double ssXx = 0, ssXy = 0;
-        for (int i = 0; i < n; i++)
-        {
-            ssXx += (i - xMean) * (i - xMean);
-            ssXy += (i - xMean) * (values[i] - yMean);
-        }
-        return ssXx == 0 ? 0 : ssXy / ssXx;
-    }
+        => CalculationUtilities.OlsSlope(values);
 
     /// <summary>
     /// OLS slope of gross margin over the last 5 annual filings (oldest → newest).

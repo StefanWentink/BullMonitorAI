@@ -11,7 +11,7 @@ using StockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public abstract class RatingImportServiceBase<TData, TEntity>(
+internal abstract class RatingImportServiceBase<TData, TEntity>(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<TData>> ExternalDataProvider,

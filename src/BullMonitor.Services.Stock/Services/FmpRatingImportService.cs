@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class FmpRatingImportService(
+internal sealed class FmpRatingImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<FmpData>> SnapshotProvider,

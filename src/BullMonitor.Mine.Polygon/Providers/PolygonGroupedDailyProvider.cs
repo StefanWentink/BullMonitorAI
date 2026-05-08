@@ -12,7 +12,7 @@ namespace BullMonitor.Mine.Polygon.Providers;
 /// Endpoint: <c>GET /v2/aggs/grouped/locale/us/market/stocks/{date}?apiKey=xxx</c>
 /// Free tier: 5 req/min, end-of-day data available after market close (no delay).
 /// </summary>
-public sealed class PolygonGroupedDailyProvider(
+internal sealed class PolygonGroupedDailyProvider(
     IHttpClientFactory HttpClientFactory,
     IOptions<PolygonOptions> Options,
     ILogger<PolygonGroupedDailyProvider> Logger)

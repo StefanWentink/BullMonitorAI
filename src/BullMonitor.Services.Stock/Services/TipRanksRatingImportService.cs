@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
 
-public sealed class TipRanksRatingImportService(
+internal sealed class TipRanksRatingImportService(
     IStockService StockQuery,
     IProviderAvailabilityService AvailabilityService,
     IExternalDataProvider<ProviderResult<TipRanksData>> SnapshotProvider,

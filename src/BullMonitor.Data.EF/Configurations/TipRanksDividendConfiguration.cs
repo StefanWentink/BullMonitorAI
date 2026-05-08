@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class TipRanksDividendConfiguration : IEntityTypeConfiguration<TipRanksDividend>
+internal class TipRanksDividendConfiguration : IEntityTypeConfiguration<TipRanksDividend>
 {
     public void Configure(EntityTypeBuilder<TipRanksDividend> builder)
     {

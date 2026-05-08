@@ -8,7 +8,7 @@ namespace BullMonitor.Data.Analysis.Services;
 /// <summary>
 /// Factor Ring engine — 4 pillars + 4 bridges + ForwardMomentumScore.
 /// <para>
-/// Runs when <see cref="StockAnalysisOptions.UseRingEngine"/> is <see langword="true"/>,
+/// Computes the Factor Ring scoring model,
 /// alongside the legacy engine for comparison.  Both are pure static/stateless.
 /// </para>
 /// Architecture (scoring-engine.md):

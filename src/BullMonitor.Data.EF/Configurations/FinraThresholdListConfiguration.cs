@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class FinraThresholdListConfiguration : IEntityTypeConfiguration<FinraThresholdList>
+internal class FinraThresholdListConfiguration : IEntityTypeConfiguration<FinraThresholdList>
 {
     public void Configure(EntityTypeBuilder<FinraThresholdList> builder)
     {

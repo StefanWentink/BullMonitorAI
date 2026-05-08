@@ -91,14 +91,5 @@ internal static class TipRanksSnapshotExtensions
     }
 
     private static string? NormalizeConsensusLabel(string? id)
-        => id switch
-        {
-            "strongBuy" => "Strong Buy",
-            "moderateBuy" => "Moderate Buy",
-            "hold" => "Hold",
-            "moderateSell" => "Moderate Sell",
-            "strongSell" => "Strong Sell",
-            null => null,
-            _ => id
-        };
+        => TipRanksParsingHelper.NormalizeConsensusLabel(id);
 }

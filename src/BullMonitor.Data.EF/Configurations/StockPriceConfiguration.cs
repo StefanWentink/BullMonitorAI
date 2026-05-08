@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class StockPriceConfiguration : IEntityTypeConfiguration<StockPrice>
+internal class StockPriceConfiguration : IEntityTypeConfiguration<StockPrice>
 {
     public void Configure(EntityTypeBuilder<StockPrice> builder)
     {

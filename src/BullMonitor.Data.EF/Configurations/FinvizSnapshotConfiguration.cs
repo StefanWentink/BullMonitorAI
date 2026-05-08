@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace BullMonitor.Data.EF.Configurations;
 
-public class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnapshot>
+internal class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnapshot>
 {
     public void Configure(EntityTypeBuilder<FinvizSnapshot> builder)
     {
