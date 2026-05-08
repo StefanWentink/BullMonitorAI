@@ -2,6 +2,7 @@
 
 ## General Guidelines
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
+- Always create skill files for new technical domains. Each skill file should provide a detailed technical reference for the area it covers.
 
 ## Naming Conventions
 - Primary-constructor parameters: **PascalCase** (C# 14 convention for primary constructors) — these are fields.
@@ -35,6 +36,7 @@ Each skill is a subdirectory containing a `SKILL.md` file with YAML front matter
 | `stock-data-domain/SKILL.md` | TipRanks / Zacks / EDGAR / FINRA / Finviz field semantics, source priority, known quirks, `StockAnalysisData` map |
 | `opentelemetry-observability/SKILL.md` | Structured logging conventions, distributed tracing, metrics, health checks, Aspire `ServiceDefaults` |
 | `github-actions-ci/SKILL.md` | CI build+test workflow, Docker publish, EF migration check, Dockerfile conventions, branch strategy |
+| `code-health-analysis/SKILL.md` | Architecture analysis tooling, code metrics, complexity thresholds, EF batching patterns, duplication detection, analysis workflow |
 
 ---
 

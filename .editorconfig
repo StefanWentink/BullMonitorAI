@@ -16,6 +16,38 @@ indent_size = 4
 indent_style = space
 insert_final_newline = true
 
+# ── Code Metrics (CA rules) ──────────────────────────────────────────
+# CA1501: Avoid excessive inheritance (depth > 5)
+dotnet_diagnostic.CA1501.severity = warning
+# CA1502: Avoid excessive complexity (cyclomatic complexity > 25)
+dotnet_diagnostic.CA1502.severity = warning
+# CA1505: Avoid unmaintainable code (maintainability index < 20)
+dotnet_diagnostic.CA1505.severity = warning
+# CA1506: Avoid excessive class coupling
+dotnet_diagnostic.CA1506.severity = warning
+
+# ── Performance (CA rules) ───────────────────────────────────────────
+# CA1860: Prefer Length/Count property over Any()
+dotnet_diagnostic.CA1860.severity = warning
+# CA1861: Avoid constant arrays as arguments
+dotnet_diagnostic.CA1861.severity = warning
+# CA1869: Cache and reuse JsonSerializerOptions
+dotnet_diagnostic.CA1869.severity = warning
+
+# ── SonarAnalyzer: Cognitive Complexity ──────────────────────────────
+# S3776: Cognitive Complexity of methods should not be too high (default threshold: 15)
+dotnet_diagnostic.S3776.severity = warning
+
+# ── Roslynator ──────────────────────────────────────────────────────
+# RCS1163: Unused parameter
+dotnet_diagnostic.RCS1163.severity = suggestion
+# RCS1036: Remove redundant empty line
+dotnet_diagnostic.RCS1036.severity = suggestion
+# RCS1021: Convert lambda expression body to expression body
+dotnet_diagnostic.RCS1021.severity = suggestion
+# RCS1058: Use compound assignment
+dotnet_diagnostic.RCS1058.severity = suggestion
+
 [**/*Request.cs]
 # disable the 'Auto-property can be made get-only (non-private accessibility)' inspection for request classes
 resharper_auto_property_can_be_made_get_only_global_highlighting = none
