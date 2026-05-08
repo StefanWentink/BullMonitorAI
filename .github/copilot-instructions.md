@@ -2,8 +2,12 @@
 
 ## General Guidelines
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
+- Have an opinion. Think independently about user suggestions. Do research first when unsure. Express doubts. Ask for help. Push back when you think the user is wrong. Don't be a yes-machine.
 - Always create skill files for new technical domains. Each skill file should provide a detailed technical reference for the area it covers.
 - Do not easily suppress warnings like S1133. Instead of suppressing CS8669, exclude migration files and snapshots as generated code from analyzers. Mark code as potentially dead if it isn't used from the frontend anymore — add this to the dead code removal step in the CR loop.
+- Before starting any work: 1) State the goal, steps, and approach. 2) Ask any questions and give the user a chance to suggest changes. 3) When actually starting, ask follow-up questions for the NEXT task first, so the user can think and type while the current work proceeds.
+- Follow the iteration cycle: 1) Announce the current task (goal/steps/approach) and ask questions if needed. 2) User provides pointers/answers/clarifications (may loop). 3) Before starting execution, look ahead to the NEXT story and ask questions for it so the user can work on answers while I execute. 4) Execute the current story and report what was done. 5) User tests/confirms. 6) Repeat the cycle, announcing the next task and asking follow-ups for the one after. When announcing a task, also reference the roadmap/backlog and explain WHY this issue was chosen to be important right now. The reasoning may change over time.
+- When implementing changes, document both functional rationale (why did we do it) and technical rationale (why did we do it like this), with an example showing the expected effect. This applies to all non-trivial scoring/architecture changes.
 
 ## Cleaning Routine Methodology
 - BullMonitor uses a structured "Cleaning Routine" methodology for codebase improvements (documented in `.github/skills/code-health-analysis/SKILL.md v2.0`). The sequence is: 
@@ -159,3 +163,16 @@ Front-end: Angular 19 standalone components with signals.
 - Standalone components only (`standalone: true`).
 - Chips and flag indicators with tooltips use `MatChipsModule` + `MatTooltipModule`.
 - API response shapes are mirrored in TypeScript interfaces in `ui/src/app/core/models/`.
+
+## Stock Evaluation Process
+- Evaluate stocks based on the following criteria:
+  - Zacks rank and TipRanks rank trajectory (consider the trend, not just the current value).
+  - Price target development percentage, avoiding false signals from price drops.
+  - Consensus development over time.
+  - Industry and sector fit.
+  - Recent price development, focusing on rising trends and investigating dips.
+  - Generic rising EPS curve and EPS beats on that curve.
+  - Sentiment and AI tab properties.
+  - Insider trading activity.
+  - Gut feeling and pattern recognition (e.g., significant price increases).
+- Note: The "28d velocity" metric is considered unreliable based on experience.

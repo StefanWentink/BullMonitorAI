@@ -15,10 +15,16 @@
               class="price-history-line" opacity="0.65" />
       }
 
-      <!-- Simple average PT line (dashed purple, low opacity so dots are foreground) -->
-      @if (simpleLine()) {
-        <path [attr.d]="simpleLine()" fill="none" stroke="#ce93d8" stroke-width="1"
-              stroke-dasharray="5 3" class="pt-line pt-line--simple" opacity="0.45" />
+      <!-- Raw average PT line (dashed purple, low opacity so dots are foreground) -->
+      @if (rawLine()) {
+        <path [attr.d]="rawLine()" fill="none" stroke="#ce93d8" stroke-width="1"
+              stroke-dasharray="5 3" class="pt-line pt-line--raw" opacity="0.45" />
+      }
+
+      <!-- Top Analyst average PT line (dotted gold) -->
+      @if (topAnalystLine()) {
+        <path [attr.d]="topAnalystLine()" fill="none" stroke="#ffd54f" stroke-width="1.5"
+              stroke-dasharray="3 3" class="pt-line pt-line--top" opacity="0.65" />
       }
 
       <!-- Weighted average PT line (solid cyan, medium opacity) -->
@@ -148,6 +154,23 @@
     <span class="legend-item dot-size-legend">
       <span class="legend-dot" style="background:#80deea; width:7px; height:7px;"></span>
       <span class="legend-label">Larger dot = higher analyst quality score (0–100: SR gate + AR magnitude fill)</span>
+    </span>
+    <span class="legend-divider"></span>
+    <span class="legend-item">
+      <span class="legend-line" style="border-top:1.5px solid #80deea;"></span>
+      <span class="legend-label">Weighted PT</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-line" style="border-top:1px dashed #ce93d8;"></span>
+      <span class="legend-label">Raw PT</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-line" style="border-top:1.5px dotted #ffd54f;"></span>
+      <span class="legend-label">Top Analyst PT</span>
+    </span>
+    <span class="legend-item">
+      <span class="legend-line" style="border-top:1.5px solid #ffd54f; opacity:0.65;"></span>
+      <span class="legend-label">Price</span>
     </span>
   </div>
 } @else {

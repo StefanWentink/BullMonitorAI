@@ -56,7 +56,16 @@ internal static class StockScoringEngine
         var ptRevisionBurst = ComputePtRevisionBurst(data.AnalystRatings, options);
         var hedgeFundScore = ComputeHedgeFundScore(data.HedgeFundTrend);
         var optionsSentimentScore = ComputeOptionsSentimentScore(data.OptionsFlow);
-        var growth = ComputeGrowthDimension(z, tr, p, epsGrowthAcceleration, options);
+
+        // PT purity: discount upside signal when gap widened due to price drop, not analyst revision.
+        var lookbackPrice = data.PriceHistory.Count >= PriceTargetEngine.PurityLookbackDays
+            ? data.PriceHistory[Math.Min(PriceTargetEngine.PurityLookbackDays - 1, data.PriceHistory.Count - 1)].Close
+            : data.PriceHistory.Count > 0 ? data.PriceHistory[^1].Close : (decimal?)null;
+        var ptPurity = lookbackPrice.HasValue && p?.Close > 0
+            ? PriceTargetEngine.ComputePurity(data.AnalystRatings, p.Close, lookbackPrice.Value, DateOnly.FromDateTime(DateTime.UtcNow))
+            : (double?)null;
+
+        var growth = ComputeGrowthDimension(z, tr, p, epsGrowthAcceleration, ptPurity, options);
         var execution = ComputeExecutionDimension(
             epsBeatStreak, revenueBeatStreak, ptRevisionScore, ptRevisionBurst,
             hedgeFundScore, optionsSentimentScore, epsDispersionMultiplier,
@@ -427,7 +436,7 @@ internal static class StockScoringEngine
     // ZacksRank is fundamentally an earnings estimate REVISION MOMENTUM signal —
     // Rank 1 means analysts are actively raising estimates; Rank 3 means neutral.
 
-    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, double? epsGrowthAcceleration, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeGrowthDimension(ZacksRating? z, TipRanksRating? t, StockPrice? p, double? epsGrowthAcceleration, double? ptPurity, StockAnalysisOptions options)
     {
         // Zacks Rank 1 (Strong Buy revisions) → 1.0, Rank 5 (Strong Sell revisions) → 0.0
         double? zacksRankScore = z?.ZacksRank is byte rank ? (5.0 - rank) / 4.0 : null;
@@ -449,6 +458,15 @@ internal static class StockScoringEngine
             : (double?)null;
         double? upsideScore = (liveUpside ?? t?.AnalystUpsidePercent) is double up
             ? ScoringCurves.AnalystUpside(up) : null;
+
+        // Discount upside score when PT purity < 0.5 — gap widened because price dropped,
+        // not because analysts raised targets. Linear discount: purity 0.5→1.0 = full score,
+        // purity 0.0 = 50% of score (floor at 0.5 to avoid zeroing a genuine revision signal).
+        if (upsideScore.HasValue && ptPurity.HasValue && ptPurity.Value < 0.5)
+        {
+            var discountFactor = 0.5 + ptPurity.Value; // range [0.5, 1.0]
+            upsideScore *= discountFactor;
+        }
         double? surpriseScore = z?.EpsLatestSurprise is decimal s ? ScoringCurves.EpsSurprise((double)s) : null;
 
         // EPS growth acceleration: OLS slope of YoY EPS growth rates across recent quarters.

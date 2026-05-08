@@ -184,6 +184,13 @@
   background: rgba(255, 255, 255, 0.2);
 }
 
+.legend-line {
+  display: inline-block;
+  width: 20px;
+  height: 0;
+  flex-shrink: 0;
+}
+
 .no-data {
   text-align: center;
   padding: 32px;

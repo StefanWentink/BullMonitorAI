@@ -89,7 +89,7 @@
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Coverage-adjusted consensus — target pulled toward current price when analyst count is low"
+                 matTooltip="Quality × recency weighted consensus — each analyst's PT is weighted by historical accuracy and decay over time"
                  matTooltipPosition="above">
               <span class="metric-label">Expected</span>
               <span class="metric-value"
@@ -99,19 +99,6 @@
                 <small>{{ s.meta.expectedUpsidePercentage != null ? '(' + (s.meta.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
               </span>
             </div>
-            @if (weightedPt() != null) {
-            <div class="metric"
-                 matTooltip="Quality × time-decay weighted consensus — each analyst's PT is weighted by their historical success rate, average return, and how recently they updated their target"
-                 matTooltipPosition="above">
-              <span class="metric-label">Wtd. Target</span>
-              <span class="metric-value"
-                    [class.positive]="(weightedPtUpside() ?? 0) > 0"
-                    [class.negative]="(weightedPtUpside() ?? 0) < 0">
-                {{ '$' + (weightedPt()! | number:'1.2-2') }}
-                <small>{{ weightedPtUpside() != null ? '(' + (weightedPtUpside()! | percent:'1.1-1') + ')' : '' }}</small>
-              </span>
-            </div>
-            }
             <div class="metric"
                  matTooltip="Annual dividend yield. Sweet spot 2–6%; above 8% may signal financial stress. Source: Zacks preferred, TipRanks fallback."
                  matTooltipPosition="above">
@@ -631,7 +618,6 @@
         [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
         [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
         [ptSeries]="ptSeriesForPriceChart()"
-        [simplePtSeries]="simplePtSeriesForPriceChart()"
         [scores]="scoreBarItems()"
       />
     }

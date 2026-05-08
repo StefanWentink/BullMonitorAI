@@ -923,7 +923,8 @@ internal sealed class StockAnalysisService(
         var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
         dimensions = [.. ring.RingDimensions, .. ring.FoundationDimensions, .. ring.OpportunityDimensions];
         rawPriceTarget = meta.RawPriceTarget;
-        expectedPrice = meta.ExpectedPrice;
+        var ptSnapshot = PriceTargetEngine.ComputeSnapshot(data.AnalystRatings, DateOnly.FromDateTime(DateTime.UtcNow));
+        expectedPrice = ptSnapshot.WeightedPt > 0 ? (decimal)ptSnapshot.WeightedPt : meta.ExpectedPrice;
         analystCount = meta.AnalystCount;
         daysUntilEarnings = meta.DaysUntilEarnings;
         profile = meta.InvestmentProfile;
@@ -1018,9 +1019,10 @@ internal sealed class StockAnalysisService(
             ConsensusHistory = BuildConsensusHistory(rawConsensusHistory),
             InsiderTransactions = [.. data.InsiderTransactions.OrderBy(t => t.Date)],
             AnalystRatings = BuildAnalystRatingViewModels(data.AnalystRatings),
-            AnalystPtSeries = AnalystRatingViewModelBuilder.BuildPtSeries(
+            AnalystPtSeries = PriceTargetEngine.BuildTimeSeries(
                 data.AnalystRatings,
-                DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90)),
+                DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-90),
+                DateOnly.FromDateTime(DateTime.UtcNow)),
             ZacksRankHistory = [.. data.ZacksRatingHistory
                 .Where(z => z.ZacksRank.HasValue)
                 .OrderBy(z => z.Date)

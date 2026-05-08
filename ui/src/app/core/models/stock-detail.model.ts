@@ -238,14 +238,22 @@ export interface AnalystRating {
   qualityWeight: number;
 }
 
-/** One weekly point in the backend-computed analyst PT consensus series. */
+/** Snapshot of all three PT computations at a single reference date. */
+export interface PriceTargetSnapshot {
+  rawPt: number;
+  rawAnalystCount: number;
+  weightedPt: number;
+  coverageConfidence: number;
+  topAnalystPt: number | null;
+  topAnalystCount: number;
+}
+
+/** One weekly point in the backend-computed analyst PT time series. */
 export interface AnalystPtSeriesPoint {
   /** ISO date string of the Sunday starting this week. */
   weekStart: string;
-  /** Unweighted average price target across all live analysts this week. */
-  simplePt: number;
-  /** Quality × time-decay weighted average PT relative to each week's Wednesday. */
-  qualityWeightedPt: number;
+  /** All three PT values and metadata for this week. */
+  snapshot: PriceTargetSnapshot;
 }
 
 /** Single data point for Zacks rank / SmartScore historical charts. */

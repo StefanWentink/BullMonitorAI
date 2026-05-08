@@ -39,7 +39,6 @@ interface ChartData {
   candles:      Candle[];
   volBars:      VolBar[];
   ptPath:       string | null;
-  simplePtPath: string | null;
 }
 
 /** Input shape for a cumulative analyst PT time series (one point per trading day). */
@@ -128,12 +127,6 @@ function scoreColor(v: number | null): string {
                 [attr.fill]="c.color" clip-path="url(#bmChartClip)"/>
         }
 
-        <!-- ── Simple (unweighted) analyst PT line — dashed purple ── -->
-        @if (chart().simplePtPath) {
-          <path [attr.d]="chart().simplePtPath" fill="none" stroke="#ce93d8" stroke-width="1.5"
-                stroke-dasharray="5 3" opacity="0.55" clip-path="url(#bmChartClip)"/>
-        }
-
         <!-- ── Weighted analyst PT line — solid cyan ── -->
         @if (chart().ptPath) {
           <path [attr.d]="chart().ptPath" fill="none" stroke="#80deea" stroke-width="2"
@@ -204,10 +197,6 @@ function scoreColor(v: number | null): string {
           <line x1="282" y1="20" x2="292" y2="20" stroke="#ff6d00" stroke-width="1.5" stroke-dasharray="4,3"/>
           <text x="296" y="24" font-size="9" fill="#78909c">SMA200</text>
         }
-        @if (chart().simplePtPath) {
-          <line x1="342" y1="20" x2="352" y2="20" stroke="#ce93d8" stroke-width="1.5" stroke-dasharray="4,3"/>
-          <text x="356" y="24" font-size="9" fill="#78909c">Avg PT</text>
-        }
         @if (chart().ptPath) {
           <line x1="398" y1="20" x2="408" y2="20" stroke="#80deea" stroke-width="2"/>
           <text x="412" y="24" font-size="9" fill="#78909c">Wtd PT</text>
@@ -233,7 +222,6 @@ export class PriceChartComponent {
    * One entry per trading day; replaces the old static allPt / bestPt lines.
    */
   readonly ptSeries       = input<PtSeriesPoint[]>([]);
-  readonly simplePtSeries = input<PtSeriesPoint[]>([]);
   readonly scores         = input<ScoreBarItem[]>([]);
   readonly showScores    = input(false);
 
@@ -249,15 +237,13 @@ export class PriceChartComponent {
     const n = pts.length;
 
     if (n === 0) {
-      return { gridLines: [], refLines: [], xLabels: [], candles: [], volBars: [], ptPath: null, simplePtPath: null };
+      return { gridLines: [], refLines: [], xLabels: [], candles: [], volBars: [], ptPath: null };
     }
 
-    // Price Y range: include OHLC extremes, SMAs, and both PT series
+    // Price Y range: include OHLC extremes, SMAs, and PT series
     const ptMap = new Map(this.ptSeries().map(p => [p.date, p.pt]));
-    const simplePtMap = new Map(this.simplePtSeries().map(p => [p.date, p.pt]));
     const ptNumbers = pts.map(p => ptMap.get(p.date)).filter((v): v is number => v != null);
-    const simplePtNumbers = pts.map(p => simplePtMap.get(p.date)).filter((v): v is number => v != null);
-    const refVals = [this.sma21(), this.sma50(), this.sma200(), ...ptNumbers, ...simplePtNumbers]
+    const refVals = [this.sma21(), this.sma50(), this.sma200(), ...ptNumbers]
       .filter((v): v is number => v != null);
     const [yMin, yMax] = niceRange([...pts.flatMap(p => [p.high, p.low]), ...refVals]);
 
@@ -329,14 +315,6 @@ export class PriceChartComponent {
     });
     const ptPath = ptPoints.length >= 2 ? smoothPath(ptPoints) : null;
 
-    // Simple (unweighted) analyst PT path
-    const simplePtPoints: { x: number; y: number }[] = [];
-    pts.forEach((p, i) => {
-      const v = simplePtMap.get(p.date);
-      if (v != null) simplePtPoints.push({ x: toX(i, n), y: toPriceY(v, yMin, yMax) });
-    });
-    const simplePtPath = simplePtPoints.length >= 2 ? smoothPath(simplePtPoints) : null;
-
     // 6 evenly-spaced date labels
     const labelCount = Math.min(6, n);
     const xLabels: XLabel[] = Array.from({ length: labelCount }, (_, i) => {
@@ -344,6 +322,6 @@ export class PriceChartComponent {
       return { x: +toX(idx, n).toFixed(1), label: fmtDate(pts[idx].date) };
     });
 
-    return { gridLines, refLines, xLabels, candles, volBars, ptPath, simplePtPath };
+    return { gridLines, refLines, xLabels, candles, volBars, ptPath };
   });
 }

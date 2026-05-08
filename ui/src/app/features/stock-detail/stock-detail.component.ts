@@ -259,58 +259,27 @@ export class StockDetailComponent implements OnInit {
 
   /**
    * Quality-weighted analyst PT for each trading day in priceHistory.
-   * Uses backend-computed qualityWeight so no domain calculations are needed in the frontend.
+   * Uses the backend-computed weekly series, interpolated to daily price dates.
    */
   readonly ptSeriesForPriceChart = computed<PtSeriesPoint[]>(() => {
-    const ratings = this.analystRatings()
-      .filter(r => r.priceTarget != null && r.ratingDate)
-      .sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
-    if (ratings.length === 0) return [];
-
-    return this.priceHistory()
-      .map(p => {
-        const available = ratings.filter(r => r.ratingDate <= p.date);
-        if (available.length === 0) return null;
-        const totalW = available.reduce((s, r) => s + r.qualityWeight, 0);
-        const pt = totalW > 0
-          ? available.reduce((s, r) => s + r.priceTarget! * r.qualityWeight, 0) / totalW
-          : available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
-        return { date: p.date, pt };
-      })
-      .filter((p): p is PtSeriesPoint => p !== null);
-  });
-
-  /** Simple (unweighted) average analyst PT for each trading day in priceHistory. */
-  readonly simplePtSeriesForPriceChart = computed<PtSeriesPoint[]>(() => {
-    const ratings = this.analystRatings()
-      .filter(r => r.priceTarget != null && r.ratingDate)
-      .sort((a, b) => a.ratingDate.localeCompare(b.ratingDate));
-    if (ratings.length === 0) return [];
-    return this.priceHistory()
-      .map(p => {
-        const available = ratings.filter(r => r.ratingDate <= p.date);
-        if (available.length === 0) return null;
-        const pt = available.reduce((s, r) => s + r.priceTarget!, 0) / available.length;
-        return { date: p.date, pt };
-      })
-      .filter((p): p is PtSeriesPoint => p !== null);
-  });
-  /** Latest quality-weighted analyst PT from the backend-computed weekly series. */
-  readonly weightedPt = computed<number | null>(() => {
     const series = this.analystPtSeries();
-    if (series.length === 0) return null;
-    const latest = series[series.length - 1];
-    return latest.qualityWeightedPt > 0 ? latest.qualityWeightedPt : null;
-  });
+    if (series.length === 0) return [];
 
-  /** Weighted upside % relative to current price. */
-  readonly weightedPtUpside = computed<number | null>(() => {
-    const pt = this.weightedPt();
-    const price = this.stock()?.currentPrice;
-    if (pt == null || !price || price <= 0) return null;
-    return (pt - price) / price;
+    // Build a lookup: for each price date, find the latest weekly snapshot
+    return this.priceHistory()
+      .map(p => {
+        const pDate = p.date;
+        // Find latest series point on or before this price date
+        let best: AnalystPtSeriesPoint | null = null;
+        for (const s of series) {
+          if (s.weekStart <= pDate) best = s;
+          else break;
+        }
+        if (!best || best.snapshot.weightedPt <= 0) return null;
+        return { date: p.date, pt: best.snapshot.weightedPt };
+      })
+      .filter((p): p is PtSeriesPoint => p !== null);
   });
-
   readonly growthScore      = computed(() =>
     this.scoreDimensions().find(d => d.label.toLowerCase().includes('growth'))?.score ?? null);
   readonly sentimentScore   = computed(() =>

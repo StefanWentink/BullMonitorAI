@@ -5,8 +5,9 @@ import { AnalystRating, AnalystPtSeriesPoint, StockPricePoint } from '../../../c
 interface PtPoint {
   weekKey: string;
   x: number;   // date-based SVG X position
-  simplePt: number;
+  rawPt: number;
   weightedPt: number;
+  topAnalystPt: number | null;
 }
 
 interface AnalystDot {
@@ -110,8 +111,9 @@ export class AnalystPtChartComponent {
       .map(p => ({
         weekKey:    p.weekStart,
         x:          L + ((new Date(p.weekStart).getTime() - dr.min) / dr.span) * CW,
-        simplePt:   p.simplePt,
-        weightedPt: p.qualityWeightedPt,
+        rawPt:      p.snapshot.rawPt,
+        weightedPt: p.snapshot.weightedPt,
+        topAnalystPt: p.snapshot.topAnalystPt,
       }));
   });
 
@@ -121,7 +123,7 @@ export class AnalystPtChartComponent {
     if (pts.length === 0 && dotPts.length === 0) return { min: 0, range: 1 };
     const p = this.price();
     const priceCloses = this.priceHistory().map(h => h.close);
-    const all = [...pts.flatMap(pt => [pt.simplePt, pt.weightedPt]), ...dotPts, ...priceCloses];
+    const all = [...pts.flatMap(pt => [pt.rawPt, pt.weightedPt, ...(pt.topAnalystPt != null ? [pt.topAnalystPt] : [])]), ...dotPts, ...priceCloses];
     if (p != null) all.push(p);
     const mn = Math.min(...all) * 0.95;
     const mx = Math.max(...all) * 1.05;
@@ -181,11 +183,11 @@ export class AnalystPtChartComponent {
     return lines;
   });
 
-  readonly simpleLine = computed(() => {
+  readonly rawLine = computed(() => {
     const pts = this.series();
     if (pts.length < 2) return null;
     const { min, range } = this.priceRange();
-    return smoothPath(pts.map(pt => ({ x: pt.x, y: ptY(pt.simplePt, min, range) })));
+    return smoothPath(pts.map(pt => ({ x: pt.x, y: ptY(pt.rawPt, min, range) })));
   });
 
   readonly weightedLine = computed(() => {
@@ -193,6 +195,13 @@ export class AnalystPtChartComponent {
     if (pts.length < 2) return null;
     const { min, range } = this.priceRange();
     return smoothPath(pts.map(pt => ({ x: pt.x, y: ptY(pt.weightedPt, min, range) })));
+  });
+
+  readonly topAnalystLine = computed(() => {
+    const pts = this.series().filter(pt => pt.topAnalystPt != null);
+    if (pts.length < 2) return null;
+    const { min, range } = this.priceRange();
+    return smoothPath(pts.map(pt => ({ x: pt.x, y: ptY(pt.topAnalystPt!, min, range) })));
   });
 
   readonly currentPriceY = computed<number | null>(() => {

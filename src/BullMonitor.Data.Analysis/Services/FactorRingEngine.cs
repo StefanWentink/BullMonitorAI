@@ -64,12 +64,16 @@ internal static class FactorRingEngine
             data, quality, compoundingQuality, growth, valueCatalyst,
             momentum, smartMoney, conviction, estimateEngine, options);
 
-        // ── Conviction Modifiers (episodic events) ───────────────────────────────────
-        // Computed after fourPillar so modifiers can check pillar scores/velocities for refined signals
+        // ── Coherence Bridge (cross-pillar agreement/contradiction) ─────────────────
+        // Continuous multiplier replacing 5 former binary additive modifiers.
+        // Range [0.70, 1.15]: contradiction penalises, confirmation rewards.
+        var coherenceBridge = ComputeCoherenceBridge(data, fourPillar);
+
+        // ── Conviction Modifiers (episodic-only events) ──────────────────────────────
         var modifiers = ComputeConvictionModifiers(data, quality, estimateEngine, forwardMomentum, fourPillar);
         var modifierSum = modifiers.Sum(m => m.Points);
         double? adjustedConviction = convictionScore.HasValue
-            ? Math.Clamp(Math.Round(convictionScore.Value + modifierSum, 1), 0, 100)
+            ? Math.Clamp(Math.Round(convictionScore.Value * coherenceBridge + modifierSum, 1), 0, 100)
             : null;
 
         // ── Dimension lists for two-ring display ─────────────────────────────────
@@ -834,6 +838,95 @@ internal static class FactorRingEngine
         return (foundation, opportunity, fDims, oDims);
     }
 
+    // ── Coherence Bridge ──────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Cross-pillar coherence bridge — continuous multiplier [0.70, 1.15] applied to ConvictionScore.
+    /// <para>
+    /// Absorbs 5 former binary additive modifiers (E-01) into a single continuous signal:
+    /// <list type="bullet">
+    ///   <item><b>SqueezeSetup</b>: high short float + insiders buying + strong estimates = asymmetric upside</item>
+    ///   <item><b>TrendConfirmed</b>: momentum + velocity + smart money all aligned = strongest buy signal</item>
+    ///   <item><b>OverextensionRisk</b>: RSI &gt; 70, near 52W high, above PT, shorts rising = mean reversion likely</item>
+    ///   <item><b>MomentumDivergence</b>: score velocity stalled while price momentum elevated = correction risk</item>
+    ///   <item><b>HostileEnvironment</b>: Environment pillar &lt; 30 = unsupportive market structure</item>
+    /// </list>
+    /// </para>
+    /// <para>
+    /// The multiplicative form is preferable to additive modifiers because the impact scales with
+    /// the underlying score: a 5% penalty on a 90 conviction is -4.5 pts, on a 40 conviction is -2 pts.
+    /// This matches reality — high-conviction stocks lose more absolute value from contradiction.
+    /// </para>
+    /// </summary>
+    private static double ComputeCoherenceBridge(StockAnalysisData data, FourPillarResult? fourPillar)
+    {
+        var fv = data.LatestFinviz;
+        double multiplier = 1.0;
+
+        // ── Confirmation signals (bonus) ─────────────────────────────────────────
+
+        // TrendConfirmed: momentum, velocity, smart money all aligned
+        // Former modifier gave +6 pts; now ×1.08–1.12 (equivalent at score 50–75)
+        var velocity = data.ScoreVelocity?.ScoreTrend;
+        var rsi = fv?.Rsi14;
+        if (velocity >= 0.10
+            && fourPillar?.TrajectoryScore >= 60
+            && fourPillar?.EnvironmentScore >= 55)
+        {
+            multiplier *= fourPillar.TrajectoryScore >= 75 && fourPillar.EnvironmentScore >= 70
+                ? 1.12  // strong confirmation
+                : 1.08; // moderate confirmation
+        }
+
+        // SqueezeSetup: short float + insiders + estimates = asymmetric risk
+        var tr = data.LatestTipRanks;
+        var siPct = fv?.ShortFloat ?? (tr?.ShortInterestPercent is decimal si ? (double)si : (double?)null);
+        var (svr5, svr20) = StockScoringEngine.ComputeSvrAverages(data.ShortVolumeDaily);
+        var shortsIncreasing = svr5.HasValue && svr20.HasValue && svr5.Value > svr20.Value;
+        var insiderBuyCount = data.InsiderTransactions.Count(t => t.TransactionType is "Buy");
+
+        if (siPct >= 0.20 && insiderBuyCount >= 1 && shortsIncreasing
+            && fourPillar?.TrajectoryScore >= 55)
+        {
+            multiplier *= 1.10; // squeeze asymmetry premium
+        }
+
+        // ── Contradiction signals (penalty) ──────────────────────────────────────
+
+        // HostileEnvironment: Environment pillar very low
+        // Former modifier gave -6 pts; now ×0.88–0.94
+        if (fourPillar?.EnvironmentScore is double env and < 30)
+        {
+            multiplier *= env < 15 ? 0.88 : 0.92;
+        }
+
+        // OverextensionRisk: multiple exhaustion signals firing
+        {
+            int signals = 0;
+            if (rsi >= 70) signals++;
+            if (fv?.FiftyTwoWeekHighDistance is >= -0.03) signals++;
+            if (tr?.AnalystPriceTarget is decimal apt and > 0 && data.LatestPrice?.Close is decimal price and > 0
+                && (double)price > (double)apt) signals++;
+            if (shortsIncreasing) signals++;
+            if (fourPillar?.EnvironmentScore < 20) signals++;
+
+            if (signals >= 3)
+            {
+                multiplier *= signals >= 4 ? 0.86 : 0.92;
+            }
+        }
+
+        // MomentumDivergence: velocity stalled but price momentum still elevated
+        if (velocity is <= 0 and >= -0.15
+            && fourPillar?.EnvironmentScore >= 55
+            && rsi >= 60)
+        {
+            multiplier *= 0.94;
+        }
+
+        return Math.Clamp(multiplier, 0.70, 1.15);
+    }
+
     // ── ConvictionModifiers ───────────────────────────────────────────────────────
 
     /// <summary>
@@ -854,26 +947,14 @@ internal static class FactorRingEngine
         var context = ModifierContext.Create(data, quality, estimateEngine, forwardMomentum, fourPillar);
         var result = new List<ConvictionModifier>();
 
-        // Bonuses
-        CheckSqueezeSetup(context, result);
-        CheckInsiderCluster(context, result);
-        CheckPostEarningsCatalyst(context, result);
+        // Episodic-only modifiers (genuinely time-bound events not captured by pillars/bridge).
+        // Cross-pillar modifiers (SqueezeSetup, TrendConfirmed, OverextensionRisk, MomentumDivergence,
+        // HostileEnvironment) were absorbed into ComputeCoherenceBridge in E-01.
+        // Redundant/duplicate modifiers (TimingEdgeExpired, WeakFoundation, LosingRecognition,
+        // InsiderCluster, DistributionDays, PostEarningsCatalyst, AnalystCeiling) removed in E-01.
         CheckFoundationRising(context, result);
-        CheckTrendConfirmed(context, result);
-
-        // Sell signals / penalties
-        CheckOverextensionRisk(context, result);
-        CheckMomentumDivergence(context, result);
-        CheckDistributionDays(context, result);
         CheckEarningsDue(context, result);
         CheckFoundationFalling(context, result);
-        CheckAnalystCeiling(context, result);
-
-        // Four-pillar specific
-        CheckTimingEdgeExpired(context, result);
-        CheckWeakFoundation(context, result);
-        CheckLosingRecognition(context, result);
-        CheckHostileEnvironment(context, result);
 
         return result;
     }
@@ -951,43 +1032,6 @@ internal static class FactorRingEngine
         }
     }
 
-    private static void CheckSqueezeSetup(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.ShortInterestPercent >= 0.20 && context.InsiderBuyCount >= 1
-            && context.EstimateEngineScore >= 60 && context.ShortsIncreasing)
-        {
-            result.Add(new ConvictionModifier(
-                "SqueezeSetup", "Squeeze Setup", "🔥",
-                $"Short float {context.ShortInterestPercent * 100:F0}% (rising SVR) + insider buying + strong estimates. Active short accumulation near a catalyst creates asymmetric squeeze risk.",
-                +6, ConvictionSignalType.Buy));
-        }
-    }
-
-    private static void CheckInsiderCluster(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.InsiderBuyCount >= 3 && context.RecentDistinctBuyers >= 2)
-        {
-            result.Add(new ConvictionModifier(
-                "InsiderCluster", "Insider Cluster", "🏦",
-                $"{context.RecentDistinctBuyers} distinct insiders bought recently ({context.InsiderBuyCount} transactions). Cluster buying is the strongest insider signal (Lakonishok & Lee 2001).",
-                +5, ConvictionSignalType.Accumulate));
-        }
-    }
-
-    private static void CheckPostEarningsCatalyst(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.LatestSurprise is not > 5.0 || context.PtBurst is not > 0.10)
-            return;
-
-        var displaySurprise = Math.Min(context.LatestSurprise.Value, 300.0);
-        var suffix = context.LatestSurprise.Value > 300.0 ? "+" : "";
-        int dynamicBonus = context.PtBurst >= 0.50 ? 6 : context.PtBurst >= 0.25 ? 4 : 2;
-        result.Add(new ConvictionModifier(
-            "PostEarningsCatalyst", "Post-Earnings Catalyst", "📈",
-            $"EPS beat of {displaySurprise:F0}%{suffix} + analysts raised targets. Post-earnings drift is strongest in the first two weeks after a beat (Bernard & Thomas 1989).",
-            dynamicBonus, ConvictionSignalType.Accumulate));
-    }
-
     private static void CheckFoundationRising(in ModifierContext context, List<ConvictionModifier> result)
     {
         if (context.Velocity >= 0.15)
@@ -997,75 +1041,6 @@ internal static class FactorRingEngine
                 $"Overall ring score accelerating (+{context.Velocity:F2} pts/day over 20 days). Systematic multi-dimensional improvement is rare and highly predictive.",
                 +3, ConvictionSignalType.Accumulate));
         }
-    }
-
-    private static void CheckTrendConfirmed(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.Velocity >= 0.10
-            && (context.PriceMomentumScore ?? 0) >= 72
-            && (context.SmartMoneyScore ?? 0) >= 60)
-        {
-            result.Add(new ConvictionModifier(
-                "TrendConfirmed", "Confirmed Trend", "🚀",
-                $"Price momentum ({context.PriceMomentumScore:F0}), rising score velocity (+{context.Velocity:F2}/day) and smart money flow ({context.SmartMoneyScore:F0}) are all aligned. This compound pattern is the strongest multi-factor buy signal.",
-                +6, ConvictionSignalType.Buy));
-        }
-    }
-
-    private static void CheckOverextensionRisk(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        int signals = 0;
-        if (context.Rsi >= 70) signals++;
-        if (context.HighDistance is >= -0.03) signals++;
-        if (context.PriceAboveTarget >= 0) signals++;
-        if (context.ShortsIncreasing) signals++;
-
-        var environmentRisk = context.FourPillar?.EnvironmentScore < 20;
-        if (environmentRisk is true) signals++;
-
-        if (signals < 3) return;
-
-        var details = new List<string>();
-        if (context.Rsi >= 70) details.Add($"RSI={context.Rsi:F0}");
-        if (context.HighDistance is >= -0.03) details.Add($"52W high dist={context.HighDistance * 100:F1}%");
-        if (context.PriceAboveTarget >= 0) details.Add($"price {context.PriceAboveTarget * 100:F0}% above PT");
-        if (context.ShortsIncreasing) details.Add("shorts rising");
-        if (environmentRisk is true) details.Add($"Environment={context.FourPillar?.EnvironmentScore:F0}");
-
-        int penalty = signals >= 4 ? -10 : -7;
-        result.Add(new ConvictionModifier(
-            "OverextensionRisk", "Overextension Risk", "🔻",
-            $"Technical overextension: {string.Join(", ", details)}. " +
-            $"Mean reversion is likely when {signals}/{(environmentRisk is true ? 5 : 4)} exhaustion signals fire simultaneously. " +
-            $"Consider taking profits or tightening stops (Jegadeesh 1990 short-term reversal effect).",
-            penalty, ConvictionSignalType.TakeProfit));
-    }
-
-    private static void CheckMomentumDivergence(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.Velocity is <= 0 and >= -0.15
-            && (context.PriceMomentumScore ?? 0) >= 65
-            && context.Rsi >= 60)
-        {
-            result.Add(new ConvictionModifier(
-                "MomentumDivergence", "Momentum Divergence", "⚡",
-                $"Score velocity stalled ({context.Velocity:F2}/day) while price momentum remains elevated ({context.PriceMomentumScore:F0}). " +
-                $"Divergence between fundamental trajectory and price often precedes corrections.",
-                -4, ConvictionSignalType.ReducePosition));
-        }
-    }
-
-    private static void CheckDistributionDays(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.DistributionDayCount < 4) return;
-
-        var severity = context.DistributionDayCount >= 6 ? ConvictionSignalType.Exit : ConvictionSignalType.ReducePosition;
-        int penalty = context.DistributionDayCount >= 6 ? -9 : context.DistributionDayCount >= 5 ? -7 : -5;
-        result.Add(new ConvictionModifier(
-            "DistributionDays", "Distribution Days", "🏚️",
-            $"{context.DistributionDayCount} distribution days in last 25 sessions. " +
-            $"Institutions are unloading — volume confirms the selling is real, not retail noise (O'Neil CAN SLIM).",
-            penalty, severity));
     }
 
     private static void CheckEarningsDue(in ModifierContext context, List<ConvictionModifier> result)
@@ -1093,66 +1068,6 @@ internal static class FactorRingEngine
             $"Ring score in a downtrend ({context.Velocity:F2} pts/day). Systematic deterioration across multiple dimensions. " +
             (context.Velocity <= -0.30 ? "Thesis is likely broken — exit." : "Reduce position or tighten stops."),
             penalty, severity));
-    }
-
-    private static void CheckAnalystCeiling(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.PriceAboveTarget >= 0.15)
-        {
-            result.Add(new ConvictionModifier(
-                "AnalystCeiling", "Above Analyst Ceiling", "🎯",
-                $"Price is {context.PriceAboveTarget * 100:F0}% above consensus PT (${context.ConsensusPriceTarget:F0}). " +
-                $"When the street is this far behind, either PTs must rise fast or the price corrects (Womack 1996).",
-                -5, ConvictionSignalType.TakeProfit));
-        }
-    }
-
-    private static void CheckTimingEdgeExpired(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.FourPillar?.TimingScore < 30)
-        {
-            result.Add(new ConvictionModifier(
-                "TimingEdgeExpired", "Timing Edge Expired", "⏰",
-                $"Timing score {context.FourPillar?.TimingScore:F0}. The fresh catalyst window has closed — " +
-                $"edge duration is typically 5-10 days. Consider reducing position.",
-                -6, ConvictionSignalType.ReducePosition));
-        }
-    }
-
-    private static void CheckWeakFoundation(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.FourPillar?.FoundationScore < 40)
-        {
-            result.Add(new ConvictionModifier(
-                "WeakFoundation", "Weak Foundation", "⚠️",
-                $"Foundation score {context.FourPillar?.FoundationScore:F0} (weak business quality). " +
-                $"Profitability, financial health, or competitive position concerns. Higher risk — size position accordingly.",
-                -8, ConvictionSignalType.ReducePosition));
-        }
-    }
-
-    private static void CheckLosingRecognition(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.FourPillar?.TrajectoryScore < 50)
-        {
-            result.Add(new ConvictionModifier(
-                "LosingRecognition", "Losing Recognition", "📉",
-                $"Trajectory score {context.FourPillar?.TrajectoryScore:F0}. Recognition is fading — " +
-                $"estimates flat or down, funds may be selling. Watch for further deterioration.",
-                -5, ConvictionSignalType.ReducePosition));
-        }
-    }
-
-    private static void CheckHostileEnvironment(in ModifierContext context, List<ConvictionModifier> result)
-    {
-        if (context.FourPillar?.EnvironmentScore < 30)
-        {
-            result.Add(new ConvictionModifier(
-                "HostileEnvironment", "Hostile Environment", "🌧️",
-                $"Environment score {context.FourPillar?.EnvironmentScore:F0}. Market structure unsupportive — " +
-                $"high volatility, distribution days, or risk-off sentiment. Reduce exposure until conditions improve.",
-                -6, ConvictionSignalType.ReducePosition));
-        }
     }
 
     /// <summary>

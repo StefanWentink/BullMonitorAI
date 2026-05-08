@@ -127,11 +127,11 @@ public class StockDetailResult
     public IReadOnlyList<AnalystRatingViewModel> AnalystRatings { get; init; } = [];
 
     /// <summary>
-    /// Weekly analyst PT consensus series from the earliest available rating through today.
-    /// Each point carries both the simple average and the quality-time-weighted average
-    /// so the chart only needs to map dates to SVG coordinates.
+    /// Weekly analyst PT time series from the earliest available rating through today.
+    /// Each point carries Raw, Weighted, and TopAnalyst PTs with metadata
+    /// so charts can render all three lines without domain logic.
     /// </summary>
-    public IReadOnlyList<AnalystPtSeriesPoint> AnalystPtSeries { get; init; } = [];
+    public IReadOnlyList<PriceTargetSeriesPoint> AnalystPtSeries { get; init; } = [];
 
     /// <summary>Zacks rank history (1 = Strong Buy, 5 = Strong Sell), oldest-first, up to 6 months back.</summary>
     public IReadOnlyList<RatingHistoryPoint> ZacksRankHistory { get; init; } = [];

@@ -12,12 +12,10 @@ namespace BullMonitor.Data.Analysis.Services;
 ///   <item><description>PT raise/lower classification</description></item>
 ///   <item><description>Analyst quality score (SR × AR formula)</description></item>
 ///   <item><description>Quality × time-decay weight</description></item>
-///   <item><description>Weekly PT consensus series (simple + quality-weighted)</description></item>
 /// </list>
 /// </summary>
 internal static class AnalystRatingViewModelBuilder
 {
-    private const int HardExpiryDays = 548; // 18 months
     private const double HalfLifeMonths = 6.0;
 
     // ── Public mapping API ────────────────────────────────────────────────────
@@ -55,54 +53,6 @@ internal static class AnalystRatingViewModelBuilder
         };
     }
 
-    /// <summary>
-    /// Builds the full weekly analyst PT consensus series from <paramref name="chartStart"/>
-    /// through today. Starting from the price-history window boundary ensures the PT line
-    /// covers the full chart from day one, even when no analyst ratings exist yet for early weeks
-    /// (those weeks produce no data point and the frontend interpolates or leaves a gap).
-    /// For each week the consensus is computed relative to that week's Wednesday reference point
-    /// (not today) so historical weeks reflect the analysts' standing <em>at that time</em>,
-    /// not discounted to the present.
-    /// </summary>
-    public static IReadOnlyList<AnalystPtSeriesPoint> BuildPtSeries(
-        IReadOnlyList<TipRanksAnalystRating> ratings,
-        DateOnly chartStart)
-    {
-        var withPt = ratings
-            .Where(r => r.PriceTarget != null && r.Date != default)
-            .ToList();
-
-        if (withPt.Count == 0) return [];
-
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
-        var weeks = EnumerateWeekStarts(chartStart, today);
-        var points = new List<AnalystPtSeriesPoint>(weeks.Count);
-
-        foreach (var wk in weeks)
-        {
-            // Mid-week proxy: Wednesday of this week.
-            var wkRef = wk.AddDays(3);
-            var hardExpiryStart = wkRef.AddDays(-HardExpiryDays);
-
-            var ptRatings = withPt
-                .Where(r => r.Date <= wkRef && r.Date >= hardExpiryStart)
-                .ToList();
-
-            if (ptRatings.Count == 0) continue;
-
-            var simple = (decimal)(ptRatings.Sum(r => (double)r.PriceTarget!.Value) / ptRatings.Count);
-            var totalW = ptRatings.Sum(r => ComputeWeight(r, wkRef));
-            var weighted = totalW > 0
-                ? (decimal)(ptRatings.Sum(r => (double)r.PriceTarget!.Value * ComputeWeight(r, wkRef)) / totalW)
-                : simple;
-
-            points.Add(new AnalystPtSeriesPoint(wk, simple, weighted));
-        }
-
-        return points;
-    }
-
     // ── Rating-score mapping ──────────────────────────────────────────────────
 
     /// <summary>
@@ -136,24 +86,5 @@ internal static class AnalystRatingViewModelBuilder
         var monthsOld = Math.Max(0, (refDateUtc - ratingDt).TotalDays / 30.44);
         var qFactor = StockScoringEngine.ComputeAnalystQualityScore(r.AnalystSuccessRate, r.AnalystAvgReturn) / 100.0;
         return qFactor * Math.Exp(-monthsOld / HalfLifeMonths);
-    }
-
-    // ── Week enumeration ──────────────────────────────────────────────────────
-
-    /// <summary>Returns the Sunday that starts the ISO week containing <paramref name="d"/>.</summary>
-    private static DateOnly SundayOf(DateOnly d)
-        => d.AddDays(-(int)d.DayOfWeek);
-
-    private static List<DateOnly> EnumerateWeekStarts(DateOnly earliest, DateOnly today)
-    {
-        var weeks = new List<DateOnly>();
-        var cursor = SundayOf(earliest);
-        var end = SundayOf(today);
-        while (cursor <= end)
-        {
-            weeks.Add(cursor);
-            cursor = cursor.AddDays(7);
-        }
-        return weeks;
     }
 }
