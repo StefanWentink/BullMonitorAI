@@ -4,6 +4,17 @@
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
 - Always create skill files for new technical domains. Each skill file should provide a detailed technical reference for the area it covers.
 
+## Cleaning Routine Methodology
+- BullMonitor uses a structured "Cleaning Routine" methodology for codebase improvements (documented in `.github/skills/code-health-analysis/SKILL.md v2.0`). The sequence is: 
+  - **CR-0 Analyze**
+  - **CR-1 Dead Code**
+  - **CR-2 Extract Duplications**
+  - **CR-3 Structural Changes**
+  - **CR-4 Complexity Hotspots**
+  - **CR-5 Remaining Warnings**
+  - **CR-6 Verify**
+- Never skip steps or reorder. Each step has a gate condition that must be met before proceeding.
+
 ## Naming Conventions
 - Primary-constructor parameters: **PascalCase** (C# 14 convention for primary constructors) — these are fields.
 - Regular method parameters: **camelCase**.
@@ -127,17 +138,6 @@ Front-end: Angular 19 standalone components with signals.
 - **TipRanks**: uses cookie-based auth; `FetchPayloadModels` can be called for any tab name without code changes.
 - `StockAnalysisQuery.GetPriceAnchors` uses two separate window queries (GROUP BY + ROW_NUMBER) which SQL Server handles efficiently; avoid loading full price history for RS computation.
 - RS Rating percentile is computed in a single in-process O(N log N) sort after the two batch DB queries — no additional DB round-trips.
-
----
-
-## EF / Migrations
-- Entities live in `BullMonitor.Data.Abstractions/Entities/`.
-- Fluent configuration lives in `BullMonitor.Data.EF/Configurations/`.
-- Add migrations with: `dotnet ef migrations add <Name> --project src\BullMonitor.Data.EF --startup-project src\BullMonitor.Api`
-- Migrations are **never manually written** — always generated via `dotnet ef`.
-
----
-
 ## Angular / Frontend
 - Use **signals** (`signal`, `computed`) — no RxJS `BehaviorSubject` for local component state.
 - Standalone components only (`standalone: true`).

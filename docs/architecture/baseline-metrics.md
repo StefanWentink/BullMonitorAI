@@ -163,13 +163,99 @@ These generate 48 CS0618 warnings throughout the build (down from 82 after test 
 
 ---
 
-## 10. Quick Wins (Low Effort, High Noise Reduction)
+## 10. Duplication Analysis — Structural Clones
+
+### 10a. Utility Methods Duplicated Across Files
+
+| Method | Duplicated in | Fix |
+|---|---|---|
+| **`OlsSlope`** | `StockScoringEngine`, `FourPillarEngine`, `EdgarMetricsComputer`, `VelocityComputer` (4×) | Extract to `MathUtilities` static class in `BullMonitor.Common` |
+| **`CalculateConsensusRating`** | `FmpRatingExtensions`, `YahooQuoteSummaryResultExtensions` (2×) | Extract to `ConsensusHelper` in `Mine.Abstractions` |
+| **`DetermineRatingAction`** | `FmpRatingExtensions`, `YahooQuoteSummaryResultExtensions` (2×) | Same — `ConsensusHelper` |
+| **`NormalizeConsensusLabel`** | `TipRanksRatingExtensions`, `TipRanksSnapshotExtensions` (2×) | Single location in `TipRanksRatingExtensions` |
+| **`ParseDate` / `ParseDecimal` / `ParseLong`** | `FinvizParsingExtensions`, `ZacksParsingHelper` (2×) | Extract to `ParsingHelper` in `Mine.Abstractions` |
+| **`ParseMarketCap`** | `ZacksEarningsExtensions`, `ZacksSnapshotExtensions` (2×) | Single location in Zacks shared helper |
+| **`TryParseDate`** | `TipRanksDividendExtensions`, `TipRanksHedgeFundExtensions`, `TipRanksOptionsActivityExtensions` (3×) | Extract to `TipRanksDateHelper` |
+| **`ToLatestPrice`** | `FmpHistoricalPriceExtensions`, `TipRanksPriceExtensions`, `ZacksPriceExtensions` (3×) | Common price mapping extension |
+| **`ToPriceHistory`** | `TipRanksPriceExtensions`, `ZacksPriceExtensions` (2×) | Common price mapping extension |
+| **`ToRatingConsensus`** | `FmpRatingExtensions`, `TipRanksRatingExtensions`, `YahooExtensions`, `ZacksRatingExtensions` (4×) | Shared `RatingConsensusMapper` |
+| **`ToRatingEvents`** | `FmpRatingExtensions`, `TipRanksRatingExtensions`, `YahooExtensions` (3×) | Shared mapper |
+| **`ExtractLatestPrice` / `IsUnauthorized`** | `YahooFinanceBenchmarkProvider`, `YahooFinanceProvider` (2×) | Extract to shared Yahoo base or helper |
+| **`ComputeDistributionDays`** | `FactorRingEngine`, `FourPillarEngine` (2×) | Single location |
+
+**Total: 15+ methods duplicated across 2–4 files each.**
+
+### 10b. Import Service Structural Duplication
+
+Four import services (`FmpRatingImportService`, `ZacksRatingImportService`, `FinvizSnapshotImportService`, `YahooRatingImportService`) are **structurally identical** — same constructor shape, same `BuildRequestAsync` and `ToEntity` pattern, 37 LOC each. The only differences are:
+- The generic type parameters (`FmpData`/`FmpRating` vs `ZacksData`/`ZacksRating` etc.)
+- The `ToEntity` extension method called
+
+This is correct use of `RatingImportServiceBase<TData, TEntity>` (template method pattern). **Not a duplication problem** — the base class handles the skeleton. `TipRanksRatingImportService` is the only variant with additional logic (`AlsoSync` for price history).
+
+### 10c. Scoring Engine Static File Overlap
+
+| File | Static Methods | LOC | Role |
+|---|---|---|---|
+| `StockScoringEngine.cs` | 46 | 1919 | Legacy + ring-era scoring |
+| `FourPillarEngine.cs` | 44 | 1372 | Four-pillar computation |
+| `FactorRingEngine.cs` | 23 | 956 | Factor ring with ConvictionScore |
+| `ScoringCurves.cs` | 58 | 987 | Curve definitions |
+
+These 4 files total **5,234 LOC** of pure static scoring logic. Shared methods (`OlsSlope`, `ComputeDistributionDays`) should be extracted. The `StockScoringEngine` legacy path should be removed (#13).
+
+---
+
+## 11. Structural Improvement Opportunities
+
+### 11a. Missing Abstractions — Extract to Shared Utilities
+
+| New Class | Location | Methods to Extract |
+|---|---|---|
+| `MathUtilities` | `BullMonitor.Common` | `OlsSlope`, `WeightedAverage`, `Percentile` |
+| `ParsingHelper` | `BullMonitor.Mine.Abstractions` | `ParseDate`, `ParseDecimal`, `ParseLong`, `ParseMarketCap` |
+| `ConsensusHelper` | `BullMonitor.Mine.Abstractions` | `CalculateConsensusRating`, `DetermineRatingAction`, `NormalizeConsensusLabel` |
+| `TipRanksDateHelper` | `BullMonitor.Mine.TipRanks` | `TryParseDate` (3 copies) |
+| `PriceMappingExtensions` | `BullMonitor.Mine.Abstractions` | `ToLatestPrice`, `ToPriceHistory`, `ToStockPrices` (shared interface) |
+
+### 11b. God Class Decomposition — `StockAnalysisService`
+
+`StockAnalysisService` (1168 LOC, coupling 101) mixes:
+- Ranked stock queries → extract `RankedStockQuery`
+- Detail mapping → extract `StockDetailMapper`
+- Summary mapping → extract `StockSummaryMapper`
+- Momentum watch → extract `MomentumWatchService`
+- ML leaderboard → move to `MlService`
+- `UseRingEngine` branching → remove (#13)
+
+### 11c. Endpoint Business Logic Extraction
+
+`PortfolioEndpoints.GetPortfolioSummaryAsync` (CC 36, cognitive 45) contains:
+- Transaction grouping, P&L calculation, EUR conversion, unrealized gain/loss
+- Should be extracted to `PortfolioSummaryService` in `BullMonitor.Data.Analysis`
+
+### 11d. Scoring Engine File Consolidation (post-#13)
+
+After removing the legacy path:
+- `StockScoringEngine.cs` should contain only the ring-engine `Compute` entry point
+- `FourPillarEngine.cs` handles pillar computation
+- `FactorRingEngine.cs` handles ring aggregation + conviction
+- Shared helpers (`OlsSlope`, `ComputeDistributionDays`) move to `MathUtilities`
+
+---
+
+## 12. Quick Wins (Low Effort, High Noise Reduction)
 
 | Action | Warnings eliminated | Effort |
 |---|---|---|
 | Remove `UseRingEngine` flag (#13) | ~10 CC + 8 branches | Medium |
-| Remove `[Obsolete]` fields + migration (#13) | 82 CS0618 | Medium |
+| Remove `[Obsolete]` fields + migration (#13) | 48 CS0618 | Medium |
+| Extract `OlsSlope` to `MathUtilities` | 3 duplications | Trivial |
+| Extract `CalculateConsensusRating`/`DetermineRatingAction` | 4 duplications | Trivial |
+| Extract `ParseDate`/`ParseDecimal`/`ParseLong` | 6 duplications | Small |
+| Extract `TryParseDate` (TipRanks) | 2 duplications | Trivial |
 | Extract `ComputeConvictionModifiers` into sub-methods | 2 warnings (CC 89, Cog 72) | Small |
+| Move `GetPortfolioSummaryAsync` logic to service | 1 warning (CC 36, Cog 45) | Small |
 | Add `string.Contains(char)` overloads | 42 S6580 | Trivial |
-| Remove commented-out code | 28 S125 | Trivial |
-| Remove unused locals/params | 62 (S1481+S1172) | Trivial |
+| Remove commented-out code | 26 S125 | Trivial |
+| Remove unused locals/params | 54 (S1481+S1172) | Trivial |

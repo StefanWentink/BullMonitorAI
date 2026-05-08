@@ -256,11 +256,12 @@ Feature vector: 9 ring sub-node scores (already normalized 0–100). EDGAR/Finvi
 - [x] Generate initial baseline metrics report and commit to `docs/architecture/baseline-metrics.md`. ✅
 
 **Phase A — Static Analysis & Metrics (week 1)**
-- [x] Run complexity analysis (cyclomatic + cognitive) on all services. Identify methods exceeding CC > 15. ✅ 48 CA1502 + 80 S3776 warnings catalogued.
-- [ ] Run duplication detection (semantic, not just text). Flag any provider/import service with >30% structural overlap.
+- [x] Run complexity analysis (cyclomatic + cognitive) on all services. Identify methods exceeding CC > 15. ✅ 46 CA1502 + 72 S3776 warnings catalogued.
+- [x] Run duplication detection (semantic, not just text). Flag any provider/import service with >30% structural overlap. ✅ 15+ duplicated static methods found across 2-4 files each. Import services correctly use base class — not duplicated.
 - [ ] Dependency graph: map project references and identify any circular or unnecessarily tight coupling.
 - [x] Method length audit: flag methods > 80 lines (likely candidates for extract-method refactors). ✅ Top 9 files > 500 LOC identified.
 - [x] Count conditional branches guarded by `UseRingEngine` or other obsolete flags — quantify cleanup scope. ✅ 14 refs across 6 files, 8 in StockAnalysisService.
+- [x] Structural improvement analysis: identify missing abstractions, inheritance opportunities, and utility extraction candidates. ✅ 5 new utility classes proposed, god class decomposition plan, endpoint logic extraction.
 
 **Phase B — I/O & Query Pattern Audit (week 1–2)**
 - [ ] Trace the full recalculation path: how many DB round-trips per stock? Per batch? Document the N+1 patterns.
@@ -278,16 +279,123 @@ Feature vector: 9 ring sub-node scores (already normalized 0–100). EDGAR/Finvi
 
 ---
 
+## 🧹 Cleaning Routine — Execution Plan
+
+**Methodology**: `.github/skills/code-health-analysis/SKILL.md` §Cleaning Routine  
+**Baseline**: `docs/architecture/baseline-metrics.md` (893 warnings, 134 structural)
+
+This plan subsumes #13 (Legacy Cleanup) and the refactoring portion of #16. Each step is a gate — do not proceed until the gate condition is met.
+
+### CR-0: Analyze & Document Baseline ✅
+- [x] Build with all analyzers → 893 warnings catalogued
+- [x] Cognitive complexity hotspots ranked (72 S3776 warnings)
+- [x] Cyclomatic complexity hotspots ranked (46 CA1502 warnings)
+- [x] Class coupling violations ranked (16 CA1506 warnings)
+- [x] Duplication scan: 15+ methods duplicated across 2–4 files
+- [x] Feature flag debt: 14 `UseRingEngine` refs, 8 `[Obsolete]` fields
+- [x] File size audit: 9 files > 500 LOC
+- [x] Baseline document committed
+
+### CR-1: Remove Dead Code
+**Target**: Eliminate code that is never executed. Reduces noise for all subsequent steps.
+
+- [ ] **CR-1a**: Remove `UseRingEngine` feature flag and all conditional branches (14 refs, 6 files)
+- [ ] **CR-1b**: Remove `[Obsolete]` fields from `StockScoreHistory` (8 fields)
+- [ ] **CR-1c**: Remove `#pragma warning disable CS0618` blocks in `StockScoreSnapshotService`
+- [ ] **CR-1d**: Remove legacy scoring path from `StockScoringEngine` (the non-ring-engine `Compute`)
+- [ ] **CR-1e**: Remove `EffectiveScore` fallback (once legacy fields gone)
+- [ ] **CR-1f**: Remove legacy dimension properties from `InvestmentProfile` if referencing old weights
+- [ ] **CR-1g**: Generate EF migration to drop legacy columns
+- [ ] **CR-1h**: Remove commented-out code (26 S125 warnings)
+- [ ] **CR-1i**: Remove unused locals/fields/params (S1481 + S1172 + S4487 — ~76 warnings)
+
+**Gate**: Build succeeds. CS0618 warnings → 0. S125 → 0. `UseRingEngine` refs → 0.
+
+### CR-2: Extract Utility Duplications
+**Target**: Consolidate duplicated static methods into shared utility classes.
+
+- [ ] **CR-2a**: Create `MathUtilities` in `BullMonitor.Common` — extract `OlsSlope` from 4 files
+- [ ] **CR-2b**: Create `ParsingHelper` in `BullMonitor.Mine.Abstractions` — extract `ParseDate`, `ParseDecimal`, `ParseLong` from 2 files
+- [ ] **CR-2c**: Create `ConsensusHelper` in `BullMonitor.Mine.Abstractions` — extract `CalculateConsensusRating`, `DetermineRatingAction` from 2 files
+- [ ] **CR-2d**: Consolidate `NormalizeConsensusLabel` to single location in TipRanks
+- [ ] **CR-2e**: Consolidate `TryParseDate` to single location in TipRanks (3 copies)
+- [ ] **CR-2f**: Consolidate `ComputeDistributionDays` to single location
+- [ ] **CR-2g**: Consolidate `ExtractLatestPrice` / `IsUnauthorized` in Yahoo providers
+- [ ] **CR-2h**: Evaluate `ToRatingConsensus` (4 files) / `ToRatingEvents` (3 files) — shared mapper or provider-specific
+
+**Gate**: Re-run duplication scan → 0 duplicated static method names. Build succeeds.
+
+### CR-3: Apply Structural Changes
+**Target**: Decompose god classes, extract business logic from endpoints.
+
+- [ ] **CR-3a**: Decompose `StockAnalysisService` (coupling 101, 1168 LOC):
+  - Extract `StockDetailMapper` (handles `MapToDetail`, CC 39, coupling 51)
+  - Extract `StockSummaryMapper` (handles `MapToSummary`, CC 34)
+  - Extract `MomentumWatchService` (handles `GetMomentumWatch`, CC 41, coupling 45)
+  - Move ML leaderboard to `MlService` (coupling 43)
+- [ ] **CR-3b**: Extract `PortfolioSummaryService` from `PortfolioEndpoints.GetPortfolioSummaryAsync` (CC 36, cognitive 45)
+- [ ] **CR-3c**: Post-legacy cleanup: consolidate `StockScoringEngine.cs` — remove dead legacy methods, keep ring-engine entry point only
+
+**Gate**: CA1506 class coupling > 50 → 0 types. No endpoint handler with CC > 15. Build succeeds.
+
+### CR-4: Address Complexity Hotspots (Top 10)
+**Target**: Reduce the worst methods below CC 20 / cognitive 25.
+
+Work through descending by cognitive complexity:
+
+| # | Method | Cog | CC | Approach |
+|---|---|---|---|---|
+| 1 | `FactorRingEngine.ComputeConvictionModifiers` | 72 | 89 | Extract 4–5 sub-methods per modifier category |
+| 2 | `StockScoringEngine.ComputeInsights` | 55 | 59 | Extract insight builders per dimension |
+| 3 | `PortfolioIntelligenceService.ProactiveSwitchOpportunities` | 38 | — | Guard clauses + extract filter/sort helpers |
+| 4 | `EdgarMetricsComputer.ComputePiotroski` | 36 | 39 | Extract 9 sub-checks as individual methods |
+| 5 | `TipRanksPayloadDto.ToSnapshotData` | 30 | 96 | Extract field-group builders |
+| 6 | `SectorIndustryMatcher.Match` | 28 | — | Dictionary lookup instead of switch |
+| 7 | `StockScoringEngine.ComputeAnalystConviction` | 25 | — | Extract leaf computations |
+| 8 | `StockPriceImportService` (method at :119) | 25 | — | Guard clauses + early returns |
+| 9 | `ToRatingEntity` | — | 77 | Extract field-group mappers |
+| 10 | `MlTrainingDataQuery` (method at :256) | 38 | — | Extract query-building sub-methods |
+
+**Gate**: Zero methods with CC > 25. S3776 cognitive warnings < 20. Build succeeds.
+
+### CR-5: Address Remaining Warnings
+**Target**: Clean up low-severity warnings.
+
+- [ ] **CR-5a**: `string.Contains(char)` overloads (42 S6580)
+- [ ] **CR-5b**: Nested ternary simplification (52 S3358)
+- [ ] **CR-5c**: Nested code blocks (22 S1199) — flatten with guard clauses
+- [ ] **CR-5d**: Redundant boolean expressions (8 S1125)
+- [ ] **CR-5e**: Nullable annotations (182 CS8669) — assess and fix or suppress
+
+**Gate**: Total warnings < 300 (from 893).
+
+### CR-6: Verify & Document
+- [ ] Re-run full build → new warning count
+- [ ] Re-run duplication scan → confirm zero duplicates
+- [ ] Update `docs/architecture/baseline-metrics.md` with post-cleanup numbers
+- [ ] Summary comparison:
+
+| Metric | Before | Target |
+|---|---|---|
+| Total warnings | 893 | < 300 |
+| Structural (S3776+CA1502+CA1506) | 134 | < 30 |
+| Duplicated methods | 15+ | 0 |
+| Feature flag branches | 14 | 0 |
+| God classes (coupling > 50) | 1 | 0 |
+| CS0618 obsolete | 48 | 0 |
+
+---
+
 ## 📋 Priority Order (Recommended Execution Sequence)
 
 | Priority | Item | Rationale |
 |---|---|---|
-| **1** | **#16 — Architecture Analysis** | Research-first: understand the codebase's real problems before changing anything. Informs all subsequent work. |
-| **2** | **#13 — Legacy Cleanup** | Removes dead code, reduces CC, eliminates `UseRingEngine` branches. Makes every other change simpler and safer. Unblocks clean migrations. |
-| **3** | **#14 — Timing & Environment Leaf Depth** | Scoring quality improvement. Timing pillar is structurally capped at ~55 — fixing this improves ConvictionScore discrimination for all stocks. |
-| **4** | **#15 — Better Alternatives Redesign** | Portfolio intelligence depends on multi-factor comparison, not single-metric velocity. High user-facing value. |
-| **5** | **#12 — ML Training** | Requires stable scoring (post #13/#14) and sufficient history. Feature vector is ready; just needs training pipeline execution. |
-| **6** | **#7 — Watchlist with Entry Targets** | Small feature, high usability. Independent of scoring changes. Can be done in a single sprint. |
-| **7** | **#2 — Backtest Framework** | Validates all scoring improvements retroactively. Best done after #14/#15 so the engine being tested is the final form. |
-| **8** | **#5 — Price Alert / Notifications** | Nice-to-have. Requires infrastructure (SignalR/email). Lower ROI until portfolio intelligence (#15) is solid. |
-| **9** | **#8 — Foundation Score Calibration** | Optional tuning. Only worth doing after #16 analysis confirms whether Foundation weight is actually a problem empirically. |
+| **1** | **CR-1 through CR-6 (Cleaning Routine)** | Subsumes #13 + #16 refactoring. Must complete before feature work to avoid merge conflicts and wasted effort. |
+| **2** | **#16 Phase B — I/O Audit** | After clean code, trace recalculation DB patterns. Much easier on decomposed services. |
+| **3** | **#14 — Timing & Environment Leaf Depth** | Scoring quality improvement on clean engine. |
+| **4** | **#15 — Better Alternatives Redesign** | Portfolio intelligence on decomposed `PortfolioIntelligenceService`. |
+| **5** | **#12 — ML Training** | Requires stable scoring (post CR + #14). |
+| **6** | **#7 — Watchlist with Entry Targets** | Small feature, independent. |
+| **7** | **#2 — Backtest Framework** | Validates final engine form. |
+| **8** | **#5 — Price Alert / Notifications** | Infrastructure-heavy, lower ROI now. |
+| **9** | **#8 — Foundation Score Calibration** | Optional tuning post-analysis. |
