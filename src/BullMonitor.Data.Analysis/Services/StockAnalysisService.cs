@@ -14,6 +14,7 @@ namespace BullMonitor.Data.Analysis.Services;
 internal sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
     IStockScoreHistoryRepository ScoreHistory,
+    IStockScoreHistoryQueryService ScoreHistoryQuery,
     IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
@@ -22,6 +23,19 @@ internal sealed class StockAnalysisService(
     IEnumerable<IScoreContributor> Contributors,
     IStockScoringEngine ScoringEngine) : IStockAnalysisService
 {
+    /// <summary>
+    /// Number of top stocks to score on the fast path (history-based pre-ranking).
+    /// Kept generous so that stats, risers and conviction pick have a usable universe
+    /// while the full computation runs in the background.
+    /// </summary>
+    private const int FastPathTopN = 500;
+
+    /// <summary>
+    /// Sentinel object used with <see cref="Interlocked.CompareExchange"/> to ensure
+    /// only one background full-universe computation runs at a time.
+    /// </summary>
+    private object? _backgroundComputeGuard;
+
     public async Task<List<StockSummaryResult>> GetRankedStocks(
         DateOnly? referenceDate,
         CancellationToken cancellationToken)
@@ -29,6 +43,7 @@ internal sealed class StockAnalysisService(
         var (date, stalenessCutoff) = ResolveDates(referenceDate);
         var cacheKey = $"ranked-stocks:{date:yyyy-MM-dd}";
 
+        // ── Tier 1: Full cache hit ───────────────────────────────────────────
         var cached = await Cache.GetAsync(cacheKey, cancellationToken);
         if (cached is not null)
         {
@@ -36,7 +51,69 @@ internal sealed class StockAnalysisService(
             if (deserialized is not null) return deserialized;
         }
 
-        var rawData = await Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken);
+        // ── Tier 2: Fast path from score history ─────────────────────────────
+        // Use persisted score history to pre-rank the top N stocks, score only
+        // those, and return immediately.  A background task computes the full
+        // universe and replaces the cache when done.
+        var fastCacheKey = $"ranked-stocks-fast:{date:yyyy-MM-dd}";
+        var fastCached = await Cache.GetAsync(fastCacheKey, cancellationToken);
+        if (fastCached is not null)
+        {
+            var fastDeserialized = DecompressFromJson<List<StockSummaryResult>>(fastCached);
+            if (fastDeserialized is not null) return fastDeserialized;
+        }
+
+        var topStockIds = await ScoreHistoryQuery.GetTopStockIdsAsync(
+            FastPathTopN, maxAgeDays: 7, cancellationToken: cancellationToken);
+
+        if (topStockIds.Count > 0)
+        {
+            // Score only the pre-ranked subset — much faster than the full universe.
+            var fastResult = await ComputeRankedStocksAsync(
+                date, stalenessCutoff,
+                () => Query.GetActiveByIdsWithLatestData(topStockIds, date, stalenessCutoff, cancellationToken),
+                cancellationToken);
+
+            // Cache the fast result with a short TTL — it will be replaced by the full result.
+            var fastBytes = CompressToJson(fastResult);
+            await Cache.SetAsync(fastCacheKey, fastBytes, new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
+            }, cancellationToken);
+
+            // Fire background full-universe computation (at most one concurrent).
+            TriggerBackgroundFullCompute(date, stalenessCutoff, cacheKey, fastCacheKey);
+
+            return fastResult;
+        }
+
+        // ── Tier 3: No score history — full compute (cold start / first snapshot) ─
+        var fullResult = await ComputeRankedStocksAsync(
+            date, stalenessCutoff,
+            () => Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken),
+            cancellationToken);
+
+        var bytes = CompressToJson(fullResult);
+        await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
+        }, cancellationToken);
+
+        return fullResult;
+    }
+
+    /// <summary>
+    /// Shared scoring pipeline used by both the fast path (subset) and full path (all stocks).
+    /// The <paramref name="loadData"/> delegate abstracts whether we load the full universe
+    /// or a targeted subset — the scoring logic is identical either way.
+    /// </summary>
+    private async Task<List<StockSummaryResult>> ComputeRankedStocksAsync(
+        DateOnly date,
+        DateOnly stalenessCutoff,
+        Func<Task<List<StockAnalysisData>>> loadData,
+        CancellationToken cancellationToken)
+    {
+        var rawData = await loadData();
 
         await ApplyBaselineFallbackAsync(rawData, cancellationToken);
 
@@ -73,17 +150,49 @@ internal sealed class StockAnalysisService(
         for (var i = 0; i < result.Count; i++)
             result[i].Rank = i + 1;
 
-        // Compute sector-relative percentile: rank each stock within its sector.
         ApplySectorPercentiles(result);
 
-        var bytes = CompressToJson(result);
-
-        await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
-        {
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
-        }, cancellationToken);
-
         return result;
+    }
+
+    /// <summary>
+    /// Triggers a background full-universe computation if one isn't already running.
+    /// When complete, the result is written to the main cache key and the fast cache
+    /// key is removed so subsequent requests hit the full result.
+    /// </summary>
+    private void TriggerBackgroundFullCompute(
+        DateOnly date,
+        DateOnly stalenessCutoff,
+        string cacheKey,
+        string fastCacheKey)
+    {
+        // Interlocked guard: only one background compute at a time.
+        if (Interlocked.CompareExchange(ref _backgroundComputeGuard, new object(), null) is not null)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var fullResult = await ComputeRankedStocksAsync(
+                    date, stalenessCutoff,
+                    () => Query.GetAllActiveWithLatestData(date, stalenessCutoff, CancellationToken.None),
+                    CancellationToken.None);
+
+                var bytes = CompressToJson(fullResult);
+                await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
+                }, CancellationToken.None);
+
+                // Remove the fast cache so subsequent requests hit the full result.
+                await Cache.RemoveAsync(fastCacheKey, CancellationToken.None);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _backgroundComputeGuard, null);
+            }
+        });
     }
     public async Task<StockDetailResult?> GetStockAnalysis(
         string symbol,

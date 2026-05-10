@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Seeding.Interfaces;
@@ -15,7 +16,7 @@ public sealed class IndustrySeedDataFactory(IEntityQueryService<Sector> sectorQu
     public async Task<List<Industry>> Create(CancellationToken cancellationToken)
     {
         var seedData = IndustrySeedData.GetIndustries();
-        var sectors = await sectorQuery.Get(null, cancellationToken);
+        var sectors = await sectorQuery.Get(new QueryCommand<Sector>(), cancellationToken);
         var sectorMap = sectors.ToDictionary(s => s.Code, s => s.Id);
 
         var industries = new List<Industry>();

@@ -1,6 +1,7 @@
 using BullMonitor.Api.Contracts;
 using BullMonitor.Api.Extensions;
 using BullMonitor.Application.Queries;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
@@ -143,13 +144,16 @@ internal static class AnalysisEndpoints
         CancellationToken cancellationToken)
     {
         var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
-        var prices = await priceQuery.Get(
-            p => p.Stock.Symbol == symbol && p.Date >= cutoff,
-            p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume),
-            cancellationToken);
+        var command = new QueryCommand<StockPrice, StockPricePoint>
+        {
+            Projection = p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume)
+        };
+        command.AddCondition(p => p.Stock.Symbol == symbol && p.Date >= cutoff);
+        command.AddOrder(false, p => p.Date);
+        var prices = await priceQuery.Get(command, cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for '{symbol}'" })
-            : Results.Ok(prices.OrderBy(p => p.Date));
+            : Results.Ok(prices);
     }
 
     private static async Task<IResult> GetStockPriceHistoryByIdAsync(
@@ -159,13 +163,16 @@ internal static class AnalysisEndpoints
         CancellationToken cancellationToken)
     {
         var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-(days ?? 90));
-        var prices = await priceQuery.Get(
-            p => p.StockId == id && p.Date >= cutoff,
-            p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume),
-            cancellationToken);
+        var command = new QueryCommand<StockPrice, StockPricePoint>
+        {
+            Projection = p => new StockPricePoint(p.Date, p.Open, p.High, p.Low, p.Close, p.Volume)
+        };
+        command.AddCondition(p => p.StockId == id && p.Date >= cutoff);
+        command.AddOrder(false, p => p.Date);
+        var prices = await priceQuery.Get(command, cancellationToken);
         return prices.Count == 0
             ? Results.NotFound(new { error = $"No price data found for stock id {id}" })
-            : Results.Ok(prices.OrderBy(p => p.Date));
+            : Results.Ok(prices);
     }
 
     private static async Task<IResult> GetScoreHistoryByIdAsync(
@@ -222,8 +229,10 @@ internal static class AnalysisEndpoints
                     p => progressService.Update(key, p.Completed, p.Total));
                 await svc.SnapshotAsync(ct, progress);
                 var cache = sp.GetRequiredService<IDistributedCache>();
-                await cache.RemoveAsync($"ranked-stocks:{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}", ct);
-                progressService.Finish(key, $"Snapshot complete \u2014 {DateOnly.FromDateTime(DateTime.UtcNow)}");
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                await cache.RemoveAsync($"ranked-stocks:{today:yyyy-MM-dd}", ct);
+                await cache.RemoveAsync($"ranked-stocks-fast:{today:yyyy-MM-dd}", ct);
+                progressService.Finish(key, $"Snapshot complete \u2014 {today}");
             },
             key, scopeFactory, progressService, lifetime);
     }
@@ -267,7 +276,9 @@ internal static class AnalysisEndpoints
                     p => progressService.Update(key, p.Completed, p.Total));
                 await svc.BackfillAsync(startDate, end, ct, overwrite, progress);
                 var cache = sp.GetRequiredService<IDistributedCache>();
-                await cache.RemoveAsync($"ranked-stocks:{DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}", ct);
+                var today = DateOnly.FromDateTime(DateTime.UtcNow);
+                await cache.RemoveAsync($"ranked-stocks:{today:yyyy-MM-dd}", ct);
+                await cache.RemoveAsync($"ranked-stocks-fast:{today:yyyy-MM-dd}", ct);
                 progressService.Finish(key, $"Backfill complete — {startDate} to {end}");
             },
             key, scopeFactory, progressService, lifetime);

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Enums;
 using BullMonitor.Data.Abstractions.Interfaces;
@@ -243,15 +244,16 @@ internal sealed class PortfolioIntelligenceService(
         var opts = Options.Value;
 
         // 1. Load open positions (net shares > 0)
+        var txCommand = new QueryCommand<StockTransaction>();
+        txCommand.AddCondition(t => t.Stock != null);
         var allTransactions = await TransactionQuery
-            .Get(
-                t => t.Stock != null,
-                cancellationToken);
+            .Get(txCommand, cancellationToken);
 
+        var stockIds = allTransactions.Select(t => t.StockId).Distinct().ToHashSet();
+        var stockCommand = new QueryCommand<Stock>();
+        stockCommand.AddCondition(s => stockIds.Contains(s.Id));
         var stockDictionary = (await StockQuery
-            .Get(
-                s => allTransactions.Select(t => t.StockId).Contains(s.Id),
-                cancellationToken)
+            .Get(stockCommand, cancellationToken)
             ).ToDictionary(s => s.Id, s => s);
 
         var openPositions = allTransactions

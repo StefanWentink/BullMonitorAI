@@ -1,5 +1,6 @@
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Common.Utilities;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -88,7 +89,7 @@ internal sealed class StockIndustryMapper(
             : new ValueTask<List<Industry>>(LoadIndustriesAsync(cancellationToken));
 
     private async Task<List<Industry>> LoadIndustriesAsync(CancellationToken cancellationToken) =>
-        _industries = await industryQuery.Get(null, cancellationToken);
+        _industries = await industryQuery.Get(new QueryCommand<Industry>(), cancellationToken);
 
     // Auto-loads the sector collection into its backing field on first access
     private ValueTask<List<Sector>> GetSectorsAsync(CancellationToken cancellationToken) =>
@@ -97,5 +98,5 @@ internal sealed class StockIndustryMapper(
             : new ValueTask<List<Sector>>(LoadSectorsAsync(cancellationToken));
 
     private async Task<List<Sector>> LoadSectorsAsync(CancellationToken cancellationToken) =>
-        _sectors = await sectorQuery.Get(null, cancellationToken);
+        _sectors = await sectorQuery.Get(new QueryCommand<Sector>(), cancellationToken);
 }

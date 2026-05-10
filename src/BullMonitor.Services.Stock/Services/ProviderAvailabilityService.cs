@@ -1,5 +1,6 @@
 using BullMonitor.Common.Enums;
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
@@ -19,10 +20,9 @@ internal sealed class ProviderAvailabilityService(
         ProviderName provider,
         CancellationToken cancellationToken)
     {
-        var record = await availabilityQuery
-            .Single(
-                a => a.StockId == stockId && a.ProviderName == provider,
-                cancellationToken);
+        var command = new QueryCommand<StockProviderAvailability>();
+        command.AddCondition(a => a.StockId == stockId && a.ProviderName == provider);
+        var record = await availabilityQuery.Single(command, cancellationToken);
 
         return new ProviderAvailabilityStatus
         {
@@ -39,9 +39,9 @@ internal sealed class ProviderAvailabilityService(
         ProviderName provider,
         CancellationToken cancellationToken)
     {
-        var records = await availabilityQuery.Get(
-            a => a.ProviderName == provider,
-            cancellationToken);
+        var command = new QueryCommand<StockProviderAvailability>();
+        command.AddCondition(a => a.ProviderName == provider);
+        var records = await availabilityQuery.Get(command, cancellationToken);
 
         return records.ToDictionary(
             r => r.StockId,

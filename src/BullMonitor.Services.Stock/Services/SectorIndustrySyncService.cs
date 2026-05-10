@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BullMonitor.Common.Utilities;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
@@ -50,8 +51,8 @@ internal sealed class SectorIndustrySyncService(
 
         // Load all reference data into local lists so we can grow them during the loop
         // without invalidating the singleton cache services.
-        var sectors = await SectorQuery.Get(null, cancellationToken);
-        var industries = await IndustryQuery.Get(null, cancellationToken);
+        var sectors = await SectorQuery.Get(new QueryCommand<Sector>(), cancellationToken);
+        var industries = await IndustryQuery.Get(new QueryCommand<Industry>(), cancellationToken);
 
         var unknownIndustryIds = industries
             .Where(i => i.Code.Equals("UNKNOWN", StringComparison.OrdinalIgnoreCase)
@@ -59,13 +60,12 @@ internal sealed class SectorIndustrySyncService(
             .Select(i => i.Id)
             .ToHashSet();
 
-        var candidates = await StockQuery
-            .Get(
-                s =>
-                    s.IsActive
-                    && unknownIndustryIds.Contains(s.IndustryId)
-                    && !s.ProviderAvailabilities.Any(a => a.ProviderName == Common.Enums.ProviderName.TipRanks && !a.IsKnown),
-                cancellationToken);
+        var candidateCommand = new QueryCommand<stockEntity>();
+        candidateCommand.AddCondition(s =>
+            s.IsActive
+            && unknownIndustryIds.Contains(s.IndustryId)
+            && !s.ProviderAvailabilities.Any(a => a.ProviderName == Common.Enums.ProviderName.TipRanks && !a.IsKnown));
+        var candidates = await StockQuery.Get(candidateCommand, cancellationToken);
 
         Logger.LogInformation(
             "SectorIndustrySync: {Count} active stocks with unresolved industry", candidates.Count);

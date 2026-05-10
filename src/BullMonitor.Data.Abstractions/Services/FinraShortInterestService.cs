@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -12,16 +13,20 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
             cancellationToken) > 0;
 
     public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
-        => [.. await Query.Get(s => s.SyncDate >= date, s => s.StockId, cancellationToken)];
+    {
+        var command = new QueryCommand<FinraShortInterest, int>
+        {
+            Projection = s => s.StockId
+        };
+        command.AddCondition(s => s.SyncDate >= date);
+        return [.. await Query.Get(command, cancellationToken)];
+    }
 
     public async Task<DateOnly?> GetLatestSettlementDate(CancellationToken cancellationToken)
     {
-        var latest = await Query.First(
-            condition: null,
-            orderBy: r => r.Date,
-            descending: true,
-            cancellationToken);
-
+        var command = new QueryCommand<FinraShortInterest>();
+        command.AddOrder(true, r => r.Date);
+        var latest = await Query.First(command, cancellationToken);
         return latest?.Date;
     }
 
@@ -35,9 +40,12 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
         int stockId,
         ICollection<DateOnly> settlementDates,
         CancellationToken cancellationToken)
-        => await Query
-            .Get(
-                r => r.StockId == stockId && settlementDates.Contains(r.Date),
-                r => r.Date,
-                cancellationToken);
+    {
+        var command = new QueryCommand<FinraShortInterest, DateOnly>
+        {
+            Projection = r => r.Date
+        };
+        command.AddCondition(r => r.StockId == stockId && settlementDates.Contains(r.Date));
+        return await Query.Get(command, cancellationToken);
+    }
 }

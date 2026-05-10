@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Seeding.Interfaces;
@@ -15,7 +16,7 @@ public sealed class StockMarketSeedDataFactory(IEntityQueryService<Currency> cur
     public async Task<List<StockMarket>> Create(CancellationToken cancellationToken)
     {
         var seedData = ExchangeSeedData.GetExchanges();
-        var currencies = await currencyQuery.Get(null, cancellationToken);
+        var currencies = await currencyQuery.Get(new QueryCommand<Currency>(), cancellationToken);
         var currencyMap = currencies.ToDictionary(c => c.Code, c => c.Id);
 
         var stockMarkets = new List<StockMarket>();

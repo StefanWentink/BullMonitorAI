@@ -1,3 +1,5 @@
+using BullMonitor.Api.Contracts;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -22,10 +24,11 @@ internal static class ReferenceEndpoints
         IEntityQuery<Sector> sectorQuery,
         CancellationToken cancellationToken)
     {
-        var sectors = await sectorQuery.Get(
-            null,
-            s => new { s.Id, s.Name },
-            cancellationToken);
+        var command = new QueryCommand<Sector, SectorProjection>
+        {
+            Projection = s => new SectorProjection(s.Id, s.Name)
+        };
+        var sectors = await sectorQuery.Get(command, cancellationToken);
         return Results.Ok(sectors.OrderBy(s => s.Name));
     }
 
@@ -34,9 +37,13 @@ internal static class ReferenceEndpoints
         IEntityQuery<Industry> industryQuery,
         CancellationToken cancellationToken)
     {
-        var industries = sectorId is int sid
-            ? await industryQuery.Get(i => i.SectorId == sid, i => new { i.Id, i.Name, i.SectorId }, cancellationToken)
-            : await industryQuery.Get(null, i => new { i.Id, i.Name, i.SectorId }, cancellationToken);
+        var command = new QueryCommand<Industry, IndustryProjection>
+        {
+            Projection = i => new IndustryProjection(i.Id, i.Name, i.SectorId)
+        };
+        if (sectorId is int sid)
+            command.AddCondition(i => i.SectorId == sid);
+        var industries = await industryQuery.Get(command, cancellationToken);
         return Results.Ok(industries.OrderBy(i => i.Name));
     }
 }

@@ -1,4 +1,5 @@
 using BullMonitor.Api.Contracts;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
@@ -102,19 +103,19 @@ internal static class PortfolioEndpoints
         decimal eurRate,
         CancellationToken cancellationToken)
     {
-        var allTxns = await transactionQuery.Get(
-            null,
-            t => new
-            {
+        var summaryCommand = new QueryCommand<StockTransaction, TransactionSummaryProjection>
+        {
+            Projection = t => new TransactionSummaryProjection(
                 t.StockId,
-                Symbol = t.Stock.Symbol,
-                StockName = t.Stock.Name,
+                t.Stock.Symbol,
+                t.Stock.Name,
                 t.Quantity,
                 t.PricePerShare,
                 t.TransactionDate,
-                t.UsdEurRate,
-            },
-            cancellationToken);
+                t.UsdEurRate)
+        };
+        summaryCommand.AddIncludes(t => t.Stock);
+        var allTxns = await transactionQuery.Get(summaryCommand, cancellationToken);
 
         if (allTxns.Count == 0)
         {
@@ -189,7 +190,8 @@ internal static class PortfolioEndpoints
         IStockScoreHistoryRepository scoreHistory,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
+        var stock = await stockQuery.Single(
+            new QueryCommand<Stock>().AddCondition(s => s.Id == stockId), cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
@@ -255,34 +257,33 @@ internal static class PortfolioEndpoints
         decimal eurRate = 0m,
         CancellationToken cancellationToken = default)
     {
-        var stock = await stockQuery.Single(s => s.Id == stockId, cancellationToken);
+        var stock = await stockQuery.Single(
+            new QueryCommand<Stock>().AddCondition(s => s.Id == stockId), cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
 
-        var txns = await transactionQuery.Get(
-            t => t.StockId == stock.Id,
-            t => new
-            {
+        var detailCommand = new QueryCommand<StockTransaction, TransactionDetailProjection>
+        {
+            Projection = t => new TransactionDetailProjection(
                 t.Id,
                 t.Quantity,
                 t.PricePerShare,
                 t.TransactionDate,
                 t.UsdEurRate,
                 t.Note,
-                t.CreatedAt,
-                Side = t.Quantity > 0 ? "Buy" : "Sell",
-                TotalValueUsd = t.Quantity * t.PricePerShare,
-            },
-            cancellationToken);
+                t.CreatedAt)
+        };
+        detailCommand.AddCondition(t => t.StockId == stock.Id);
+        var txns = await transactionQuery.Get(detailCommand, cancellationToken);
 
         var netShares = txns.Sum(t => t.Quantity);
         var buys = txns.Where(t => t.Quantity > 0).ToList();
         var totalBuyQty = buys.Sum(t => t.Quantity);
-        var totalCostUsd = buys.Sum(t => t.TotalValueUsd);
+        var totalCostUsd = buys.Sum(t => t.Quantity * t.PricePerShare);
         var avgBuyPrice = totalBuyQty > 0 ? totalCostUsd / totalBuyQty : 0m;
         var costEur = buys.Any(b => b.UsdEurRate.HasValue)
-            ? buys.Sum(b => b.TotalValueUsd * (b.UsdEurRate ?? eurRate))
+            ? buys.Sum(b => b.Quantity * b.PricePerShare * (b.UsdEurRate ?? eurRate))
             : (decimal?)null;
 
         var latestPrice = await priceService.GetLatestForStock(stock.Id, cancellationToken);
@@ -309,7 +310,8 @@ internal static class PortfolioEndpoints
         IEntityRepositoryService<StockTransaction> transactionRepo,
         CancellationToken cancellationToken)
     {
-        var txn = await transactionQuery.Single(t => t.Id == id, cancellationToken);
+        var txn = await transactionQuery.Single(
+            new QueryCommand<StockTransaction>().AddCondition(t => t.Id == id), cancellationToken);
         if (txn is null) return Results.NotFound(new { error = $"Transaction {id} not found" });
         await transactionRepo.Delete(txn, cancellationToken);
         return Results.NoContent();

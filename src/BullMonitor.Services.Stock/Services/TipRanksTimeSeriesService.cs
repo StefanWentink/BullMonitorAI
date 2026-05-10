@@ -1,4 +1,5 @@
 using BullMonitor.Common.Utilities;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
@@ -76,10 +77,12 @@ internal sealed class TipRanksTimeSeriesService(
         var withId = incoming.Where(r => r.ExternalId is not null).ToList();
         if (withId.Count == 0) return;
 
-        var existingIds = (await AnalystRatingQuery.Get(
-            x => x.StockId == stockId && x.ExternalId != null,
-            x => x.ExternalId!,
-            cancellationToken))
+        var existingCommand = new QueryCommand<TipRanksAnalystRating, string>
+        {
+            Projection = x => x.ExternalId!
+        };
+        existingCommand.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
+        var existingIds = (await AnalystRatingQuery.Get(existingCommand, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
         var toInsert = withId
@@ -125,9 +128,9 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existing = (await ConsensusQuery.Get(
-            x => x.StockId == stockId,
-            cancellationToken))
+        var consensusCommand = new QueryCommand<TipRanksConsensusSnapshot>();
+        consensusCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await ConsensusQuery.Get(consensusCommand, cancellationToken))
             .Select(x => (x.Date, x.IsTopAnalysts))
             .ToHashSet();
 
@@ -167,9 +170,9 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existing = (await EarningsQuery.Get(
-            x => x.StockId == stockId,
-            cancellationToken))
+        var earningsCommand = new QueryCommand<TipRanksEarningsRecord>();
+        earningsCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await EarningsQuery.Get(earningsCommand, cancellationToken))
             .Select(x => (x.FiscalYear, x.FiscalQuarter))
             .ToHashSet();
 
@@ -214,11 +217,13 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
+        var insiderCommand = new QueryCommand<TipRanksInsiderTransaction, string>
+        {
+            Projection = x => x.ExternalId!
+        };
+        insiderCommand.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
         var existingIds = (await InsiderQuery
-                .Get(
-                    x => x.StockId == stockId && x.ExternalId != null,
-                    x => x.ExternalId!,
-                    cancellationToken))
+                .Get(insiderCommand, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
         // Rows without an ExternalId are skipped — they lack a reliable natural key for idempotent inserts.
@@ -260,10 +265,12 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existing = (await HedgeFundQuery.Get(
-            x => x.StockId == stockId,
-            x => x.Date,
-            cancellationToken))
+        var hedgeFundCommand = new QueryCommand<TipRanksHedgeFundActivity, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        hedgeFundCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await HedgeFundQuery.Get(hedgeFundCommand, cancellationToken))
             .ToHashSet();
 
         var toInsert = incoming
@@ -302,10 +309,12 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existing = (await DividendQuery.Get(
-            x => x.StockId == stockId,
-            x => x.Date,
-            cancellationToken))
+        var dividendCommand = new QueryCommand<TipRanksDividend, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        dividendCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await DividendQuery.Get(dividendCommand, cancellationToken))
             .ToHashSet();
 
         var toInsert = incoming
@@ -344,10 +353,12 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (incoming.Count == 0) return;
 
-        var existing = (await OptionsQuery.Get(
-            x => x.StockId == stockId,
-            x => x.Date,
-            cancellationToken))
+        var optionsCommand = new QueryCommand<TipRanksOptionsActivity, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        optionsCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await OptionsQuery.Get(optionsCommand, cancellationToken))
             .ToHashSet();
 
         var toInsert = incoming
@@ -387,9 +398,9 @@ internal sealed class TipRanksTimeSeriesService(
         if (incoming.Count == 0) return;
 
         // Dedup key: (StockId, Name, Stage) — tracks each compound at its current phase.
-        var existing = (await DrugPipelineQuery.Get(
-            x => x.StockId == stockId,
-            cancellationToken))
+        var drugCommand = new QueryCommand<TipRanksDrugPipelineEntry>();
+        drugCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await DrugPipelineQuery.Get(drugCommand, cancellationToken))
             .Select(x => (x.Name, x.Stage))
             .ToHashSet();
 

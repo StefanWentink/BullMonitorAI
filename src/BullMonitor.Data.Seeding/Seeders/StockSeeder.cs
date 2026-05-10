@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Seeding.Mappers;
@@ -65,7 +66,8 @@ public sealed class StockSeeder(
     {
         logger.LogInformation("Seeding stocks for exchange: {ExchangeCode}", exchangeCode);
 
-        var stockMarket = await stockMarketQuery.Single(sm => sm.Code == exchangeCode, cancellationToken);
+        var stockMarket = await stockMarketQuery.Single(
+            new QueryCommand<StockMarket>().AddCondition(sm => sm.Code == exchangeCode), cancellationToken);
         if (stockMarket is null)
         {
             logger.LogError("Exchange not found: {ExchangeCode}", exchangeCode);
@@ -81,7 +83,8 @@ public sealed class StockSeeder(
             return;
         }
 
-        var currency = await currencyQuery.Single(c => c.Id == stockMarket.DefaultCurrencyId, cancellationToken)
+        var currency = await currencyQuery.Single(
+            new QueryCommand<Currency>().AddCondition(c => c.Id == stockMarket.DefaultCurrencyId), cancellationToken)
             ?? throw new InvalidOperationException($"Currency not found for exchange {exchangeCode}");
 
         logger.LogInformation("Seeding {Count} stocks for {Exchange}", stocks.Count, exchangeCode);

@@ -22,6 +22,7 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IFinraShortQuery, FinraShortQueryService>();
         services.AddSingleton<IEdgarFundamentalQueryService, EdgarFundamentalService>();
         services.AddSingleton<IRatingQueryService<FinvizSnapshot>, FinvizSnapshotService>();
+        services.AddSingleton<IStockScoreHistoryQueryService, StockScoreHistoryQueryService>();
 
         return services;
     }

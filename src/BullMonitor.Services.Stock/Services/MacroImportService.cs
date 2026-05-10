@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.Fred;
@@ -56,15 +57,14 @@ internal sealed class MacroImportService(
 
         foreach (var seriesId in SeriesIds)
         {
-            map[seriesId] = await indicatorQuery.First(
-                m => m.SeriesId == seriesId,
-                m => m.Date,
-                descending: true,
-                cancellationToken);
+            var firstCommand = new QueryCommand<MacroIndicator>();
+            firstCommand.AddCondition(m => m.SeriesId == seriesId);
+            firstCommand.AddOrder(true, m => m.Date);
+            map[seriesId] = await indicatorQuery.First(firstCommand, cancellationToken);
 
-            var raw = await indicatorQuery.Get(
-                m => m.SeriesId == seriesId && m.Date >= trendCutoff,
-                cancellationToken);
+            var getCommand = new QueryCommand<MacroIndicator>();
+            getCommand.AddCondition(m => m.SeriesId == seriesId && m.Date >= trendCutoff);
+            var raw = await indicatorQuery.Get(getCommand, cancellationToken);
 
             trends[seriesId] = raw
                 .Where(m => m.Value.HasValue)
@@ -88,10 +88,12 @@ internal sealed class MacroImportService(
 
         foreach (var seriesId in SeriesIds)
         {
-            var existing = (await indicatorQuery.Get<DateOnly>(
-                m => m.SeriesId == seriesId && m.Date >= startDate,
-                m => m.Date,
-                cancellationToken)).ToHashSet();
+            var existingDatesCommand = new QueryCommand<MacroIndicator, DateOnly>
+            {
+                Projection = m => m.Date
+            };
+            existingDatesCommand.AddCondition(m => m.SeriesId == seriesId && m.Date >= startDate);
+            var existing = (await indicatorQuery.Get(existingDatesCommand, cancellationToken)).ToHashSet();
 
             var fetched = await fredProvider.FetchSeriesAsync(seriesId, startDate, cancellationToken);
 
@@ -143,9 +145,9 @@ internal sealed class MacroImportService(
             return;
         }
 
-        var exists = await indicatorQuery.Single(
-            m => m.SeriesId == seriesId && m.Date == date.Value,
-            cancellationToken);
+        var existsCommand = new QueryCommand<MacroIndicator>();
+        existsCommand.AddCondition(m => m.SeriesId == seriesId && m.Date == date.Value);
+        var exists = await indicatorQuery.Single(existsCommand, cancellationToken);
 
         if (exists is null)
             toInsert.Add(new MacroIndicator

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Interfaces;
 
 namespace BullMonitor.Data.EF.Services;
@@ -9,14 +10,12 @@ namespace BullMonitor.Data.EF.Services;
 /// Ideal for reference data that doesn't change during execution (Currency, Sector, Industry, etc.).
 /// DO NOT USE for frequently changing data like StockPrice or StockRating.
 /// </summary>
-/// <typeparam name="T">Entity type</typeparam>
 internal sealed class EntityQueryCacheService<T>(IEntityQuery<T> query) : IEntityQueryService<T>
     where T : class
 {
     private readonly Lock _lock = new();
     private Task<List<T>>? _cacheTask;
 
-    // Starts a new DB load if: no task yet, previous task faulted/cancelled, or last result was empty (V1: empty = retry).
     private Task<List<T>> EnsureCacheTask()
     {
         lock (_lock)
@@ -26,7 +25,7 @@ internal sealed class EntityQueryCacheService<T>(IEntityQuery<T> query) : IEntit
                 || _cacheTask.IsCanceled
                 || (_cacheTask.IsCompletedSuccessfully && _cacheTask.Result.Count == 0))
             {
-                _cacheTask = query.Get(null, CancellationToken.None);
+                _cacheTask = query.Get(new QueryCommand<T>(), CancellationToken.None);
             }
             return _cacheTask;
         }
@@ -35,62 +34,72 @@ internal sealed class EntityQueryCacheService<T>(IEntityQuery<T> query) : IEntit
     private async Task<List<T>> GetCache(CancellationToken cancellationToken)
         => await EnsureCacheTask().WaitAsync(cancellationToken);
 
-    public async Task<List<T>> Get(
-        Expression<Func<T, bool>>? condition,
-        CancellationToken cancellationToken) =>
-        [.. (await GetFiltered(condition, cancellationToken))];
-
-    public async Task<List<TValue>> Get<TValue>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TValue>> projection,
-        CancellationToken cancellationToken) =>
-        [.. (await GetFiltered<TValue>(condition, projection, cancellationToken))];
-
-    public async Task<T?> Single(
-        Expression<Func<T, bool>>? condition,
-        CancellationToken cancellationToken)
-        => (await GetFiltered(condition, cancellationToken)).Single();
-
-    public async Task<TValue> Single<TValue>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TValue>> projection,
-        CancellationToken cancellationToken)
-        => (await GetFiltered(condition, projection, cancellationToken)).Single();
-
-    public async Task<T?> First<TKey>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TKey>> orderBy,
-        bool descending,
+    public async Task<List<TProjection>> Get<TProjection>(
+        IQueryCommand<T, TProjection> command,
         CancellationToken cancellationToken)
     {
-        var items = await GetFiltered(condition, cancellationToken);
-        var compiled = orderBy.Compile();
-        var ordered = descending
-            ? items.OrderByDescending(compiled)
-            : items.OrderBy(compiled);
-        return ordered.FirstOrDefault();
+        var items = await ApplyFilters(command, cancellationToken);
+        var projection = command.Projection.Compile();
+        return items.Select(projection).ToList();
+    }
+
+    public async Task<TProjection?> Single<TProjection>(
+        IQueryCommand<T, TProjection> command,
+        CancellationToken cancellationToken)
+    {
+        var items = await ApplyFilters(command, cancellationToken);
+        var projection = command.Projection.Compile();
+        var item = items.FirstOrDefault();
+        return item is null ? default : projection(item);
+    }
+
+    public async Task<TProjection?> First<TProjection>(
+        IQueryCommand<T, TProjection> command,
+        CancellationToken cancellationToken)
+    {
+        var items = await ApplyFilters(command, cancellationToken);
+        var projection = command.Projection.Compile();
+        var item = items.FirstOrDefault();
+        return item is null ? default : projection(item);
     }
 
     public async Task<long> Count(
         Expression<Func<T, bool>>? condition,
         CancellationToken cancellationToken)
-        => (await GetFiltered(condition, cancellationToken)).LongCount();
+    {
+        var cache = await GetCache(cancellationToken);
+        return condition is null ? cache.LongCount() : cache.Where(condition.Compile()).LongCount();
+    }
 
-    private async Task<IEnumerable<T>> GetFiltered(
-        Expression<Func<T, bool>>? condition,
+    private async Task<IEnumerable<T>> ApplyFilters<TProjection>(
+        IQueryCommand<T, TProjection> command,
         CancellationToken cancellationToken)
     {
         var cache = await GetCache(cancellationToken);
+        IEnumerable<T> items = cache;
 
-        return condition is null
-            ? cache
-            : cache.Where(condition.Compile());
+        foreach (var condition in command.Conditions)
+            items = items.Where(condition.Compile());
+
+        // Apply ordering
+        IOrderedEnumerable<T>? ordered = null;
+        foreach (var (descending, orderExpression) in command.Orders)
+        {
+            var compiled = orderExpression.Compile();
+            ordered = ordered is null
+                ? (descending ? items.OrderByDescending(compiled) : items.OrderBy(compiled))
+                : (descending ? ordered.ThenByDescending(compiled) : ordered.ThenBy(compiled));
+        }
+
+        if (ordered is not null)
+            items = ordered;
+
+        if (command.Skip > 0)
+            items = items.Skip(command.Skip);
+
+        if (command.Take > 0)
+            items = items.Take(command.Take);
+
+        return items;
     }
-
-    private async Task<IEnumerable<TValue>> GetFiltered<TValue>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TValue>> projection,
-        CancellationToken cancellationToken) =>
-        (await GetFiltered(condition, cancellationToken))
-            .Select(projection.Compile());
 }

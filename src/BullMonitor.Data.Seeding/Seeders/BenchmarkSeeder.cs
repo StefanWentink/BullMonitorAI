@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Seeding.SeedData;
@@ -30,21 +31,24 @@ public sealed class BenchmarkSeeder(
 
     public async Task Seed(CancellationToken cancellationToken)
     {
-        var market = await stockMarketQuery.Single(m => m.Code == MarketCode, cancellationToken);
+        var market = await stockMarketQuery.Single(
+            new QueryCommand<StockMarket>().AddCondition(m => m.Code == MarketCode), cancellationToken);
         if (market is null)
         {
             logger.LogWarning("BenchmarkSeeder: StockMarket '{Code}' not found — skipping.", MarketCode);
             return;
         }
 
-        var currency = await currencyQuery.Single(c => c.Code == CurrencyCode, cancellationToken);
+        var currency = await currencyQuery.Single(
+            new QueryCommand<Currency>().AddCondition(c => c.Code == CurrencyCode), cancellationToken);
         if (currency is null)
         {
             logger.LogWarning("BenchmarkSeeder: Currency '{Code}' not found — skipping.", CurrencyCode);
             return;
         }
 
-        var industry = await industryQuery.Single(i => i.Code == IndustryCode, cancellationToken);
+        var industry = await industryQuery.Single(
+            new QueryCommand<Industry>().AddCondition(i => i.Code == IndustryCode), cancellationToken);
         if (industry is null)
         {
             logger.LogWarning("BenchmarkSeeder: Industry '{Code}' not found — skipping.", IndustryCode);

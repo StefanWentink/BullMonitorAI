@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -8,12 +9,9 @@ internal sealed class FinraThresholdListService(IEntityQuery<FinraThresholdList>
 {
     public async Task<DateOnly?> GetLatestTradeDate(CancellationToken cancellationToken)
     {
-        var latest = await Query.First(
-            condition: null,
-            orderBy: r => r.Date,
-            descending: true,
-            cancellationToken);
-
+        var command = new QueryCommand<FinraThresholdList>();
+        command.AddOrder(true, r => r.Date);
+        var latest = await Query.First(command, cancellationToken);
         return latest?.Date;
     }
 
@@ -27,9 +25,12 @@ internal sealed class FinraThresholdListService(IEntityQuery<FinraThresholdList>
         int stockId,
         ICollection<DateOnly> tradeDates,
         CancellationToken cancellationToken)
-        => await Query
-            .Get(
-                r => r.StockId == stockId && tradeDates.Contains(r.Date),
-                r => r.Date,
-                cancellationToken);
+    {
+        var command = new QueryCommand<FinraThresholdList, DateOnly>
+        {
+            Projection = r => r.Date
+        };
+        command.AddCondition(r => r.StockId == stockId && tradeDates.Contains(r.Date));
+        return await Query.Get(command, cancellationToken);
+    }
 }

@@ -4,40 +4,29 @@ using BullMonitor.Data.Abstractions.Interfaces;
 namespace BullMonitor.Data.EF.Services;
 
 /// <summary>
-/// Generic Entity Framework service wrapper for IEntityQuery.
-/// Delegates all operations to the underlying IEntityQuery implementation.
-/// Implements IEntityQueryService which inherits from IEntityQuery.
+/// Thin service wrapper that delegates to <see cref="IEntityQuery{T}"/>.
 /// </summary>
-/// <typeparam name="T">Entity type</typeparam>
 internal sealed class EntityQueryService<T>(IEntityQuery<T> Query)
     : IEntityQueryService<T>
     where T : class
 {
-    public Task<List<T>> Get(Expression<Func<T, bool>>? condition, CancellationToken cancellationToken)
-        => Query.Get(condition, cancellationToken);
-
-    public Task<List<TValue>> Get<TValue>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TValue>> projection,
+    public Task<List<TProjection>> Get<TProjection>(
+        IQueryCommand<T, TProjection> command,
         CancellationToken cancellationToken)
-        => Query.Get(condition, projection, cancellationToken);
+        => Query.Get(command, cancellationToken);
 
-    public Task<T> Single(Expression<Func<T, bool>>? condition, CancellationToken cancellationToken)
-        => Query.Single(condition, cancellationToken);
-
-    public Task<TValue> Single<TValue>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TValue>> projection,
+    public Task<TProjection?> Single<TProjection>(
+        IQueryCommand<T, TProjection> command,
         CancellationToken cancellationToken)
-        => Query.Single(condition, projection, cancellationToken);
+        => Query.Single(command, cancellationToken);
 
-    public Task<T?> First<TKey>(
-        Expression<Func<T, bool>>? condition,
-        Expression<Func<T, TKey>> orderBy,
-        bool descending,
+    public Task<TProjection?> First<TProjection>(
+        IQueryCommand<T, TProjection> command,
         CancellationToken cancellationToken)
-        => Query.First(condition, orderBy, descending, cancellationToken);
+        => Query.First(command, cancellationToken);
 
-    public Task<long> Count(Expression<Func<T, bool>>? condition, CancellationToken cancellationToken)
+    public Task<long> Count(
+        Expression<Func<T, bool>>? condition,
+        CancellationToken cancellationToken)
         => Query.Count(condition, cancellationToken);
 }

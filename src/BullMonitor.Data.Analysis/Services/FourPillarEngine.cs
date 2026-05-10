@@ -1,9 +1,8 @@
-using BullMonitor.Common.Utilities;
-using static BullMonitor.Common.Utilities.CalculationUtilities;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
+using static BullMonitor.Common.Utilities.CalculationUtilities;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -264,7 +263,7 @@ internal static class FourPillarEngine
         var estimates = ComputeEstimateRevisions(data, estimateEngine);
         var earningsProof = ComputeEarningsProof(data, growth);
         var institutional = ComputeInstitutionalRecognition(data, conviction, smartMoney);
-        var smartMoneyPos = ComputeSmartMoneyPositioning(data, conviction, smartMoney);
+        var smartMoneyPos = ComputeSmartMoneyPositioning(data, conviction);
 
         ScoreDimension[] subPillars =
         [
@@ -490,15 +489,19 @@ internal static class FourPillarEngine
     private static (double? Trajectory, double? Smoothness) ComputeEpsCurveRawScores(StockAnalysisData data)
     {
         // Try TipRanks first — richer data, longer history
-        var tipRanksResult = ComputeEpsCurveFromTipRanks(data.EarningsHistory);
-        if (tipRanksResult.Slope.HasValue)
-            return (ScoringCurves.EpsCurveTrajectory(tipRanksResult.Slope.Value),
-                    ScoringCurves.EpsCurveSmoothness(tipRanksResult.R2!.Value));
-
+        var (Slope, R2) = ComputeEpsCurveFromTipRanks(data.EarningsHistory);
+        if (Slope.HasValue)
+        {
+            return (ScoringCurves.EpsCurveTrajectory(Slope.Value),
+                    ScoringCurves.EpsCurveSmoothness(R2!.Value));
+        }
         // Fallback to EDGAR
         var edgar = data.EdgarMetrics;
+
         if (edgar?.EpsCurveSlope8Q is double slope && edgar.EpsCurveR2 is double r2)
+        {
             return (ScoringCurves.EpsCurveTrajectory(slope), ScoringCurves.EpsCurveSmoothness(r2));
+        }
 
         return (null, null);
     }
@@ -858,8 +861,7 @@ internal static class FourPillarEngine
     /// </summary>
     private static double? ComputeSmartMoneyPositioning(
         StockAnalysisData data,
-        ScoreDimension? conviction,
-        ScoreDimension? smartMoney)
+        ScoreDimension? conviction)
     {
         double? bestAnalystRatio = conviction?.SubScores.FirstOrDefault(s => s.Name == "BestAnalystRatio")?.Score;
         double? insiderBuySignal = ComputeInsiderBuySignal(data.InsiderTransactions);

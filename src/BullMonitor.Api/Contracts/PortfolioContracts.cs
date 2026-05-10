@@ -66,3 +66,23 @@ internal record PortfolioSummaryResponse(
     decimal? TotalGainEur,
     decimal? TotalGainEurPct,
     IReadOnlyList<PortfolioPositionResponse> Positions);
+
+/// <summary>Projection for GetPortfolioSummaryAsync — replaces anonymous type.</summary>
+internal record TransactionSummaryProjection(
+    int StockId,
+    string Symbol,
+    string StockName,
+    decimal Quantity,
+    decimal PricePerShare,
+    DateTime TransactionDate,
+    decimal? UsdEurRate);
+
+/// <summary>Projection for GetPortfolioByIdAsync — replaces anonymous type.</summary>
+internal record TransactionDetailProjection(
+    long Id,
+    decimal Quantity,
+    decimal PricePerShare,
+    DateTime TransactionDate,
+    decimal? UsdEurRate,
+    string? Note,
+    DateTime CreatedAt);

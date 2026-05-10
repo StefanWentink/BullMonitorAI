@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BullMonitor.Backtest" />
+    <InternalsVisibleTo Include="BullMonitor.Data.EF.Tests" />
   </ItemGroup>
 
   <ItemGroup>

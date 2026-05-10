@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -12,5 +13,12 @@ internal sealed class TipRanksRatingService(IEntityQuery<TipRanksRating> query)
             cancellationToken) > 0;
 
     public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
-        => [.. await query.Get(s => s.Date >= date, s => s.StockId, cancellationToken)];
+    {
+        var command = new QueryCommand<TipRanksRating, int>
+        {
+            Projection = s => s.StockId
+        };
+        command.AddCondition(s => s.Date >= date);
+        return [.. await query.Get(command, cancellationToken)];
+    }
 }

@@ -11,3 +11,15 @@ internal record RankedStocksResponse(
     int Page,
     int PageSize,
     IReadOnlyList<StockSummaryResult> Items);
+
+/// <summary>Summary projection for stock list endpoints.</summary>
+internal record StockSummaryProjection(string Symbol, string Name, string Exchange, string Sector);
+
+/// <summary>Detail projection for single-stock endpoints.</summary>
+internal record StockDetailProjection(string Symbol, string Name, string Exchange, string Sector, string Industry, string? Description);
+
+/// <summary>Projection for sector reference data.</summary>
+internal record SectorProjection(int Id, string Name);
+
+/// <summary>Projection for industry reference data.</summary>
+internal record IndustryProjection(int Id, string Name, int SectorId);

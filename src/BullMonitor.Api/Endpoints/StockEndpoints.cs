@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Api.Contracts;
@@ -39,17 +40,13 @@ internal static class StockEndpoints
         IEntityQuery<Stock> stockQuery,
         CancellationToken cancellationToken)
     {
-        var stocks = await stockQuery.Get(
-            null,
-            s => new
-            {
-                s.Symbol,
-                s.Name,
-                Exchange = s.StockMarket.Code,
-                Sector = s.Industry.Sector.Name
-            },
-            cancellationToken);
-        return Results.Ok(stocks.Take(50));
+        var command = new QueryCommand<Stock, StockSummaryProjection>
+        {
+            Projection = s => new StockSummaryProjection(s.Symbol, s.Name, s.StockMarket.Code, s.Industry.Sector.Name),
+            Take = 50
+        };
+        var stocks = await stockQuery.Get(command, cancellationToken);
+        return Results.Ok(stocks);
     }
 
     private static async Task<IResult> GetStockBySymbolAsync(
@@ -57,18 +54,12 @@ internal static class StockEndpoints
         IEntityQuery<Stock> stockQuery,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(
-            s => s.Symbol == symbol,
-            s => new
-            {
-                s.Symbol,
-                s.Name,
-                Exchange = s.StockMarket.Code,
-                Sector = s.Industry.Sector.Name,
-                Industry = s.Industry.Name,
-                s.Description
-            },
-            cancellationToken);
+        var command = new QueryCommand<Stock, StockDetailProjection>
+        {
+            Projection = s => new StockDetailProjection(s.Symbol, s.Name, s.StockMarket.Code, s.Industry.Sector.Name, s.Industry.Name, s.Description)
+        };
+        command.AddCondition(s => s.Symbol == symbol);
+        var stock = await stockQuery.Single(command, cancellationToken);
         return stock is not null
             ? Results.Ok(stock)
             : Results.NotFound(new { error = $"Stock '{symbol}' not found" });
@@ -79,18 +70,12 @@ internal static class StockEndpoints
         IEntityQuery<Stock> stockQuery,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(
-            s => s.Id == id,
-            s => new
-            {
-                s.Symbol,
-                s.Name,
-                Exchange = s.StockMarket.Code,
-                Sector = s.Industry.Sector.Name,
-                Industry = s.Industry.Name,
-                s.Description
-            },
-            cancellationToken);
+        var command = new QueryCommand<Stock, StockDetailProjection>
+        {
+            Projection = s => new StockDetailProjection(s.Symbol, s.Name, s.StockMarket.Code, s.Industry.Sector.Name, s.Industry.Name, s.Description)
+        };
+        command.AddCondition(s => s.Id == id);
+        var stock = await stockQuery.Single(command, cancellationToken);
         return stock is not null
             ? Results.Ok(stock)
             : Results.NotFound(new { error = $"Stock with id {id} not found" });
@@ -101,10 +86,13 @@ internal static class StockEndpoints
         IEntityQuery<Stock> stockQuery,
         CancellationToken cancellationToken)
     {
-        var stocks = await stockQuery.Get(
-            s => s.Industry.Sector.Name == sectorName,
-            cancellationToken);
-        return Results.Ok(stocks.Select(s => new { s.Symbol, s.Name }));
+        var command = new QueryCommand<Stock, StockSummaryProjection>
+        {
+            Projection = s => new StockSummaryProjection(s.Symbol, s.Name, s.StockMarket.Code, s.Industry.Sector.Name)
+        };
+        command.AddCondition(s => s.Industry.Sector.Name == sectorName);
+        var stocks = await stockQuery.Get(command, cancellationToken);
+        return Results.Ok(stocks);
     }
 
     private static async Task<IResult> UpdateStockIndustryBySymbolAsync(
@@ -114,7 +102,9 @@ internal static class StockEndpoints
         IEntityRepository<Stock> stockRepo,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(s => s.Symbol == symbol, cancellationToken);
+        var command = new QueryCommand<Stock>();
+        command.AddCondition(s => s.Symbol == symbol);
+        var stock = await stockQuery.Single(command, cancellationToken);
         if (stock is null) return Results.NotFound(new { error = $"Stock '{symbol}' not found" });
         stock.IndustryId = req.IndustryId;
         stock.UpdatedAt = DateTime.UtcNow;
@@ -129,7 +119,9 @@ internal static class StockEndpoints
         IEntityRepository<Stock> stockRepo,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(s => s.Id == id, cancellationToken);
+        var command = new QueryCommand<Stock>();
+        command.AddCondition(s => s.Id == id);
+        var stock = await stockQuery.Single(command, cancellationToken);
         if (stock is null) return Results.NotFound(new { error = $"Stock with id {id} not found" });
         stock.IndustryId = req.IndustryId;
         stock.UpdatedAt = DateTime.UtcNow;

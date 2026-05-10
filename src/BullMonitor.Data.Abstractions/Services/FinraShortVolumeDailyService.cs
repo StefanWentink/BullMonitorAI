@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -12,14 +13,25 @@ internal sealed class FinraShortVolumeDailyService(IEntityQuery<FinraShortVolume
             cancellationToken) > 0;
 
     public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
-        => [.. await Query.Get(s => s.SyncDate >= date, s => s.StockId, cancellationToken)];
+    {
+        var command = new QueryCommand<FinraShortVolumeDaily, int>
+        {
+            Projection = s => s.StockId
+        };
+        command.AddCondition(s => s.SyncDate >= date);
+        return [.. await Query.Get(command, cancellationToken)];
+    }
 
     public async Task<List<DateOnly>> HasTradeDates(
         int stockId,
         ICollection<DateOnly> tradeDates,
         CancellationToken cancellationToken)
-        => await Query.Get(
-            r => r.StockId == stockId && tradeDates.Contains(r.Date),
-            r => r.Date,
-            cancellationToken);
+    {
+        var command = new QueryCommand<FinraShortVolumeDaily, DateOnly>
+        {
+            Projection = r => r.Date
+        };
+        command.AddCondition(r => r.StockId == stockId && tradeDates.Contains(r.Date));
+        return await Query.Get(command, cancellationToken);
+    }
 }

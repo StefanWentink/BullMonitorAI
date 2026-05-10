@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 
@@ -17,11 +18,10 @@ internal sealed class FinraShortQueryService(
             s => s.StockId == stockId && s.SyncDate >= siThreshold,
             cancellationToken);
 
-        var shortDailyVolumeTask = ShortDailyVolumeQuery.First(
-            r => r.StockId == stockId,
-            r => r.Date,
-            descending: true,
-            cancellationToken);
+        var dailyCommand = new QueryCommand<FinraShortVolumeDaily>();
+        dailyCommand.AddCondition(r => r.StockId == stockId);
+        dailyCommand.AddOrder(true, r => r.Date);
+        var shortDailyVolumeTask = ShortDailyVolumeQuery.First(dailyCommand, cancellationToken);
 
         await Task.WhenAll(shortInterestTask, shortDailyVolumeTask);
 
