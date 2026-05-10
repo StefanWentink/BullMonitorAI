@@ -91,6 +91,9 @@ public class StockScoreHistory
     /// <summary>Price Lag Detection (0–100, 30% of Timing): PT gap widening, upside expanding, inst buying + flat price, PEAD opportunity.</summary>
     public double? PriceLagDetectionScore { get; set; }
 
+    /// <summary>Technical Confirmation (0–100, 16% of Timing): TipRanks indicator consensus, MACD momentum, Bollinger position.</summary>
+    public double? TechnicalConfirmationScore { get; set; }
+
     // ── Environment Sub-Pillars ──────────────────────────────────────────────
 
     /// <summary>Trend Health (0–100, 40% of Environment): RS Rating, SMA alignment, multi-frame return, 52W high proximity.</summary>

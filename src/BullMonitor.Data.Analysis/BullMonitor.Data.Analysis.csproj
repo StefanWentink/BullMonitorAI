@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="BullMonitor.Data.Analysis.Tests" />
+    <InternalsVisibleTo Include="BullMonitor.Backtest" />
   </ItemGroup>
 
 </Project>

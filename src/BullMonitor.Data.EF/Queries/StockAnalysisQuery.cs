@@ -260,9 +260,10 @@ internal sealed class StockAnalysisQuery(
                 .Where(p => p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(30))
             .Include(s => s.EarningsRecords
+                .Where(e => e.FiscalYear >= 2022)
                 .OrderByDescending(e => e.FiscalYear)
                 .ThenByDescending(e => e.FiscalQuarter)
-                .Take(8))
+                .Take(16))
             .Include(s => s.HedgeFundActivities
                 .Where(h => h.Date >= hfCutoff)
                 .OrderByDescending(h => h.Date)

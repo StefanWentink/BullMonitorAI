@@ -131,6 +131,7 @@ internal sealed class StockScoreSnapshotService(
                     FreshCatalystsScore = r.Scores.FourPillar?.FreshCatalystsScore,
                     SentimentShiftScore = r.Scores.FourPillar?.SentimentShiftScore,
                     PriceLagDetectionScore = r.Scores.FourPillar?.PriceLagDetectionScore,
+                    TechnicalConfirmationScore = r.Scores.FourPillar?.TechnicalConfirmationScore,
 
                     // Environment sub-pillars
                     TrendHealthScore = r.Scores.FourPillar?.TrendHealthScore,

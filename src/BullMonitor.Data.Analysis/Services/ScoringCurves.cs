@@ -53,6 +53,11 @@ internal static class ScoringCurves
         ["BestAnalystRatio"]         = "Top Analyst Ratio",
         ["DualBeatPattern"]          = "Dual Beat Pattern",
         ["RevisionBreadth"]          = "Revision Breadth (30D)",
+        ["EpsCurveTrajectory"]       = "EPS Curve Trajectory",
+        ["EpsCurveSmoothness"]       = "EPS Curve Smoothness",
+        ["EpsYoYGrowth"]             = "EPS YoY Growth",
+        ["EpsCurveBeatConvergence"]  = "EPS Curve × Beat",
+        ["RevenueEpsDivergence"]     = "Revenue-EPS Divergence",
         // ── Legacy leaf labels ────────────────────────────────────────────────────
         ["ConsensusLabel"]        = "Consensus Label",
         ["AnalystRatio"]          = "Analyst Ratio",
@@ -93,6 +98,15 @@ internal static class ScoringCurves
         ["NetBuyerRatio"]          = "Net Buyer Ratio",
         ["ClusterSignal"]          = "Cluster Signal",
         ["InsiderSizeSignal"]      = "Insider Size Signal",
+        ["InsiderBuySignal"]       = "Insider Buy Signal",
+        ["QualityConsensus"]       = "Quality-Weighted Consensus",
+        ["ConsensusTrajectory"]    = "Consensus Trajectory",
+        ["TechnicalIndicatorConsensus"] = "Indicator Consensus",
+        ["MacdMomentum"]           = "MACD Momentum",
+        ["BollingerPosition"]      = "Bollinger Position",
+        ["BetaRisk"]               = "Beta Risk",
+        ["VolatilityRegime"]       = "Volatility Regime",
+        ["SecularTrend"]           = "Secular Trend (12M)",
         ["RecencyFlow"]            = "Recency Flow",
         ["EpsBeatStreak"]          = "EPS Beat Streak",
         ["RevenueBeatStreak"]      = "Revenue Beat Streak",
@@ -466,6 +480,164 @@ internal static class ScoringCurves
             ( 0.002, 0.85),
             ( 0.003, 0.92),
             ( 0.005, 1.00));  // very heavy net buying vs float → strong bullish signal
+
+    /// <summary>
+    /// Quality-weighted insider buy ratio → 0–1 score.
+    /// Input: weighted buy volume / (weighted buy + sell volume). 0.5 = balanced.
+    /// Buys are weighted by ActionType (informative > uninformative), InsiderRole
+    /// (Officer > Director > 10% Owner), and recency (45d halflife).
+    /// Asymmetric: sells penalised less because insiders sell for many benign reasons.
+    /// </summary>
+    internal static double InsiderBuySignal(double buyRatio) =>
+        PiecewiseLinear(buyRatio,
+            (0.00, 0.05),   // all weighted selling — strong bearish
+            (0.15, 0.15),
+            (0.30, 0.30),
+            (0.50, 0.50),   // balanced — neutral
+            (0.60, 0.65),   // mild buy tilt — moderately bullish
+            (0.70, 0.78),
+            (0.80, 0.88),   // strong buy dominance
+            (0.90, 0.95),
+            (1.00, 1.00));  // 100% buying — maximum bullish signal
+
+    /// <summary>
+    /// Quality-weighted analyst buy ratio → 0–1 score.
+    /// Input: sum of quality-weighted Buy ratings / sum of all quality-weighted ratings.
+    /// Quality = AnalystSuccessRate × RankMultiplier. Higher-quality analysts count more.
+    /// Asymmetric: rewarding quality-Buy consensus more than penalising quality-Sell,
+    /// because Sell ratings are rarer and noisier.
+    /// </summary>
+    internal static double QualityWeightedConsensus(double qualityBuyRatio) =>
+        PiecewiseLinear(qualityBuyRatio,
+            (0.00, 0.02),   // unanimous quality Sell — extremely bearish
+            (0.20, 0.12),
+            (0.35, 0.25),
+            (0.50, 0.42),   // split consensus — slightly below neutral
+            (0.60, 0.55),
+            (0.70, 0.68),
+            (0.80, 0.82),   // strong quality-Buy consensus
+            (0.90, 0.93),
+            (1.00, 1.00));  // unanimous quality Buy
+
+    /// <summary>
+    /// OLS slope of consensus buy-ratio from weekly/biweekly ConsensusSnapshots.
+    /// Positive slope = analysts upgrading over time. Negative = downgrade trend.
+    /// Slope is per-snapshot (roughly biweekly), so +0.02/snapshot ≈ +1% buy-ratio shift per 2 weeks.
+    /// </summary>
+    internal static double ConsensusTrajectory(double slopePerSnapshot) =>
+        PiecewiseLinear(slopePerSnapshot,
+            (-0.04, 0.05),  // rapid consensus deterioration
+            (-0.02, 0.18),
+            (-0.01, 0.30),
+            ( 0.00, 0.45),  // flat consensus — slightly below neutral
+            ( 0.005, 0.55),
+            ( 0.01, 0.65),  // mild improvement
+            ( 0.02, 0.80),
+            ( 0.03, 0.92),  // strong consensus improvement
+            ( 0.05, 1.00)); // rapid consensus strengthening
+
+    // ── E-02: Technical Confirmation curves ──────────────────────────────────────
+
+    /// <summary>
+    /// Technical indicator consensus: Buy ratio from TipRanks ~10 technical indicators.
+    /// 80%+ Buy = strong confirmation. 50% = mixed signals. 20%- = bearish indicators.
+    /// </summary>
+    internal static double TechnicalIndicatorConsensus(double buyRatio) =>
+        PiecewiseLinear(buyRatio,
+            (0.00, 0.05),   // all indicators bearish
+            (0.20, 0.15),
+            (0.35, 0.30),
+            (0.50, 0.48),   // mixed — slightly below neutral
+            (0.60, 0.60),
+            (0.70, 0.72),
+            (0.80, 0.85),   // strong confirmation
+            (0.90, 0.95),
+            (1.00, 1.00));  // unanimous bullish
+
+    /// <summary>
+    /// MACD momentum: distance of MACD line above signal line.
+    /// Positive = bullish (MACD above signal). Negative = bearish.
+    /// The distance is price-denominated so absolute values vary widely;
+    /// we use a sigmoid shape centred at 0.
+    /// </summary>
+    internal static double MacdMomentum(double distance) =>
+        1.0 / (1.0 + Math.Exp(-8.0 * distance)); // Sigmoid: 0 → 0.50, +0.25 → 0.88, -0.25 → 0.12
+
+    /// <summary>
+    /// Bollinger position: (Price − Lower) / (Upper − Lower).
+    /// 0 = at lower band, 0.5 = middle (SMA), 1.0 = at upper band.
+    /// For Timing: near lower in uptrend = pullback opportunity (good entry).
+    /// Above upper = overextended (risky entry).
+    /// Score is inverted from naive expectation: 0.2–0.5 is the sweet zone for new entries.
+    /// </summary>
+    internal static double BollingerPosition(double position) =>
+        PiecewiseLinear(position,
+            (-0.10, 0.15),  // below lower band — breakdown, not pullback
+            ( 0.00, 0.25),  // at lower band — could be pullback or breakdown
+            ( 0.15, 0.65),  // just above lower — pullback entry zone
+            ( 0.30, 0.85),  // ideal entry zone — bouncing from support
+            ( 0.50, 0.75),  // middle — neutral, at SMA
+            ( 0.70, 0.55),  // approaching upper — getting extended
+            ( 0.85, 0.35),  // near upper — overextended for new entry
+            ( 1.00, 0.20),  // at upper band — probably too late
+            ( 1.10, 0.10)); // above upper — breakout or overextension
+
+    // ── E-02: Environment enrichment curves ──────────────────────────────────────
+
+    /// <summary>
+    /// Beta risk: sweet zone 0.7–1.3 (market-like sensitivity). Two-tailed:
+    /// too low (&lt;0.3) = illiquid/defensive (won't participate in rallies),
+    /// too high (&gt;2.5) = speculative volatility (shakeout risk before thesis plays out).
+    /// </summary>
+    internal static double BetaRisk(double beta) =>
+        PiecewiseLinear(beta,
+            (-0.50, 0.20),  // negative beta — contrarian, unusual
+            ( 0.00, 0.30),  // zero beta — bond-like, won't move
+            ( 0.30, 0.45),  // very low — defensive
+            ( 0.50, 0.60),  // low — quality but slow
+            ( 0.70, 0.85),  // entering sweet zone
+            ( 1.00, 1.00),  // market beta — ideal
+            ( 1.30, 0.90),  // slightly above market — fine
+            ( 1.60, 0.70),  // elevated
+            ( 2.00, 0.50),  // high — momentum play
+            ( 2.50, 0.30),  // very high — speculative
+            ( 3.00, 0.15)); // extreme — options-like risk
+
+    /// <summary>
+    /// Volatility regime: ATR14 / Price (normalised daily volatility).
+    /// Low ratio = calm market environment (supportive for holding positions).
+    /// High ratio = choppy (risk of stop-loss triggers before thesis plays out).
+    /// Typical values: 0.01 (1% daily) = calm, 0.03 (3%) = moderate, 0.06+ = volatile.
+    /// </summary>
+    internal static double VolatilityRegime(double atrPriceRatio) =>
+        PiecewiseLinear(atrPriceRatio,
+            (0.005, 1.00),  // very calm — ideal
+            (0.010, 0.92),  // calm — normal large-cap
+            (0.015, 0.82),  // typical
+            (0.020, 0.70),  // moderate volatility
+            (0.030, 0.50),  // elevated — mid-cap typical
+            (0.050, 0.25),  // high — small-cap or event-driven
+            (0.080, 0.10),  // extreme — penny stock / crisis
+            (0.100, 0.05)); // crisis-level volatility
+
+    /// <summary>
+    /// Secular trend: 12-month (PerfYear) return as a long-term trend anchor.
+    /// Positive 12M return = secular uptrend intact (wind at your back).
+    /// Negative = long-term downtrend (headwind). Distinct from MultiFrameReturn (1M/3M/6M).
+    /// </summary>
+    internal static double SecularTrend(double perfYear) =>
+        PiecewiseLinear(perfYear,
+            (-0.50, 0.02),  // halved in a year — severe bear
+            (-0.30, 0.10),
+            (-0.15, 0.22),
+            (-0.05, 0.35),
+            ( 0.00, 0.45),  // flat — slightly below neutral
+            ( 0.05, 0.55),
+            ( 0.10, 0.65),  // mild uptrend
+            ( 0.20, 0.78),
+            ( 0.30, 0.88),  // solid uptrend
+            ( 0.50, 0.95),
+            ( 1.00, 1.00)); // doubled in a year
 
     /// <summary>
     /// OLS slope of consecutive EPS or revenue surprise percentages (e.g. 0.05 = +5 %).
@@ -1048,4 +1220,77 @@ internal static class ScoringCurves
             ( 0.01, 0.80),
             ( 0.02, 0.95),
             ( 0.03, 1.00));
+
+    // ── EPS Curve Shape curves (E-22) ─────────────────────────────────────────
+
+    /// <summary>
+    /// OLS slope of quarterly diluted EPS over 8 quarters.
+    /// Units: $/quarter. A slope of 0.10 means EPS grows by ~$0.10/quarter.
+    /// Normalised by dividing by latest EPS to get a growth-rate-like value
+    /// before calling this curve.
+    /// Centred at 0 (flat); peak at ≥ 10% per quarter relative growth.
+    /// </summary>
+    internal static double EpsCurveTrajectory(double normalisedSlope) =>
+        PiecewiseLinear(normalisedSlope,
+            (-0.15, 0.00),  // EPS declining fast
+            (-0.05, 0.15),
+            (-0.02, 0.30),
+            ( 0.00, 0.42),  // flat EPS
+            ( 0.02, 0.58),
+            ( 0.05, 0.75),
+            ( 0.08, 0.88),
+            ( 0.12, 0.96),
+            ( 0.20, 1.00)); // very strong EPS ramp
+
+    /// <summary>
+    /// R² of the EPS OLS fit: how smooth/consistent the upward curve is.
+    /// R² ≥ 0.85 = textbook compounder (MSFT, AAPL). R² ≤ 0.30 = erratic earnings.
+    /// This is a quality multiplier — high R² amplifies the trajectory signal.
+    /// </summary>
+    internal static double EpsCurveSmoothness(double r2) =>
+        PiecewiseLinear(r2,
+            (0.00, 0.10),  // no fit at all — random walk
+            (0.20, 0.25),
+            (0.40, 0.42),
+            (0.50, 0.50),  // mediocre fit
+            (0.65, 0.65),
+            (0.80, 0.82),
+            (0.90, 0.93),
+            (1.00, 1.00)); // perfect linear growth
+
+    /// <summary>
+    /// YoY EPS growth for the most recent quarter.
+    /// Similar to existing EPS CAGR curves but quarterly resolution.
+    /// Negative growth is strongly penalised; > 30% is very bullish.
+    /// </summary>
+    internal static double EpsYoYGrowth(double growthFraction) =>
+        PiecewiseLinear(growthFraction,
+            (-0.50, 0.00),  // EPS halved YoY
+            (-0.20, 0.10),
+            (-0.05, 0.28),
+            ( 0.00, 0.38),  // flat EPS
+            ( 0.05, 0.50),
+            ( 0.10, 0.60),
+            ( 0.20, 0.78),
+            ( 0.30, 0.88),
+            ( 0.50, 0.96),
+            ( 1.00, 1.00)); // EPS doubled YoY
+
+    /// <summary>
+    /// Revenue-EPS divergence: (EPS growth rate − Revenue growth rate).
+    /// Positive = EPS growing faster than revenue = margin expansion (operating leverage).
+    /// Negative = revenue growing faster = margin compression (losing pricing power or over-investing).
+    /// Centred at 0 (no divergence). Mild positive divergence is healthy; extreme is suspicious.
+    /// </summary>
+    internal static double RevenueEpsDivergence(double divergence) =>
+        PiecewiseLinear(divergence,
+            (-0.30, 0.05),  // severe margin compression
+            (-0.15, 0.18),
+            (-0.05, 0.35),
+            ( 0.00, 0.48),  // EPS and revenue growing in lockstep
+            ( 0.05, 0.62),  // mild margin expansion
+            ( 0.10, 0.75),
+            ( 0.20, 0.88),  // strong operating leverage
+            ( 0.30, 0.95),
+            ( 0.50, 1.00)); // extreme — possible one-time item, still scored high
 }

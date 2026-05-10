@@ -101,11 +101,11 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
                          or System.Net.HttpStatusCode.BadRequest);
         }
 
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
         try
         {
-            var result = await response.Content.ReadFromJsonAsync<TDto>(
-                _jsonOptions,
-                cancellationToken: cancellationToken);
+            var result = JsonSerializer.Deserialize<TDto>(body, _jsonOptions);
 
             return new ProviderResult<TDto>
             {
@@ -116,7 +116,11 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
         }
         catch (JsonException ex)
         {
-            Logger.LogError(ex, "{Provider} failed to parse response for {Symbol}", ProviderName, symbol);
+            var preview = body.Length > 1000 ? body[..1000] + "… (truncated)" : body;
+            Logger.LogError(
+                ex,
+                "{Provider} failed to parse response for {Symbol}. Body preview: {Body}",
+                ProviderName, symbol, preview);
             return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(symbol, ProviderName, ex.Message);
         }
     }

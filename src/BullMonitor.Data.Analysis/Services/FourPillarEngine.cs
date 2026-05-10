@@ -72,6 +72,7 @@ internal static class FourPillarEngine
             FreshCatalystsScore = timing.FreshCatalystsScore,
             SentimentShiftScore = timing.SentimentShiftScore,
             PriceLagDetectionScore = timing.PriceLagDetectionScore,
+            TechnicalConfirmationScore = timing.TechnicalConfirmationScore,
             TrendHealthScore = environment.TrendHealthScore,
             VolumeDynamicsScore = environment.VolumeDynamicsScore,
             RiskLevelScore = environment.RiskLevelScore,
@@ -214,7 +215,13 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Quarterly Momentum (25% of Foundation): Net margin slope (8Q), FCF trend (8Q), ROE trend (6Q), revenue acceleration (6Q).
+    /// Quarterly Momentum (25% of Foundation): Net margin slope (8Q), FCF trend (8Q), ROE trend (6Q),
+    /// revenue acceleration (6Q), EPS curve trajectory, EPS curve smoothness (R²).
+    /// <para>
+    /// EPS curve signals prefer TipRanks EarningsHistory (up to 16 quarters with actuals + estimates + surprise)
+    /// over EDGAR (raw filed EPS only). TipRanks data is reliable since 2022-Q1 and provides a richer signal.
+    /// EDGAR is used as fallback when TipRanks has insufficient quarters.
+    /// </para>
     /// </summary>
     private static double? ComputeQuarterlyMomentum(
         StockAnalysisData data,
@@ -223,12 +230,17 @@ internal static class FourPillarEngine
     {
         double? L(ScoreDimension? parent, string name) => parent?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
+        // EPS curve from TipRanks (primary) or EDGAR (fallback)
+        var (epsCurveTrajectoryScore, epsCurveSmoothnessScore) = ComputeEpsCurveScores(data);
+
         ScoreDimension[] leaves =
         [
-            new("NetMarginTrend",        "Net Margin Trend (8Q)",   "", 0, L(quality, "NetMarginTrend"),                 0.25, []),
-            new("FcfTrend8Q",            "FCF Trend (8Q)",          "", 1, L(compoundingQuality, "FcfTrend8Q"),          0.25, []),
-            new("RoeTrend6Q",            "ROE Trend (6Q)",          "", 2, L(compoundingQuality, "RoeTrend"),            0.25, []),
-            new("RevenueAcceleration6Q", "Revenue Acceleration (6Q)","",3, L(compoundingQuality, "RevenueAcceleration"), 0.25, []),
+            new("NetMarginTrend",        "Net Margin Trend (8Q)",   "", 0, L(quality, "NetMarginTrend"),                 0.18, []),
+            new("FcfTrend8Q",            "FCF Trend (8Q)",          "", 1, L(compoundingQuality, "FcfTrend8Q"),          0.18, []),
+            new("RoeTrend6Q",            "ROE Trend (6Q)",          "", 2, L(compoundingQuality, "RoeTrend"),            0.15, []),
+            new("RevenueAcceleration6Q", "Revenue Acceleration (6Q)","",3, L(compoundingQuality, "RevenueAcceleration"), 0.17, []),
+            new("EpsCurveTrajectory",    "EPS Curve Trajectory",    "", 4, epsCurveTrajectoryScore,                      0.18, []),
+            new("EpsCurveSmoothness",    "EPS Curve Smoothness",    "", 5, epsCurveSmoothnessScore,                      0.14, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -328,22 +340,28 @@ internal static class FourPillarEngine
         var ptVelocityScore = L("PtRevisionVelocity");
 
         // S8: PT velocity contradiction — analysts raising targets while price collapses.
-        // Only triggers when PT is positive (score > 60) AND price is collapsing (< -15% over 90d).
         var priceVelocity90d = ComputePriceVelocity90D(data.PriceHistory);
         if (ptVelocityScore is > 60 && priceVelocity90d is < -0.15)
         {
-            // Dampen the PT velocity leaf: -15% → ×0.65, -25% → ×0.50, -35%+ → ×0.40
             var contradictionFactor = Math.Max(0.40, 0.65 + (priceVelocity90d.Value + 0.15) * 1.25);
             ptVelocityScore *= contradictionFactor;
         }
 
+        // Consensus reinvention: quality-weighted analyst consensus buy ratio
+        double? qualityConsensusScore = ComputeQualityWeightedConsensus(data.AnalystRatings);
+
+        // Consensus trajectory: OLS slope of buy-ratio from ConsensusSnapshots
+        double? consensusTrajectoryScore = ComputeConsensusTrajectorySlope(data.ConsensusHistory);
+
         ScoreDimension[] leaves =
         [
-            new("ZacksRankLevel",        "Zacks Rank",             "", 0, L("ZacksRankLevel"),        0.20, []),
-            new("EpsEstimateRevision",   "EPS Revision (30d)",     "", 1, L("EpsEstimateRevision"),   0.20, []),
-            new("PtRevisionVelocity",    "PT Velocity (90d)",      "", 2, ptVelocityScore,            0.20, []),
-            new("AnalystUpside",         "Analyst Upside",         "", 3, L("AnalystUpside"),         0.20, []),
-            new("RevisionBreadth",       "Revision Breadth (30d)", "", 4, revisionBreadth,            0.20, []),
+            new("ZacksRankLevel",        "Zacks Rank",                 "", 0, L("ZacksRankLevel"),        0.16, []),
+            new("EpsEstimateRevision",   "EPS Revision (30d)",         "", 1, L("EpsEstimateRevision"),   0.16, []),
+            new("PtRevisionVelocity",    "PT Velocity (90d)",          "", 2, ptVelocityScore,            0.16, []),
+            new("AnalystUpside",         "Analyst Upside",             "", 3, L("AnalystUpside"),         0.16, []),
+            new("RevisionBreadth",       "Revision Breadth (30d)",     "", 4, revisionBreadth,            0.12, []),
+            new("QualityConsensus",      "Quality-Weighted Consensus", "", 5, qualityConsensusScore,      0.12, []),
+            new("ConsensusTrajectory",   "Consensus Trajectory",       "", 6, consensusTrajectoryScore,   0.12, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -362,19 +380,33 @@ internal static class FourPillarEngine
     {
         double? L(string name) => growth?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
-        // Surprise acceleration — recompute here since StockScoringEngine method is private
+        // Surprise acceleration — OLS slope of surprise % across last 4–8 quarters
         var surpriseAccel = ComputeEpsSurpriseAccelerationLocal(data.EarningsHistory);
         double? surpriseAccelScore = surpriseAccel.HasValue ? ScoringCurves.GrowthAcceleration(surpriseAccel.Value) * 100.0 : null;
 
         var dualBeatScore = ComputeDualBeatStreak(data.EarningsHistory);
 
+        // E-22: EPS Curve × Beat Convergence — uses TipRanks EPS curve (primary) or EDGAR (fallback).
+        // When curve is rising AND beats are consistent = chronic analyst underestimation.
+        var convergenceScore = ComputeEpsCurveBeatConvergence(data);
+
+        // E-22: YoY EPS growth from TipRanks actuals (primary) or EDGAR (fallback)
+        double? epsYoYGrowthScore = ComputeEpsYoYGrowthScore(data);
+
+        // E-22: Revenue-EPS divergence — when revenue growth outpaces EPS growth,
+        // margin compression is coming; when EPS outpaces revenue, margin expansion is in play.
+        double? revenueEpsDivergenceScore = ComputeRevenueEpsDivergence(data.EarningsHistory);
+
         ScoreDimension[] leaves =
         [
-            new("EpsBeatStreak",          "EPS Beat Streak",        "", 0, L("EpsBeatStreak"),      0.20, []),
-            new("RevenueBeatStreak",      "Revenue Beat Streak",    "", 1, L("RevenueBeatStreak"),  0.15, []),
-            new("DualBeatPattern",        "Dual Beat Pattern",      "", 2, dualBeatScore,           0.25, []),
-            new("EpsSurprise",            "Latest EPS Surprise",    "", 3, L("EpsSurprise"),        0.15, []),
-            new("SurpriseAcceleration",   "Surprise Acceleration",  "", 4, surpriseAccelScore,      0.25, []),
+            new("EpsBeatStreak",          "EPS Beat Streak",        "", 0, L("EpsBeatStreak"),           0.12, []),
+            new("RevenueBeatStreak",      "Revenue Beat Streak",    "", 1, L("RevenueBeatStreak"),       0.08, []),
+            new("DualBeatPattern",        "Dual Beat Pattern",      "", 2, dualBeatScore,                0.16, []),
+            new("EpsSurprise",            "Latest EPS Surprise",    "", 3, L("EpsSurprise"),             0.08, []),
+            new("SurpriseAcceleration",   "Surprise Acceleration",  "", 4, surpriseAccelScore,           0.12, []),
+            new("EpsCurveBeatConvergence","EPS Curve × Beat",       "", 5, convergenceScore,             0.18, []),
+            new("EpsYoYGrowth",           "EPS YoY Growth",         "", 6, epsYoYGrowthScore,            0.12, []),
+            new("RevenueEpsDivergence",   "Revenue-EPS Divergence", "", 7, revenueEpsDivergenceScore,    0.14, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -431,6 +463,209 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
+    /// EPS Curve × Beat Convergence (E-22): when the EPS trajectory is rising AND beats are consistent,
+    /// analysts are chronically underestimating a structurally improving business.
+    /// <para>
+    /// Primary source: TipRanks EarningsHistory (EpsActual over 8–16 quarters since 2022).
+    /// Fallback: EDGAR EpsCurveSlope8Q / EpsCurveR2 when TipRanks has &lt;4 quarters.
+    /// </para>
+    /// </summary>
+    private static double? ComputeEpsCurveBeatConvergence(StockAnalysisData data)
+    {
+        var (trajectoryScore, smoothnessScore) = ComputeEpsCurveRawScores(data);
+        if (trajectoryScore is null || smoothnessScore is null) return null;
+
+        var beatConsistency = ComputeBeatConsistency(data.EarningsHistory);
+        if (beatConsistency is null) return null;
+
+        // Geometric mean — all three must contribute
+        var convergence = Math.Pow(trajectoryScore.Value * smoothnessScore.Value * beatConsistency.Value, 1.0 / 3.0);
+        return convergence * 100.0;
+    }
+
+    /// <summary>
+    /// Computes normalised EPS curve slope and R² from TipRanks EarningsHistory (primary)
+    /// or EDGAR (fallback). Returns raw 0–1 scores (not ×100).
+    /// </summary>
+    private static (double? Trajectory, double? Smoothness) ComputeEpsCurveRawScores(StockAnalysisData data)
+    {
+        // Try TipRanks first — richer data, longer history
+        var tipRanksResult = ComputeEpsCurveFromTipRanks(data.EarningsHistory);
+        if (tipRanksResult.Slope.HasValue)
+            return (ScoringCurves.EpsCurveTrajectory(tipRanksResult.Slope.Value),
+                    ScoringCurves.EpsCurveSmoothness(tipRanksResult.R2!.Value));
+
+        // Fallback to EDGAR
+        var edgar = data.EdgarMetrics;
+        if (edgar?.EpsCurveSlope8Q is double slope && edgar.EpsCurveR2 is double r2)
+            return (ScoringCurves.EpsCurveTrajectory(slope), ScoringCurves.EpsCurveSmoothness(r2));
+
+        return (null, null);
+    }
+
+    /// <summary>
+    /// Computes EPS curve slope + R² and ×100 scores for the QuarterlyMomentum sub-pillar.
+    /// </summary>
+    private static (double? TrajectoryScore, double? SmoothnessScore) ComputeEpsCurveScores(StockAnalysisData data)
+    {
+        var (trajectory, smoothness) = ComputeEpsCurveRawScores(data);
+        return (trajectory.HasValue ? trajectory.Value * 100.0 : null,
+                smoothness.HasValue ? smoothness.Value * 100.0 : null);
+    }
+
+    /// <summary>
+    /// Computes normalised OLS slope and R² of quarterly EPS from TipRanks EarningsHistory.
+    /// Uses EpsActual (reported filed numbers), ordered by fiscal period.
+    /// ReportedDate is after quarter end — we order by (FiscalYear, FiscalQuarter) not by Date.
+    /// Returns normalised slope (fraction per quarter) and R² (smoothness).
+    /// </summary>
+    private static (double? Slope, double? R2) ComputeEpsCurveFromTipRanks(
+        IReadOnlyList<TipRanksEarningsRecord> earnings)
+    {
+        var epsValues = earnings
+            .Where(e => e.EpsActual.HasValue)
+            .OrderBy(e => e.FiscalYear)
+            .ThenBy(e => e.FiscalQuarter) // chronological: oldest first
+            .Select(e => e.EpsActual!.Value)
+            .ToList();
+
+        if (epsValues.Count < 4) return (null, null);
+
+        var rawSlope = OlsSlope(epsValues);
+
+        // Normalise by mean |EPS| for scale-invariance
+        var meanAbsEps = epsValues.Average(v => Math.Abs(v));
+        var normalisedSlope = meanAbsEps > 0.01 ? rawSlope / meanAbsEps : 0.0;
+
+        // R² = 1 − (SS_res / SS_tot)
+        var mean = epsValues.Average();
+        var ssTot = epsValues.Sum(v => (v - mean) * (v - mean));
+        if (ssTot == 0) return (normalisedSlope, 1.0);
+
+        var ssRes = 0.0;
+        for (var i = 0; i < epsValues.Count; i++)
+        {
+            var predicted = mean + rawSlope * (i - (epsValues.Count - 1) / 2.0);
+            ssRes += (epsValues[i] - predicted) * (epsValues[i] - predicted);
+        }
+
+        var r2 = Math.Max(0.0, 1.0 - ssRes / ssTot);
+        return (normalisedSlope, r2);
+    }
+
+    /// <summary>
+    /// YoY EPS growth score: prefers TipRanks (has estimate + actual), falls back to EDGAR.
+    /// Uses TipRanks EpsActual for most-recent quarter vs same quarter one year ago.
+    /// </summary>
+    private static double? ComputeEpsYoYGrowthScore(StockAnalysisData data)
+    {
+        // TipRanks: compare same fiscal quarter YoY (e.g., 2025-Q1 vs 2024-Q1)
+        var ordered = data.EarningsHistory
+            .Where(e => e.EpsActual.HasValue)
+            .OrderByDescending(e => e.FiscalYear)
+            .ThenByDescending(e => e.FiscalQuarter)
+            .ToList();
+
+        if (ordered.Count >= 2)
+        {
+            var latest = ordered[0];
+            var yearAgo = ordered.FirstOrDefault(e =>
+                e.FiscalYear == latest.FiscalYear - 1 && e.FiscalQuarter == latest.FiscalQuarter);
+
+            if (yearAgo is not null && yearAgo.EpsActual is not 0)
+            {
+                var growth = (latest.EpsActual!.Value - yearAgo.EpsActual!.Value) / Math.Abs(yearAgo.EpsActual.Value);
+                return ScoringCurves.EpsYoYGrowth(growth) * 100.0;
+            }
+        }
+
+        // Fallback to EDGAR
+        if (data.EdgarMetrics?.EpsYoYGrowthLatest is double yoyGrowth)
+            return ScoringCurves.EpsYoYGrowth(yoyGrowth) * 100.0;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Revenue-EPS divergence: when revenue growth rate exceeds EPS growth rate, margins are
+    /// compressing (operating leverage loss). When EPS growth outpaces revenue, margins are expanding
+    /// (operating leverage gain — very bullish for profitability trajectory).
+    /// <para>
+    /// Score centred at 0 (no divergence). Positive = EPS growing faster (good). Negative = revenue
+    /// growing faster (margin compression warning).
+    /// </para>
+    /// </summary>
+    private static double? ComputeRevenueEpsDivergence(IReadOnlyList<TipRanksEarningsRecord> earnings)
+    {
+        var ordered = earnings
+            .Where(e => e.EpsActual.HasValue && e.RevenueActual.HasValue)
+            .OrderByDescending(e => e.FiscalYear)
+            .ThenByDescending(e => e.FiscalQuarter)
+            .ToList();
+
+        if (ordered.Count < 5) return null; // need current + 4 quarters back for YoY
+
+        var latest = ordered[0];
+        var yearAgo = ordered.FirstOrDefault(e =>
+            e.FiscalYear == latest.FiscalYear - 1 && e.FiscalQuarter == latest.FiscalQuarter);
+
+        if (yearAgo is null) return null;
+        if (yearAgo.EpsActual is null or 0 || yearAgo.RevenueActual is null or 0) return null;
+
+        var epsGrowth = (latest.EpsActual!.Value - yearAgo.EpsActual!.Value) / Math.Abs(yearAgo.EpsActual.Value);
+        var revGrowth = (latest.RevenueActual!.Value - yearAgo.RevenueActual!.Value) / Math.Abs(yearAgo.RevenueActual.Value);
+
+        // Divergence = EPS growth − Revenue growth
+        // Positive = margin expansion (EPS growing faster). Negative = margin compression.
+        var divergence = epsGrowth - revGrowth;
+
+        return ScoringCurves.RevenueEpsDivergence(divergence) * 100.0;
+    }
+
+    /// <summary>
+    /// Beat consistency: measures not just whether earnings were beaten, but whether the beats
+    /// form a reliable pattern. A company beating by 5%, 6%, 7%, 8% (CV=0.15) is fundamentally
+    /// different from 20%, -5%, 15%, -10% (CV=1.2).
+    /// <para>
+    /// Returns 0–1 score based on: (beat rate × consistency). Requires at least 3 quarters.
+    /// </para>
+    /// </summary>
+    private static double? ComputeBeatConsistency(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var surprises = records
+            .Where(r => r.EpsSurprisePercent.HasValue)
+            .OrderByDescending(r => r.FiscalYear)
+            .ThenByDescending(r => r.FiscalQuarter)
+            .Take(6)
+            .Select(r => r.EpsSurprisePercent!.Value / 100.0) // convert to fraction
+            .ToList();
+
+        if (surprises.Count < 3) return null;
+
+        // Beat rate: fraction of quarters with positive surprise
+        var beatRate = (double)surprises.Count(s => s > 0) / surprises.Count;
+
+        // Consistency: inverse of coefficient of variation of positive surprises.
+        // Low CV = consistent beats. High CV = volatile surprises.
+        var positiveSurprises = surprises.Where(s => s > 0).ToList();
+        double consistencyFactor;
+        if (positiveSurprises.Count >= 2)
+        {
+            var mean = positiveSurprises.Average();
+            var stdDev = Math.Sqrt(positiveSurprises.Average(s => (s - mean) * (s - mean)));
+            var cv = mean != 0 ? stdDev / Math.Abs(mean) : 2.0;
+            // CV → score: CV 0 → 1.0, CV 0.5 → 0.75, CV 1.0 → 0.50, CV 2.0 → 0.25
+            consistencyFactor = Math.Max(0.10, 1.0 - cv * 0.375);
+        }
+        else
+        {
+            consistencyFactor = 0.30; // too few positive surprises to judge consistency
+        }
+
+        return beatRate * consistencyFactor;
+    }
+
+    /// <summary>
     /// Revision Breadth (30d): ratio of distinct analysts who raised their PT in the last 30 days
     /// vs total distinct analysts who issued any rating in that window.
     /// <para>
@@ -461,6 +696,104 @@ internal static class FourPillarEngine
 
         var breadthRatio = (double)upwardRevisions / totalAnalysts;
         return Math.Min(100.0, breadthRatio * 125.0); // 80% breadth = 100
+    }
+
+    /// <summary>
+    /// Quality-weighted analyst consensus: each analyst's most recent rating (Buy/Hold/Sell)
+    /// is weighted by their quality score (derived from AnalystSuccessRate and AnalystRank).
+    /// <para>
+    /// A stock with 80% Buy calls from low-quality analysts is fundamentally different from
+    /// 60% Buy calls from top-ranked analysts. This leaf captures that distinction.
+    /// </para>
+    /// <para>
+    /// Quality weight = SuccessRate × RankMultiplier. RankMultiplier rewards top-ranked analysts
+    /// (rank 1–50 = 1.5×, 51–200 = 1.2×, 201–500 = 1.0×, 500+ = 0.7×).
+    /// Only uses each analyst's most recent rating to avoid double-counting reiterations.
+    /// </para>
+    /// </summary>
+    private static double? ComputeQualityWeightedConsensus(IReadOnlyList<TipRanksAnalystRating> ratings)
+    {
+        if (ratings.Count < 3) return null;
+
+        // Deduplicate to each analyst's most recent rating
+        var latestByAnalyst = ratings
+            .Where(r => r.NewRating is not null)
+            .GroupBy(r => r.AnalystName ?? r.AnalystFirm ?? r.ExternalId)
+            .Select(g => g.OrderByDescending(r => r.Date).First())
+            .ToList();
+
+        if (latestByAnalyst.Count < 3) return null;
+
+        double totalWeight = 0;
+        double buyWeight = 0;
+
+        foreach (var rating in latestByAnalyst)
+        {
+            var quality = AnalystQualityWeight(rating);
+
+            totalWeight += quality;
+            if (string.Equals(rating.NewRating, "buy", StringComparison.OrdinalIgnoreCase))
+                buyWeight += quality;
+            // Hold and Sell contribute to totalWeight but not buyWeight
+        }
+
+        if (totalWeight == 0) return null;
+
+        var qualityBuyRatio = buyWeight / totalWeight;
+        return ScoringCurves.QualityWeightedConsensus(qualityBuyRatio) * 100.0;
+    }
+
+    /// <summary>
+    /// Analyst quality weight based on SuccessRate and Rank. Higher-quality analysts
+    /// get disproportionate influence on the consensus signal.
+    /// </summary>
+    private static double AnalystQualityWeight(TipRanksAnalystRating rating)
+    {
+        // Base weight from success rate (0–1, default 0.5 when unknown)
+        var successRate = rating.AnalystSuccessRate ?? 0.50;
+
+        // Rank multiplier: lower rank number = better analyst
+        var rankMultiplier = rating.AnalystRank switch
+        {
+            <= 50 => 1.50,   // elite analysts — 50% bonus
+            <= 200 => 1.20,  // strong track record
+            <= 500 => 1.00,  // average
+            _ => 0.70,       // lower-ranked or unranked
+        };
+
+        // Null rank = unranked = average
+        if (rating.AnalystRank is null)
+            rankMultiplier = 0.85;
+
+        return successRate * rankMultiplier;
+    }
+
+    /// <summary>
+    /// Consensus trajectory: OLS slope of buy-ratio across ConsensusSnapshot time series.
+    /// More reliable than the delta-based <see cref="StockScoringEngine.ComputeConsensusDrift"/>
+    /// because OLS uses all available snapshots and is less sensitive to endpoint noise.
+    /// <para>
+    /// Positive slope = analysts are upgrading over time. Negative = downgrades accumulating.
+    /// </para>
+    /// </summary>
+    private static double? ComputeConsensusTrajectorySlope(IReadOnlyList<TipRanksConsensusSnapshot> snapshots)
+    {
+        if (snapshots.Count < 4) return null;
+
+        // Compute buy-ratio for each snapshot, ordered chronologically
+        var buyRatios = snapshots
+            .OrderBy(s => s.Date)
+            .Select(s =>
+            {
+                var total = s.BuyCount + s.HoldCount + s.SellCount;
+                return total > 0 ? (double)s.BuyCount / total : 0.5;
+            })
+            .ToList();
+
+        // OLS slope of buy-ratio over time (per-snapshot units)
+        var slope = OlsSlope(buyRatios);
+
+        return ScoringCurves.ConsensusTrajectory(slope) * 100.0;
     }
 
     /// <summary>
@@ -516,7 +849,12 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Smart Money Positioning (20% of Trajectory): Best analyst ratio, insider cluster, options flow, short interest trend.
+    /// Smart Money Positioning (20% of Trajectory): Best analyst ratio, insider buy signal
+    /// (quality-weighted), insider cluster (role-diverse), options flow, short interest trend.
+    /// <para>
+    /// E-23: Upgraded from naive buyer count to quality-weighted insider signal using
+    /// ActionType (informative vs uninformative), InsiderRole weighting, and recency decay.
+    /// </para>
     /// </summary>
     private static double? ComputeSmartMoneyPositioning(
         StockAnalysisData data,
@@ -524,49 +862,123 @@ internal static class FourPillarEngine
         ScoreDimension? smartMoney)
     {
         double? bestAnalystRatio = conviction?.SubScores.FirstOrDefault(s => s.Name == "BestAnalystRatio")?.Score;
-        double? insiderClusterScore = ComputeInsiderClusterScore(data);
+        double? insiderBuySignal = ComputeInsiderBuySignal(data.InsiderTransactions);
+        double? insiderCluster = ComputeInsiderClusterScore(data);
         double? optionsFlowScore = StockScoringEngine.ComputeOptionsSentimentScore(data.OptionsFlow);
         double? shortTrendScore = conviction?.SubScores.FirstOrDefault(s => s.Name == "ShortInterest")?.Score;
 
         ScoreDimension[] leaves =
         [
-            new("BestAnalystRatio",  "Best Analyst Ratio",  "", 0, bestAnalystRatio,                                  0.30, []),
-            new("InsiderCluster",    "Insider Cluster",     "", 1, insiderClusterScore,                               0.30, []),
-            new("OptionsFlow",       "Options Flow",        "", 2, optionsFlowScore.HasValue ? optionsFlowScore.Value * 100.0 : null, 0.20, []),
-            new("ShortInterestTrend","Short Interest Trend","", 3, shortTrendScore,                                   0.20, []),
+            new("BestAnalystRatio",  "Best Analyst Ratio",     "", 0, bestAnalystRatio,                                  0.25, []),
+            new("InsiderBuySignal",  "Insider Buy Signal",     "", 1, insiderBuySignal,                                  0.25, []),
+            new("InsiderCluster",    "Insider Cluster",        "", 2, insiderCluster,                                    0.20, []),
+            new("OptionsFlow",       "Options Flow",           "", 3, optionsFlowScore.HasValue ? optionsFlowScore.Value * 100.0 : null, 0.15, []),
+            new("ShortInterestTrend","Short Interest Trend",   "", 4, shortTrendScore,                                   0.15, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
     }
 
     /// <summary>
-    /// Insider cluster signal: 3+ distinct buyers in 90d = signal present.
-    /// Linear scale: 1 buyer → 0.20, 3 → 0.60, 5+ → 1.0.
+    /// E-23: Quality-weighted insider buy signal. Combines action-type quality (informative vs
+    /// uninformative), role weighting (Officer/Director > 10% Owner), and recency decay (45d halflife).
+    /// <para>
+    /// The signal answers: "Are knowledgeable insiders making discretionary purchases recently?"
+    /// A single informative buy by an Officer last week is stronger than five uninformative buys
+    /// by a 10% Owner two months ago.
+    /// </para>
+    /// </summary>
+    private static double? ComputeInsiderBuySignal(IReadOnlyList<TipRanksInsiderTransaction> transactions)
+    {
+        if (transactions.Count == 0) return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        const double halflifeDays = 45.0;
+
+        double weightedBuys = 0;
+        double weightedSells = 0;
+
+        foreach (var transaction in transactions)
+        {
+            var daysOld = Math.Max(0, today.DayNumber - transaction.Date.DayNumber);
+            var recencyWeight = Math.Exp(-daysOld / halflifeDays);
+            var roleWeight = InsiderRoleWeight(transaction.InsiderRole);
+            var shares = (double)(transaction.SharesAmount ?? 0L);
+
+            if (string.Equals(transaction.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+            {
+                var actionWeight = StockScoringEngine.ActionTypeWeight(transaction.ActionType, isBuy: true);
+                weightedBuys += shares * recencyWeight * roleWeight * actionWeight;
+            }
+            else
+            {
+                var actionWeight = StockScoringEngine.ActionTypeWeight(transaction.ActionType, isBuy: false);
+                weightedSells += shares * recencyWeight * roleWeight * actionWeight;
+            }
+        }
+
+        var total = weightedBuys + weightedSells;
+        if (total == 0) return 0.0;
+
+        // Buy ratio: 0 = all selling, 0.5 = balanced, 1.0 = all buying
+        var buyRatio = weightedBuys / total;
+
+        return ScoringCurves.InsiderBuySignal(buyRatio) * 100.0;
+    }
+
+    /// <summary>
+    /// Role-based insider weight: Officers and Directors have the deepest operational
+    /// knowledge (CEO, CFO, COO). Board members are slightly less informed about
+    /// day-to-day operations. 10% Owners often trade for portfolio reasons.
+    /// </summary>
+    private static double InsiderRoleWeight(string? role) =>
+        role?.ToLowerInvariant() switch
+        {
+            "ceo" or "cfo" or "coo" or "cto" => 1.00,
+            "officer" or "evp" or "svp" or "vp" => 0.90,
+            "director" => 0.80,
+            "10% owner" or "10 percent owner" => 0.50,
+            _ => 0.70, // unclassified — modest weight
+        };
+
+    /// <summary>
+    /// E-23: Insider cluster signal with role diversity bonus.
+    /// Base: distinct buyers (linear ramp to 5). Bonus: unique roles add conviction
+    /// (3+ different roles = officers + directors + others buying together).
     /// </summary>
     private static double? ComputeInsiderClusterScore(StockAnalysisData data)
     {
         if (data.InsiderTransactions.Count == 0) return null;
 
-        var cutoff = DateTime.UtcNow.AddDays(-90);
         var recentBuys = data.InsiderTransactions
-            .Where(t => t.Date >= DateOnly.FromDateTime(cutoff) &&
-                        string.Equals(t.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
+            .Where(t => string.Equals(t.TransactionType, "Buy", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         if (recentBuys.Count == 0) return 0.0;
 
-        var distinctBuyers = recentBuys.Select(t => t.InsiderName).Distinct().Count();
-        var clusterScore = Math.Min(1.0, distinctBuyers / 5.0); // 5+ = max
+        var distinctBuyers = recentBuys.Select(t => t.InsiderName).Where(n => n is not null).Distinct().Count();
+        var distinctRoles = recentBuys.Select(t => t.InsiderRole).Where(r => r is not null).Distinct().Count();
+
+        // Base cluster score: 5 distinct buyers = 1.0
+        var baseCluster = Math.Min(1.0, distinctBuyers / 5.0);
+
+        // Role diversity bonus: 3+ distinct roles = +0.15 (capped at 1.0)
+        // Multiple role types buying = independent conviction across org levels
+        var roleDiversityBonus = distinctRoles >= 3 ? 0.15 : distinctRoles >= 2 ? 0.07 : 0.0;
+
+        var clusterScore = Math.Min(1.0, baseCluster + roleDiversityBonus);
         return clusterScore * 100.0;
     }
 
     // ── Timing — "Is there an unpriced catalyst RIGHT NOW?" ──────────────────────
-    // Weighted: FreshCatalysts 35%, SentimentShift 25%, PriceLagDetection 25%, EarningsProximity 15%
+    // Weighted: FreshCatalysts 30%, SentimentShift 22%, PriceLagDetection 22%,
+    //           TechnicalConfirmation 16%, EarningsProximity 10%
 
     private static (double? TimingScore,
                     double? FreshCatalystsScore,
                     double? SentimentShiftScore,
-                    double? PriceLagDetectionScore)
+                    double? PriceLagDetectionScore,
+                    double? TechnicalConfirmationScore)
         ComputeTiming(
             StockAnalysisData data,
             ScoreDimension? estimateEngine,
@@ -576,17 +988,107 @@ internal static class FourPillarEngine
         var sentimentShift = ComputeSentimentShift(data);
         var priceLag = ComputePriceLagDetection(data, estimateEngine);
         var earningsProximity = ComputeEarningsProximity(data);
+        var technicalConfirmation = ComputeTechnicalConfirmation(data);
 
         ScoreDimension[] subPillars =
         [
-            new("FreshCatalystsScore",      "Fresh Catalysts",       "", 0, freshCatalysts,     0.35, []),
-            new("SentimentShiftScore",      "Sentiment Shift",       "", 1, sentimentShift,     0.25, []),
-            new("PriceLagDetectionScore",   "Price Lag Detection",   "", 2, priceLag,           0.25, []),
-            new("EarningsProximityScore",   "Earnings Proximity",    "", 3, earningsProximity,  0.15, []),
+            new("FreshCatalystsScore",           "Fresh Catalysts",          "", 0, freshCatalysts,          0.30, []),
+            new("SentimentShiftScore",           "Sentiment Shift",          "", 1, sentimentShift,          0.22, []),
+            new("PriceLagDetectionScore",        "Price Lag Detection",      "", 2, priceLag,                0.22, []),
+            new("TechnicalConfirmationScore",    "Technical Confirmation",   "", 3, technicalConfirmation,   0.16, []),
+            new("EarningsProximityScore",        "Earnings Proximity",       "", 4, earningsProximity,       0.10, []),
         ];
 
         var timingScore = StockScoringEngine.WeightedDimensionScore(subPillars);
-        return (timingScore, freshCatalysts, sentimentShift, priceLag);
+        return (timingScore, freshCatalysts, sentimentShift, priceLag, technicalConfirmation);
+    }
+
+    /// <summary>
+    /// Technical Confirmation (16% of Timing): Do the mechanical indicators confirm the opportunity?
+    /// <para>
+    /// This sub-pillar is complementary to the event-driven catalysts — it answers whether the
+    /// technical setup supports acting now. A stock with fresh catalysts (FreshCatalysts) but
+    /// bearish technicals (MACD below signal, price at upper Bollinger) is riskier to enter.
+    /// </para>
+    /// </summary>
+    private static double? ComputeTechnicalConfirmation(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        if (tr is null) return null;
+
+        // TipRanks technical indicator consensus: Buy/Neutral/Sell counts from ~10 indicators
+        double? indicatorConsensus = ComputeTechnicalIndicatorConsensus(tr);
+
+        // MACD momentum: distance of MACD line above/below signal line = directional strength
+        double? macdMomentum = ComputeMacdMomentum(tr);
+
+        // Bollinger position: where is price within the bands?
+        double? bollingerPosition = ComputeBollingerPosition(tr);
+
+        ScoreDimension[] leaves =
+        [
+            new("TechnicalIndicatorConsensus", "Indicator Consensus", "", 0, indicatorConsensus, 0.40, []),
+            new("MacdMomentum",                "MACD Momentum",       "", 1, macdMomentum,       0.35, []),
+            new("BollingerPosition",           "Bollinger Position",  "", 2, bollingerPosition,   0.25, []),
+        ];
+
+        return StockScoringEngine.WeightedDimensionScore(leaves);
+    }
+
+    /// <summary>
+    /// TipRanks technical indicator consensus: Buy ratio from their ~10-indicator aggregate.
+    /// High buy ratio = most indicators confirm upward momentum.
+    /// </summary>
+    private static double? ComputeTechnicalIndicatorConsensus(TipRanksRating tr)
+    {
+        var buy = tr.TechnicalBuyCount;
+        var neutral = tr.TechnicalNeutralCount;
+        var sell = tr.TechnicalSellCount;
+
+        if (buy is null && neutral is null && sell is null) return null;
+
+        var total = (buy ?? 0) + (neutral ?? 0) + (sell ?? 0);
+        if (total == 0) return null;
+
+        var buyRatio = (double)(buy ?? 0) / total;
+        return ScoringCurves.TechnicalIndicatorConsensus(buyRatio) * 100.0;
+    }
+
+    /// <summary>
+    /// MACD momentum: MACD line vs signal line distance as a directional confirmation.
+    /// Positive distance = bullish momentum (MACD above signal). Negative = bearish.
+    /// Larger distance = stronger confirmation.
+    /// </summary>
+    private static double? ComputeMacdMomentum(TipRanksRating tr)
+    {
+        if (tr.TechnicalMacdLine is not double macdLine || tr.TechnicalMacdSignal is not double macdSignal)
+            return null;
+
+        var distance = macdLine - macdSignal;
+
+        return ScoringCurves.MacdMomentum(distance) * 100.0;
+    }
+
+    /// <summary>
+    /// Bollinger position: where is price relative to the Bollinger bands?
+    /// Near lower band in uptrend = pullback opportunity. Above upper = overextended.
+    /// Position = (Price − Lower) / (Upper − Lower), ranging 0–1.
+    /// </summary>
+    private static double? ComputeBollingerPosition(TipRanksRating tr)
+    {
+        if (tr.TechnicalBollingerUpper is not double upper || tr.TechnicalBollingerLower is not double lower)
+            return null;
+
+        var bandwidth = upper - lower;
+        if (bandwidth <= 0) return null;
+
+        // Use SMA-21 as proxy for current price when TipRanks price isn't directly available
+        var price = tr.TechnicalSma21;
+        if (price is null or 0) return null;
+
+        var position = (price.Value - lower) / bandwidth; // 0 = at lower, 0.5 = middle, 1.0 = at upper
+
+        return ScoringCurves.BollingerPosition(position) * 100.0;
     }
 
     /// <summary>
@@ -1189,7 +1691,12 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Trend Health (40% of Environment): RS Rating, SMA alignment (magnitude-aware), multi-frame return, momentum reversal.
+    /// Trend Health (40% of Environment): RS Rating, SMA alignment (magnitude-aware), multi-frame return,
+    /// momentum reversal, secular trend (12M return).
+    /// <para>
+    /// E-02: Added SecularTrend — 12-month return as a long-term trend anchor. Distinct from
+    /// MultiFrameReturn (1M/3M/6M blend — PerfYear is unused there). Positive 12M = secular uptrend intact.
+    /// </para>
     /// </summary>
     private static double? ComputeTrendHealth(StockAnalysisData data, ScoreDimension? momentum)
     {
@@ -1199,12 +1706,18 @@ internal static class FourPillarEngine
         var smaScore = ComputeMagnitudeSmaAlignment(fv);
         var reversalScore = ComputeMomentumReversal(fv);
 
+        // E-02: Secular trend — 12-month return as the longest-frame anchor
+        double? secularTrendScore = fv?.PerfYear is double perfYear
+            ? ScoringCurves.SecularTrend(perfYear) * 100.0
+            : null;
+
         ScoreDimension[] leaves =
         [
-            new("RsRating",            "RS Rating",            "", 0, L("RsRating"),    0.25, []),
-            new("SmaAlignment",        "SMA Alignment",        "", 1, smaScore,         0.30, []),
-            new("MultiFrameReturn",    "Multi-Frame Return",   "", 2, L("MultiFrameReturn"), 0.20, []),
-            new("MomentumReversal",    "Momentum Reversal",    "", 3, reversalScore,    0.25, []),
+            new("RsRating",            "RS Rating",            "", 0, L("RsRating"),          0.22, []),
+            new("SmaAlignment",        "SMA Alignment",        "", 1, smaScore,               0.25, []),
+            new("SecularTrend",        "Secular Trend (12M)",  "", 2, secularTrendScore,       0.18, []),
+            new("MultiFrameReturn",    "Multi-Frame Return",   "", 3, L("MultiFrameReturn"),  0.18, []),
+            new("MomentumReversal",    "Momentum Reversal",    "", 4, reversalScore,           0.17, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);
@@ -1289,15 +1802,17 @@ internal static class FourPillarEngine
     }
 
     /// <summary>
-    /// Risk Level (25% of Environment): Two-tailed RSI (oversold = danger, not safety), breakdown detection,
-    /// overextension signals, and post-run exhaustion.
+    /// Risk Level (25% of Environment): Two-tailed RSI, breakdown detection, overextension,
+    /// post-run exhaustion, beta risk, volatility regime.
+    /// <para>
+    /// E-02: Added BetaRisk (sweet zone 0.7–1.3, two-tailed) and VolatilityRegime (ATR/Price normalised).
+    /// </para>
     /// </summary>
     private static double? ComputeRiskLevel(StockAnalysisData data, ScoreDimension? momentum)
     {
         var fv = data.LatestFinviz;
 
         // Two-tailed RSI: both oversold AND overbought are risks in Environment context.
-        // Tighter sweet zone 48-55 = 100. Below 30 = 0 (breakdown). Above 75 = 15 (overheated).
         double? rsiRiskScore = null;
         if (fv?.Rsi14 is double rsi)
         {
@@ -1310,7 +1825,7 @@ internal static class FourPillarEngine
                 < 40 => 35.0,   // recovering but fragile
                 < 45 => 55.0,   // below sweet zone
                 < 48 => 75.0,   // approaching sweet zone
-                <= 55 => 100.0, // sweet zone — healthy momentum (tightened from 45-60)
+                <= 55 => 100.0, // sweet zone — healthy momentum
                 <= 60 => 85.0,  // slightly above sweet zone
                 <= 65 => 65.0,  // getting extended
                 <= 70 => 45.0,  // warm
@@ -1320,32 +1835,43 @@ internal static class FourPillarEngine
             };
         }
 
-        // Breakdown detection: price significantly below SMA-50 AND SMA-50 below SMA-200 = death cross territory
         double? breakdownScore = ComputeBreakdownScore(fv);
-
-        // Post-run exhaustion: had a huge run (PerfQuarter > 40%) but now collapsing (PerfWeek < -10%)
         double? exhaustionScore = ComputePostRunExhaustion(fv);
 
-        // Distance from 52W high — severity-aware (not just binary)
         double? drawdownScore = null;
         if (fv?.FiftyTwoWeekHighDistance is double dist)
         {
             drawdownScore = dist switch
             {
-                >= -0.05 => 90.0,  // within 5% of high — healthy
-                >= -0.10 => 75.0,  // 5-10% pullback — normal
-                >= -0.20 => 55.0,  // 10-20% correction
-                >= -0.30 => 30.0,  // 20-30% bear territory
-                _ => 10.0,         // >30% drawdown — severe
+                >= -0.05 => 90.0,
+                >= -0.10 => 75.0,
+                >= -0.20 => 55.0,
+                >= -0.30 => 30.0,
+                _ => 10.0,
             };
         }
 
+        // E-02: Beta risk — sweet zone 0.7–1.3. Two-tailed: too low (illiquid/defensive)
+        // and too high (volatile/speculative) both penalised.
+        double? betaRiskScore = null;
+        var beta = fv?.Beta ?? data.LatestTipRanks?.Beta;
+        if (beta is double b)
+            betaRiskScore = ScoringCurves.BetaRisk(b) * 100.0;
+
+        // E-02: Volatility regime — ATR14 / Price. Low = calm (supportive for holding),
+        // high = choppy (risk of shakeout before thesis plays out).
+        double? volatilityRegimeScore = null;
+        if (fv?.Atr14 is decimal atr && fv.Price is > 0)
+            volatilityRegimeScore = ScoringCurves.VolatilityRegime((double)atr / (double)fv.Price) * 100.0;
+
         ScoreDimension[] leaves =
         [
-            new("RsiRisk",            "RSI Risk (Two-Tailed)", "", 0, rsiRiskScore,    0.30, []),
-            new("BreakdownDetection", "Trend Breakdown",       "", 1, breakdownScore,  0.30, []),
-            new("PostRunExhaustion",  "Post-Run Exhaustion",   "", 2, exhaustionScore, 0.20, []),
-            new("DrawdownSeverity",   "Drawdown Severity",     "", 3, drawdownScore,   0.20, []),
+            new("RsiRisk",            "RSI Risk (Two-Tailed)", "", 0, rsiRiskScore,          0.22, []),
+            new("BreakdownDetection", "Trend Breakdown",       "", 1, breakdownScore,        0.22, []),
+            new("BetaRisk",           "Beta Risk",             "", 2, betaRiskScore,         0.18, []),
+            new("VolatilityRegime",   "Volatility Regime",     "", 3, volatilityRegimeScore, 0.18, []),
+            new("PostRunExhaustion",  "Post-Run Exhaustion",   "", 4, exhaustionScore,       0.10, []),
+            new("DrawdownSeverity",   "Drawdown Severity",     "", 5, drawdownScore,         0.10, []),
         ];
 
         return StockScoringEngine.WeightedDimensionScore(leaves);

@@ -77,7 +77,10 @@ public record StockAnalysisData
     /// </summary>
     public IReadOnlyList<StockPrice> PriceHistory { get; init; } = [];
 
-    /// <summary>Last 8 earnings quarters, most-recent-first. Used for EPS beat-streak scoring.</summary>
+    /// <summary>
+    /// Up to 16 earnings quarters since 2022-Q1, most-recent-first.
+    /// Used for EPS beat-streak scoring, EPS curve shape, surprise consistency, and revenue-EPS divergence.
+    /// </summary>
     public IReadOnlyList<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
 
     /// <summary>Last 4 quarterly hedge-fund snapshots, most-recent-first. Used for institutional accumulation signal.</summary>

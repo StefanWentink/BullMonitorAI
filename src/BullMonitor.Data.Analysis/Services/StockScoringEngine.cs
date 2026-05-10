@@ -1037,7 +1037,7 @@ internal static class StockScoringEngine
     /// Informative trades carry full weight; automatic (tax plan, option exercise) trades are discounted.
     /// Sells are always discounted more than buys: insiders sell for many non-negative reasons.
     /// </summary>
-    private static double ActionTypeWeight(string? actionType, bool isBuy) =>
+    internal static double ActionTypeWeight(string? actionType, bool isBuy) =>
         actionType?.ToLowerInvariant() switch
         {
             "informativebuy" => 1.00,   // genuine discretionary purchase — maximum bullish signal

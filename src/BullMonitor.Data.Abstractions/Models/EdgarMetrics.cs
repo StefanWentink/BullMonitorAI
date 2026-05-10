@@ -164,4 +164,31 @@ public record EdgarMetrics
     /// Null when fewer than 4 quarters have both NI and equity.
     /// </summary>
     public double? QuarterlyRoeTrend6Q { get; init; }
+
+    // ── EPS curve shape metrics (E-22) ────────────────────────────────────────────
+
+    /// <summary>
+    /// OLS slope of quarterly diluted EPS over the last 8 quarters, normalised by
+    /// the mean absolute EPS across the window. Expressed as fractional growth per quarter:
+    /// 0.05 = EPS growing at ~5% per quarter. Scale-invariant — works for $0.50 and $50 EPS alike.
+    /// Null when fewer than 4 quarters of EPS data are filed.
+    /// </summary>
+    public double? EpsCurveSlope8Q { get; init; }
+
+    /// <summary>
+    /// R² (coefficient of determination) of the EPS OLS fit over 8 quarters.
+    /// Measures how smooth/consistent the EPS trajectory is:
+    /// R² ≥ 0.85 = very smooth upward curve (MSFT-like compounder).
+    /// R² 0.50–0.84 = upward but volatile (cyclical or lumpy earnings).
+    /// R² &lt; 0.50 = no clear trend (erratic or flat).
+    /// Null when <see cref="EpsCurveSlope8Q"/> is null.
+    /// </summary>
+    public double? EpsCurveR2 { get; init; }
+
+    /// <summary>
+    /// YoY EPS growth rate for the most recent quarter: (EPS_Q − EPS_Q-4) / |EPS_Q-4|.
+    /// Expressed as a fraction (0.25 = 25% growth). Uses filed EDGAR EPS, not estimates.
+    /// Null when the current or year-ago quarter is missing or year-ago EPS is zero.
+    /// </summary>
+    public double? EpsYoYGrowthLatest { get; init; }
 }

@@ -127,6 +127,10 @@ public static class EdgarMetricsComputer
         double? revenueGrowthAcceleration6Q = ComputeRevenueGrowthAcceleration(quarterly);
         double? quarterlyRoeTrend6Q = ComputeQuarterlyRoeTrend(quarterly);
 
+        // ── EPS curve shape (E-22) ────────────────────────────────────────────────
+        var (epsCurveSlope8Q, epsCurveR2) = ComputeEpsCurveShape(quarterly);
+        double? epsYoYGrowthLatest = ComputeEpsYoYGrowthLatest(quarterly);
+
         // Return null when we have no useful data at all.
         if (grossMarginLatest is null && netMarginLatest is null && roeTtm is null &&
             fcfMarginLatest is null && revenueCagr5Y is null && epsCagr5Y is null &&
@@ -156,6 +160,9 @@ public static class EdgarMetricsComputer
             NetMarginSlope8Q = netMarginSlope8Q,
             RevenueGrowthAcceleration6Q = revenueGrowthAcceleration6Q,
             QuarterlyRoeTrend6Q = quarterlyRoeTrend6Q,
+            EpsCurveSlope8Q = epsCurveSlope8Q,
+            EpsCurveR2 = epsCurveR2,
+            EpsYoYGrowthLatest = epsYoYGrowthLatest,
         };
     }
 
@@ -627,5 +634,74 @@ public static class EdgarMetricsComputer
 
         if (roeValues.Count < 4) return null;
         return OlsSlope(roeValues);
+    }
+
+    // ── EPS Curve Shape (E-22) ────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Computes the shape of the quarterly EPS curve over the last 8 quarters.
+    /// Returns (slope, R²) where:
+    /// - Slope = EPS change per quarter (in $/quarter units)
+    /// - R² = goodness of fit (0–1): how smooth/consistent the trajectory is
+    ///
+    /// A stock with slope=0.05, R²=0.92 has a textbook smooth upward EPS curve.
+    /// A stock with slope=0.05, R²=0.30 has rising EPS but volatile/lumpy quarters.
+    /// </summary>
+    private static (double? Slope, double? R2) ComputeEpsCurveShape(IReadOnlyList<EdgarFundamental> quarterly)
+    {
+        var epsValues = quarterly
+            .Where(r => r.Concept == EpsDiluted)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(8)
+            .OrderBy(r => r.PeriodEnd) // oldest first for OLS
+            .Select(r => (double)r.Value)
+            .ToList();
+
+        if (epsValues.Count < 4) return (null, null);
+
+        var rawSlope = OlsSlope(epsValues);
+
+        // Normalise slope by mean |EPS| to make it scale-invariant.
+        // A stock with $2 EPS and slope $0.10/Q → 5%/Q.
+        // A stock with $0.50 EPS and slope $0.025/Q → 5%/Q.
+        var meanAbsEps = epsValues.Average(v => Math.Abs(v));
+        var normalisedSlope = meanAbsEps > 0.01 ? rawSlope / meanAbsEps : 0.0;
+
+        // R² = 1 − (SS_res / SS_tot)
+        var mean = epsValues.Average();
+        var ssTot = epsValues.Sum(v => (v - mean) * (v - mean));
+
+        if (ssTot == 0) return (normalisedSlope, 1.0); // all values identical — perfect fit to a flat line
+
+        var ssRes = 0.0;
+        for (var i = 0; i < epsValues.Count; i++)
+        {
+            var predicted = mean + rawSlope * (i - (epsValues.Count - 1) / 2.0);
+            ssRes += (epsValues[i] - predicted) * (epsValues[i] - predicted);
+        }
+
+        var r2 = 1.0 - ssRes / ssTot;
+        return (normalisedSlope, Math.Max(0.0, r2)); // clamp R² to [0, 1]
+    }
+
+    /// <summary>
+    /// YoY EPS growth for the most recent quarter: (EPS_Q − EPS_Q-4) / |EPS_Q-4|.
+    /// Uses filed EDGAR diluted EPS — authoritative, not analyst estimates.
+    /// </summary>
+    private static double? ComputeEpsYoYGrowthLatest(IReadOnlyList<EdgarFundamental> quarterly)
+    {
+        var epsRows = quarterly
+            .Where(r => r.Concept == EpsDiluted)
+            .OrderByDescending(r => r.PeriodEnd)
+            .Take(5) // need current + 4 quarters back
+            .ToList();
+
+        if (epsRows.Count < 5) return null;
+
+        var current = (double)epsRows[0].Value;
+        var yearAgo = (double)epsRows[4].Value;
+
+        if (yearAgo == 0) return null;
+        return (current - yearAgo) / Math.Abs(yearAgo);
     }
 }

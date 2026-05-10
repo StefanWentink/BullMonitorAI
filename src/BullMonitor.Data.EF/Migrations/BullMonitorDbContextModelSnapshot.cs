@@ -901,6 +901,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
+                    b.Property<double?>("TechnicalConfirmationScore")
+                        .HasColumnType("float");
+
                     b.Property<double?>("TimingScore")
                         .HasColumnType("float");
 

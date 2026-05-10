@@ -1,6 +1,6 @@
-using System.Net.Http.Json;
-using System.Text.Json;
+using BullMonitor.Common.Enums;
 using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Providers;
 using BullMonitor.Mine.Polygon.Dtos;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,62 +10,65 @@ namespace BullMonitor.Mine.Polygon.Providers;
 /// <summary>
 /// Fetches grouped daily OHLCV bars for all US stocks in a single API call.
 /// Endpoint: <c>GET /v2/aggs/grouped/locale/us/market/stocks/{date}?apiKey=xxx</c>
-/// Free tier: 5 req/min, end-of-day data available after market close (no delay).
+/// Rate limiting is handled by <see cref="ExternalDataProviderBase{TOptions}.EnforceRateLimit"/>.
 /// </summary>
-internal sealed class PolygonGroupedDailyProvider(
-    IHttpClientFactory HttpClientFactory,
-    IOptions<PolygonOptions> Options,
-    ILogger<PolygonGroupedDailyProvider> Logger)
-    : IPolygonGroupedDailyProvider
+internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<PolygonOptions>, IPolygonGroupedDailyProvider
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = false
-    };
+    internal const string ClientName = "Polygon";
+
+    public PolygonGroupedDailyProvider(
+        IHttpClientFactory httpClientFactory,
+        IOptions<PolygonOptions> options,
+        ILogger<PolygonGroupedDailyProvider> logger)
+        : base(httpClientFactory, options, logger)
+    { }
+
+    public override ProviderName ProviderName => ProviderName.Polygon;
 
     /// <inheritdoc />
     public async Task<PolygonGroupedDailyResult?> GetGroupedDaily(
         DateOnly date,
         CancellationToken cancellationToken)
     {
-        var apiKey = Options.Value.ApiKey;
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (string.IsNullOrWhiteSpace(Options.ApiKey))
         {
             Logger.LogWarning("Polygon API key is not configured — skipping grouped daily fetch");
             return null;
         }
 
         var dateStr = date.ToString("yyyy-MM-dd");
-        var url = $"v2/aggs/grouped/locale/us/market/stocks/{dateStr}?adjusted=true&apiKey={apiKey}";
+        var url = $"v2/aggs/grouped/locale/us/market/stocks/{dateStr}?adjusted=true&apiKey={Options.ApiKey}";
 
         Logger.LogInformation("Fetching Polygon grouped daily bars for {Date}", dateStr);
 
         try
         {
-            using var client = HttpClientFactory.CreateClient("Polygon");
-            client.BaseAddress = new Uri(Options.Value.BaseUrl);
+            await EnforceRateLimit(cancellationToken);
 
-            var response = await client.GetAsync(url, cancellationToken);
+            using var client = _httpClientFactory.CreateClient(ClientName);
+            client.BaseAddress = new Uri(Options.BaseUrl);
 
-            if (!response.IsSuccessStatusCode)
+            var result = await FetchJsonAsync<PolygonGroupedDailyResponse>(client, url, dateStr, cancellationToken);
+
+            if (!result.IsSuccess)
             {
                 Logger.LogWarning(
-                    "Polygon grouped daily returned {StatusCode} for {Date}",
-                    response.StatusCode, dateStr);
+                    "Polygon grouped daily failed for {Date}: {Error}",
+                    dateStr, result.ErrorMessage ?? "unknown error");
                 return null;
             }
 
-            var dto = await response.Content.ReadFromJsonAsync<PolygonGroupedDailyResponse>(JsonOptions, cancellationToken);
-
-            if (dto?.Results is null || dto.Results.Count == 0)
+            if (result.Result?.Results is null || result.Result.Results.Count == 0)
             {
-                Logger.LogWarning("Polygon grouped daily returned 0 results for {Date}", dateStr);
+                Logger.LogWarning(
+                    "Polygon grouped daily returned 0 results for {Date} (status: {Status}, queryCount: {QueryCount})",
+                    dateStr, result.Result?.Status ?? "null", result.Result?.QueryCount ?? 0);
                 return null;
             }
 
-            var bars = new Dictionary<string, StockPriceData>(dto.Results.Count, StringComparer.OrdinalIgnoreCase);
+            var bars = new Dictionary<string, StockPriceData>(result.Result.Results.Count, StringComparer.OrdinalIgnoreCase);
 
-            foreach (var bar in dto.Results)
+            foreach (var bar in result.Result.Results)
             {
                 if (bar.Ticker is null || bar.Close <= 0) continue;
 

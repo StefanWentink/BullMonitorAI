@@ -116,7 +116,7 @@ public record FourPillarResult
 
     /// <summary>
     /// Quarterly Momentum (0–100, 25% of Foundation): Net margin slope (8Q), FCF trend (8Q), ROE trend (6Q),
-    /// revenue growth acceleration (6Q).
+    /// revenue growth acceleration (6Q), EPS curve trajectory (8Q OLS slope), EPS curve smoothness (R²).
     /// </summary>
     public double? QuarterlyMomentumScore { get; init; }
 
@@ -132,7 +132,8 @@ public record FourPillarResult
     /// <summary>
     /// Earnings Proof (0–100, 25% of Trajectory): EPS beat streak, revenue beat streak,
     /// dual beat pattern (both EPS + revenue beating = structural demand signal), latest surprise magnitude,
-    /// OLS surprise acceleration across last 4 quarters.
+    /// OLS surprise acceleration across last 4 quarters, EPS curve × beat convergence (EDGAR rising curve
+    /// + TipRanks consistent beats = chronic underestimation), filed YoY EPS growth.
     /// </summary>
     public double? EarningsProofScore { get; init; }
 
@@ -164,11 +165,18 @@ public record FourPillarResult
     public double? SentimentShiftScore { get; init; }
 
     /// <summary>
-    /// Price Lag Detection (0–100, 30% of Timing): Price vs. PT gap widening (PT rose, price didn't), analyst upside
+    /// Price Lag Detection (0–100, 22% of Timing): Price vs. PT gap widening (PT rose, price didn't), analyst upside
     /// expanding (rate of change, not level), institutional buying visible but price flat, post-earnings drift
     /// opportunity (beat + price hasn't moved).
     /// </summary>
     public double? PriceLagDetectionScore { get; init; }
+
+    /// <summary>
+    /// Technical Confirmation (0–100, 16% of Timing): TipRanks technical indicator consensus (Buy/Neutral/Sell ratio),
+    /// MACD momentum (line vs signal distance = directional confirmation), Bollinger position (price within bands
+    /// as pullback/breakout context).
+    /// </summary>
+    public double? TechnicalConfirmationScore { get; init; }
 
     // ── Environment Sub-Pillars ───────────────────────────────────────────────────
 

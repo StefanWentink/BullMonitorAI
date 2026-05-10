@@ -130,8 +130,8 @@ internal sealed class StockPriceImportService(
         // Find the earliest gap: the oldest "latest stored" date across the portfolio
         // (or 7 days ago if no prices exist at all). We only need to fill from there to today.
         var oldestLatest = stocksWithPrices
-            .Where(s => s.LatestPrice.HasValue)
-            .Where(s => s.LatestPrice >= lastTradingDay.AddDays(14))
+            .Where(s => s.LatestPrice.HasValue
+                && s.LatestPrice >= lastTradingDay.AddDays(14))
             .Select(s => s.LatestPrice!.Value)
             .DefaultIfEmpty(lastTradingDay.AddDays(-7))
             .Min();

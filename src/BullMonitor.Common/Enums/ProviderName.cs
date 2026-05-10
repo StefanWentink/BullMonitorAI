@@ -14,5 +14,6 @@ public enum ProviderName
     Finra = 5,
     FinraShortVolume = 6,
     Edgar = 7,
-    Finviz = 8
+    Finviz = 8,
+    Polygon = 9
 }

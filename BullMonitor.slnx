@@ -23,6 +23,7 @@
     <Project Path="src/BullMonitor.Services.Stock/BullMonitor.Services.Stock.csproj" />
   </Folder>
   <Folder Name="/tst/">
+    <Project Path="tst/BullMonitor.Backtest/BullMonitor.Backtest.csproj" />
     <Project Path="tst/BullMonitor.Data.Analysis.Tests/BullMonitor.Data.Analysis.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.ExternalSources.Tests/BullMonitor.Mine.ExternalSources.Tests.csproj" />
     <Project Path="tst/BullMonitor.Mine.Finra.Tests/BullMonitor.Mine.Finra.Tests.csproj" />
