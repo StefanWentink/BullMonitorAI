@@ -24,7 +24,7 @@ export interface EarningsQuarter {
 export interface ScoreHistoryPoint {
   date: string;
   /** Four-pillar: Foundation pillar score (business quality floor). */
-  fourPillarFoundationScore: number | null;
+  foundationScore: number | null;
   /** Four-pillar: Trajectory pillar score (recognition engine). */
   trajectoryScore: number | null;
   /** Four-pillar: Timing pillar score (fresh catalyst window). */
@@ -282,27 +282,11 @@ export interface FourPillarResult {
   /** Multiplicative blend: Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor. */
   convictionScore: number | null;
 
-  // Foundation sub-pillars (4 × 25%)
-  profitabilityScore: number | null;
-  financialHealthScore: number | null;
-  competitivePositionScore: number | null;
-  quarterlyMomentumScore: number | null;
-
-  // Trajectory sub-pillars
-  estimateRevisionsScore: number | null;
-  earningsProofScore: number | null;
-  institutionalRecognitionScore: number | null;
-  smartMoneyPositioningScore: number | null;
-
-  // Timing sub-pillars
-  freshCatalystsScore: number | null;
-  sentimentShiftScore: number | null;
-  priceLagDetectionScore: number | null;
-
-  // Environment sub-pillars
-  trendHealthScore: number | null;
-  volumeDynamicsScore: number | null;
-  riskLevelScore: number | null;
+  // Pillar dimension trees (dynamic sub-pillar → leaf hierarchy)
+  foundationDimension: ScoreDimension | null;
+  trajectoryDimension: ScoreDimension | null;
+  timingDimension: ScoreDimension | null;
+  environmentDimension: ScoreDimension | null;
 }
 
 /** Shape returned by GET /api/analysis/:symbol (full detail). */

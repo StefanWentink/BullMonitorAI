@@ -133,6 +133,7 @@ Front-end: Angular 19 standalone components with signals.
 - `WeightedScore` re-normalises weights dynamically when inputs are null — never pass a hardcoded 0 to represent "no data".
 - Score modifiers (earnings penalty, short-interest cap) are applied **after** `WeightedScore`, never inside it.
 - When adding a new scoring signal, add its weight to `StockAnalysisOptions` as a configurable property with a sensible default.
+- **Market-wide signals** (e.g., FRED macro data like yield curve, VIX, fed funds) should NOT be added to the scoring engine's Environment pillar because they don't differentiate stocks relative to each other. They belong in informational dashboard panels instead (like the existing 'Market Environment FRED macro signals' panel).
 
 ### Import service pattern
 - Provider-agnostic fetch-and-insert loops use `FetchAndInsertPrices<TResult>` (or equivalent) to avoid duplicating availability-check / not-found / insert logic.

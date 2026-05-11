@@ -65,7 +65,7 @@ export class ScoreHistoryChartComponent {
 
   readonly allSeries: SeriesMeta[] = [
     { key: 'convictionScore',             label: 'Conviction',   color: '#e040fb', strokeWidth: 2.5 },
-    { key: 'fourPillarFoundationScore',   label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
+    { key: 'foundationScore',             label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
     { key: 'trajectoryScore',             label: 'Trajectory',   color: '#ffd740', strokeWidth: 1.5 },
     { key: 'timingScore',                 label: 'Timing',       color: '#ce93d8', strokeWidth: 1.5 },
     { key: 'environmentScore',            label: 'Environment',  color: '#ff8a65', strokeWidth: 1.5 },
@@ -89,7 +89,7 @@ export class ScoreHistoryChartComponent {
   /** True when no four-pillar values exist in the history — signals a backfill is needed. */
   readonly needsBackfill = computed(() => {
     const pts = this.points();
-    return pts.length > 0 && !pts.some(p => p.fourPillarFoundationScore != null || p.trajectoryScore != null);
+    return pts.length > 0 && !pts.some(p => p.foundationScore != null || p.trajectoryScore != null);
   });
 
   readonly chartData = computed<ChartData>(() => {

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BullMonitor.Common.Enums;
 using BullMonitor.Mine.Abstractions;
 using BullMonitor.Mine.Abstractions.Providers;
@@ -24,6 +25,12 @@ internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<Pol
     { }
 
     public override ProviderName ProviderName => ProviderName.Polygon;
+
+    /// <summary>
+    /// Polygon uses single-letter JSON keys where case matters ("T" = ticker, "t" = timestamp).
+    /// Case-insensitive deserialization causes a collision, so we use the default case-sensitive options.
+    /// </summary>
+    protected override JsonSerializerOptions JsonOptions { get; } = new();
 
     /// <inheritdoc />
     public async Task<PolygonGroupedDailyResult?> GetGroupedDaily(

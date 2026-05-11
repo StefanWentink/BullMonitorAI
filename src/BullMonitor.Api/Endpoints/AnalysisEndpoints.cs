@@ -185,7 +185,7 @@ internal static class AnalysisEndpoints
         var points = history
             .Select(h => new ScoreHistoryPoint(
                 h.SnapshotDate,
-                h.FourPillarFoundationScore, h.TrajectoryScore, h.TimingScore,
+                h.FoundationScore, h.TrajectoryScore, h.TimingScore,
                 h.EnvironmentScore, h.ConvictionScore))
             .ToList();
         return Results.Ok(points);
@@ -201,7 +201,7 @@ internal static class AnalysisEndpoints
         var points = history
             .Select(h => new PillarHistoryPoint(
                 h.SnapshotDate,
-                h.FourPillarFoundationScore,
+                h.FoundationScore,
                 h.TrajectoryScore,
                 h.TimingScore,
                 h.EnvironmentScore,

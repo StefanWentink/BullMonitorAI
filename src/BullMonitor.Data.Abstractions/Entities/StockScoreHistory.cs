@@ -26,7 +26,7 @@ public class StockScoreHistory
     /// Foundation (0–100): Business quality floor — profitability, health, competitive position, quarterly trends.
     /// Changes quarterly. 80+ = fortress, 60-79 = quality compounder, 40-59 = average, 20-39 = cyclical, &lt;20 = distressed.
     /// </summary>
-    public double? FourPillarFoundationScore { get; set; }
+    public double? FoundationScore { get; set; }
 
     /// <summary>
     /// Trajectory (0–100): Recognition of improvement — estimate revisions, earnings proof, institutional accumulation, smart money.
@@ -52,71 +52,32 @@ public class StockScoreHistory
     /// </summary>
     public double? ConvictionScore { get; set; }
 
-    // ── Foundation Sub-Pillars (4 × 25%) ─────────────────────────────────────
+    // ── Per-Pillar Breakdown (JSON dimension trees) ──────────────────────────
 
-    /// <summary>Profitability (0–100, 25% of Foundation): Gross margin, net margin, ROE, operating margin.</summary>
-    public double? ProfitabilityScore { get; set; }
+    /// <summary>JSON-serialized Foundation dimension tree (sub-pillars → leaves). Null for pre-dimension rows.</summary>
+    public string? FoundationBreakdown { get; set; }
 
-    /// <summary>Financial Health (0–100, 25% of Foundation): Piotroski, debt trend, current ratio, interest coverage, earnings quality.</summary>
-    public double? FinancialHealthScore { get; set; }
+    /// <summary>JSON-serialized Trajectory dimension tree (sub-pillars → leaves). Null for pre-dimension rows.</summary>
+    public string? TrajectoryBreakdown { get; set; }
 
-    /// <summary>Competitive Position (0–100, 25% of Foundation): Gross margin trend, R&amp;D intensity, SGA leverage, dilution, SBC-adjusted FCF.</summary>
-    public double? CompetitivePositionScore { get; set; }
+    /// <summary>JSON-serialized Timing dimension tree (sub-pillars → leaves). Null for pre-dimension rows.</summary>
+    public string? TimingBreakdown { get; set; }
 
-    /// <summary>Quarterly Momentum (0–100, 25% of Foundation): Net margin slope (8Q), FCF trend (8Q), ROE trend (6Q), revenue acceleration (6Q).</summary>
-    public double? QuarterlyMomentumScore { get; set; }
-
-    // ── Trajectory Sub-Pillars ───────────────────────────────────────────────
-
-    /// <summary>Estimate Revisions (0–100, 30% of Trajectory): Zacks rank, EPS revision (30d), PT velocity (90d), analyst upside.</summary>
-    public double? EstimateRevisionsScore { get; set; }
-
-    /// <summary>Earnings Proof (0–100, 25% of Trajectory): EPS beat streak, revenue beat streak, surprise magnitude, surprise acceleration.</summary>
-    public double? EarningsProofScore { get; set; }
-
-    /// <summary>Institutional Recognition (0–100, 25% of Trajectory): Hedge fund accumulation, inst ownership change, investor flow, SmartScore.</summary>
-    public double? InstitutionalRecognitionScore { get; set; }
-
-    /// <summary>Smart Money Positioning (0–100, 20% of Trajectory): Best analyst ratio, insider cluster, options flow, short interest trend.</summary>
-    public double? SmartMoneyPositioningScore { get; set; }
-
-    // ── Timing Sub-Pillars ───────────────────────────────────────────────────
-
-    /// <summary>Fresh Catalysts (0–100, 40% of Timing): PT burst (14d), insider buy recency, consensus drift (30d), PEAD (&lt;14d).</summary>
-    public double? FreshCatalystsScore { get; set; }
-
-    /// <summary>Sentiment Shift (0–100, 30% of Timing): News sentiment, blogger sentiment, SmartScore change (7d), analyst upgrade (&lt;30d).</summary>
-    public double? SentimentShiftScore { get; set; }
-
-    /// <summary>Price Lag Detection (0–100, 30% of Timing): PT gap widening, upside expanding, inst buying + flat price, PEAD opportunity.</summary>
-    public double? PriceLagDetectionScore { get; set; }
-
-    /// <summary>Technical Confirmation (0–100, 16% of Timing): TipRanks indicator consensus, MACD momentum, Bollinger position.</summary>
-    public double? TechnicalConfirmationScore { get; set; }
-
-    // ── Environment Sub-Pillars ──────────────────────────────────────────────
-
-    /// <summary>Trend Health (0–100, 40% of Environment): RS Rating, SMA alignment, multi-frame return, 52W high proximity.</summary>
-    public double? TrendHealthScore { get; set; }
-
-    /// <summary>Volume Dynamics (0–100, 35% of Environment): Relative volume, distribution days (inverse), short volume trend, accumulation line.</summary>
-    public double? VolumeDynamicsScore { get; set; }
-
-    /// <summary>Risk Level (0–100, 25% of Environment): RSI zone, overextension signals (inverse), 52W high exhaustion, volatility regime.</summary>
-    public double? RiskLevelScore { get; set; }
+    /// <summary>JSON-serialized Environment dimension tree (sub-pillars → leaves). Null for pre-dimension rows.</summary>
+    public string? EnvironmentBreakdown { get; set; }
 
     // ── Velocities (Phase 3 — computed from prior snapshots) ─────────────────
 
-    /// <summary>Foundation velocity: 60-day OLS slope (points/day). Positive = improving quality.</summary>
+    /// <summary>Foundation velocity: 93-day OLS slope (points/day). Positive = improving quality (~1 quarter window).</summary>
     public double? FoundationVelocity { get; set; }
 
-    /// <summary>Trajectory velocity: 20-day OLS slope (points/day). Positive = recognition building.</summary>
+    /// <summary>Trajectory velocity: 28-day OLS slope (points/day). Positive = recognition building (~4 week window).</summary>
     public double? TrajectoryVelocity { get; set; }
 
-    /// <summary>Timing velocity: 5-day OLS slope (points/day). Positive = fresh edges appearing.</summary>
+    /// <summary>Timing velocity: 7-day OLS slope (points/day). Positive = fresh edges appearing (~1 week window).</summary>
     public double? TimingVelocity { get; set; }
 
-    /// <summary>Environment velocity: 10-day OLS slope (points/day). Negative = market structure deteriorating (sell signal).</summary>
+    /// <summary>Environment velocity: 14-day OLS slope (points/day). Negative = market structure deteriorating (~2 week window).</summary>
     public double? EnvironmentVelocity { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -1127,127 +1127,27 @@
       </div>
       <!-- Right: leaf scores per pillar -->
       <div class="pillar-leaves-col">
-        <!-- Foundation leaves -->
+        <!-- Dynamic pillar leaf sections (driven by ScoreDimension trees) -->
+        @for (section of pillarLeafSections(); track section.title) {
         <div class="pillar-leaf-section">
           <div class="pillar-leaf-header">
-            <span class="pillar-leaf-title">Foundation</span>
-            <span class="pillar-leaf-score" [class]="pillarScoreClass(fourPillar()!.foundationScore)">
-              {{ fourPillar()!.foundationScore != null ? (fourPillar()!.foundationScore! | number:'1.0-0') : '–' }}
+            <span class="pillar-leaf-title">{{ section.title }}</span>
+            <span class="pillar-leaf-score" [class]="pillarScoreClass(section.score)">
+              {{ section.score != null ? (section.score | number:'1.0-0') : '–' }}
             </span>
           </div>
-          <div class="pillar-leaf-subtitle">Is this a business worth owning?</div>
+          <div class="pillar-leaf-subtitle">{{ section.subtitle }}</div>
           <div class="leaf-bars">
-            <div class="leaf-bar-row" matTooltip="Gross margin, net margin, ROE, operating margin">
-              <span class="leaf-name">Profitability</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.profitabilityScore ?? 0" [class]="pillarBarClass(fourPillar()!.profitabilityScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.profitabilityScore != null ? (fourPillar()!.profitabilityScore! | number:'1.0-0') : '–' }}</span>
+            @for (leaf of section.leaves; track leaf.label) {
+            <div class="leaf-bar-row" [matTooltip]="leaf.tooltip">
+              <span class="leaf-name">{{ leaf.label }}</span>
+              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="leaf.score ?? 0" [class]="pillarBarClass(leaf.score)"></div></div>
+              <span class="leaf-val">{{ leaf.score != null ? (leaf.score | number:'1.0-0') : '–' }}</span>
             </div>
-            <div class="leaf-bar-row" matTooltip="Piotroski F-Score, debt trend, current ratio, interest coverage">
-              <span class="leaf-name">Financial Health</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.financialHealthScore ?? 0" [class]="pillarBarClass(fourPillar()!.financialHealthScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.financialHealthScore != null ? (fourPillar()!.financialHealthScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Gross margin trend, R&D intensity, SGA leverage, dilution rate">
-              <span class="leaf-name">Competitive Pos.</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.competitivePositionScore ?? 0" [class]="pillarBarClass(fourPillar()!.competitivePositionScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.competitivePositionScore != null ? (fourPillar()!.competitivePositionScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Net margin slope, FCF trend, ROE trend, revenue growth acceleration">
-              <span class="leaf-name">Quarterly Mom.</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.quarterlyMomentumScore ?? 0" [class]="pillarBarClass(fourPillar()!.quarterlyMomentumScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.quarterlyMomentumScore != null ? (fourPillar()!.quarterlyMomentumScore! | number:'1.0-0') : '–' }}</span>
-            </div>
+            }
           </div>
         </div>
-
-        <!-- Trajectory leaves -->
-        <div class="pillar-leaf-section">
-          <div class="pillar-leaf-header">
-            <span class="pillar-leaf-title">Trajectory</span>
-            <span class="pillar-leaf-score" [class]="pillarScoreClass(fourPillar()!.trajectoryScore)">
-              {{ fourPillar()!.trajectoryScore != null ? (fourPillar()!.trajectoryScore! | number:'1.0-0') : '–' }}
-            </span>
-          </div>
-          <div class="pillar-leaf-subtitle">Is improvement being recognized?</div>
-          <div class="leaf-bars">
-            <div class="leaf-bar-row" matTooltip="Zacks rank direction, EPS estimate revision, PT revision velocity">
-              <span class="leaf-name">Estimate Rev.</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.estimateRevisionsScore ?? 0" [class]="pillarBarClass(fourPillar()!.estimateRevisionsScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.estimateRevisionsScore != null ? (fourPillar()!.estimateRevisionsScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="EPS beat streak, revenue beat streak, surprise magnitude">
-              <span class="leaf-name">Earnings Proof</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.earningsProofScore ?? 0" [class]="pillarBarClass(fourPillar()!.earningsProofScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.earningsProofScore != null ? (fourPillar()!.earningsProofScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Hedge fund accumulation, institutional ownership change, investor flow">
-              <span class="leaf-name">Institutional</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.institutionalRecognitionScore ?? 0" [class]="pillarBarClass(fourPillar()!.institutionalRecognitionScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.institutionalRecognitionScore != null ? (fourPillar()!.institutionalRecognitionScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Best analyst ratio, insider cluster signal, options flow, short covering">
-              <span class="leaf-name">Smart Money</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.smartMoneyPositioningScore ?? 0" [class]="pillarBarClass(fourPillar()!.smartMoneyPositioningScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.smartMoneyPositioningScore != null ? (fourPillar()!.smartMoneyPositioningScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Timing leaves -->
-        <div class="pillar-leaf-section">
-          <div class="pillar-leaf-header">
-            <span class="pillar-leaf-title">Timing</span>
-            <span class="pillar-leaf-score" [class]="pillarScoreClass(fourPillar()!.timingScore)">
-              {{ fourPillar()!.timingScore != null ? (fourPillar()!.timingScore! | number:'1.0-0') : '–' }}
-            </span>
-          </div>
-          <div class="pillar-leaf-subtitle">Is there an unpriced catalyst RIGHT NOW?</div>
-          <div class="leaf-bars">
-            <div class="leaf-bar-row" matTooltip="PT revision burst, recent insider buy, consensus drift, post-earnings surprise">
-              <span class="leaf-name">Fresh Catalysts</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.freshCatalystsScore ?? 0" [class]="pillarBarClass(fourPillar()!.freshCatalystsScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.freshCatalystsScore != null ? (fourPillar()!.freshCatalystsScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="News sentiment, blogger sentiment, SmartScore jump, analyst upgrade">
-              <span class="leaf-name">Sentiment Shift</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.sentimentShiftScore ?? 0" [class]="pillarBarClass(fourPillar()!.sentimentShiftScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.sentimentShiftScore != null ? (fourPillar()!.sentimentShiftScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Price vs PT gap widening, analyst upside expanding, institutional buying but price flat">
-              <span class="leaf-name">Price Lag</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.priceLagDetectionScore ?? 0" [class]="pillarBarClass(fourPillar()!.priceLagDetectionScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.priceLagDetectionScore != null ? (fourPillar()!.priceLagDetectionScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Environment leaves -->
-        <div class="pillar-leaf-section">
-          <div class="pillar-leaf-header">
-            <span class="pillar-leaf-title">Environment</span>
-            <span class="pillar-leaf-score" [class]="pillarScoreClass(fourPillar()!.environmentScore)">
-              {{ fourPillar()!.environmentScore != null ? (fourPillar()!.environmentScore! | number:'1.0-0') : '–' }}
-            </span>
-          </div>
-          <div class="pillar-leaf-subtitle">Is the market structure supportive?</div>
-          <div class="leaf-bars">
-            <div class="leaf-bar-row" matTooltip="RS Rating, SMA alignment, multi-frame return, 52W high proximity">
-              <span class="leaf-name">Trend Health</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.trendHealthScore ?? 0" [class]="pillarBarClass(fourPillar()!.trendHealthScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.trendHealthScore != null ? (fourPillar()!.trendHealthScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="Relative volume on up days, distribution days, short volume trend">
-              <span class="leaf-name">Volume Dynamics</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.volumeDynamicsScore ?? 0" [class]="pillarBarClass(fourPillar()!.volumeDynamicsScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.volumeDynamicsScore != null ? (fourPillar()!.volumeDynamicsScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="leaf-bar-row" matTooltip="RSI zone, overextension signals, 52W proximity, volatility regime">
-              <span class="leaf-name">Risk Level</span>
-              <div class="leaf-track"><div class="leaf-fill" [style.width.%]="fourPillar()!.riskLevelScore ?? 0" [class]="pillarBarClass(fourPillar()!.riskLevelScore)"></div></div>
-              <span class="leaf-val">{{ fourPillar()!.riskLevelScore != null ? (fourPillar()!.riskLevelScore! | number:'1.0-0') : '–' }}</span>
-            </div>
-          </div>
-        </div>
+        }
       </div>
     </div>
     }

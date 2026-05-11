@@ -6,12 +6,12 @@ namespace BullMonitor.Data.Analysis.Services;
 /// <summary>
 /// Computes OLS-based velocity scores for four-pillar dimensions from historical snapshots.
 /// <para>
-/// Velocity windows (from four-pillar design spec):
+/// Velocity windows (business-week-aligned to handle weekends and missed runs):
 /// <list type="bullet">
-///   <item>Foundation: 60 days (quarterly changes, longer window for stable slope)</item>
-///   <item>Trajectory: 20 days (recognition building, medium window)</item>
-///   <item>Timing: 5 days (fresh edges, short window for responsiveness)</item>
-///   <item>Environment: 10 days (technical setup, medium-short window)</item>
+///   <item>Foundation: 93 days (~1 quarter, quarterly changes, longest window for stable slope)</item>
+///   <item>Trajectory: 28 days (~4 weeks, analyst revision cycles)</item>
+///   <item>Timing: 7 days (~1 week, fresh edges, short window for responsiveness)</item>
+///   <item>Environment: 14 days (~2 weeks, technical setup, medium-short window)</item>
 /// </list>
 /// </para>
 /// <para>
@@ -33,7 +33,7 @@ internal static class VelocityComputer
     public static (double? Foundation, double? Trajectory, double? Timing, double? Environment)
         ComputeVelocities(List<StockScoreHistory> history)
     {
-        var foundationVelocity = ComputeSlopeForPillar(history, h => h.FourPillarFoundationScore, minPoints: 3);
+        var foundationVelocity = ComputeSlopeForPillar(history, h => h.FoundationScore, minPoints: 3);
         var trajectoryVelocity = ComputeSlopeForPillar(history, h => h.TrajectoryScore, minPoints: 3);
         var timingVelocity = ComputeSlopeForPillar(history, h => h.TimingScore, minPoints: 2); // 5d window is short, allow 2 points
         var environmentVelocity = ComputeSlopeForPillar(history, h => h.EnvironmentScore, minPoints: 3);

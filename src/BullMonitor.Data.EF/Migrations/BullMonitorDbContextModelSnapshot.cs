@@ -841,17 +841,14 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<double?>("CompetitivePositionScore")
-                        .HasColumnType("float");
-
                     b.Property<double?>("ConvictionScore")
                         .HasColumnType("float");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<double?>("EarningsProofScore")
-                        .HasColumnType("float");
+                    b.Property<string>("EnvironmentBreakdown")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<double?>("EnvironmentScore")
                         .HasColumnType("float");
@@ -859,40 +856,13 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("EnvironmentVelocity")
                         .HasColumnType("float");
 
-                    b.Property<double?>("EstimateRevisionsScore")
-                        .HasColumnType("float");
+                    b.Property<string>("FoundationBreakdown")
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<double?>("FinancialHealthScore")
+                    b.Property<double?>("FoundationScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("FoundationVelocity")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("FourPillarFoundationScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("FreshCatalystsScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("InstitutionalRecognitionScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("PriceLagDetectionScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("ProfitabilityScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("QuarterlyMomentumScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("RiskLevelScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("SentimentShiftScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("SmartMoneyPositioningScore")
                         .HasColumnType("float");
 
                     b.Property<DateOnly>("SnapshotDate")
@@ -901,8 +871,8 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
-                    b.Property<double?>("TechnicalConfirmationScore")
-                        .HasColumnType("float");
+                    b.Property<string>("TimingBreakdown")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<double?>("TimingScore")
                         .HasColumnType("float");
@@ -910,16 +880,13 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("TimingVelocity")
                         .HasColumnType("float");
 
+                    b.Property<string>("TrajectoryBreakdown")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<double?>("TrajectoryScore")
                         .HasColumnType("float");
 
                     b.Property<double?>("TrajectoryVelocity")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("TrendHealthScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("VolumeDynamicsScore")
                         .HasColumnType("float");
 
                     b.HasKey("Id");

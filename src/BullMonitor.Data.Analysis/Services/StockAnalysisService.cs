@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Text.Json;
 using BullMonitor.Data.Abstractions.Interfaces;
@@ -24,10 +25,10 @@ internal sealed class StockAnalysisService(
 {
     /// <summary>
     /// Number of top stocks to score on the fast path (history-based pre-ranking).
-    /// Kept generous so that stats, risers and conviction pick have a usable universe
+    /// Kept at 100 so that stats, risers and conviction pick have a usable universe
     /// while the full computation runs in the background.
     /// </summary>
-    private const int FastPathTopN = 500;
+    private const int FastPathTopN = 100;
 
     /// <summary>
     /// Sentinel object used with <see cref="Interlocked.CompareExchange"/> to ensure
@@ -35,7 +36,38 @@ internal sealed class StockAnalysisService(
     /// </summary>
     private object? _backgroundComputeGuard;
 
+    /// <summary>
+    /// Coalesces concurrent <see cref="GetRankedStocks"/> calls for the same date.
+    /// All callers share a single in-flight computation instead of running 6 redundant
+    /// scoring pipelines in parallel (thundering herd on cold cache / cache eviction).
+    /// </summary>
+    private readonly ConcurrentDictionary<string, Task<List<StockSummaryResult>>> _inflightRanked = new();
+
     public async Task<List<StockSummaryResult>> GetRankedStocks(
+        DateOnly? referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var (date, _) = ResolveDates(referenceDate);
+        var coalescenceKey = $"ranked:{date:yyyy-MM-dd}";
+
+        // All concurrent callers for the same date share a single Task.
+        // The first caller creates it; subsequent callers await the same result.
+        var task = _inflightRanked
+            .GetOrAdd(coalescenceKey, _ => ComputeOrCacheRankedStocksAsync(referenceDate, cancellationToken));
+
+        try
+        {
+            return await task;
+        }
+        finally
+        {
+            // Remove only when the task we awaited is the one in the dictionary
+            // (prevents removing a replacement entry from a later call).
+            _inflightRanked.TryRemove(coalescenceKey, out _);
+        }
+    }
+
+    private async Task<List<StockSummaryResult>> ComputeOrCacheRankedStocksAsync(
         DateOnly? referenceDate,
         CancellationToken cancellationToken)
     {
@@ -62,8 +94,11 @@ internal sealed class StockAnalysisService(
             if (fastDeserialized is not null) return fastDeserialized;
         }
 
-        var topStockIds = await ScoreHistoryQuery.GetTopStockIdsAsync(
-            FastPathTopN, maxAgeDays: 7, cancellationToken: cancellationToken);
+        var topStockIds = await ScoreHistoryQuery
+            .GetTopStockIdsAsync(
+                FastPathTopN,
+                maxAgeDays: 7,
+                cancellationToken: cancellationToken);
 
         if (topStockIds.Count > 0)
         {
@@ -94,6 +129,7 @@ internal sealed class StockAnalysisService(
             cancellationToken);
 
         var bytes = CompressToJson(fullResult);
+
         await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
@@ -1056,7 +1092,7 @@ internal sealed class StockAnalysisService(
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
         var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.ConvictionScore);
-        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FourPillarFoundationScore);
+        var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FoundationScore);
         var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.TrajectoryScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 

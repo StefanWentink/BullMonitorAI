@@ -15,7 +15,7 @@ public record StockPricePoint(
 /// <summary>A single daily score snapshot returned by score-history queries.</summary>
 public record ScoreHistoryPoint(
     DateOnly Date,
-    double? FourPillarFoundationScore,
+    double? FoundationScore,
     double? TrajectoryScore,
     double? TimingScore,
     double? EnvironmentScore,

@@ -12,9 +12,15 @@ namespace BullMonitor.Mine.Abstractions.Providers;
 public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
     where TOptions : class, IExternalDataProviderOptions
 {
-    // Case-insensitive so DTO [JsonPropertyName] attributes tolerate TipRanks mixed-case keys
+    // Case-insensitive by default so DTO [JsonPropertyName] attributes tolerate TipRanks mixed-case keys
     // such as "rsI_14" / "macD_12_26" without requiring the exact casing in every DTO.
-    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions _defaultJsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    /// <summary>
+    /// JSON serializer options used by <see cref="FetchJsonAsync{TDto}"/>.
+    /// Override in providers where case-sensitive matching is required (e.g. Polygon: "T" vs "t").
+    /// </summary>
+    protected virtual JsonSerializerOptions JsonOptions => _defaultJsonOptions;
 
     protected readonly IHttpClientFactory _httpClientFactory;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
@@ -105,7 +111,7 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
 
         try
         {
-            var result = JsonSerializer.Deserialize<TDto>(body, _jsonOptions);
+            var result = JsonSerializer.Deserialize<TDto>(body, JsonOptions);
 
             return new ProviderResult<TDto>
             {
@@ -119,8 +125,8 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
             var preview = body.Length > 1000 ? body[..1000] + "… (truncated)" : body;
             Logger.LogError(
                 ex,
-                "{Provider} failed to parse response for {Symbol}. Body preview: {Body}",
-                ProviderName, symbol, preview);
+                "{Provider} failed to deserialize {TargetType} for {Symbol}. Path: {Path}. Body preview: {Body}",
+                ProviderName, typeof(TDto).Name, symbol, ex.Path, preview);
             return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(symbol, ProviderName, ex.Message);
         }
     }

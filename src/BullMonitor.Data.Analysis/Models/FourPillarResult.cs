@@ -95,6 +95,29 @@ public record FourPillarResult
     /// </summary>
     public double? ConvictionScore { get; init; }
 
+    // ── Pillar Dimension Trees (dynamic sub-pillar → leaf hierarchy) ──────────
+
+    /// <summary>
+    /// Foundation dimension tree: pillar → sub-pillars (Profitability, FinancialHealth, CompetitivePosition, QuarterlyMomentum) → leaves.
+    /// Null when insufficient data for any Foundation sub-pillar.
+    /// </summary>
+    public ScoreDimension? FoundationDimension { get; init; }
+
+    /// <summary>
+    /// Trajectory dimension tree: pillar → sub-pillars (EstimateRevisions, EarningsProof, InstitutionalRecognition, SmartMoneyPositioning) → leaves.
+    /// </summary>
+    public ScoreDimension? TrajectoryDimension { get; init; }
+
+    /// <summary>
+    /// Timing dimension tree: pillar → sub-pillars (FreshCatalysts, SentimentShift, PriceLagDetection, TechnicalConfirmation, EarningsProximity) → leaves.
+    /// </summary>
+    public ScoreDimension? TimingDimension { get; init; }
+
+    /// <summary>
+    /// Environment dimension tree: pillar → sub-pillars (TrendHealth, VolumeDynamics, RiskLevel) → leaves.
+    /// </summary>
+    public ScoreDimension? EnvironmentDimension { get; init; }
+
     // ── Foundation Sub-Pillars (4 × 25%) ──────────────────────────────────────────
 
     /// <summary>

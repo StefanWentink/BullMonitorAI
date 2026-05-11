@@ -1,7 +1,9 @@
+using System.Text.Json;
 using BullMonitor.Common.Extensions;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Analysis.Interfaces;
+using BullMonitor.Data.Analysis.Models;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
@@ -79,8 +81,8 @@ internal sealed class StockScoreSnapshotService(
     /// Scores all active stocks as-of <paramref name="date"/> using current live data,
     /// and persists to history. Insert-only unless <paramref name="overwrite"/> is true.
     /// <para>
-    /// Phase 3: Computes velocity slopes from prior snapshots using different lookback windows per pillar:
-    /// Foundation (60d), Trajectory (20d), Timing (5d), Environment (10d).
+    /// Phase 3: Computes velocity slopes from prior snapshots using business-week-aligned windows per pillar:
+    /// Foundation (93d ≈ 1 quarter), Trajectory (28d ≈ 4 weeks), Timing (7d ≈ 1 week), Environment (14d ≈ 2 weeks).
     /// </para>
     /// </summary>
     private async Task<int> SnapshotDateAsync(DateOnly date, bool overwrite, CancellationToken cancellationToken)
@@ -95,7 +97,7 @@ internal sealed class StockScoreSnapshotService(
 
         // Fetch historical snapshots for velocity computation (Phase 3)
         // Use Foundation's 60-day window (longest) — contains all shorter windows
-        var velocityWindow = await HistoryQueryService.GetWindowForVelocityAsync(date, lookbackDays: 60, cancellationToken);
+        var velocityWindow = await HistoryQueryService.GetWindowForVelocityAsync(date, lookbackDays: 93, cancellationToken);
 
         var snapshots = ranked
             .Where(r => r.Scores.EffectiveScore.HasValue)
@@ -110,34 +112,17 @@ internal sealed class StockScoreSnapshotService(
                     SnapshotDate = date,
 
                     // Four-pillar architecture (Phase 2+)
-                    FourPillarFoundationScore = r.Scores.FourPillar?.FoundationScore,
+                    FoundationScore = r.Scores.FourPillar?.FoundationScore,
                     TrajectoryScore = r.Scores.FourPillar?.TrajectoryScore,
                     TimingScore = r.Scores.FourPillar?.TimingScore,
                     EnvironmentScore = r.Scores.FourPillar?.EnvironmentScore,
                     ConvictionScore = r.Scores.FourPillar?.ConvictionScore,
 
-                    // Foundation sub-pillars
-                    ProfitabilityScore = r.Scores.FourPillar?.ProfitabilityScore,
-                    FinancialHealthScore = r.Scores.FourPillar?.FinancialHealthScore,
-                    CompetitivePositionScore = r.Scores.FourPillar?.CompetitivePositionScore,
-                    QuarterlyMomentumScore = r.Scores.FourPillar?.QuarterlyMomentumScore,
-
-                    // Trajectory sub-pillars
-                    EstimateRevisionsScore = r.Scores.FourPillar?.EstimateRevisionsScore,
-                    EarningsProofScore = r.Scores.FourPillar?.EarningsProofScore,
-                    InstitutionalRecognitionScore = r.Scores.FourPillar?.InstitutionalRecognitionScore,
-                    SmartMoneyPositioningScore = r.Scores.FourPillar?.SmartMoneyPositioningScore,
-
-                    // Timing sub-pillars
-                    FreshCatalystsScore = r.Scores.FourPillar?.FreshCatalystsScore,
-                    SentimentShiftScore = r.Scores.FourPillar?.SentimentShiftScore,
-                    PriceLagDetectionScore = r.Scores.FourPillar?.PriceLagDetectionScore,
-                    TechnicalConfirmationScore = r.Scores.FourPillar?.TechnicalConfirmationScore,
-
-                    // Environment sub-pillars
-                    TrendHealthScore = r.Scores.FourPillar?.TrendHealthScore,
-                    VolumeDynamicsScore = r.Scores.FourPillar?.VolumeDynamicsScore,
-                    RiskLevelScore = r.Scores.FourPillar?.RiskLevelScore,
+                    // Per-pillar breakdown as JSON dimension trees
+                    FoundationBreakdown = SerializeDimension(r.Scores.FourPillar?.FoundationDimension),
+                    TrajectoryBreakdown = SerializeDimension(r.Scores.FourPillar?.TrajectoryDimension),
+                    TimingBreakdown = SerializeDimension(r.Scores.FourPillar?.TimingDimension),
+                    EnvironmentBreakdown = SerializeDimension(r.Scores.FourPillar?.EnvironmentDimension),
 
                     // Velocities (Phase 3 — computed from prior snapshots)
                     FoundationVelocity = foundationVel,
@@ -172,18 +157,31 @@ internal sealed class StockScoreSnapshotService(
         if (!velocityWindow.TryGetValue(stockId, out var history) || history.Count == 0)
             return (null, null, null, null);
 
-        // Filter to appropriate window for each pillar
-        var foundation60d = history; // Full 60-day window
-        var trajectory20d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-20)).ToList();
-        var timing5d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-5)).ToList();
-        var environment10d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-10)).ToList();
+        // Filter to business-week-aligned windows per pillar
+        var foundation93d = history; // Full 93-day window (~1 quarter)
+        var trajectory28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
+        var timing7d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-7)).ToList();
+        var environment14d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-14)).ToList();
 
         // Compute slopes using VelocityComputer (OLS per pillar)
-        var foundationVel = VelocityComputer.ComputeVelocities(foundation60d).Foundation;
-        var trajectoryVel = VelocityComputer.ComputeVelocities(trajectory20d).Trajectory;
-        var timingVel = VelocityComputer.ComputeVelocities(timing5d).Timing;
-        var environmentVel = VelocityComputer.ComputeVelocities(environment10d).Environment;
+        var foundationVel = VelocityComputer.ComputeVelocities(foundation93d).Foundation;
+        var trajectoryVel = VelocityComputer.ComputeVelocities(trajectory28d).Trajectory;
+        var timingVel = VelocityComputer.ComputeVelocities(timing7d).Timing;
+        var environmentVel = VelocityComputer.ComputeVelocities(environment14d).Environment;
 
         return (foundationVel, trajectoryVel, timingVel, environmentVel);
     }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>
+    /// Serializes a single pillar dimension tree into a compact JSON string.
+    /// Returns null when the dimension is not available.
+    /// </summary>
+    private static string? SerializeDimension(ScoreDimension? dimension)
+        => dimension is null ? null : JsonSerializer.Serialize(dimension, JsonOptions);
 }

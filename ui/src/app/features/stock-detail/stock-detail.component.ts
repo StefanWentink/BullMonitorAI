@@ -202,6 +202,30 @@ export class StockDetailComponent implements OnInit {
   readonly convictionModifiers = computed(() => this.stock()?.meta?.convictionModifiers ?? []);
   readonly fourPillar = computed(() => this.stock()?.fourPillar ?? null);
 
+  /** Dynamic leaf-bar sections for each pillar, driven by ScoreDimension trees. */
+  readonly pillarLeafSections = computed(() => {
+    const fp = this.fourPillar();
+    if (!fp) return [];
+
+    const sections: { title: string; subtitle: string; score: number | null; dimension: ScoreDimension | null }[] = [
+      { title: 'Foundation',  subtitle: 'Is this a business worth owning?',          score: fp.foundationScore,  dimension: fp.foundationDimension },
+      { title: 'Trajectory',  subtitle: 'Is improvement being recognized?',          score: fp.trajectoryScore,  dimension: fp.trajectoryDimension },
+      { title: 'Timing',      subtitle: 'Is there an unpriced catalyst RIGHT NOW?',  score: fp.timingScore,      dimension: fp.timingDimension },
+      { title: 'Environment', subtitle: 'Is the market structure supportive?',        score: fp.environmentScore, dimension: fp.environmentDimension },
+    ];
+
+    return sections
+      .filter(s => s.dimension?.subScores?.length)
+      .map(s => ({
+        title: s.title,
+        subtitle: s.subtitle,
+        score: s.score,
+        leaves: s.dimension!.subScores
+          .sort((a, b) => a.order - b.order)
+          .map(sub => ({ label: sub.label, tooltip: sub.description || sub.label, score: sub.score })),
+      }));
+  });
+
   /** Dimensions excluding the overall/aggregate node, sorted by display order — fed to radar + bar components. */
   readonly scoreDimensions = computed(() =>
     (this.stock()?.scores ?? [])

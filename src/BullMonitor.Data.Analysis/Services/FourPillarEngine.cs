@@ -28,6 +28,16 @@ namespace BullMonitor.Data.Analysis.Services;
 internal static class FourPillarEngine
 {
     /// <summary>
+    /// Wraps a <see cref="ScoreDimension"/> leaf array into a parent node.
+    /// Returns null when <see cref="StockScoringEngine.WeightedDimensionScore"/> produces null (all leaves null).
+    /// </summary>
+    private static ScoreDimension? ToDimension(string name, string label, int order, ScoreDimension[] leaves, double weight = 0)
+    {
+        var score = StockScoringEngine.WeightedDimensionScore(leaves);
+        return score.HasValue ? new ScoreDimension(name, label, "", order, score, weight, leaves) : null;
+    }
+
+    /// <summary>
     /// Computes all four pillars and the multiplicative ConvictionScore from ring dimensions and raw data.
     /// </summary>
     internal static FourPillarResult Compute(
@@ -48,45 +58,45 @@ internal static class FourPillarEngine
         var environment = ComputeEnvironment(data, momentum);
 
         var convictionScore = ComputeConviction(
-            foundation.FoundationScore,
-            trajectory.TrajectoryScore,
-            timing.TimingScore,
-            environment.EnvironmentScore);
+            foundation?.Score,
+            trajectory?.Score,
+            timing?.Score,
+            environment?.Score);
 
         return new FourPillarResult
         {
-            FoundationScore = foundation.FoundationScore,
-            TrajectoryScore = trajectory.TrajectoryScore,
-            TimingScore = timing.TimingScore,
-            EnvironmentScore = environment.EnvironmentScore,
+            FoundationScore = foundation?.Score,
+            TrajectoryScore = trajectory?.Score,
+            TimingScore = timing?.Score,
+            EnvironmentScore = environment?.Score,
             ConvictionScore = convictionScore,
-            ProfitabilityScore = foundation.ProfitabilityScore,
-            FinancialHealthScore = foundation.FinancialHealthScore,
-            CompetitivePositionScore = foundation.CompetitivePositionScore,
-            QuarterlyMomentumScore = foundation.QuarterlyMomentumScore,
-            EstimateRevisionsScore = trajectory.EstimateRevisionsScore,
-            EarningsProofScore = trajectory.EarningsProofScore,
-            InstitutionalRecognitionScore = trajectory.InstitutionalRecognitionScore,
-            SmartMoneyPositioningScore = trajectory.SmartMoneyPositioningScore,
-            FreshCatalystsScore = timing.FreshCatalystsScore,
-            SentimentShiftScore = timing.SentimentShiftScore,
-            PriceLagDetectionScore = timing.PriceLagDetectionScore,
-            TechnicalConfirmationScore = timing.TechnicalConfirmationScore,
-            TrendHealthScore = environment.TrendHealthScore,
-            VolumeDynamicsScore = environment.VolumeDynamicsScore,
-            RiskLevelScore = environment.RiskLevelScore,
+            FoundationDimension = foundation,
+            TrajectoryDimension = trajectory,
+            TimingDimension = timing,
+            EnvironmentDimension = environment,
+            // Legacy flat sub-pillar properties — derived from tree for backward compatibility
+            ProfitabilityScore = foundation?.SubScores.FirstOrDefault(s => s.Name == "ProfitabilityScore")?.Score,
+            FinancialHealthScore = foundation?.SubScores.FirstOrDefault(s => s.Name == "FinancialHealthScore")?.Score,
+            CompetitivePositionScore = foundation?.SubScores.FirstOrDefault(s => s.Name == "CompetitivePositionScore")?.Score,
+            QuarterlyMomentumScore = foundation?.SubScores.FirstOrDefault(s => s.Name == "QuarterlyMomentumScore")?.Score,
+            EstimateRevisionsScore = trajectory?.SubScores.FirstOrDefault(s => s.Name == "EstimateRevisionsScore")?.Score,
+            EarningsProofScore = trajectory?.SubScores.FirstOrDefault(s => s.Name == "EarningsProofScore")?.Score,
+            InstitutionalRecognitionScore = trajectory?.SubScores.FirstOrDefault(s => s.Name == "InstitutionalRecognitionScore")?.Score,
+            SmartMoneyPositioningScore = trajectory?.SubScores.FirstOrDefault(s => s.Name == "SmartMoneyPositioningScore")?.Score,
+            FreshCatalystsScore = timing?.SubScores.FirstOrDefault(s => s.Name == "FreshCatalystsScore")?.Score,
+            SentimentShiftScore = timing?.SubScores.FirstOrDefault(s => s.Name == "SentimentShiftScore")?.Score,
+            PriceLagDetectionScore = timing?.SubScores.FirstOrDefault(s => s.Name == "PriceLagDetectionScore")?.Score,
+            TechnicalConfirmationScore = timing?.SubScores.FirstOrDefault(s => s.Name == "TechnicalConfirmationScore")?.Score,
+            TrendHealthScore = environment?.SubScores.FirstOrDefault(s => s.Name == "TrendHealthScore")?.Score,
+            VolumeDynamicsScore = environment?.SubScores.FirstOrDefault(s => s.Name == "VolumeDynamicsScore")?.Score,
+            RiskLevelScore = environment?.SubScores.FirstOrDefault(s => s.Name == "RiskLevelScore")?.Score,
         };
     }
 
     // ── Foundation — "Is this a business worth owning?" ──────────────────────────
     // Weighted: Profitability 25%, FinancialHealth 25%, CompetitivePosition 25%, QuarterlyMomentum 25%
 
-    private static (double? FoundationScore,
-                    double? ProfitabilityScore,
-                    double? FinancialHealthScore,
-                    double? CompetitivePositionScore,
-                    double? QuarterlyMomentumScore)
-        ComputeFoundation(
+    private static ScoreDimension? ComputeFoundation(
             StockAnalysisData data,
             ScoreDimension? quality,
             ScoreDimension? compoundingQuality,
@@ -97,22 +107,22 @@ internal static class FourPillarEngine
         var position = ComputeCompetitivePosition(quality, compoundingQuality);
         var qtrMomentum = ComputeQuarterlyMomentum(data, quality, compoundingQuality);
 
-        ScoreDimension[] subPillars =
-        [
-            new("ProfitabilityScore",        "Profitability",         "", 0, prof,        0.25, []),
-            new("FinancialHealthScore",      "Financial Health",      "", 1, health,      0.25, []),
-            new("CompetitivePositionScore",  "Competitive Position",  "", 2, position,    0.25, []),
-            new("QuarterlyMomentumScore",    "Quarterly Momentum",    "", 3, qtrMomentum, 0.25, []),
-        ];
+        var subPillars = new[] { prof, health, position, qtrMomentum }
+            .OfType<ScoreDimension>()
+            .Select(sp => sp with { Weight = 0.25 })
+            .ToArray();
+
+        if (subPillars.Length == 0) return null;
 
         var foundationScore = StockScoringEngine.WeightedDimensionScore(subPillars);
 
         // Quality premium: when ALL sub-pillars are strong (≥70), the stock is a genuine
-        // compounder — reward consistency. Prevents ceiling compression where a company with
-        // 85/80/82/78 across all four gets the same score as one with 95/50/90/60.
-        foundationScore = ApplyQualityPremium(foundationScore, prof, health, position, qtrMomentum);
+        // compounder — reward consistency.
+        foundationScore = ApplyQualityPremium(foundationScore, prof?.Score, health?.Score, position?.Score, qtrMomentum?.Score);
 
-        return (foundationScore, prof, health, position, qtrMomentum);
+        return foundationScore.HasValue
+            ? new ScoreDimension("Foundation", "Foundation", "", 0, foundationScore, 0, subPillars)
+            : null;
     }
 
     /// <summary>
@@ -151,7 +161,7 @@ internal static class FourPillarEngine
     /// <summary>
     /// Profitability (25% of Foundation): Gross margin, net margin, ROE, operating margin.
     /// </summary>
-    private static double? ComputeProfitability(StockAnalysisData data, ScoreDimension? quality)
+    private static ScoreDimension? ComputeProfitability(StockAnalysisData data, ScoreDimension? quality)
     {
         var fv = data.LatestFinviz;
 
@@ -165,13 +175,13 @@ internal static class FourPillarEngine
             new("OperatingMargin", "Operating Margin", "", 3, fv?.OperatingMargin is double om ? ScoringCurves.NetMargin(om) * 100.0 : null, 0.25, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("ProfitabilityScore", "Profitability", 0, leaves);
     }
 
     /// <summary>
     /// Financial Health (25% of Foundation): Piotroski, debt trend, current ratio, interest coverage, earnings quality.
     /// </summary>
-    private static double? ComputeFinancialHealth(
+    private static ScoreDimension? ComputeFinancialHealth(
         ScoreDimension? quality,
         ScoreDimension? compoundingQuality,
         ScoreDimension? valueCatalyst)
@@ -187,13 +197,13 @@ internal static class FourPillarEngine
             new("EarningsQuality",   "Earnings Quality",  "", 4, L(compoundingQuality, "EarningsQuality"), 0.20, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("FinancialHealthScore", "Financial Health", 1, leaves);
     }
 
     /// <summary>
     /// Competitive Position (25% of Foundation): Gross margin trend, R&amp;D intensity, SGA leverage, dilution, SBC-adjusted FCF.
     /// </summary>
-    private static double? ComputeCompetitivePosition(
+    private static ScoreDimension? ComputeCompetitivePosition(
         ScoreDimension? quality,
         ScoreDimension? compoundingQuality)
     {
@@ -208,7 +218,7 @@ internal static class FourPillarEngine
             new("SbcAdjustedFcfMargin",  "SBC-Adjusted FCF Margin","", 4, L(compoundingQuality, "SbcAdjustedFcfMargin"), 0.20, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("CompetitivePositionScore", "Competitive Position", 2, leaves);
     }
 
     /// <summary>
@@ -220,7 +230,7 @@ internal static class FourPillarEngine
     /// EDGAR is used as fallback when TipRanks has insufficient quarters.
     /// </para>
     /// </summary>
-    private static double? ComputeQuarterlyMomentum(
+    private static ScoreDimension? ComputeQuarterlyMomentum(
         StockAnalysisData data,
         ScoreDimension? quality,
         ScoreDimension? compoundingQuality)
@@ -240,18 +250,13 @@ internal static class FourPillarEngine
             new("EpsCurveSmoothness",    "EPS Curve Smoothness",    "", 5, epsCurveSmoothnessScore,                      0.14, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("QuarterlyMomentumScore", "Quarterly Momentum", 3, leaves);
     }
 
     // ── Trajectory — "Is improvement being recognized?" ──────────────────────────
     // Weighted: EstimateRevisions 30%, EarningsProof 25%, InstitutionalRecognition 25%, SmartMoneyPositioning 20%
 
-    private static (double? TrajectoryScore,
-                    double? EstimateRevisionsScore,
-                    double? EarningsProofScore,
-                    double? InstitutionalRecognitionScore,
-                    double? SmartMoneyPositioningScore)
-        ComputeTrajectory(
+    private static ScoreDimension? ComputeTrajectory(
             StockAnalysisData data,
             ScoreDimension? growth,
             ScoreDimension? estimateEngine,
@@ -263,22 +268,29 @@ internal static class FourPillarEngine
         var institutional = ComputeInstitutionalRecognition(data, conviction, smartMoney);
         var smartMoneyPos = ComputeSmartMoneyPositioning(data, conviction);
 
-        ScoreDimension[] subPillars =
-        [
-            new("EstimateRevisionsScore",        "Estimate Revisions",         "", 0, estimates,      0.30, []),
-            new("EarningsProofScore",            "Earnings Proof",             "", 1, earningsProof,  0.25, []),
-            new("InstitutionalRecognitionScore", "Institutional Recognition",  "", 2, institutional,  0.25, []),
-            new("SmartMoneyPositioningScore",    "Smart Money Positioning",    "", 3, smartMoneyPos,  0.20, []),
-        ];
+        var subPillars = new[] { estimates, earningsProof, institutional, smartMoneyPos }
+            .OfType<ScoreDimension>()
+            .Select(sp => sp with { Weight = sp.Name switch
+            {
+                "EstimateRevisionsScore" => 0.30,
+                "EarningsProofScore" => 0.25,
+                "InstitutionalRecognitionScore" => 0.25,
+                "SmartMoneyPositioningScore" => 0.20,
+                _ => 0.25,
+            }})
+            .ToArray();
+
+        if (subPillars.Length == 0) return null;
 
         var trajectoryScore = StockScoringEngine.WeightedDimensionScore(subPillars);
 
         // Downward coherence: when estimates AND institutional flow are both declining,
         // the Trajectory score should drop harder — they're confirming each other's negative signal.
-        // Without this, Trajectory floors ~45 because individual leaves rarely hit 0 simultaneously.
-        trajectoryScore = ApplyTrajectoryCoherence(trajectoryScore, estimates, earningsProof, institutional);
+        trajectoryScore = ApplyTrajectoryCoherence(trajectoryScore, estimates?.Score, earningsProof?.Score, institutional?.Score);
 
-        return (trajectoryScore, estimates, earningsProof, institutional, smartMoneyPos);
+        return trajectoryScore.HasValue
+            ? new ScoreDimension("Trajectory", "Trajectory", "", 1, trajectoryScore, 0, subPillars)
+            : null;
     }
 
     /// <summary>
@@ -328,7 +340,7 @@ internal static class FourPillarEngine
     /// inflate estimate confidence.
     /// </para>
     /// </summary>
-    private static double? ComputeEstimateRevisions(StockAnalysisData data, ScoreDimension? estimateEngine)
+    private static ScoreDimension? ComputeEstimateRevisions(StockAnalysisData data, ScoreDimension? estimateEngine)
     {
         double? L(string name) => estimateEngine?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
@@ -361,7 +373,7 @@ internal static class FourPillarEngine
             new("ConsensusTrajectory",   "Consensus Trajectory",       "", 6, consensusTrajectoryScore,   0.12, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("EstimateRevisionsScore", "Estimate Revisions", 0, leaves);
     }
 
     /// <summary>
@@ -373,7 +385,7 @@ internal static class FourPillarEngine
     /// This separates transient momentum from durable re-ratings.
     /// </para>
     /// </summary>
-    private static double? ComputeEarningsProof(StockAnalysisData data, ScoreDimension? growth)
+    private static ScoreDimension? ComputeEarningsProof(StockAnalysisData data, ScoreDimension? growth)
     {
         double? L(string name) => growth?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
@@ -406,11 +418,11 @@ internal static class FourPillarEngine
             new("RevenueEpsDivergence",   "Revenue-EPS Divergence", "", 7, revenueEpsDivergenceScore,    0.14, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("EarningsProofScore", "Earnings Proof", 1, leaves);
     }
 
     /// <summary>
-    /// Local copy of EPS surprise acceleration computation (StockScoringEngine.ComputeEpsSurpriseAcceleration is private).
+    /// Local copy of EPS surprise acceleration
     /// Computes OLS slope of EPS surprise % across the last 4 quarters.
     /// </summary>
     private static double? ComputeEpsSurpriseAccelerationLocal(IReadOnlyList<TipRanksEarningsRecord> history)
@@ -805,7 +817,7 @@ internal static class FourPillarEngine
     /// could be value-trap catching rather than informed buying.
     /// </para>
     /// </summary>
-    private static double? ComputeInstitutionalRecognition(
+    private static ScoreDimension? ComputeInstitutionalRecognition(
         StockAnalysisData data,
         ScoreDimension? conviction,
         ScoreDimension? smartMoney)
@@ -846,18 +858,18 @@ internal static class FourPillarEngine
             new("SmartScore",             "SmartScore",               "", 3, smartScoreScore,           0.20, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("InstitutionalRecognitionScore", "Institutional Recognition", 2, leaves);
     }
 
     /// <summary>
-    /// Smart Money Positioning (20% of Trajectory): Best analyst ratio, insider buy signal
+    /// Smart Money Positioning
     /// (quality-weighted), insider cluster (role-diverse), options flow, short interest trend.
     /// <para>
     /// E-23: Upgraded from naive buyer count to quality-weighted insider signal using
     /// ActionType (informative vs uninformative), InsiderRole weighting, and recency decay.
     /// </para>
     /// </summary>
-    private static double? ComputeSmartMoneyPositioning(
+    private static ScoreDimension? ComputeSmartMoneyPositioning(
         StockAnalysisData data,
         ScoreDimension? conviction)
     {
@@ -876,11 +888,11 @@ internal static class FourPillarEngine
             new("ShortInterestTrend","Short Interest Trend",   "", 4, shortTrendScore,                                   0.15, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("SmartMoneyPositioningScore", "Smart Money Positioning", 3, leaves);
     }
 
     /// <summary>
-    /// E-23: Quality-weighted insider buy signal. Combines action-type quality (informative vs
+    /// E-23: Quality-weighted insider buy signal.
     /// uninformative), role weighting (Officer/Director > 10% Owner), and recency decay (45d halflife).
     /// <para>
     /// The signal answers: "Are knowledgeable insiders making discretionary purchases recently?"
@@ -974,12 +986,7 @@ internal static class FourPillarEngine
     // Weighted: FreshCatalysts 30%, SentimentShift 22%, PriceLagDetection 22%,
     //           TechnicalConfirmation 16%, EarningsProximity 10%
 
-    private static (double? TimingScore,
-                    double? FreshCatalystsScore,
-                    double? SentimentShiftScore,
-                    double? PriceLagDetectionScore,
-                    double? TechnicalConfirmationScore)
-        ComputeTiming(
+    private static ScoreDimension? ComputeTiming(
             StockAnalysisData data,
             ScoreDimension? estimateEngine,
             StockAnalysisOptions options)
@@ -990,17 +997,25 @@ internal static class FourPillarEngine
         var earningsProximity = ComputeEarningsProximity(data);
         var technicalConfirmation = ComputeTechnicalConfirmation(data);
 
-        ScoreDimension[] subPillars =
-        [
-            new("FreshCatalystsScore",           "Fresh Catalysts",          "", 0, freshCatalysts,          0.30, []),
-            new("SentimentShiftScore",           "Sentiment Shift",          "", 1, sentimentShift,          0.22, []),
-            new("PriceLagDetectionScore",        "Price Lag Detection",      "", 2, priceLag,                0.22, []),
-            new("TechnicalConfirmationScore",    "Technical Confirmation",   "", 3, technicalConfirmation,   0.16, []),
-            new("EarningsProximityScore",        "Earnings Proximity",       "", 4, earningsProximity,       0.10, []),
-        ];
+        var subPillars = new[] { freshCatalysts, sentimentShift, priceLag, technicalConfirmation, earningsProximity }
+            .OfType<ScoreDimension>()
+            .Select(sp => sp with { Weight = sp.Name switch
+            {
+                "FreshCatalystsScore" => 0.30,
+                "SentimentShiftScore" => 0.22,
+                "PriceLagDetectionScore" => 0.22,
+                "TechnicalConfirmationScore" => 0.16,
+                "EarningsProximityScore" => 0.10,
+                _ => 0.20,
+            }})
+            .ToArray();
+
+        if (subPillars.Length == 0) return null;
 
         var timingScore = StockScoringEngine.WeightedDimensionScore(subPillars);
-        return (timingScore, freshCatalysts, sentimentShift, priceLag, technicalConfirmation);
+        return timingScore.HasValue
+            ? new ScoreDimension("Timing", "Timing", "", 2, timingScore, 0, subPillars)
+            : null;
     }
 
     /// <summary>
@@ -1011,7 +1026,7 @@ internal static class FourPillarEngine
     /// bearish technicals (MACD below signal, price at upper Bollinger) is riskier to enter.
     /// </para>
     /// </summary>
-    private static double? ComputeTechnicalConfirmation(StockAnalysisData data)
+    private static ScoreDimension? ComputeTechnicalConfirmation(StockAnalysisData data)
     {
         var tr = data.LatestTipRanks;
         if (tr is null) return null;
@@ -1032,7 +1047,7 @@ internal static class FourPillarEngine
             new("BollingerPosition",           "Bollinger Position",  "", 2, bollingerPosition,   0.25, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("TechnicalConfirmationScore", "Technical Confirmation", 3, leaves);
     }
 
     /// <summary>
@@ -1099,10 +1114,13 @@ internal static class FourPillarEngine
     /// a death cross is speculative, not catalytic.
     /// </para>
     /// </summary>
-    private static double? ComputeFreshCatalysts(StockAnalysisData data, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeFreshCatalysts(StockAnalysisData data, StockAnalysisOptions options)
     {
         var ptBurst = StockScoringEngine.ComputePtRevisionBurst(data.AnalystRatings, options);
-        double? ptBurstScore = ptBurst.HasValue ? ScoringCurves.PtRevisionVelocity(ptBurst.Value) * 100.0 : null;
+        // Episodic: null only when no analyst ratings exist at all; otherwise neutral baseline (no burst = 45)
+        double? ptBurstScore = ptBurst.HasValue
+            ? ScoringCurves.PtRevisionVelocity(ptBurst.Value) * 100.0
+            : data.AnalystRatings.Count > 0 ? 45.0 : null;
 
         double? insiderRecencyScore = ComputeInsiderBuyRecency(data);
 
@@ -1133,11 +1151,11 @@ internal static class FourPillarEngine
             new("OptionsActivitySpike",   "Options Activity Spike",       "", 5, optionsSpike,        0.15, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("FreshCatalystsScore", "Fresh Catalysts", 0, leaves);
     }
 
     /// <summary>
-    /// Conviction Momentum: measures the change in best-analyst Buy% over available snapshots.
+    /// Conviction Momentum: measures the change in best-analyst Buy%
     /// A stock going 40%→80% top-analyst Buy is a massive signal — the best analysts are converging on a thesis.
     /// Flat or declining = weak/negative signal.
     /// <para>
@@ -1203,8 +1221,11 @@ internal static class FourPillarEngine
             .OrderByDescending(t => t.Date)
             .ToList();
 
-        if (recentBuys.Count == 0 || data.LatestPrice is null || data.LatestTipRanks?.MarketCap is null)
-            return null;
+        if (data.LatestPrice is null || data.LatestTipRanks?.MarketCap is null)
+            return null; // Genuine data unavailability
+
+        if (recentBuys.Count == 0)
+            return 40.0; // No recent insider buys = neutral-low baseline (absence of signal, not missing data)
 
         var latestBuy = recentBuys.First();
         var daysSince = (DateTime.UtcNow.Date - latestBuy.Date.ToDateTime(TimeOnly.MinValue)).Days;
@@ -1227,7 +1248,7 @@ internal static class FourPillarEngine
         if (latest?.Date is not DateOnly reportDate) return null;
 
         var daysSince = DateOnly.FromDateTime(DateTime.UtcNow).DayNumber - reportDate.DayNumber;
-        if (daysSince < 0 || daysSince > 14) return null; // PEAD window is 14 days
+        if (daysSince < 0 || daysSince > 14) return 50.0; // Outside PEAD window = neutral (not missing data)
 
         var surprise = latest.EpsSurprisePercent;
         if (surprise is null || surprise <= 0) return 0.0; // no beat = no PEAD signal
@@ -1266,7 +1287,7 @@ internal static class FourPillarEngine
     /// is a leaf-level contradiction — the market is disagreeing with the sentiment signal.
     /// </para>
     /// </summary>
-    private static double? ComputeSentimentShift(StockAnalysisData data)
+    private static ScoreDimension? ComputeSentimentShift(StockAnalysisData data)
     {
         var tr = data.LatestTipRanks;
         var prev = data.PreviousTipRanks;
@@ -1326,11 +1347,11 @@ internal static class FourPillarEngine
             new("RecentUpgrade",        "Analyst Upgrade (<30d)",  "", 4, upgradeScore,              0.15, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("SentimentShiftScore", "Sentiment Shift", 1, leaves);
     }
 
     /// <summary>
-    /// Recent analyst upgrade: any upgrade (Strong Buy or Buy) within 30 days = 1.0, otherwise 0.
+    /// Recent analyst upgrade: any upgrade (Strong Buy or Buy) within 30 days
     /// </summary>
     private static double? ComputeRecentUpgradeScore(StockAnalysisData data)
     {
@@ -1380,7 +1401,8 @@ internal static class FourPillarEngine
     /// </summary>
     private static double? ComputeOptionsActivitySpike(StockAnalysisData data)
     {
-        if (data.OptionsFlow.Count < 5) return null;
+        if (data.OptionsFlow.Count == 0) return null; // No options data at all
+        if (data.OptionsFlow.Count < 5) return 45.0; // Insufficient history for spike detection = neutral
 
         var latest = data.OptionsFlow[0];
         if (latest.CallVolume is not > 0) return null;
@@ -1416,7 +1438,7 @@ internal static class FourPillarEngine
     /// Stocks approaching earnings with a beat streak get a timing boost — the market hasn't priced
     /// the upcoming catalyst yet. Far from earnings = neutral (50).
     /// </summary>
-    private static double? ComputeEarningsProximity(StockAnalysisData data)
+    private static ScoreDimension? ComputeEarningsProximity(StockAnalysisData data)
     {
         if (data.EarningsHistory.Count == 0) return null;
 
@@ -1465,19 +1487,28 @@ internal static class FourPillarEngine
             _ => 0.85,  // no beat streak = slight penalty
         };
 
-        return Math.Min(100.0, proximityBase * streakMultiplier);
+        var score = Math.Min(100.0, proximityBase * streakMultiplier);
+
+        ScoreDimension[] leaves =
+        [
+            new("ProximityBase",  "Days to Earnings", "", 0, proximityBase, 0.60, []),
+            new("BeatStreakBoost","Beat Streak Boost", "", 1, Math.Min(100.0, 50.0 * streakMultiplier), 0.40, []),
+        ];
+
+        return new ScoreDimension("EarningsProximityScore", "Earnings Proximity", "", 4, score, 0, leaves);
     }
 
     /// <summary>
     /// Price Lag Detection (30% of Timing): PT gap widening, analyst upside expanding, institutional buying + flat price, post-earnings drift opportunity.
     /// </summary>
-    private static double? ComputePriceLagDetection(StockAnalysisData data, ScoreDimension? estimateEngine)
+    private static ScoreDimension? ComputePriceLagDetection(StockAnalysisData data, ScoreDimension? estimateEngine)
     {
         // Distribution-day gate: if the stock is in active decline, PriceLag is a false signal.
-        // A "distribution day" = close < prior close AND volume above 20-day average.
-        // ≥4 distribution days in the last 10 trading days = active breakdown, not a lag.
         if (IsActivelyDeclining(data.PriceHistory))
-            return 12.0; // Floor: breakdown in progress, not a buying opportunity
+        {
+            ScoreDimension[] floorLeaves = [new("BreakdownFloor", "Breakdown in Progress", "", 0, 12.0, 1.0, [])];
+            return new ScoreDimension("PriceLagDetectionScore", "Price Lag Detection", "", 2, 12.0, 0, floorLeaves);
+        }
 
         double? ptGapScore = ComputePtGapWideningScore(data);
         double? upsideExpandScore = estimateEngine?.SubScores.FirstOrDefault(s => s.Name == "AnalystUpside")?.Score;
@@ -1496,7 +1527,7 @@ internal static class FourPillarEngine
             new("HigherLowPattern",      "Higher Low Pattern",           "", 3, higherLowScore,        0.30, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("PriceLagDetectionScore", "Price Lag Detection", 2, leaves);
     }
 
     /// <summary>
@@ -1666,11 +1697,7 @@ internal static class FourPillarEngine
     // ── Environment — "Is the market structure supportive?" ──────────────────────
     // Weighted: TrendHealth 40%, VolumeDynamics 35%, RiskLevel 25%
 
-    private static (double? EnvironmentScore,
-                    double? TrendHealthScore,
-                    double? VolumeDynamicsScore,
-                    double? RiskLevelScore)
-        ComputeEnvironment(
+    private static ScoreDimension? ComputeEnvironment(
             StockAnalysisData data,
             ScoreDimension? momentum)
     {
@@ -1678,15 +1705,23 @@ internal static class FourPillarEngine
         var volumeDynamics = ComputeVolumeDynamics(data, momentum);
         var riskLevel = ComputeRiskLevel(data);
 
-        ScoreDimension[] subPillars =
-        [
-            new("TrendHealthScore",      "Trend Health",       "", 0, trendHealth,    0.40, []),
-            new("VolumeDynamicsScore",   "Volume Dynamics",    "", 1, volumeDynamics, 0.35, []),
-            new("RiskLevelScore",        "Risk Level",         "", 2, riskLevel,      0.25, []),
-        ];
+        var subPillars = new[] { trendHealth, volumeDynamics, riskLevel }
+            .OfType<ScoreDimension>()
+            .Select(sp => sp with { Weight = sp.Name switch
+            {
+                "TrendHealthScore" => 0.40,
+                "VolumeDynamicsScore" => 0.35,
+                "RiskLevelScore" => 0.25,
+                _ => 0.33,
+            }})
+            .ToArray();
+
+        if (subPillars.Length == 0) return null;
 
         var environmentScore = StockScoringEngine.WeightedDimensionScore(subPillars);
-        return (environmentScore, trendHealth, volumeDynamics, riskLevel);
+        return environmentScore.HasValue
+            ? new ScoreDimension("Environment", "Environment", "", 3, environmentScore, 0, subPillars)
+            : null;
     }
 
     /// <summary>
@@ -1697,7 +1732,7 @@ internal static class FourPillarEngine
     /// MultiFrameReturn (1M/3M/6M blend — PerfYear is unused there). Positive 12M = secular uptrend intact.
     /// </para>
     /// </summary>
-    private static double? ComputeTrendHealth(StockAnalysisData data, ScoreDimension? momentum)
+    private static ScoreDimension? ComputeTrendHealth(StockAnalysisData data, ScoreDimension? momentum)
     {
         double? L(string name) => momentum?.SubScores.FirstOrDefault(s => s.Name == name)?.Score;
 
@@ -1719,13 +1754,13 @@ internal static class FourPillarEngine
             new("MomentumReversal",    "Momentum Reversal",    "", 4, reversalScore,           0.17, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("TrendHealthScore", "Trend Health", 0, leaves);
     }
 
     /// <summary>
-    /// Volume Dynamics (35% of Environment): Relative volume, distribution days (inverse), short volume trend, accumulation/distribution.
+    /// Volume Dynamics (35% of Environment):
     /// </summary>
-    private static double? ComputeVolumeDynamics(StockAnalysisData data, ScoreDimension? momentum)
+    private static ScoreDimension? ComputeVolumeDynamics(StockAnalysisData data, ScoreDimension? momentum)
     {
         double? relVolScore = momentum?.SubScores.FirstOrDefault(s => s.Name == "RelativeVolume")?.Score;
 
@@ -1746,7 +1781,7 @@ internal static class FourPillarEngine
             new("AccumulationLine",      "Accumulation/Distribution", "", 3, accumulationScore,  0.25, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("VolumeDynamicsScore", "Volume Dynamics", 1, leaves);
     }
 
     private static int? ComputeDistributionDays(IReadOnlyList<StockPrice> priceHistory)
@@ -1807,7 +1842,7 @@ internal static class FourPillarEngine
     /// E-02: Added BetaRisk (sweet zone 0.7–1.3, two-tailed) and VolatilityRegime (ATR/Price normalised).
     /// </para>
     /// </summary>
-    private static double? ComputeRiskLevel(StockAnalysisData data)
+    private static ScoreDimension? ComputeRiskLevel(StockAnalysisData data)
     {
         var fv = data.LatestFinviz;
 
@@ -1873,11 +1908,11 @@ internal static class FourPillarEngine
             new("DrawdownSeverity",   "Drawdown Severity",     "", 5, drawdownScore,         0.10, []),
         ];
 
-        return StockScoringEngine.WeightedDimensionScore(leaves);
+        return ToDimension("RiskLevelScore", "Risk Level", 2, leaves);
     }
 
     /// <summary>
-    /// Magnitude-aware SMA alignment. Instead of binary above/below, scores proportionally
+    /// Magnitude-aware SMA alignment.
     /// based on how far price is from each SMA. Deeply below SMA-50/200 = severe penalty.
     /// </summary>
     private static double? ComputeMagnitudeSmaAlignment(FinvizSnapshot? fv)
