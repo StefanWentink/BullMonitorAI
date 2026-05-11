@@ -18,6 +18,7 @@ namespace BullMonitor.Data.Analysis.Services;
 internal sealed class StockScoreSnapshotService(
     IStockAnalysisService AnalysisService,
     IStockScoreHistoryRepository HistoryRepository,
+    IStockScoreHistoryQueryService HistoryQueryService,
     IDistributedCache Cache,
     ILogger<StockScoreSnapshotService> Logger)
     : IStockScoreSnapshotService
@@ -94,7 +95,7 @@ internal sealed class StockScoreSnapshotService(
 
         // Fetch historical snapshots for velocity computation (Phase 3)
         // Use Foundation's 60-day window (longest) — contains all shorter windows
-        var velocityWindow = await HistoryRepository.GetWindowForVelocityAsync(date, lookbackDays: 60, cancellationToken);
+        var velocityWindow = await HistoryQueryService.GetWindowForVelocityAsync(date, lookbackDays: 60, cancellationToken);
 
         var snapshots = ranked
             .Where(r => r.Scores.EffectiveScore.HasValue)

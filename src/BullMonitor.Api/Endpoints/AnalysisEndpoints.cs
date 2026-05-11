@@ -178,10 +178,10 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetScoreHistoryByIdAsync(
         int id,
         int? days,
-        IStockScoreHistoryRepository scoreHistoryRepo,
+        IStockScoreHistoryQueryService scoreHistoryQuery,
         CancellationToken cancellationToken)
     {
-        var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 90, cancellationToken);
+        var history = await scoreHistoryQuery.GetHistoryForStockAsync(id, days ?? 90, cancellationToken);
         var points = history
             .Select(h => new ScoreHistoryPoint(
                 h.SnapshotDate,
@@ -194,10 +194,10 @@ internal static class AnalysisEndpoints
     private static async Task<IResult> GetPillarHistoryByIdAsync(
         int id,
         int? days,
-        IStockScoreHistoryRepository scoreHistoryRepo,
+        IStockScoreHistoryQueryService scoreHistoryQuery,
         CancellationToken cancellationToken)
     {
-        var history = await scoreHistoryRepo.GetForStockAsync(id, days ?? 30, cancellationToken);
+        var history = await scoreHistoryQuery.GetHistoryForStockAsync(id, days ?? 30, cancellationToken);
         var points = history
             .Select(h => new PillarHistoryPoint(
                 h.SnapshotDate,

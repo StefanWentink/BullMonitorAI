@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
                 if (iface.IsGenericType &&
                     iface.GetGenericTypeDefinition() == typeof(IRequestHandler<,>))
                 {
-                    services.AddTransient(iface, type);
+                    services.AddSingleton(iface, type);
                 }
             }
         }

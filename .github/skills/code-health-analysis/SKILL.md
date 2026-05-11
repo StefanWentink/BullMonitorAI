@@ -56,7 +56,41 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 **Gate**: Build succeeds. Warning count drops. No behavioral change.
 
-### Step 2: Extract Utility Duplications
+### Step 2: Detect & Fix Architecture Violations
+**Goal**: Find code that violates the project's documented architectural decisions. Fix on a clean (dead-code-free) codebase — violations compound in later steps.
+
+**Violation categories to scan** (sourced from `copilot-instructions.md` and skill files):
+
+| Category | Rule | Detection method |
+|---|---|---|
+| **Placement** | Interfaces/DTOs live in Abstractions, never in implementation projects | Scan `Data.EF`, `Mine.*`, `Api` for `interface I` or `record *Request/Response` declarations |
+| **Placement** | Endpoint handlers are static methods in `Api/Endpoints/`, never inline lambdas in `Program.cs` | Grep `Program.cs` for `.Map*(...=>` lambdas with >1 statement |
+| **Placement** | Contracts live in `Api/Contracts/`, never in `Program.cs` | Grep `Program.cs` for `record` declarations |
+| **DI lifetime** | Everything `AddSingleton` — never `AddScoped` or `AddTransient` (unless justified) | Grep all DI registrations for `AddScoped` or `AddTransient` |
+| **DI lifetime** | Never inject `DbContext` directly — use `IFactory<BullMonitorDbContext>` | Grep constructor params and primary constructors for `BullMonitorDbContext` (not `IFactory<`) |
+| **Query pattern** | Repositories have no query methods — all reads through QueryServices | Grep `I*Repository` interfaces for methods returning `Task<List<`, `Task<Dictionary<`, `Task<int>` |
+| **Query pattern** | Never duplicate Conditions/Skip/Take across command types | Covered by type hierarchy (compile-time) |
+| **Provider pattern** | Providers never throw from `GetSnapshot` — wrap in `ProviderResultFactory.CreateFailure` | Grep provider implementations for `throw` in `GetSnapshot` body |
+| **Naming** | Primary-constructor parameters: PascalCase. Method parameters: camelCase | Scan primary constructors for lowercase params |
+| **Naming** | No abbreviations — `cancellationToken` not `ct`, full descriptive names | Grep for `CancellationToken ct[,\)]` or short param names |
+| **Types** | Use `DateOnly` / `TimeOnly` for date-only concepts — never `DateTime` | Grep service/entity code for `DateTime` properties that represent calendar dates |
+| **Async** | `CancellationToken` must propagate to every awaitable call | Grep for `await.*\)` without `cancellationToken` in the arg list |
+| **Async** | Never `Task.Run` from a service — only in endpoint handlers via `SyncEndpointHelper.AcceptAsync` | Grep services for `Task.Run` |
+| **Scoring** | Null means data unavailable, not zero — never pass hardcoded 0 | Grep `WeightedScore` calls for literal `0` or `0.0` |
+| **Access** | Static helpers `internal` by preference, not `public` unless cross-project | Grep `public static` in non-API projects |
+
+**Order within Step 2**:
+1. Run all detection scans, collect violations into a table
+2. Fix placement violations (move types to correct projects)
+3. Fix DI violations
+4. Fix query/repository pattern violations
+5. Fix naming violations
+6. Fix type/async violations
+7. Build + run tests after each category
+
+**Gate**: Zero architecture violations detected by re-scan. Build succeeds. No behavioral change.
+
+### Step 3: Extract Utility Duplications
 **Goal**: Consolidate duplicated static/extension methods into shared utility classes.
 
 **Principle**: Extract to the **lowest common dependency** — the project that all consumers already reference.
@@ -76,7 +110,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 **Gate**: Zero duplicated method names across files (re-run duplication scan). Build succeeds.
 
-### Step 3: Apply Structural Changes
+### Step 4: Apply Structural Changes
 **Goal**: Decompose god classes, extract services, fix layering violations.
 
 **Structural patterns to apply**:
@@ -98,7 +132,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 **Gate**: CA1506 (class coupling) warnings reduced. No method > 500 LOC. Build succeeds.
 
-### Step 4: Address Complexity Hotspots
+### Step 5: Address Complexity Hotspots
 **Goal**: Reduce the top-N methods by cyclomatic/cognitive complexity.
 
 **Approach**: Work through the hotspot list from highest score downward. For each:
@@ -115,7 +149,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 **Gate**: Zero methods with CC > 25. S3776 cognitive warnings < 20 (from 72). Build succeeds.
 
-### Step 5: Address Remaining Warnings
+### Step 6: Address Remaining Warnings
 **Goal**: Clean up low-severity warnings that don't require structural changes.
 
 | Category | Warnings | Fix |
@@ -131,7 +165,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 **Gate**: Total warnings < 300 (from 893). Build succeeds.
 
-### Step 6: Verify & Document
+### Step 7: Verify & Document
 **Goal**: Prove the cleanup was effective and document the new baseline.
 
 1. Re-run full build with analyzers → new warning count
@@ -140,6 +174,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 4. Compare before/after:
    - Total warnings: 893 → target < 300
    - Structural complexity (S3776+CA1502+CA1506): 134 → target < 30
+   - Architecture violations: target 0
    - Duplicated methods: 15+ → target 0
    - Feature flag branches: 14 → target 0
    - God classes (coupling > 50): 1 → target 0
@@ -148,7 +183,7 @@ This is the canonical sequence for codebase health improvements. Each step depen
 
 ## Hotspot Iteration Protocol
 
-When addressing individual hotspots (Step 4), follow this micro-workflow per method:
+When addressing individual hotspots (Step 5), follow this micro-workflow per method:
 
 ```
 For each hotspot (descending severity):

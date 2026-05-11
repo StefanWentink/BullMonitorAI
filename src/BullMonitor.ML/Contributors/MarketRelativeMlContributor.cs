@@ -47,7 +47,7 @@ public sealed class MarketRelativeMlContributor : IScoreContributor
         _engine = LoadEngine(registry, options.Value.InferenceMinAuc, logger);
     }
 
-    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         if (_engine is null)
             return Task.FromResult<ScoreResult?>(null);

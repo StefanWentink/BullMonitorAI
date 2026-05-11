@@ -16,8 +16,11 @@ public record QueryCommand<T>
     }
 }
 
-public record QueryCommand<T, TProjection>
-    : IQueryCommand<T, TProjection>
+/// <summary>
+/// Base record providing WHERE conditions and paging shared by all query command types.
+/// </summary>
+public abstract record QueryCommandBase<T>
+    : IQueryCommandBase<T>
     where T : class
 {
     public int Take { get; init; }
@@ -26,26 +29,44 @@ public record QueryCommand<T, TProjection>
 
     public List<Expression<Func<T, bool>>> Conditions { get; } = [];
 
+    public void AddCondition(Expression<Func<T, bool>> conditionExpression)
+        => Conditions.Add(conditionExpression);
+}
+
+public record QueryCommand<T, TProjection>
+    : QueryCommandBase<T>
+    , IQueryCommand<T, TProjection>
+    where T : class
+{
     public required Expression<Func<T, TProjection>> Projection { get; init; }
 
     public List<(bool descending, Expression<Func<T, object>> orderExpression)> Orders { get; } = [];
 
     public List<Expression<Func<T, object>>> Includes { get; } = [];
 
-    public IQueryCommand<T, TProjection> AddCondition(Expression<Func<T, bool>> conditionExpression)
-    {
-        Conditions.Add(conditionExpression);
-        return this;
-    }
-    public IQueryCommand<T, TProjection> AddIncludes(Expression<Func<T, object>> includeExpression)
-    {
-        Includes.Add(includeExpression);
-        return this;
-    }
+    public void AddIncludes(Expression<Func<T, object>> includeExpression)
+        => Includes.Add(includeExpression);
 
-    public IQueryCommand<T, TProjection> AddOrder(bool descending, Expression<Func<T, object>> orderExpression)
-    {
-        Orders.Add((descending, orderExpression));
-        return this;
-    }
+    public void AddOrder(bool descending, Expression<Func<T, object>> orderExpression)
+        => Orders.Add((descending, orderExpression));
+}
+
+/// <summary>
+/// Query command that groups rows by a key and projects each group into a result.
+/// Inherits WHERE conditions and paging from <see cref="QueryCommandBase{T}"/>.
+/// Orders apply to the projected result (post-aggregation).
+/// </summary>
+public record GroupedQueryCommand<T, TKey, TProjection>
+    : QueryCommandBase<T>
+    , IGroupedQueryCommand<T, TKey, TProjection>
+    where T : class
+{
+    public required Expression<Func<T, TKey>> GroupBy { get; init; }
+
+    public required Expression<Func<IGrouping<TKey, T>, TProjection>> Projection { get; init; }
+
+    public List<(bool descending, Expression<Func<TProjection, object>> orderExpression)> Orders { get; } = [];
+
+    public void AddOrder(bool descending, Expression<Func<TProjection, object>> orderExpression)
+        => Orders.Add((descending, orderExpression));
 }

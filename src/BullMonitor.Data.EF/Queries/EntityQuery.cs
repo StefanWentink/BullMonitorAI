@@ -52,6 +52,47 @@ internal sealed class EntityQuery<T>(IFactory<BullMonitorDbContext> DbContextFac
         return await query.LongCountAsync(cancellationToken);
     }
 
+    public async Task<List<TProjection>> GetGrouped<TKey, TProjection>(
+        IGroupedQueryCommand<T, TKey, TProjection> command,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var query = ApplyConditions(db, command);
+
+        // Materialize the grouped projection — EF Core translates GroupBy+Select
+        // to SQL GROUP BY reliably, but chaining OrderBy/Skip/Take after GroupBy
+        // often fails translation (boxing to object breaks it).
+        // Since grouping always reduces row count dramatically, applying
+        // ordering/skip/take in-memory is negligible and reliable.
+        var materialized = await query
+            .GroupBy(command.GroupBy)
+            .Select(command.Projection)
+            .ToListAsync(cancellationToken);
+
+        IEnumerable<TProjection> result = materialized;
+
+        IOrderedEnumerable<TProjection>? ordered = null;
+        foreach (var (descending, orderExpression) in command.Orders)
+        {
+            var compiled = orderExpression.Compile();
+            ordered = ordered is null
+                ? (descending ? result.OrderByDescending(compiled) : result.OrderBy(compiled))
+                : (descending ? ordered.ThenByDescending(compiled) : ordered.ThenBy(compiled));
+        }
+
+        if (ordered is not null)
+            result = ordered;
+
+        if (command.Skip > 0)
+            result = result.Skip(command.Skip);
+
+        if (command.Take > 0)
+            result = result.Take(command.Take);
+
+        return result.ToList();
+    }
+
     /// <summary>Shared implementation for <see cref="Single{TProjection}"/> and <see cref="First{TProjection}"/>.</summary>
     private async Task<TProjection?> FirstOrDefaultAsync<TProjection>(
         IQueryCommand<T, TProjection> command,
@@ -66,6 +107,20 @@ internal sealed class EntityQuery<T>(IFactory<BullMonitorDbContext> DbContextFac
     }
 
     /// <summary>
+    /// Applies WHERE conditions from any <see cref="IQueryCommandBase{T}"/> to produce a filtered
+    /// <see cref="IQueryable{T}"/>. Shared between row queries and grouped queries.
+    /// </summary>
+    private static IQueryable<T> ApplyConditions(BullMonitorDbContext db, IQueryCommandBase<T> command)
+    {
+        IQueryable<T> query = db.Set<T>().AsNoTracking();
+
+        foreach (var condition in command.Conditions)
+            query = query.Where(condition);
+
+        return query;
+    }
+
+    /// <summary>
     /// Applies includes, conditions, ordering, skip and take from the command
     /// to produce an <see cref="IQueryable{T}"/> ready for projection.
     /// When a command has <see cref="SplitQueryIncludeThreshold"/> or more includes,
@@ -76,16 +131,13 @@ internal sealed class EntityQuery<T>(IFactory<BullMonitorDbContext> DbContextFac
         BullMonitorDbContext db,
         IQueryCommand<T, TProjection> command)
     {
-        IQueryable<T> query = db.Set<T>().AsNoTracking();
+        IQueryable<T> query = ApplyConditions(db, command);
 
         foreach (var include in command.Includes)
             query = query.Include(include);
 
         if (command.Includes.Count >= SplitQueryIncludeThreshold)
             query = query.AsSplitQuery();
-
-        foreach (var condition in command.Conditions)
-            query = query.Where(condition);
 
         IOrderedQueryable<T>? ordered = null;
         foreach (var (descending, orderExpression) in command.Orders)

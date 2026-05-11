@@ -54,6 +54,11 @@ public class EntityQueryCacheServiceTests
             System.Linq.Expressions.Expression<Func<TestItem, bool>>? condition,
             CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<List<TProjection>> GetGrouped<TKey, TProjection>(
+            IGroupedQueryCommand<TestItem, TKey, TProjection> command,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private static List<TestItem> SampleItems =>

@@ -45,7 +45,7 @@ internal static class FourPillarEngine
         var foundation = ComputeFoundation(data, quality, compoundingQuality, valueCatalyst);
         var trajectory = ComputeTrajectory(data, growth, estimateEngine, conviction, smartMoney);
         var timing = ComputeTiming(data, estimateEngine, options);
-        var environment = ComputeEnvironment(data, momentum, options);
+        var environment = ComputeEnvironment(data, momentum);
 
         var convictionScore = ComputeConviction(
             foundation.FoundationScore,
@@ -93,8 +93,8 @@ internal static class FourPillarEngine
             ScoreDimension? valueCatalyst)
     {
         var prof = ComputeProfitability(data, quality);
-        var health = ComputeFinancialHealth(data, quality, compoundingQuality, valueCatalyst);
-        var position = ComputeCompetitivePosition(data, quality, compoundingQuality);
+        var health = ComputeFinancialHealth(quality, compoundingQuality, valueCatalyst);
+        var position = ComputeCompetitivePosition(quality, compoundingQuality);
         var qtrMomentum = ComputeQuarterlyMomentum(data, quality, compoundingQuality);
 
         ScoreDimension[] subPillars =
@@ -172,7 +172,6 @@ internal static class FourPillarEngine
     /// Financial Health (25% of Foundation): Piotroski, debt trend, current ratio, interest coverage, earnings quality.
     /// </summary>
     private static double? ComputeFinancialHealth(
-        StockAnalysisData data,
         ScoreDimension? quality,
         ScoreDimension? compoundingQuality,
         ScoreDimension? valueCatalyst)
@@ -195,7 +194,6 @@ internal static class FourPillarEngine
     /// Competitive Position (25% of Foundation): Gross margin trend, R&amp;D intensity, SGA leverage, dilution, SBC-adjusted FCF.
     /// </summary>
     private static double? ComputeCompetitivePosition(
-        StockAnalysisData data,
         ScoreDimension? quality,
         ScoreDimension? compoundingQuality)
     {
@@ -986,7 +984,7 @@ internal static class FourPillarEngine
             ScoreDimension? estimateEngine,
             StockAnalysisOptions options)
     {
-        var freshCatalysts = ComputeFreshCatalysts(data, estimateEngine, options);
+        var freshCatalysts = ComputeFreshCatalysts(data, options);
         var sentimentShift = ComputeSentimentShift(data);
         var priceLag = ComputePriceLagDetection(data, estimateEngine);
         var earningsProximity = ComputeEarningsProximity(data);
@@ -1101,7 +1099,7 @@ internal static class FourPillarEngine
     /// a death cross is speculative, not catalytic.
     /// </para>
     /// </summary>
-    private static double? ComputeFreshCatalysts(StockAnalysisData data, ScoreDimension? estimateEngine, StockAnalysisOptions options)
+    private static double? ComputeFreshCatalysts(StockAnalysisData data, StockAnalysisOptions options)
     {
         var ptBurst = StockScoringEngine.ComputePtRevisionBurst(data.AnalystRatings, options);
         double? ptBurstScore = ptBurst.HasValue ? ScoringCurves.PtRevisionVelocity(ptBurst.Value) * 100.0 : null;
@@ -1674,12 +1672,11 @@ internal static class FourPillarEngine
                     double? RiskLevelScore)
         ComputeEnvironment(
             StockAnalysisData data,
-            ScoreDimension? momentum,
-            StockAnalysisOptions options)
+            ScoreDimension? momentum)
     {
         var trendHealth = ComputeTrendHealth(data, momentum);
         var volumeDynamics = ComputeVolumeDynamics(data, momentum);
-        var riskLevel = ComputeRiskLevel(data, momentum);
+        var riskLevel = ComputeRiskLevel(data);
 
         ScoreDimension[] subPillars =
         [
@@ -1810,7 +1807,7 @@ internal static class FourPillarEngine
     /// E-02: Added BetaRisk (sweet zone 0.7–1.3, two-tailed) and VolatilityRegime (ATR/Price normalised).
     /// </para>
     /// </summary>
-    private static double? ComputeRiskLevel(StockAnalysisData data, ScoreDimension? momentum)
+    private static double? ComputeRiskLevel(StockAnalysisData data)
     {
         var fv = data.LatestFinviz;
 

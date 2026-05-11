@@ -239,4 +239,133 @@ public class EntityQueryIntegrationTests(IntegrationDbFixture fixture)
         result.Should().NotBeEmpty();
         result.Should().OnlyContain(s => s.Industry != null && s.StockMarket != null);
     }
+
+    // ── GetGrouped ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetGrouped_GroupByStockId_MaxDate_TranslatesToSql()
+    {
+        var query = fixture.CreateQuery<StockScoreHistory>();
+        var command = new GroupedQueryCommand<StockScoreHistory, int, LatestSnapshotProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new LatestSnapshotProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate)),
+            Take = 10
+        };
+
+        var result = await query.GetGrouped(command, CancellationToken.None);
+
+        result.Should().NotBeEmpty("there should be score history in the database");
+        result.Should().HaveCountLessOrEqualTo(10);
+        result.Should().OnlyContain(r => r.StockId > 0);
+    }
+
+    [Fact]
+    public async Task GetGrouped_WithCondition_FiltersBeforeGrouping()
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-7);
+        var query = fixture.CreateQuery<StockScoreHistory>();
+        var command = new GroupedQueryCommand<StockScoreHistory, int, LatestSnapshotProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new LatestSnapshotProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate))
+        };
+        command.AddCondition(h => h.SnapshotDate >= cutoff);
+
+        var result = await query.GetGrouped(command, CancellationToken.None);
+
+        result.Should().NotBeEmpty();
+        result.Should().OnlyContain(r => r.MaxDate >= cutoff);
+    }
+
+    [Fact]
+    public async Task GetGrouped_WithDateWindowCondition_MatchesClosestPastPattern()
+    {
+        // Mirrors GetClosestPastPerStockAsync: filter to [earliest, latestAllowed] window
+        var latestAllowed = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-7);
+        var earliest = latestAllowed.AddDays(-14);
+        var query = fixture.CreateQuery<StockScoreHistory>();
+        var command = new GroupedQueryCommand<StockScoreHistory, int, LatestSnapshotProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new LatestSnapshotProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate))
+        };
+        command.AddCondition(h => h.SnapshotDate >= earliest && h.SnapshotDate <= latestAllowed);
+
+        var result = await query.GetGrouped(command, CancellationToken.None);
+
+        // Window may be empty depending on snapshot frequency; verify constraint holds when data exists.
+        if (result.Count > 0)
+        {
+            result.Should().OnlyContain(r => r.MaxDate >= earliest && r.MaxDate <= latestAllowed);
+        }
+    }
+
+    [Fact]
+    public async Task GetGrouped_WithOrderAndSkipTake_PagesCorrectly()
+    {
+        var query = fixture.CreateQuery<StockScoreHistory>();
+        var page1Command = new GroupedQueryCommand<StockScoreHistory, int, LatestSnapshotProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new LatestSnapshotProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate)),
+            Take = 5
+        };
+        page1Command.AddOrder(descending: true, r => (object)r.MaxDate);
+
+        var page2Command = new GroupedQueryCommand<StockScoreHistory, int, LatestSnapshotProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new LatestSnapshotProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate)),
+            Skip = 5,
+            Take = 5
+        };
+        page2Command.AddOrder(descending: true, r => (object)r.MaxDate);
+
+        var page1 = await query.GetGrouped(page1Command, CancellationToken.None);
+        var page2 = await query.GetGrouped(page2Command, CancellationToken.None);
+
+        page1.Should().HaveCount(5);
+        page2.Should().HaveCount(5);
+        page1.Select(r => r.StockId).Should().NotIntersectWith(page2.Select(r => r.StockId));
+    }
+
+    [Fact]
+    public async Task GetGrouped_WithConvictionScoreMax_TranslatesToSql()
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-14);
+        var query = fixture.CreateQuery<StockScoreHistory>();
+        var command = new GroupedQueryCommand<StockScoreHistory, int, ScoreAggregateProjection>
+        {
+            GroupBy = h => h.StockId,
+            Projection = g => new ScoreAggregateProjection(
+                g.Key,
+                g.Max(h => h.SnapshotDate),
+                g.Max(h => h.ConvictionScore)),
+            Take = 10
+        };
+        command.AddCondition(h => h.SnapshotDate >= cutoff && h.ConvictionScore != null);
+        command.AddOrder(descending: true, r => (object)r.MaxConvictionScore!);
+
+        var result = await query.GetGrouped(command, CancellationToken.None);
+
+        result.Should().NotBeEmpty();
+        result.Should().BeInDescendingOrder(r => r.MaxConvictionScore);
+    }
+
+    // ── Projection records for GroupBy tests ──────────────────────────────────
+
+    private record LatestSnapshotProjection(int StockId, DateOnly MaxDate);
+
+    private record ScoreAggregateProjection(int StockId, DateOnly MaxDate, double? MaxConvictionScore);
 }

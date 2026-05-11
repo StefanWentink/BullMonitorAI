@@ -240,7 +240,7 @@ internal static class MlEndpoints
         string ticker,
         [FromServices] MlRisePredictionContributor contributor,
         [FromServices] IStockAnalysisQuery analysisQuery,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         if (!contributor.IsLoaded)
             return Results.Problem(
@@ -250,7 +250,7 @@ internal static class MlEndpoints
         var today  = DateOnly.FromDateTime(DateTime.UtcNow);
         var cutoff = today.AddDays(-30);
 
-        var data = await analysisQuery.GetWithLatestData(ticker.ToUpperInvariant(), today, cutoff, ct);
+        var data = await analysisQuery.GetWithLatestData(ticker.ToUpperInvariant(), today, cutoff, cancellationToken);
         if (data is null)
             return Results.NotFound(new { ticker, error = "Ticker not found or no recent data." });
 

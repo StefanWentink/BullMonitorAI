@@ -51,7 +51,7 @@ public sealed class OutperformerMlContributor : IScoreContributor
         _engines = LoadEngines(registry, minAuc, logger);
     }
 
-    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         if (_engines.Count == 0)
             return Task.FromResult<ScoreResult?>(null);

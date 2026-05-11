@@ -45,7 +45,7 @@ public sealed class MlRisePredictionContributor(
         return (_engine.Predict(features), features);
     }
 
-    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         if (_engine is null)
             return Task.FromResult<ScoreResult?>(null);

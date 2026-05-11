@@ -49,18 +49,18 @@ internal abstract class EdgarProviderBase(
     /// The map is fetched once per <see cref="EdgarOptions.CikMapCacheHours"/> hours
     /// and cached in both <see cref="IDistributedCache"/> and an in-process dictionary.
     /// </summary>
-    protected async Task<string?> ResolveCikAsync(string ticker, CancellationToken ct)
+    protected async Task<string?> ResolveCikAsync(string ticker, CancellationToken cancellationToken)
     {
-        await EnsureCikMapLoadedAsync(ct);
+        await EnsureCikMapLoadedAsync(cancellationToken);
         return _inProcessCikMap.TryGetValue(ticker, out var cik) ? cik : null;
     }
 
-    private async Task EnsureCikMapLoadedAsync(CancellationToken ct)
+    private async Task EnsureCikMapLoadedAsync(CancellationToken cancellationToken)
     {
         if (_cikMapLoaded) return;
 
         // Try distributed cache first (survives across restarts in Aspire Redis setup).
-        var cached = await Cache.GetStringAsync(CikMapCacheKey, ct);
+        var cached = await Cache.GetStringAsync(CikMapCacheKey, cancellationToken);
         if (cached is not null)
         {
             PopulateInProcessMap(JsonDocument.Parse(cached));
@@ -69,14 +69,14 @@ internal abstract class EdgarProviderBase(
         }
 
         Logger.LogInformation("Downloading EDGAR ticker→CIK map from {Url}", Options.TickerCikMapUrl);
-        await EnforceRateLimit(ct);
+        await EnforceRateLimit(cancellationToken);
 
         using var client = CreateClient();
         // Use a separate absolute URL since the map lives on www.sec.gov, not data.sec.gov.
-        using var resp = await client.GetAsync(Options.TickerCikMapUrl, ct);
+        using var resp = await client.GetAsync(Options.TickerCikMapUrl, cancellationToken);
         resp.EnsureSuccessStatusCode();
 
-        var body = await resp.Content.ReadAsStringAsync(ct);
+        var body = await resp.Content.ReadAsStringAsync(cancellationToken);
 
         using var doc = JsonDocument.Parse(body);
         PopulateInProcessMap(doc);
@@ -85,7 +85,7 @@ internal abstract class EdgarProviderBase(
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(Options.CikMapCacheHours)
         };
-        await Cache.SetStringAsync(CikMapCacheKey, body, expiry, ct);
+        await Cache.SetStringAsync(CikMapCacheKey, body, expiry, cancellationToken);
         _cikMapLoaded = true;
         Logger.LogInformation("EDGAR CIK map loaded — {Count} tickers", _inProcessCikMap.Count);
     }

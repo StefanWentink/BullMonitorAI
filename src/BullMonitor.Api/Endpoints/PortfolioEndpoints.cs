@@ -187,11 +187,12 @@ internal static class PortfolioEndpoints
         RegisterTransactionRequest req,
         IEntityQueryService<Stock> stockQuery,
         IEntityRepositoryService<StockTransaction> transactionRepo,
-        IStockScoreHistoryRepository scoreHistory,
+        IStockScoreHistoryQueryService scoreHistoryQuery,
         CancellationToken cancellationToken)
     {
-        var stock = await stockQuery.Single(
-            new QueryCommand<Stock>().AddCondition(s => s.Id == stockId), cancellationToken);
+        var stockCommand = new QueryCommand<Stock>();
+        stockCommand.AddCondition(s => s.Id == stockId);
+        var stock = await stockQuery.Single(stockCommand, cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
@@ -208,8 +209,8 @@ internal static class PortfolioEndpoints
         if (req.Quantity > 0)
         {
             var txnDate = DateOnly.FromDateTime((req.TransactionDate ?? DateTime.UtcNow).ToUniversalTime());
-            var entryHistory = await scoreHistory.GetClosestPastPerStockAsync(
-                txnDate, searchWindowDays: 7, cancellationToken);
+            var entryHistory = await scoreHistoryQuery.GetClosestPastPerStockAsync(
+                txnDate, searchWindowDays: 7, cancellationToken: cancellationToken);
             if (entryHistory.TryGetValue(stockId, out var snap))
             {
                 entryOverallScore = snap.ConvictionScore;
@@ -257,8 +258,9 @@ internal static class PortfolioEndpoints
         decimal eurRate = 0m,
         CancellationToken cancellationToken = default)
     {
-        var stock = await stockQuery.Single(
-            new QueryCommand<Stock>().AddCondition(s => s.Id == stockId), cancellationToken);
+        var stockCommand = new QueryCommand<Stock>();
+        stockCommand.AddCondition(s => s.Id == stockId);
+        var stock = await stockQuery.Single(stockCommand, cancellationToken);
 
         if (stock is null)
             return Results.NotFound(new { error = $"Stock with id '{stockId}' not found" });
@@ -310,8 +312,9 @@ internal static class PortfolioEndpoints
         IEntityRepositoryService<StockTransaction> transactionRepo,
         CancellationToken cancellationToken)
     {
-        var txn = await transactionQuery.Single(
-            new QueryCommand<StockTransaction>().AddCondition(t => t.Id == id), cancellationToken);
+        var txnCommand = new QueryCommand<StockTransaction>();
+        txnCommand.AddCondition(t => t.Id == id);
+        var txn = await transactionQuery.Single(txnCommand, cancellationToken);
         if (txn is null) return Results.NotFound(new { error = $"Transaction {id} not found" });
         await transactionRepo.Delete(txn, cancellationToken);
         return Results.NoContent();

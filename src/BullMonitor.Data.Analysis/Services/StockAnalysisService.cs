@@ -13,7 +13,6 @@ namespace BullMonitor.Data.Analysis.Services;
 
 internal sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
-    IStockScoreHistoryRepository ScoreHistory,
     IStockScoreHistoryQueryService ScoreHistoryQuery,
     IStockPriceService PriceService,
     IOptions<StockAnalysisOptions> Options,
@@ -70,9 +69,10 @@ internal sealed class StockAnalysisService(
         {
             // Score only the pre-ranked subset — much faster than the full universe.
             var fastResult = await ComputeRankedStocksAsync(
-                date, stalenessCutoff,
+                date,
                 () => Query.GetActiveByIdsWithLatestData(topStockIds, date, stalenessCutoff, cancellationToken),
-                cancellationToken);
+                cancellationToken,
+                stockIds: topStockIds);
 
             // Cache the fast result with a short TTL — it will be replaced by the full result.
             var fastBytes = CompressToJson(fastResult);
@@ -89,7 +89,7 @@ internal sealed class StockAnalysisService(
 
         // ── Tier 3: No score history — full compute (cold start / first snapshot) ─
         var fullResult = await ComputeRankedStocksAsync(
-            date, stalenessCutoff,
+            date,
             () => Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken),
             cancellationToken);
 
@@ -109,9 +109,9 @@ internal sealed class StockAnalysisService(
     /// </summary>
     private async Task<List<StockSummaryResult>> ComputeRankedStocksAsync(
         DateOnly date,
-        DateOnly stalenessCutoff,
         Func<Task<List<StockAnalysisData>>> loadData,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<int>? stockIds = null)
     {
         var rawData = await loadData();
 
@@ -127,10 +127,10 @@ internal sealed class StockAnalysisService(
             }
         }
 
-        var historyTask = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
-        var history7dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 4, cancellationToken);
-        var history28dTask = ScoreHistory.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, cancellationToken);
-        var velocityWindowTask = ScoreHistory.GetRecentWindowAllAsync(days: 20, cancellationToken);
+        var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync(stockIds, cancellationToken);
+        var history7dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 4, stockIds, cancellationToken);
+        var history28dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, stockIds, cancellationToken);
+        var velocityWindowTask = ScoreHistoryQuery.GetRecentWindowAllAsync(days: 20, stockIds, cancellationToken);
         await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
 
         var velocities = ScoreVelocityCalculator.Compute(velocityWindowTask.Result);
@@ -175,7 +175,7 @@ internal sealed class StockAnalysisService(
             try
             {
                 var fullResult = await ComputeRankedStocksAsync(
-                    date, stalenessCutoff,
+                    date,
                     () => Query.GetAllActiveWithLatestData(date, stalenessCutoff, CancellationToken.None),
                     CancellationToken.None);
 
@@ -229,7 +229,7 @@ internal sealed class StockAnalysisService(
         CancellationToken cancellationToken)
     {
         var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        var historyTask = ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
         var consensusTask = Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPricesTask = PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
         var spyPricesTask = PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
@@ -260,8 +260,8 @@ internal sealed class StockAnalysisService(
         // on or before the cutoff, falling back up to 14 extra days if the exact
         // date has no snapshot (weekend, missed run, etc.).
         var currentTask = GetRankedStocks(referenceDate, cancellationToken);
-        var pastTask = ScoreHistory.GetClosestPastPerStockAsync(
-            latestAllowedPastDate, searchWindowDays: 14, cancellationToken);
+        var pastTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(
+            latestAllowedPastDate, searchWindowDays: 14, cancellationToken: cancellationToken);
 
         await Task.WhenAll(currentTask, pastTask);
         var pastLookup = pastTask.Result;
@@ -328,7 +328,7 @@ internal sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
                 d.RsRating = rs;
 
-        var history = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var history = await ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
         var velocityWindowDays = options.ScoreVelocityWindowDays;
 
         var result = new List<MomentumWatchEntry>();
@@ -346,7 +346,6 @@ internal sealed class StockAnalysisService(
 
             IReadOnlyList<ScoreDimension> dimensions;
             decimal? rawPriceTarget;
-            int analystCount;
             int? daysUntilEarnings;
             InvestmentProfile profile;
             int? epsBeatStreak;
@@ -354,7 +353,6 @@ internal sealed class StockAnalysisService(
             var meta = ScoringEngine.ComputeMeta(data, ring, options);
             dimensions = ring.RingDimensions;
             rawPriceTarget = meta.RawPriceTarget;
-            analystCount = meta.AnalystCount;
             daysUntilEarnings = meta.DaysUntilEarnings;
             profile = meta.InvestmentProfile;
             epsBeatStreak = meta.EpsBeatStreak;
@@ -634,7 +632,7 @@ internal sealed class StockAnalysisService(
         // Use persisted score history as a quality gate — avoids running ScoringEngine.Compute
         // on all stocks just to get OverallScore.  Stocks without any history pass through
         // (they may be new entries) but speculative stocks with low persisted scores are excluded.
-        var latestHistory = await ScoreHistory.GetLatestPerStockAsync(cancellationToken);
+        var latestHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
 
         // Pre-screen using the cached ranked stocks to avoid a duplicate full-universe DB load.
         // Stocks without TipRanks data cannot produce meaningful ML scores.
@@ -905,7 +903,7 @@ internal sealed class StockAnalysisService(
         InvestmentProfile profile;
         int? epsBeatStreak;
         double? foundationScore = null, opportunityScore = null;
-        IReadOnlyList<ConvictionModifier> convictionModifiers = [];
+        IReadOnlyList<ConvictionModifier> convictionModifiers;
         double? supplementInsiderScore = null, supplementShortScore = null;
         FourPillarResult? fourPillar = null;
 
@@ -1025,7 +1023,7 @@ internal sealed class StockAnalysisService(
         int? epsBeatStreak;
         int? revenueBeatStreak;
         double? foundationScore = null, opportunityScore = null, ringConvictionScore = null, adjustedConvictionScore = null;
-        IReadOnlyList<ConvictionModifier> convictionModifiers = [];
+        IReadOnlyList<ConvictionModifier> convictionModifiers;
         FourPillarResult? fourPillar = null;
 
         var ring = ScoringEngine.ComputeRing(data, Options.Value);

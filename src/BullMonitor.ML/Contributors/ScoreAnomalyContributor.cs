@@ -25,7 +25,7 @@ public sealed class ScoreAnomalyContributor : IScoreContributor
 {
     private const int MinWindowDays = 30;
 
-    private readonly IStockScoreHistoryRepository _history;
+    private readonly IStockScoreHistoryQueryService _historyQuery;
     private readonly int _windowDays;
     private readonly double _sensitivity;
     private readonly ILogger<ScoreAnomalyContributor> _logger;
@@ -35,21 +35,21 @@ public sealed class ScoreAnomalyContributor : IScoreContributor
     public bool   IsLoaded => true; // no model file — always active
 
     public ScoreAnomalyContributor(
-        IStockScoreHistoryRepository history,
+        IStockScoreHistoryQueryService historyQuery,
         IOptions<MlOptions> options,
         ILogger<ScoreAnomalyContributor> logger)
     {
-        _history     = history;
-        _windowDays  = options.Value.AnomalyWindowDays;
-        _sensitivity = options.Value.AnomalySensitivity;
-        _logger      = logger;
-        Weight       = options.Value.AnomalyWeight;
+        _historyQuery = historyQuery;
+        _windowDays   = options.Value.AnomalyWindowDays;
+        _sensitivity  = options.Value.AnomalySensitivity;
+        _logger       = logger;
+        Weight        = options.Value.AnomalyWeight;
     }
 
-    public async Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public async Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         var stockId = data.Stock.Id;
-        var snapshots = await _history.GetForStockAsync(stockId, _windowDays, ct);
+        var snapshots = await _historyQuery.GetHistoryForStockAsync(stockId, _windowDays, cancellationToken);
 
         // Need at least MinWindowDays data points for SrCnn to produce a reliable baseline.
         var scores = snapshots

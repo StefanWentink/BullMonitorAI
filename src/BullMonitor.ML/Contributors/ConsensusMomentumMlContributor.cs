@@ -62,7 +62,7 @@ public sealed class ConsensusMomentumMlContributor : IScoreContributor
         _engines = LoadEngines(registry, options.Value.InferenceMinAuc, logger);
     }
 
-    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         // Require at least two models to form a meaningful ensemble.
         if (_engines.Count < 2)

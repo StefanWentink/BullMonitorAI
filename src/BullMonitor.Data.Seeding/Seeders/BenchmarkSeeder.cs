@@ -31,24 +31,27 @@ public sealed class BenchmarkSeeder(
 
     public async Task Seed(CancellationToken cancellationToken)
     {
-        var market = await stockMarketQuery.Single(
-            new QueryCommand<StockMarket>().AddCondition(m => m.Code == MarketCode), cancellationToken);
+        var marketCommand = new QueryCommand<StockMarket>();
+        marketCommand.AddCondition(m => m.Code == MarketCode);
+        var market = await stockMarketQuery.Single(marketCommand, cancellationToken);
         if (market is null)
         {
             logger.LogWarning("BenchmarkSeeder: StockMarket '{Code}' not found — skipping.", MarketCode);
             return;
         }
 
-        var currency = await currencyQuery.Single(
-            new QueryCommand<Currency>().AddCondition(c => c.Code == CurrencyCode), cancellationToken);
+        var currencyCommand = new QueryCommand<Currency>();
+        currencyCommand.AddCondition(c => c.Code == CurrencyCode);
+        var currency = await currencyQuery.Single(currencyCommand, cancellationToken);
         if (currency is null)
         {
             logger.LogWarning("BenchmarkSeeder: Currency '{Code}' not found — skipping.", CurrencyCode);
             return;
         }
 
-        var industry = await industryQuery.Single(
-            new QueryCommand<Industry>().AddCondition(i => i.Code == IndustryCode), cancellationToken);
+        var industryCommand = new QueryCommand<Industry>();
+        industryCommand.AddCondition(i => i.Code == IndustryCode);
+        var industry = await industryQuery.Single(industryCommand, cancellationToken);
         if (industry is null)
         {
             logger.LogWarning("BenchmarkSeeder: Industry '{Code}' not found — skipping.", IndustryCode);

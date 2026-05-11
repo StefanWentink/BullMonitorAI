@@ -6,6 +6,7 @@ using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.Requests;
 using BullMonitor.Mine.Abstractions.YahooFinance;
 using BullMonitor.Mine.YahooFinance.Extensions;
+using BullMonitor.Mine.YahooFinance.Helpers;
 using BullMonitor.Mine.YahooFinance.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -57,7 +58,7 @@ internal sealed class YahooFinanceBenchmarkProvider
             await EnforceRateLimit(cancellationToken);
             var chartResult = await FetchChartAsync(cleanSymbol, symbol, crumb, cancellationToken);
 
-            if (IsUnauthorized(chartResult))
+            if (YahooChartHelper.IsUnauthorized(chartResult))
                 CrumbService.Invalidate();
 
             if (!chartResult.IsSuccess)
@@ -65,7 +66,7 @@ internal sealed class YahooFinanceBenchmarkProvider
 
             var chartData = chartResult.Result;
             var priceHistory = chartData?.ToStockPrices(symbol) ?? [];
-            var latestPrice = ExtractLatestPrice(chartData, symbol);
+            var latestPrice = YahooChartHelper.ExtractLatestPrice(chartData, symbol);
 
             Logger.LogInformation(
                 "Yahoo Finance benchmark snapshot for {Symbol}: {PriceCount} price points",
@@ -113,24 +114,4 @@ internal sealed class YahooFinanceBenchmarkProvider
         };
     }
 
-    private static StockPriceData? ExtractLatestPrice(YahooChartResult? chartResult, string symbol)
-    {
-        if (chartResult?.Meta?.RegularMarketPrice is null)
-            return null;
-
-        return new StockPriceData
-        {
-            Symbol = symbol,
-            Date = DateOnly.FromDateTime(DateTime.Today),
-            Open = chartResult.Meta.RegularMarketPrice ?? 0,
-            High = chartResult.Meta.RegularMarketPrice ?? 0,
-            Low = chartResult.Meta.RegularMarketPrice ?? 0,
-            Close = chartResult.Meta.RegularMarketPrice ?? 0,
-            AdjustedClose = chartResult.Meta.RegularMarketPrice ?? 0,
-            Volume = chartResult.Meta.RegularMarketVolume ?? 0
-        };
     }
-
-    private static bool IsUnauthorized(ProviderResult result) =>
-        !result.IsSuccess && result.ErrorMessage?.StartsWith("HTTP 401", StringComparison.Ordinal) == true;
-}

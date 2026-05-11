@@ -26,14 +26,13 @@ internal static class StockScoringEngine
         // ── Short Volume Ratio signals — computed first; shared by ShortPressure and profile classification ──
         var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
         double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
-        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
 
-        // ── Snapshot dimensions ─────────────────────────────────────────────────
+        // ── Snapshot dimensions
         var consensusDrift = ComputeConsensusDrift(data.ConsensusHistory);
         var analystConviction = ComputeAnalystConvictionDimension(tr, consensusDrift, options);
         var momentum = ComputeMomentumDimension(z, tr, p, data.RsRating, options);
         var fundamental = ComputeFundamentalDimension(z, tr, p, options);
-        var income = ComputeIncomeDimension(z, tr, options);
+        var income = ComputeIncomeDimension(z, tr);
         var sentiment = ComputeSentimentDimension(tr, options);
         var insiderActivity = ComputeInsiderActivityDimension(tr, data.InsiderTransactions, data.LatestPrice, options);
         var shortPressure = ComputeShortPressureDimension(
@@ -100,11 +99,10 @@ internal static class StockScoringEngine
         var (expectedPrice, rawPriceTarget, analystCount) = ComputeExpectedPrice(data, options);
 
         var hedgeFundAccumulating = IsHedgeFundAccumulating(data.HedgeFundTrend);
-        var finraDaysToCover = data.LatestFinraShortInterest?.DaysToCoverQuantity;
         var profile = ClassifyInvestmentProfile(
             analystConviction, momentum, fundamental, growth, sentiment, insiderActivity, overall,
             shortPressure, epsBeatStreak, hedgeFundAccumulating, daysUntilEarnings, tr, data.RsRating,
-            finraDaysToCover, svrTrend, svrAcceleration, options);
+            options);
 
         var (compounderScore, catalystScore, momentumProfileScore) =
             ComputeProfileScores(analystConviction, momentum, fundamental, growth, sentiment, execution);
@@ -164,7 +162,6 @@ internal static class StockScoringEngine
 
         var (svr5, svr20) = ComputeSvrAverages(data.ShortVolumeDaily);
         double? svrTrend = svr5.HasValue && svr20.HasValue ? svr5.Value - svr20.Value : null;
-        double? svrAcceleration = svr5.HasValue && svr20 > 0 ? svr5.Value / svr20.Value : null;
 
         // Compute insider activity and short pressure for the ring path.
         // These are not ring pillars but are needed for correct profile classification
@@ -198,9 +195,6 @@ internal static class StockScoringEngine
             daysUntilEarnings: daysUntilEarnings,
             tipRanks: tr,
             rsRating: data.RsRating,
-            finraDaysToCover: finraDaysToCover,
-            svrTrend: svrTrend,
-            svrAcceleration: svrAcceleration,
             options: options);
 
         return (rawPriceTarget, expectedPrice, analystCount, daysUntilEarnings, profile, epsBeatStreak, revenueBeatStreak,
@@ -321,7 +315,7 @@ internal static class StockScoringEngine
             : null;
 
         // TipRanks 12-month technical momentum signal.
-        // Value may be a return fraction (0.25 = +25 %) or a percentage (25.0 = +25 %);
+        // Value may be a return fraction (e.g. 0.25 meaning +25 pct) or a percentage (e.g. 25.0 meaning +25 pct).
         // ScoringCurves.Momentum12M normalises both representations before scoring.
         double? momentum12mScore = tipranksRating?.TechnicalMomentum12M is double m12
             ? ScoringCurves.Momentum12M(m12)
@@ -391,8 +385,8 @@ internal static class StockScoringEngine
         double? pegScore = t?.PegRatio is double peg ? ScoringCurves.PegRatio(peg) : null;
         double? pbScore = t?.PriceToBook is double pb ? ScoringCurves.PriceToBook(pb) : null;
         double? psScore = t?.PriceToSales is double ps ? ScoringCurves.PriceToSales(ps) : null;
-        // TipRanks stores ReturnOnEquity as a decimal fraction (e.g. 1.234 = 123.4 %);
-        // the scoring curve expects a percentage value -- multiply by 100 to convert.
+        // TipRanks stores ReturnOnEquity as a decimal fraction (e.g. 1.234 meaning 123.4 pct).
+        // The scoring curve expects a percentage value, so multiply by 100 to convert.
         double? roeScore = t?.ReturnOnEquity is double roe ? ScoringCurves.ReturnOnEquity(roe * 100.0) : null;
 
         // TipRanks FundamentalScore (0–100) → (0–1)
@@ -499,11 +493,11 @@ internal static class StockScoringEngine
     // Sources: dividend yield curve (0.50), stability proxy (0.30), payout sustainability (0.20).
     // Excluded from OverallScore — kept as a separate signal for income investors.
 
-    private static ScoreDimension? ComputeIncomeDimension(ZacksRating? z, TipRanksRating? t, StockAnalysisOptions options)
+    private static ScoreDimension? ComputeIncomeDimension(ZacksRating? z, TipRanksRating? t)
     {
-        // Prefer forward yield (based on next expected dividend) over trailing yield;
-        // both are stored as decimal percentages (e.g. 0.0288 = 2.88 % forward yield from TipRanks
-        // or 3.5 % as a raw percent from Zacks).
+        // Prefer forward yield (based on next expected dividend) over trailing yield.
+        // Both are stored as decimal percentages (e.g. 0.0288 meaning 2.88 pct forward yield from TipRanks,
+        // or 3.5 pct as a raw percent from Zacks).
         double? yield = null;
         if (z?.DividendYield is decimal dy) yield = (double)dy;
         else if (t?.YieldForward is double yf && yf > 0) yield = yf * 100.0;  // fraction → percent
@@ -520,8 +514,8 @@ internal static class StockScoringEngine
             if (cnt > 0) stabilityScore = sum / cnt;
         }
 
-        // Payout sustainability: prefer payout ratio curve when available;
-        // fall back to trailing EPS positivity as a binary proxy.
+        // Payout sustainability -- prefer payout ratio curve when available,
+        // falling back to trailing EPS positivity as a binary proxy.
         double? sustainScore = null;
         if (t?.PayoutRatio is double pr)
             sustainScore = ScoringCurves.PayoutRatio(pr * 100.0);
@@ -723,7 +717,7 @@ internal static class StockScoringEngine
     internal static double? ComputePtRevisionScore(
         IReadOnlyList<TipRanksAnalystRating> ratings,
         StockAnalysisOptions options) =>
-        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionWindowDays, minRevisions: 1, options);
+        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionWindowDays, minRevisions: 1);
 
     /// <summary>
     /// 14-day post-earnings burst window. Requires at least 2 qualifying revisions to fire so
@@ -734,7 +728,7 @@ internal static class StockScoringEngine
     internal static double? ComputePtRevisionBurst(
         IReadOnlyList<TipRanksAnalystRating> ratings,
         StockAnalysisOptions options) =>
-        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionBurstWindowDays, minRevisions: 2, options);
+        ComputePtRevisionScoreWithWindow(ratings, options.PtRevisionBurstWindowDays, minRevisions: 2);
 
     /// <summary>
     /// Shared quality-weighted PT revision computation with exponential time decay.
@@ -757,8 +751,7 @@ internal static class StockScoringEngine
     private static double? ComputePtRevisionScoreWithWindow(
         IReadOnlyList<TipRanksAnalystRating> ratings,
         int windowDays,
-        int minRevisions,
-        StockAnalysisOptions options)
+        int minRevisions)
     {
         // 18-month hard expiry: beyond this a 12-month PT has clearly elapsed.
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -1016,8 +1009,8 @@ internal static class StockScoringEngine
         var recentAvg = ratios.Take(5).Average();
         var baseScore = ScoringCurves.PutCallRatio(recentAvg);
 
-        // Trend bonus: if P/C is declining (calls gaining dominance) add up to +0.15;
-        // if rising (put pressure building) subtract up to −0.15.
+        // Trend bonus -- when P/C is declining (calls gaining dominance) add up to +0.15,
+        // when rising (put pressure building) subtract up to minus 0.15.
         if (ratios.Count >= 10)
         {
             var earlierAvg = ratios.Skip(5).Take(10).Average();
@@ -1145,8 +1138,8 @@ internal static class StockScoringEngine
         double? revenueSurpriseAcceleration,
         StockAnalysisOptions options)
     {
-        // EPS dispersion multiplier [0.6, 1.2]: tight analyst estimates boost the beat streak;
-        // high estimate variance signals an unreliable consensus and reduces confidence.
+        // EPS dispersion multiplier (range 0.6 to 1.2) -- tight analyst estimates boost the beat streak,
+        // while high estimate variance signals an unreliable consensus and reduces confidence.
         double? beatLeaf = epsBeatStreak.HasValue
             ? Math.Clamp(ScoringCurves.EpsBeatStreak(epsBeatStreak.Value) * epsDispersionMultiplier, 0.0, 1.0)
             : null;
@@ -1202,9 +1195,6 @@ internal static class StockScoringEngine
         int? daysUntilEarnings,
         TipRanksRating? tipRanks,
         double? rsRating,
-        decimal? finraDaysToCover,
-        double? svrTrend,
-        double? svrAcceleration,
         StockAnalysisOptions options)
     {
         // ── Long-term ("Buy and forget") ──────────────────────────────────────────
@@ -1293,8 +1283,8 @@ internal static class StockScoringEngine
     //   • SizeSignal normalises net buy value by market cap so large-cap companies'
     //     insider activity is judged on the same scale as small-caps.
     //     It is the most volatile leaf: each new filing shifts it immediately.
-    //   • Sells are penalised less: insiders sell for liquidity/tax reasons;
-    //     buys are almost always discretionary positive signals.
+    //   • Sells are penalised less because insiders sell for liquidity and tax reasons,
+    //     whereas buys are almost always discretionary positive signals.
     //   • Coverage is discounted via sqrt(total / InsiderCoverageReference) so
     //     thin data (1–2 transactions) stays close to the neutral 50 rather than
     //     swinging the score on a single event.
@@ -1306,8 +1296,8 @@ internal static class StockScoringEngine
         StockAnalysisOptions options)
     {
         // ── Net-buyer ratio ──────────────────────────────────────────────────────
-        // Prefer share-weighted ratio from individual transactions when available;
-        // fall back to count-based aggregates from TipRanksRating.
+        // Prefer share-weighted ratio from individual transactions when available,
+        // falling back to count-based aggregates from TipRanksRating.
         double netScore;
         int totalTransactions;
         int distinctBuyers;
@@ -1386,8 +1376,8 @@ internal static class StockScoringEngine
 
         // ── Cluster signal ───────────────────────────────────────────────────────
         // Continuous ramp: requires 5 distinct insiders for full score.
-        // A single buyer driving many transactions no longer saturates the signal;
-        // genuine cluster conviction (multiple independent decision-makers) is rewarded.
+        // A single buyer driving many transactions no longer saturates the signal.
+        // Genuine cluster conviction (multiple independent decision-makers) is rewarded.
         double? clusterScore = distinctBuyers > 0
             ? Math.Min(1.0, distinctBuyers / 5.0)
             : (double?)null;

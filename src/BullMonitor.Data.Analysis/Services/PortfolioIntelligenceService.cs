@@ -25,7 +25,7 @@ internal sealed class PortfolioIntelligenceService(
     IEntityQueryService<StockTransaction> TransactionQuery,
     IEntityQueryService<Stock> StockQuery,
     IStockAnalysisService AnalysisService,
-    IStockScoreHistoryRepository ScoreHistory,
+    IStockScoreHistoryQueryService ScoreHistoryQuery,
     IEnumerable<IScoreContributor> Contributors,
     IOptions<StockAnalysisOptions> Options)
     : IPortfolioIntelligenceService
@@ -369,7 +369,7 @@ internal sealed class PortfolioIntelligenceService(
 
     private async Task<Dictionary<int, ScoreVelocity>> GetVelocitiesAsync(CancellationToken cancellationToken)
     {
-        var window = await ScoreHistory.GetRecentWindowAllAsync(30, cancellationToken);
+        var window = await ScoreHistoryQuery.GetRecentWindowAllAsync(30, cancellationToken: cancellationToken);
         return ScoreVelocityCalculator.Compute(window);
     }
 
@@ -392,7 +392,7 @@ internal sealed class PortfolioIntelligenceService(
         var tasks = stockIds.Select(async stockId =>
         {
             // Build a minimal StockAnalysisData stub — ScoreAnomalyContributor only reads
-            // history via IStockScoreHistoryRepository; it does not use other StockAnalysisData fields.
+            // history via IStockScoreHistoryQueryService; it does not use other StockAnalysisData fields.
             var stub = new StockAnalysisData { Stock = new() { Id = stockId, Symbol = "", Name = "" } };
             var result = await anomalyContributor.ComputeAsync(stub, cancellationToken);
             if (result is not null)

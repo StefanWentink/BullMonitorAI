@@ -13,11 +13,12 @@
 - BullMonitor uses a structured "Cleaning Routine" methodology for codebase improvements (documented in `.github/skills/code-health-analysis/SKILL.md v2.0`). The sequence is: 
   - **CR-0 Analyze**
   - **CR-1 Dead Code**
-  - **CR-2 Extract Duplications**
-  - **CR-3 Structural Changes**
-  - **CR-4 Complexity Hotspots**
-  - **CR-5 Remaining Warnings**
-  - **CR-6 Verify**
+  - **CR-2 Architecture Violations**
+  - **CR-3 Extract Duplications**
+  - **CR-4 Structural Changes**
+  - **CR-5 Complexity Hotspots**
+  - **CR-6 Remaining Warnings**
+  - **CR-7 Verify**
 - Never skip steps or reorder. Each step has a gate condition that must be met before proceeding.
 
 ## Naming Conventions
@@ -53,6 +54,7 @@ Each skill is a subdirectory containing a `SKILL.md` file with YAML front matter
 | `opentelemetry-observability/SKILL.md` | Structured logging conventions, distributed tracing, metrics, health checks, Aspire `ServiceDefaults` |
 | `github-actions-ci/SKILL.md` | CI build+test workflow, Docker publish, EF migration check, Dockerfile conventions, branch strategy |
 | `code-health-analysis/SKILL.md` | Architecture analysis tooling, code metrics, complexity thresholds, EF batching patterns, duplication detection, analysis workflow |
+| `query-architecture/SKILL.md` | **Query pattern** — QueryCommand / GroupedQueryCommand hierarchy, EntityQuery, QueryService vs Repository responsibilities |
 
 ---
 

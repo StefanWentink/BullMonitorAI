@@ -34,4 +34,12 @@ public interface IEntityQuery<T>
     Task<long> Count(
         Expression<Func<T, bool>>? condition,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Groups rows by a key, applies a projection per group, and returns the results.
+    /// Conditions are applied as WHERE (before GROUP BY). Orders apply to the projected result.
+    /// </summary>
+    Task<List<TProjection>> GetGrouped<TKey, TProjection>(
+        IGroupedQueryCommand<T, TKey, TProjection> command,
+        CancellationToken cancellationToken);
 }

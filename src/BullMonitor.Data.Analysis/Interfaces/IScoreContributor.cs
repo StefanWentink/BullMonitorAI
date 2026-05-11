@@ -23,5 +23,5 @@ public interface IScoreContributor
     /// Computes the score contribution (0–100) for the given stock data snapshot.
     /// Return <c>null</c> when insufficient data is available — never return 0 to mean "no data".
     /// </summary>
-    Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct);
+    Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken);
 }

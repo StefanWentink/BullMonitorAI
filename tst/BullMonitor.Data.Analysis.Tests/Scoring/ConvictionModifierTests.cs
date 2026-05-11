@@ -168,29 +168,4 @@ public class ConvictionModifierTests
             })
             .ToList();
     }
-
-    private static IReadOnlyList<StockPrice> CreateDistributionDayPrices(int distributionDays)
-    {
-        var prices = new List<StockPrice>();
-
-        for (int i = 0; i < 30; i++)
-        {
-            var isDistribution = i < distributionDays;
-            var close = isDistribution ? 98m - i : 100m;
-            var open = isDistribution ? 100m : 100m;
-
-            prices.Add(new StockPrice
-            {
-                StockId = 1,
-                Date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-i)),
-                Open = open,
-                High = open + 1m,
-                Low = close - 1m,
-                Close = close,
-                Volume = isDistribution ? 2_000_000 : 800_000,
-            });
-        }
-
-        return prices;
-    }
 }

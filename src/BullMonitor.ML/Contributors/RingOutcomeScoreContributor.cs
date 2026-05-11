@@ -50,7 +50,7 @@ public sealed class RingOutcomeScoreContributor : IScoreContributor
         _engine          = LoadEngine(options.Value.RingOutcomeModelPath, logger);
     }
 
-    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken ct)
+    public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
     {
         if (_engine is null)
             return Task.FromResult<ScoreResult?>(null);

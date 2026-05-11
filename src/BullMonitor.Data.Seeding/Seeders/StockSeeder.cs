@@ -66,8 +66,9 @@ public sealed class StockSeeder(
     {
         logger.LogInformation("Seeding stocks for exchange: {ExchangeCode}", exchangeCode);
 
-        var stockMarket = await stockMarketQuery.Single(
-            new QueryCommand<StockMarket>().AddCondition(sm => sm.Code == exchangeCode), cancellationToken);
+        var marketCommand = new QueryCommand<StockMarket>();
+        marketCommand.AddCondition(sm => sm.Code == exchangeCode);
+        var stockMarket = await stockMarketQuery.Single(marketCommand, cancellationToken);
         if (stockMarket is null)
         {
             logger.LogError("Exchange not found: {ExchangeCode}", exchangeCode);
@@ -83,8 +84,9 @@ public sealed class StockSeeder(
             return;
         }
 
-        var currency = await currencyQuery.Single(
-            new QueryCommand<Currency>().AddCondition(c => c.Id == stockMarket.DefaultCurrencyId), cancellationToken)
+        var currencyCommand = new QueryCommand<Currency>();
+        currencyCommand.AddCondition(c => c.Id == stockMarket.DefaultCurrencyId);
+        var currency = await currencyQuery.Single(currencyCommand, cancellationToken)
             ?? throw new InvalidOperationException($"Currency not found for exchange {exchangeCode}");
 
         logger.LogInformation("Seeding {Count} stocks for {Exchange}", stocks.Count, exchangeCode);

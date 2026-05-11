@@ -103,15 +103,15 @@ internal sealed class EdgarFundamentalsProvider(
         string symbol,
         string paddedCik,
         string cacheKey,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
-        await EnforceRateLimit(ct);
+        await EnforceRateLimit(cancellationToken);
 
         using var client = CreateClient();
         var url = CompanyFactsUrl(paddedCik);
 
         Logger.LogDebug("EDGAR GET {Url}", url);
-        using var resp = await client.GetAsync(url, ct);
+        using var resp = await client.GetAsync(url, cancellationToken);
 
         if (!resp.IsSuccessStatusCode)
         {
@@ -121,7 +121,7 @@ internal sealed class EdgarFundamentalsProvider(
             return null;
         }
 
-        var body = await resp.Content.ReadAsStringAsync(ct);
+        var body = await resp.Content.ReadAsStringAsync(cancellationToken);
         if (string.IsNullOrWhiteSpace(body)) return null;
 
         var dto = JsonSerializer.Deserialize<EdgarCompanyFactsDto>(body, _json);
@@ -132,7 +132,7 @@ internal sealed class EdgarFundamentalsProvider(
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(Options.FundamentalsCacheHours)
         };
-        await Cache.SetStringAsync(cacheKey, body, expiry, ct);
+        await Cache.SetStringAsync(cacheKey, body, expiry, cancellationToken);
 
         return dto;
     }

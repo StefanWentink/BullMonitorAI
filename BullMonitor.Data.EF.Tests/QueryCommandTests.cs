@@ -75,16 +75,17 @@ public class QueryCommandTests
     }
 
     [Fact]
-    public void FluentChaining_ReturnsSameInstance()
+    public void MutatingMethods_ModifyCommandInPlace()
     {
         var command = new QueryCommand<TestEntity>();
 
-        var result = command
-            .AddCondition(e => e.Id > 0)
-            .AddOrder(true, e => e.Date)
-            .AddIncludes(e => e.Name);
+        command.AddCondition(e => e.Id > 0);
+        command.AddOrder(true, e => e.Date);
+        command.AddIncludes(e => e.Name);
 
-        result.Should().BeSameAs(command);
+        command.Conditions.Should().HaveCount(1);
+        command.Orders.Should().HaveCount(1);
+        command.Includes.Should().HaveCount(1);
     }
 
     [Fact]
