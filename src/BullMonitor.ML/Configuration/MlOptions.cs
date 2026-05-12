@@ -140,4 +140,45 @@ public sealed class MlOptions
     /// Set to 1 to disable ensemble (use only the latest model).
     /// </summary>
     public int EnsembleCheckpoints { get; set; } = 3;
+
+    // ── Scenario lifecycle ─────────────────────────────────────────────────
+
+    /// <summary>
+    /// Scenarios listed here are completely disabled — skipped during both training and inference.
+    /// Their model files and metrics remain on disk. Use for stale or experimental strategies.
+    /// Values are <see cref="ILabelStrategy.ModelName"/> strings.
+    /// </summary>
+    public List<string> DisabledScenarios { get; set; } = [];
+
+    /// <summary>
+    /// Scenarios listed here are frozen — skipped during training but still used for inference.
+    /// Use when a model works well and you don't want retraining to regress it while developing others.
+    /// Values are <see cref="ILabelStrategy.ModelName"/> strings.
+    /// </summary>
+    public List<string> FrozenScenarios { get; set; } = [];
+
+    /// <summary>Returns the lifecycle state of a scenario by its <see cref="ILabelStrategy.ModelName"/>.</summary>
+    public ScenarioState GetState(string modelName)
+    {
+        if (DisabledScenarios.Contains(modelName, StringComparer.OrdinalIgnoreCase))
+            return ScenarioState.Disabled;
+        if (FrozenScenarios.Contains(modelName, StringComparer.OrdinalIgnoreCase))
+            return ScenarioState.Frozen;
+        return ScenarioState.Enabled;
+    }
+}
+
+/// <summary>
+/// Lifecycle state of an ML scenario.
+/// <list type="bullet">
+///   <item><term>Enabled</term><description>Active — trained and used for inference.</description></item>
+///   <item><term>Frozen</term><description>Locked — not retrained, but existing model is used for inference.</description></item>
+///   <item><term>Disabled</term><description>Off — skipped for both training and inference. Model files preserved.</description></item>
+/// </list>
+/// </summary>
+public enum ScenarioState
+{
+    Enabled,
+    Frozen,
+    Disabled,
 }

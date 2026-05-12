@@ -10,8 +10,8 @@ namespace BullMonitor.Data.Analysis.Services;
 /// <list type="bullet">
 ///   <item>Foundation: 93 days (~1 quarter, quarterly changes, longest window for stable slope)</item>
 ///   <item>Trajectory: 28 days (~4 weeks, analyst revision cycles)</item>
-///   <item>Timing: 7 days (~1 week, fresh edges, short window for responsiveness)</item>
-///   <item>Environment: 14 days (~2 weeks, technical setup, medium-short window)</item>
+///   <item>Timing: 21 days (~3 weeks, fresh edges — needs ≥2 points at weekly cadence)</item>
+///   <item>Environment: 28 days (~4 weeks, technical setup — needs ≥3 points at weekly cadence)</item>
 /// </list>
 /// </para>
 /// <para>

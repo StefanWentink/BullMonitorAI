@@ -149,18 +149,24 @@ internal sealed class FinraShortImportService(
 
         SyncProgress.Start(progressKey, stocks.Count);
 
-        foreach (var stock in stocks)
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = 4,
+            CancellationToken = cancellationToken,
+        };
+
+        await Parallel.ForEachAsync(stocks, parallelOptions, async (stock, ct) =>
         {
             try
             {
                 var freshness = await FinraShortQuery
-                    .GetFreshness(stock.Id, today.AddDays(-14), cancellationToken);
+                    .GetFreshness(stock.Id, today.AddDays(-14), ct);
 
                 if (freshness.LatestShortVolumeDailyDate is { } latestSvr
                     && latestSvr >= DateTimeProvider.MostRecentTradingDay)
                 {
-                    skipped++;
-                    continue;
+                    Interlocked.Increment(ref skipped);
+                    return;
                 }
 
                 var request = ExternalApiRequest.For(stock.Symbol,
@@ -169,19 +175,19 @@ internal sealed class FinraShortImportService(
                         Since: freshness.LatestShortVolumeDailyDate),
                 ]);
 
-                var result = await SnapshotProvider.GetSnapshot(request, cancellationToken);
+                var result = await SnapshotProvider.GetSnapshot(request, ct);
                 if (result is not { IsSuccess: true, Result: { } data }
                     || data.ShortVolumeDaily.Count == 0)
                 {
-                    skipped++;
-                    continue;
+                    Interlocked.Increment(ref skipped);
+                    return;
                 }
 
                 var existingDates = await ShortVolumeQuery
                     .HasTradeDates(
                         stock.Id,
                         data.ShortVolumeDaily.Select(r => r.TradeDate).ToList(),
-                        cancellationToken);
+                        ct);
 
                 var existingSet = existingDates.ToHashSet();
 
@@ -190,24 +196,24 @@ internal sealed class FinraShortImportService(
                     .Select(r => r.ToEntity(stock.Id, today))
                     .ToList();
 
-                skipped += data.ShortVolumeDaily.Count - newEntities.Count;
+                Interlocked.Add(ref skipped, data.ShortVolumeDaily.Count - newEntities.Count);
 
                 if (newEntities.Count > 0)
                 {
-                    await ShortVolumeRepository.Insert(newEntities, cancellationToken);
-                    imported += newEntities.Count;
+                    await ShortVolumeRepository.Insert(newEntities, ct);
+                    Interlocked.Add(ref imported, newEntities.Count);
                 }
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "FINRA SVR sync failed for {Symbol}", stock.Symbol);
-                errors++;
+                Interlocked.Increment(ref errors);
             }
             finally
             {
                 SyncProgress.Tick(progressKey);
             }
-        }
+        });
 
         Logger.LogInformation(
             "FINRA SVR per-stock complete: {Imported} inserted, {Skipped} skipped, {Errors} errors in {Elapsed}",

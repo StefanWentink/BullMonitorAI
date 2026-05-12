@@ -159,6 +159,15 @@ All future work is tracked in **[BACKLOG.md](BACKLOG.md)**.
 The backlog is organised into **epics** grouped by tier (Scoring Quality → Engine Validation → Platform Evolution → Infrastructure).
 Each epic has a rationale, scope sketch, and dependencies.
 
+### Sub-Backlogs
+
+Complex epics have their own detailed backlog files, linked from the main backlog:
+
+| File | Epic | Stories |
+|---|---|---|
+| [docs/ML/ML_BACKLOG.md](docs/ML/ML_BACKLOG.md) | E-07 ML Training & Validation | ML-01 through ML-06: scenario config, breakout detectors, pre-breakout analysis, reversal/sector/volume variants |
+| [docs/BacktestResults/BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md) | E-06 Backtesting Framework | B-01 through B-12: result output, filtering, speed, outlier analysis, pillar diagnosis |
+
 ---
 
 ## Ground Rules

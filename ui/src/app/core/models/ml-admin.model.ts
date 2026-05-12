@@ -21,6 +21,7 @@ export interface MlModelDescriptor {
   qualityAssessment: string;
   suggestedAction: string;
   isStale: boolean;
+  state: 'Enabled' | 'Frozen' | 'Disabled';
 }
 
 export type TrainingRunStatus = 'Idle' | 'Running' | 'Completed';

@@ -71,10 +71,21 @@ internal static class MlEndpoints
     private static IResult TrainAllAsync(
         [FromServices] RisePredictionTrainer trainer,
         [FromServices] IMlTrainingDataQuery query,
+        [FromServices] MlModelRegistry registry,
         [FromServices] ILogger<RisePredictionTrainer> logger,
         [FromServices] MlTrainingSession session)
     {
-        var strategies = MlModelRegistry.AllStrategies;
+        var allStrategies = MlModelRegistry.AllStrategies;
+
+        // Filter out Disabled and Frozen scenarios — they should not be retrained.
+        var strategies = allStrategies
+            .Where(s => registry.GetState(s.ModelName) == ML.Configuration.ScenarioState.Enabled)
+            .ToList();
+
+        var skippedCount = allStrategies.Count - strategies.Count;
+        if (skippedCount > 0)
+            logger.LogInformation(
+                "[TrainAll] Skipping {Count} disabled/frozen scenarios", skippedCount);
 
         // Mark all models as Queued immediately so the status endpoint reflects the plan at once.
         session.Begin(strategies.Select(s => s.ModelName));
@@ -142,6 +153,13 @@ internal static class MlEndpoints
         var strategy = registry.GetStrategy(modelName);
         if (strategy is null)
             return Results.NotFound(new { error = $"Unknown model '{modelName}'. Known: {string.Join(", ", MlModelRegistry.AllStrategies.Select(s => s.ModelName))}" });
+
+        var state = registry.GetState(modelName);
+        if (state == ML.Configuration.ScenarioState.Disabled)
+            return Results.BadRequest(new { error = $"Model '{modelName}' is disabled. Remove it from ML:DisabledScenarios to train." });
+
+        if (state == ML.Configuration.ScenarioState.Frozen)
+            logger.LogWarning("[{Model}] Explicitly training a frozen model — this overrides the freeze", modelName);
 
         var (from, to) = TrainingWindow(strategy);
 
@@ -220,19 +238,19 @@ internal static class MlEndpoints
     private static IResult GetTrainStatusAsync([FromServices] MlTrainingSession session)
         => Results.Ok(new
         {
-            runStatus   = session.RunStatus.ToString(),
-            startedUtc  = session.StartedUtc,
+            runStatus = session.RunStatus.ToString(),
+            startedUtc = session.StartedUtc,
             finishedUtc = session.FinishedUtc,
-            results     = session.Results.Select(r => new
+            results = session.Results.Select(r => new
             {
-                modelName      = r.ModelName,
-                status         = r.Status.ToString(),
-                startedUtc     = r.StartedUtc,
-                finishedUtc    = r.FinishedUtc,
-                reason         = r.Reason,
+                modelName = r.ModelName,
+                status = r.Status.ToString(),
+                startedUtc = r.StartedUtc,
+                finishedUtc = r.FinishedUtc,
+                reason = r.Reason,
                 applicableRows = r.ApplicableRows,
-                positiveRows   = r.PositiveRows,
-                auc            = r.Auc,
+                positiveRows = r.PositiveRows,
+                auc = r.Auc,
             }),
         });
 
@@ -247,7 +265,7 @@ internal static class MlEndpoints
                 detail: "No trained model found. POST /api/ml/train first.",
                 statusCode: 503);
 
-        var today  = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cutoff = today.AddDays(-30);
 
         var data = await analysisQuery.GetWithLatestData(ticker.ToUpperInvariant(), today, cutoff, cancellationToken);
@@ -265,10 +283,10 @@ internal static class MlEndpoints
 
         return Results.Ok(new
         {
-            ticker        = data.Stock.Symbol,
-            name          = data.Stock.Name,
-            snapshotDate  = today,
-            probability   = Math.Round((double)prediction.Probability, 4),
+            ticker = data.Stock.Symbol,
+            name = data.Stock.Name,
+            snapshotDate = today,
+            probability = Math.Round((double)prediction.Probability, 4),
             score,
             predictedRise = prediction.IsTopQuintileRiser,
             features,
@@ -278,10 +296,10 @@ internal static class MlEndpoints
 
     private static (DateOnly From, DateOnly To) TrainingWindow(ILabelStrategy strategy)
     {
-        var today   = DateOnly.FromDateTime(DateTime.UtcNow);
-        var to      = today.AddDays(-30);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var to = today.AddDays(-30);
         var fromRaw = FirstMondayOnOrAfter(today.AddDays(-strategy.TrainingWindowDays));
-        var from    = fromRaw > strategy.DataAvailableFrom ? fromRaw : strategy.DataAvailableFrom;
+        var from = fromRaw > strategy.DataAvailableFrom ? fromRaw : strategy.DataAvailableFrom;
         return (from, to);
     }
 
@@ -312,7 +330,7 @@ internal static class MlEndpoints
 
         return Results.Ok(new
         {
-            modelExists  = exists,
+            modelExists = exists,
             modelPath,
             lastTrainedUtc = metrics?.TrainedUtc,
             metrics,

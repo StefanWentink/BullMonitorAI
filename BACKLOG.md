@@ -12,8 +12,8 @@
 | **E-02** | Timing & Environment pillar depth | SCR | 🔴 High | M | Low | New | E-01 |
 | **E-03** | PT development — single source of truth | SCR | 🟡 Med | M | Low | ✅ Done | — |
 | **E-04** | Better alternatives — multi-factor comparison | SCR | 🟡 Med | M | Low | New | E-01, E-02 |
-| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | Med | New | ≥6mo history |
-| **E-07** | ML model training & validation | VAL | 🔴 High | XL | High | New | E-06 |
+| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | Med | New | ≥6mo history | → [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md) |
+| **E-07** | ML model training & validation | VAL | 🔴 High | XL | High | New | E-06 | → [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md) |
 | **E-09** | Watchlist with entry targets | FUN | 🟡 Med | S | Low | New | — |
 | **E-10** | Price alert / notification integration | FUN | 🟡 Med | M | Med | New | — |
 | **E-11** | Stop-loss / profit protection reminders | FUN | 🟡 Med | S | Low | New | — |
@@ -162,6 +162,8 @@ All three become the single source of truth for scoring, detail panels, and char
 ### E-06. Historical Backtesting Framework
 **Type**: VAL | **Impact**: High | **Effort**: L | **Risk**: Med | **Status**: New
 
+> **Full detail**: [docs/BacktestResults/BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md)
+
 **Problem**: No empirical proof that the scoring engine produces alpha. No systematic way to verify whether following the engine's advice would have been profitable. Also required as validation harness before trusting ML contributions (E-07).
 
 **Goal**: Prove (or disprove) that the scoring system itself generates value. Separately: provide the validation infrastructure ML needs.
@@ -194,15 +196,18 @@ All three become the single source of truth for scoring, detail panels, and char
 ### E-07. ML Model Training & Validation
 **Type**: VAL | **Impact**: High | **Effort**: XL | **Risk**: High | **Status**: New
 
-**Scope sketch**:
-1. Export training data from StockScoreHistory + price returns.
-2. Train `.zip` models via ML.NET CLI or notebook.
-3. Walk-forward validation before raising weight above 0.10.
-4. Feature vector: 9 ring sub-node scores. Add EV/EBITDA, RevenueGrowthYoY, RSI14, ShortInterestPercent as v2.
+> **Full detail**: [docs/ML/ML_BACKLOG.md](docs/ML/ML_BACKLOG.md)
+
+**Key stories**:
+1. **ML-01**: Scenario enable/disable in config (skip stale strategies without deleting code/models).
+2. **ML-02a/b/c**: Breakout detectors — single-week explosive rise (25%+), two-week sustained rise (35%+), consecutive-up-day streak (8+). All exclude stocks < $10.
+3. **ML-03**: Pre-breakout signal analysis — feature importance + statistical profile of what precedes breakouts.
+4. **ML-04–06**: Suggested extensions — reversal detector, sector-relative breakout, volume-confirmed breakout.
 
 **Acceptance criteria**:
-- [ ] At least one model trained and loaded
-- [ ] Walk-forward AUC > 0.55
+- [ ] Per-scenario enable/disable via config (ML-01)
+- [ ] At least one breakout model trained with walk-forward AUC > 0.55
+- [ ] Pre-breakout feature importance report generated
 - [ ] Backtest proves positive contribution before weight > 0.10
 
 ---

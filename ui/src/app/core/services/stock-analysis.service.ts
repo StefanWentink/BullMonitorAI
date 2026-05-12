@@ -79,7 +79,7 @@ export class StockAnalysisService {
   }
 
   recalculateScores(from: string, to: string): Observable<void> {
-    const params = new HttpParams().set('from', from).set('to', to);
+    const params = new HttpParams().set('from', from).set('to', to).set('overwrite', 'true');
     return this.http.post<void>(`${this.base}/analysis/snapshot/backfill`, null, { params });
   }
 

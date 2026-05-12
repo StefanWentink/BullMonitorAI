@@ -102,6 +102,13 @@ public sealed class PennyCohortMlContributor : IScoreContributor
                 continue;
             }
 
+            if (descriptor.State == Configuration.ScenarioState.Disabled)
+            {
+                logger.LogInformation(
+                    "Penny-cohort model '{Name}' is disabled — skipping inference", name);
+                continue;
+            }
+
             if (!descriptor.ModelExists)
             {
                 logger.LogInformation(

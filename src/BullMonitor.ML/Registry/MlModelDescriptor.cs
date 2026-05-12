@@ -1,3 +1,4 @@
+using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Data;
 
 namespace BullMonitor.ML.Registry;
@@ -12,7 +13,8 @@ public sealed record MlModelDescriptor(
     string ModelPath,
     string SidecarPath,
     bool ModelExists,
-    MlModelMetrics? Metrics)
+    MlModelMetrics? Metrics,
+    ScenarioState State = ScenarioState.Enabled)
 {
     /// <summary>Plain-language quality assessment based on AUC.</summary>
     public string QualityAssessment => Metrics?.Auc switch

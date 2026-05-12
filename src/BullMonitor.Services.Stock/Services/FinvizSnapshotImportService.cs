@@ -31,6 +31,8 @@ internal sealed class FinvizSnapshotImportService(
         SyncProgress)
     , IFinvizSnapshotImportService
 {
+    protected override int MaxDegreeOfParallelism => 6;
+
     protected override async Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)
         => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);

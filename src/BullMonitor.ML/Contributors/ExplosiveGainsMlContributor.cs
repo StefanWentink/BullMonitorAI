@@ -100,6 +100,13 @@ public sealed class ExplosiveGainsMlContributor : IScoreContributor
                 continue;
             }
 
+            if (descriptor.State == Configuration.ScenarioState.Disabled)
+            {
+                logger.LogInformation(
+                    "Explosive-gains model '{Name}' is disabled — skipping inference", name);
+                continue;
+            }
+
             if (!descriptor.ModelExists)
             {
                 logger.LogInformation(

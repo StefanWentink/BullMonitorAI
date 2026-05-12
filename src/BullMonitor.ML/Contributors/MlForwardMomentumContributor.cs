@@ -157,6 +157,13 @@ public sealed class MlForwardMomentumContributor : IScoreContributor
                 continue;
             }
 
+            if (descriptor.State == Configuration.ScenarioState.Disabled)
+            {
+                logger.LogInformation(
+                    "Forward-momentum model '{Name}' is disabled — skipping inference", name);
+                continue;
+            }
+
             if (!descriptor.ModelExists)
             {
                 logger.LogInformation(

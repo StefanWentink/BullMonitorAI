@@ -60,66 +60,69 @@ internal sealed class EdgarFundamentalsImportService(
 
         int imported = 0, skipped = 0, failed = 0, newFacts = 0;
 
-        foreach (var stock in stocks)
+        var parallelOptions = new ParallelOptions
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            MaxDegreeOfParallelism = 3,
+            CancellationToken = cancellationToken,
+        };
+
+        await Parallel.ForEachAsync(stocks, parallelOptions, async (stock, ct) =>
+        {
+            ct.ThrowIfCancellationRequested();
             try
             {
                 var availability = availabilities.GetValueOrDefault(stock.Id)
                     ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = Provider.ProviderName };
 
-                // Skip if synced recently enough — even if no new rows were written last time.
                 if (availability.LastSyncedAt >= minFresh)
                 {
-                    skipped++;
+                    Interlocked.Increment(ref skipped);
                     SyncProgress.Tick(progressKey);
-                    continue;
+                    return;
                 }
 
-                // Skip stocks that are confirmed unavailable until the retry window has elapsed.
-                // This prevents permanent blacklisting from transient provider failures.
                 if (!availability.IsKnown
                     && availability.LastUnavailableAt >= DateTime.UtcNow - UnavailableRetryWindow)
                 {
-                    skipped++;
+                    Interlocked.Increment(ref skipped);
                     SyncProgress.Tick(progressKey);
-                    continue;
+                    return;
                 }
 
-                var result = await Provider.GetSnapshot(stock.Symbol, cancellationToken);
+                var result = await Provider.GetSnapshot(stock.Symbol, ct);
 
                 if (result is null || !result.IsSuccess || result.Result is null)
                 {
-                    await AvailabilityService.SetAvailability(availability, false, cancellationToken);
-                    failed++;
+                    await AvailabilityService.SetAvailability(availability, false, ct);
+                    Interlocked.Increment(ref failed);
                     SyncProgress.Tick(progressKey);
-                    continue;
+                    return;
                 }
 
-                await AvailabilityService.SetAvailability(availability, true, cancellationToken);
+                await AvailabilityService.SetAvailability(availability, true, ct);
 
-                var existingKeys = await FundamentalQuery.GetExistingKeysAsync(stock.Id, cancellationToken);
+                var existingKeys = await FundamentalQuery.GetExistingKeysAsync(stock.Id, ct);
                 var newRows = result.Result.ToNewEntities(stock.Id, today, existingKeys);
 
                 if (newRows.Count > 0)
                 {
-                    await FundamentalRepository.Insert(newRows, cancellationToken);
-                    newFacts += newRows.Count;
+                    await FundamentalRepository.Insert(newRows, ct);
+                    Interlocked.Add(ref newFacts, newRows.Count);
                     Logger.LogDebug("EDGAR {Symbol}: inserted {Count} new facts", stock.Symbol, newRows.Count);
                 }
 
-                imported++;
+                Interlocked.Increment(ref imported);
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "EDGAR sync failed for {Symbol}", stock.Symbol);
-                failed++;
+                Interlocked.Increment(ref failed);
             }
             finally
             {
                 SyncProgress.Tick(progressKey);
             }
-        }
+        });
 
         SyncProgress.Finish(progressKey, $"{imported} fetched ({newFacts} new facts), {skipped} skipped in {sw.Elapsed.TotalSeconds:F1}s");
         Logger.LogInformation(

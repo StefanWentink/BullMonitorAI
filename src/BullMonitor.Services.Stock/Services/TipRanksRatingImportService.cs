@@ -34,6 +34,8 @@ internal sealed class TipRanksRatingImportService(
         SyncProgress)
     , ITipRanksRatingImportService
 {
+    protected override int MaxDegreeOfParallelism => 2;
+
     protected override async Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)
         => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);

@@ -40,6 +40,7 @@ internal sealed class StockScoreSnapshotService(
         IProgress<(int Completed, int Total)>? progress = null)
     {
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        from = new DateOnly(2025, 3, 24);
         var current = from.ToDayOfWeek(DayOfWeek.Monday);
         var rows = new List<int>();
 
@@ -157,17 +158,19 @@ internal sealed class StockScoreSnapshotService(
         if (!velocityWindow.TryGetValue(stockId, out var history) || history.Count == 0)
             return (null, null, null, null);
 
-        // Filter to business-week-aligned windows per pillar
+        // Filter to per-pillar windows. Window sizes must contain enough data points
+        // at weekly backfill cadence (7-day steps) to meet VelocityComputer.minPoints.
+        // Timing needs minPoints=2 → ≥21d (3 weekly points). Environment needs minPoints=3 → ≥28d (4 weekly points).
         var foundation93d = history; // Full 93-day window (~1 quarter)
         var trajectory28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
-        var timing7d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-7)).ToList();
-        var environment14d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-14)).ToList();
+        var timing21d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-21)).ToList();
+        var environment28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
 
         // Compute slopes using VelocityComputer (OLS per pillar)
         var foundationVel = VelocityComputer.ComputeVelocities(foundation93d).Foundation;
         var trajectoryVel = VelocityComputer.ComputeVelocities(trajectory28d).Trajectory;
-        var timingVel = VelocityComputer.ComputeVelocities(timing7d).Timing;
-        var environmentVel = VelocityComputer.ComputeVelocities(environment14d).Environment;
+        var timingVel = VelocityComputer.ComputeVelocities(timing21d).Timing;
+        var environmentVel = VelocityComputer.ComputeVelocities(environment28d).Environment;
 
         return (foundationVel, trajectoryVel, timingVel, environmentVel);
     }

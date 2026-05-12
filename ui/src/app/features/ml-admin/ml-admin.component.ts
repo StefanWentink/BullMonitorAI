@@ -57,12 +57,18 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
       }
 
       @for (model of models(); track model.name) {
-        <div class="model-card" [class.stale]="model.isStale" [class.missing]="!model.modelExists">
+        <div class="model-card" [class.stale]="model.isStale" [class.missing]="!model.modelExists" [class.frozen]="model.state === 'Frozen'" [class.disabled]="model.state === 'Disabled'">
 
           <!-- Header -->
           <div class="model-header">
             <div class="model-name-row">
               <span class="model-name">{{ model.name }}</span>
+              @if (model.state === 'Frozen') {
+                <span class="badge frozen-badge" matTooltip="Frozen — used for inference but not retrained">Frozen</span>
+              }
+              @if (model.state === 'Disabled') {
+                <span class="badge disabled-badge" matTooltip="Disabled — skipped for both training and inference">Disabled</span>
+              }
               @if (model.isStale) {
                 <span class="badge stale-badge" matTooltip="Trained more than 30 days ago">Stale</span>
               }
@@ -72,7 +78,8 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
             </div>
             <button class="btn-retrain"
                     (click)="train(model.name)"
-                    [disabled]="trainingModels().has(model.name)">
+                    [disabled]="trainingModels().has(model.name) || model.state === 'Disabled'"
+                    [matTooltip]="model.state === 'Disabled' ? 'Remove from DisabledScenarios to retrain' : model.state === 'Frozen' ? 'Frozen — will override freeze for this model' : ''">
               {{ trainingModels().has(model.name) ? 'Training…' : 'Retrain' }}
             </button>
           </div>
@@ -163,6 +170,8 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
     }
     .model-card.stale  { border-color: #ffd74066; }
     .model-card.missing { border-color: #f4433666; }
+    .model-card.frozen  { border-color: #42a5f566; opacity: 0.85; }
+    .model-card.disabled { border-color: #9e9e9e44; opacity: 0.55; }
 
     .model-header {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
@@ -173,6 +182,8 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
     .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
     .stale-badge  { background: #ffd74033; color: #ffd740; }
     .missing-badge { background: #f4433633; color: #f44336; }
+    .frozen-badge  { background: #42a5f533; color: #42a5f5; }
+    .disabled-badge { background: #9e9e9e33; color: #9e9e9e; }
 
     .model-desc { font-size: 12px; color: #ffffffaa; margin: 0 0 14px; line-height: 1.5; }
 

@@ -92,7 +92,10 @@ public sealed class MlModelRegistry(
     private static readonly JsonSerializerOptions _jsonOpts =
         new() { PropertyNameCaseInsensitive = true };
 
-    /// <summary>Returns a descriptor (path + loaded metrics) for every registered model.</summary>
+    /// <summary>Returns the lifecycle state of a model (Enabled, Frozen, or Disabled).</summary>
+    public ScenarioState GetState(string modelName) => Options.Value.GetState(modelName);
+
+    /// <summary>Returns a descriptor (path + loaded metrics + lifecycle state) for every registered model.</summary>
     public IReadOnlyList<MlModelDescriptor> GetAll()
         => AllStrategies.Select(s => Describe(s.ModelName)).ToList();
 
@@ -145,6 +148,7 @@ public sealed class MlModelRegistry(
             ModelPath: modelPath,
             SidecarPath: sidecarPath,
             ModelExists: File.Exists(modelPath),
-            Metrics: metrics);
+            Metrics: metrics,
+            State: GetState(modelName));
     }
 }
