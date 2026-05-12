@@ -22,9 +22,9 @@ See [ML_ROADMAP.md — Data Availability](ML_ROADMAP.md#data-availability) for e
 | ID | Title | Type | Effort | Priority | Status |
 |---|---|---|---|---|---|
 | **ML-01** | Scenario enable/disable in config | INFRA | XS | P0 | ✅ Done |
-| **ML-02a** | Breakout detector: single-week explosive rise (25%+) | MODEL | M | P0 | New |
-| **ML-02b** | Breakout detector: two-week sustained rise (35%+) | MODEL | M | P1 | New |
-| **ML-02c** | Breakout detector: consecutive-up-day streak (8+) | MODEL | M | P1 | New |
+| **ML-02a** | Breakout detector: single-week explosive rise (7 variants) | MODEL | M | P0 | New |
+| **ML-02b** | Breakout detector: two-week sustained rise (7 variants) | MODEL | M | P1 | New |
+| **ML-02c** | Breakout detector: consecutive-up-day streak (7 variants) | MODEL | M | P1 | New |
 | **ML-03** | Pre-breakout signal analysis & feature importance | ANALYSIS | L | P1 | New |
 | **ML-04** | Reversal detector: post-drop recovery | MODEL | M | P2 | New |
 | **ML-05** | Sector-relative breakout detector | MODEL | M | P2 | New |
@@ -35,30 +35,92 @@ See [ML_ROADMAP.md — Data Availability](ML_ROADMAP.md#data-availability) for e
 | **ML-10** | Analyst upgrade cascade | MODEL | M | P2 | New |
 | **ML-11** | Model staleness monitor | INFRA | S | P1 | New |
 
+### ML-02 Variant Matrix (21 models across 3 families)
+
+Each base scenario (ML-02a/b/c) has 7 variants that test different hypotheses about
+window length, gain threshold, and calm-gate strictness. Variants are organised into
+3 implementation tiers to manage training time.
+
+#### ML-02a Variants — Single-Week Explosive Rise
+
+| Variant | Window | Threshold | Calm Gate | Tier | Hypothesis |
+|---|---|---|---|---|---|
+| **02a-v1** (base) | 5 days | 25% | <10% prior 5d | 1 | Classic explosive move |
+| **02a-v2** | 5 days | 15% | <10% prior 5d | 3 | Lower bar — more events, noisier. Same pre-conditions? |
+| **02a-v3** | 5 days | 20% | <10% prior 5d | 1 | Sweet spot between signal density and quality |
+| **02a-v4** | 5 days | 25% | <5% prior 5d | 3 | Stricter calm — "dead calm before the storm" |
+| **02a-v5** | 5 days | 35% | <10% prior 5d | 2 | Extreme moves only — squeeze/catalyst-driven |
+| **02a-v6** | 3 days | 20% | <10% prior 5d | 1 | Tighter window — gap-and-go patterns |
+| **02a-v7** | 3 days | 15% | <10% prior 5d | 2 | More achievable 3-day move — different feature profile? |
+
+#### ML-02b Variants — Two-Week Sustained Rise
+
+| Variant | Window | Threshold | Calm Gate | Tier | Hypothesis |
+|---|---|---|---|---|---|
+| **02b-v1** (base) | 10 days | 35% | <10% prior 5d | 1 | Classic sustained breakout |
+| **02b-v2** | 10 days | 25% | <10% prior 5d | 2 | Same threshold as 02a — does duration change pre-conditions? |
+| **02b-v3** | 10 days | 50% | <10% prior 5d | 3 | Doubler territory in 2 weeks — rare but high alpha |
+| **02b-v4** | 15 days | 35% | <10% prior 5d | 3 | 3-week grind — institutional accumulation? |
+| **02b-v5** | 15 days | 25% | <10% prior 5d | 2 | 3-week moderate rise — largest sample size |
+| **02b-v6** | 10 days | 35% | <5% prior 10d | 3 | Extended calm gate — 2 weeks quiet before explosion |
+| **02b-v7** | 20 days | 40% | <10% prior 10d | 3 | Monthly breakout — longer institutional thesis plays |
+
+#### ML-02c Variants — Consecutive-Up-Day Streak
+
+| Variant | Streak | Calm Gate | Min Cumul. Gain | Tier | Hypothesis |
+|---|---|---|---|---|---|
+| **02c-v1** (base) | 8 days | ≤2 consec up prior 5d | none | 1 | Classic accumulation streak |
+| **02c-v2** | 6 days | ≤2 consec up prior 5d | none | 3 | Lower streak — more common, signal or noise? |
+| **02c-v3** | 10 days | ≤2 consec up prior 5d | none | 3 | Two full weeks of green — almost always institutional |
+| **02c-v4** | 8 days | ≤2 consec up prior 5d | ≥10% | 1 | Streak + magnitude — filters out trivial drift |
+| **02c-v5** | 6 days | ≤2 consec up prior 5d | ≥8% | 2 | More achievable combo — enough days + gain to be meaningful |
+| **02c-v6** | 8 days | ≤2 consec up prior 10d | none | 3 | Extended calm — streak truly emerges from nothing |
+| **02c-v7** | 8 days | ≤2 consec up prior 5d | ≥15% | 3 | High-conviction streak — clear trend change |
+
+#### Implementation Tiers
+
+| Tier | Models | Strategy |
+|---|---|---|
+| **Tier 1** (6 models) | 02a-v1, 02a-v3, 02a-v6, 02b-v1, 02c-v1, 02c-v4 | One base + one interesting variant per family. Implement first. |
+| **Tier 2** (+5 models) | 02a-v5, 02a-v7, 02b-v2, 02b-v5, 02c-v5 | Fill in the comparison matrix. Only after Tier 1 shows signal. |
+| **Tier 3** (+10 models) | 02a-v2, 02a-v4, 02b-v3, 02b-v4, 02b-v6, 02b-v7, 02c-v2, 02c-v3, 02c-v6, 02c-v7 | Diminishing returns — only if Tier 1+2 show signal. |
+
+#### Key Cross-Variant Comparisons
+
+| Comparison | Question Answered |
+|---|---|
+| 02a-v1 vs 02b-v2 | Same 25% threshold — does *duration* change pre-conditions? |
+| 02a-v3 (20%/5d) vs 02c-v5 (6d/8%) | Quick spike vs steady grind — different mechanisms? |
+| 02a-v5 (35%/5d) vs 02b-v3 (50%/10d) | Extreme moves — squeeze vs accumulation? |
+| 02a-v4 (strict calm) vs 02a-v1 | Does requiring dead calm improve precision? |
+| 02c-v1 vs 02c-v4 | Does adding magnitude to streaks change feature importance? |
+
 ---
 
 ## Execution Order
 
 ### Wave 1 — Operational Control (P0)
 1. **ML-01** Scenario enable/disable
-2. **ML-02a** Single-week breakout detector
+2. **ML-02a** Single-week breakout detector (Tier 1: v1, v3, v6)
 3. → **Train, evaluate AUC, review results together**
 
 ### Wave 2 — Broader Horizons (P1)
 4. **ML-07** Earnings catalyst predictor (data exists, highly actionable)
 5. **ML-08** Squeeze setup predictor (FINRA data exists, complements ML-02a)
-6. **ML-02b** Two-week sustained rise
-7. **ML-02c** Consecutive-up-day streak
-8. **ML-03** Pre-breakout signal analysis (on ML-02a/b/c results)
-9. **ML-11** Model staleness monitor
-10. → **Review feature importance, feed back into scoring engine**
+6. **ML-02b** Two-week sustained rise (Tier 1: v1)
+7. **ML-02c** Consecutive-up-day streak (Tier 1: v1, v4)
+8. **ML-02a/b/c Tier 2 variants** (02a-v5, 02a-v7, 02b-v2, 02b-v5, 02c-v5) — only if Tier 1 shows signal
+9. **ML-03** Pre-breakout signal analysis (on all trained ML-02 models)
+10. **ML-11** Model staleness monitor
+11. → **Review feature importance, cross-variant comparisons, feed back into scoring engine**
 
 ### Wave 3 — Extensions (P2)
-11. **ML-04** Reversal detection (feeds E-15 Dip Investigation)
-12. **ML-09** Score decay predictor (sell signal complement to breakout)
-13. **ML-06** Volume-confirmed breakout (quick variant of ML-02a)
-14. **ML-10** Analyst upgrade cascade (needs TipRanks analyst event depth)
-15. **ML-05** Sector-relative breakout (needs sector ETF price data)
+12. **ML-02 Tier 3 variants** (remaining 10 models) — only if Tier 1+2 show signal
+13. **ML-04** Reversal detection (feeds E-15 Dip Investigation)
+14. **ML-09** Score decay predictor (sell signal complement to breakout)
+15. **ML-06** Volume-confirmed breakout (quick variant of ML-02a)
+16. **ML-10** Analyst upgrade cascade (needs TipRanks analyst event depth)
+17. **ML-05** Sector-relative breakout (needs sector ETF price data)
 
 ---
 
@@ -107,45 +169,69 @@ are NOT deleted — they stay on disk but are skipped during training and infere
 **Problem**: We don't know what precedes a stock rising 25%+ in a single week.
 If we can identify the pre-conditions, we can score stocks that currently exhibit those conditions.
 
-**Definition**:
-- **Target event**: Stock price rises ≥ X% (default 25%) within 5 trading days (Mon→Fri close).
-- **Start detection**: First day of the 5-day window. Qualified by: the prior 5 trading days
-  had < 10% cumulative gain (the rise wasn't already underway).
+**Definition** (base — v1):
+- **Target event**: Stock price rises ≥ X% within Y trading days.
+- **Start detection**: First day of the window. Qualified by: the prior Z trading days
+  had < C% cumulative gain (the rise wasn't already underway).
 - **Minimum price**: $10 at the start of the observation window.
 - **Feature window**: Score history + provider snapshots from the 5 trading days (1 week) before
   the start day. Variant: also look at 10 trading days (2 weeks) before.
 
-**Scope sketch**:
-- New `ILabelStrategy`: `WeeklyBreakoutStrategy` — scans price history for 5-day windows
-  with ≥ X% gain, preceded by a calm week (< 10%).
-- Feature vector: pillar scores, velocities, short interest, insider buys, analyst consensus,
-  volume profile — whatever is available at the snapshot nearest the start date.
-- Configurable threshold (25% default) so variants can be trained (20%, 30%).
+**Variants** (see variant matrix above for full parameters):
+- **v1** (base): 5d/25%/calm <10% — classic explosive move
+- **v3**: 5d/20%/calm <10% — sweet spot threshold, more positive labels
+- **v6**: 3d/20%/calm <10% — gap-and-go patterns (earnings, FDA)
+- **v5** (Tier 2): 5d/35%/calm <10% — extreme moves, likely squeeze-driven
+- **v7** (Tier 2): 3d/15%/calm <10% — most achievable short-window move
+- **v2** (Tier 3): 5d/15%/calm <10% — low bar, noisy but large sample
+- **v4** (Tier 3): 5d/25%/calm <5% — dead calm before the storm
+
+**Implementation**: Single `WeeklyBreakoutStrategy` class parameterised by (windowDays,
+thresholdPct, calmDays, calmMaxPct). Each variant is a separate `ILabelStrategy` instance
+registered with its own `ModelName` (e.g., `breakout_5d_25pct`, `breakout_3d_20pct`).
 
 **Acceptance criteria**:
-- [ ] `WeeklyBreakoutStrategy` implements `ILabelStrategy`
+- [ ] `WeeklyBreakoutStrategy` implements `ILabelStrategy` with configurable parameters
+- [ ] All Tier 1 variants (v1, v3, v6) registered and trainable
 - [ ] Excludes stocks < $10
-- [ ] Calm-period gate: prior 5 days < 10% gain
-- [ ] Walk-forward AUC and positive-label distribution logged
+- [ ] Calm-period gate configurable per variant
+- [ ] Walk-forward AUC and positive-label distribution logged per variant
+- [ ] Cross-variant AUC comparison table in training output
 
 ---
 
 ### ML-02b. Breakout Detector: Two-Week Sustained Rise
 **Type**: MODEL | **Effort**: M | **Priority**: P1 | **Status**: New
 
-**Definition**:
-- **Target event**: Stock price rises ≥ X% (default 35%) within 10 trading days.
-- **Start detection**: First day where the 10-day cumulative gain begins. Prior 5 days < 10% gain.
+**Problem**: Sustained multi-week rises may correlate with different pre-conditions than
+explosive single-week moves (e.g., earnings beat + analyst upgrades vs squeeze setups).
+
+**Definition** (base — v1):
+- **Target event**: Stock price rises ≥ X% within Y trading days.
+- **Start detection**: First day where the Y-day cumulative gain begins. Prior Z days < C% gain.
 - **Minimum price**: $10.
 - **Feature window**: 5–10 trading days before start.
 
-May reveal that sustained rises correlate with different signals than explosive single-week moves
-(e.g., earnings beat + analyst upgrades vs. squeeze setups).
+**Variants** (see variant matrix above for full parameters):
+- **v1** (base): 10d/35%/calm <10% prior 5d — classic sustained breakout
+- **v2** (Tier 2): 10d/25%/calm <10% prior 5d — same as 02a threshold, different duration
+- **v5** (Tier 2): 15d/25%/calm <10% prior 5d — 3-week moderate rise, largest sample
+- **v3** (Tier 3): 10d/50%/calm <10% — doubler territory, very rare
+- **v4** (Tier 3): 15d/35%/calm <10% — 3-week grind, institutional accumulation
+- **v6** (Tier 3): 10d/35%/calm <5% prior 10d — extended calm, very selective
+- **v7** (Tier 3): 20d/40%/calm <10% prior 10d — monthly breakout, thesis plays
+
+**Implementation**: Same `WeeklyBreakoutStrategy` class with longer window parameters.
+Model names: `breakout_10d_35pct`, `breakout_15d_25pct`, etc.
+
+**Key comparison**: 02b-v2 (10d/25%) vs 02a-v1 (5d/25%) — same gain, different duration.
+If feature importance diverges, sustained rises have fundamentally different mechanisms.
 
 **Acceptance criteria**:
-- [ ] `BiWeeklyBreakoutStrategy` implements `ILabelStrategy`
+- [ ] `BiWeeklyBreakoutStrategy` (or shared `WeeklyBreakoutStrategy`) implements `ILabelStrategy`
+- [ ] Tier 1 variant (v1) registered and trainable
 - [ ] Excludes stocks < $10
-- [ ] 10-trading-day window, configurable threshold (default 35%)
+- [ ] Configurable window/threshold/calm parameters
 - [ ] Walk-forward AUC logged
 
 ---
@@ -153,21 +239,39 @@ May reveal that sustained rises correlate with different signals than explosive 
 ### ML-02c. Breakout Detector: Consecutive-Up-Day Streak
 **Type**: MODEL | **Effort**: M | **Priority**: P1 | **Status**: New
 
-**Definition**:
-- **Target event**: Stock has ≥ X consecutive up-days (default 8, configurable 8–10).
-  An "up day" = Close > previous Close.
-- **Start detection**: First green day after a period where at least 1 week had no more than
-  2 consecutive up-days (the streak is "new").
+**Problem**: Consecutive green days signal different mechanics (accumulation, improving
+fundamentals) than sudden spikes. Identifying what precedes a streak may reveal
+accumulation patterns invisible to threshold-based detectors.
+
+**Definition** (base — v1):
+- **Target event**: Stock has ≥ X consecutive up-days (Close > prior Close).
+- **Start detection**: First green day after a calm period (≤2 consecutive up-days in prior window).
+- **Optional**: Minimum cumulative gain during the streak (filters out trivial drift).
 - **Minimum price**: $10.
 - **Feature window**: 5–10 trading days before the streak start.
 
-Different signal profile — may correlate with accumulation, low-volume pre-breakout, improving fundamentals.
+**Variants** (see variant matrix above for full parameters):
+- **v1** (base): 8 days, no min gain — classic accumulation streak
+- **v4**: 8 days, ≥10% cumulative — streak + magnitude (filters noise)
+- **v5** (Tier 2): 6 days, ≥8% cumulative — more achievable combo
+- **v2** (Tier 3): 6 days, no min gain — lower streak, signal or noise?
+- **v3** (Tier 3): 10 days, no min gain — two full green weeks, very rare
+- **v6** (Tier 3): 8 days, extended calm (10d) — streak from total silence
+- **v7** (Tier 3): 8 days, ≥15% cumulative — high-conviction trend change
+
+**Implementation**: `ConsecutiveRiseStrategy` class parameterised by (streakLength,
+calmDays, maxConsecUpInCalm, minCumulativeGainPct). Model names:
+`streak_8d`, `streak_8d_10pct`, `streak_6d_8pct`, etc.
+
+**Key insight**: v1 vs v4 tests whether adding a magnitude gate changes feature importance.
+If it does, raw streaks catch different stocks than meaningful streaks.
 
 **Acceptance criteria**:
-- [ ] `ConsecutiveRiseStrategy` implements `ILabelStrategy`
+- [ ] `ConsecutiveRiseStrategy` implements `ILabelStrategy` with configurable parameters
+- [ ] Tier 1 variants (v1, v4) registered and trainable
 - [ ] Excludes stocks < $10
-- [ ] Configurable streak length (default 8)
-- [ ] Streak-start isolation (must follow a "calm" week)
+- [ ] Configurable streak length + optional min cumulative gain
+- [ ] Streak-start isolation (calm period gate)
 - [ ] Walk-forward AUC logged
 
 ---

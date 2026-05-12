@@ -56,13 +56,17 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
         </div>
       }
 
-      @for (model of models(); track model.name) {
+      @for (model of sortedModels(); track model.name) {
         <div class="model-card" [class.stale]="model.isStale" [class.missing]="!model.modelExists" [class.frozen]="model.state === 'Frozen'" [class.disabled]="model.state === 'Disabled'">
 
           <!-- Header -->
-          <div class="model-header">
+          <div class="model-header" (click)="toggleCollapse(model.name)">
             <div class="model-name-row">
+              <span class="collapse-icon">{{ isCollapsed(model.name) ? '▸' : '▾' }}</span>
               <span class="model-name">{{ model.name }}</span>
+              @if (model.state === 'Enabled') {
+                <span class="badge enabled-badge" matTooltip="Enabled — active for training and inference">Enabled</span>
+              }
               @if (model.state === 'Frozen') {
                 <span class="badge frozen-badge" matTooltip="Frozen — used for inference but not retrained">Frozen</span>
               }
@@ -77,13 +81,14 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
               }
             </div>
             <button class="btn-retrain"
-                    (click)="train(model.name)"
+                    (click)="train(model.name); $event.stopPropagation()"
                     [disabled]="trainingModels().has(model.name) || model.state === 'Disabled'"
                     [matTooltip]="model.state === 'Disabled' ? 'Remove from DisabledScenarios to retrain' : model.state === 'Frozen' ? 'Frozen — will override freeze for this model' : ''">
               {{ trainingModels().has(model.name) ? 'Training…' : 'Retrain' }}
             </button>
           </div>
 
+          @if (!isCollapsed(model.name)) {
           <!-- Description -->
           <p class="model-desc">{{ model.description }}</p>
 
@@ -141,6 +146,7 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
           } @else {
             <div class="no-metrics">No training metrics available. Hit Retrain to generate the first model.</div>
           }
+          } <!-- end collapse -->
 
         </div>
       }
@@ -175,13 +181,17 @@ import { MlModelDescriptor, ModelTrainingResult, ModelTrainingStatus, TrainingSe
 
     .model-header {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+      cursor: pointer; user-select: none;
     }
+    .model-header:hover { opacity: 0.9; }
     .model-name-row { display: flex; align-items: center; gap: 8px; }
     .model-name { font-size: 16px; font-weight: 700; font-family: monospace; color: #80deea; }
+    .collapse-icon { font-size: 14px; color: #ffffff66; width: 14px; flex-shrink: 0; }
 
     .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
     .stale-badge  { background: #ffd74033; color: #ffd740; }
     .missing-badge { background: #f4433633; color: #f44336; }
+    .enabled-badge  { background: #69f0ae33; color: #69f0ae; }
     .frozen-badge  { background: #42a5f533; color: #42a5f5; }
     .disabled-badge { background: #9e9e9e33; color: #9e9e9e; }
 
@@ -246,6 +256,18 @@ export class MlAdminComponent implements OnInit, OnDestroy {
   readonly trainSession  = signal<TrainingSessionResponse | null>(null);
   readonly isTraining    = computed(() => this.trainSession()?.runStatus === 'Running');
   readonly trainingModels = signal<Set<string>>(new Set());
+  readonly collapsedModels = signal<Set<string>>(new Set());
+
+  private static readonly stateOrder: Record<string, number> = { 'Enabled': 0, 'Frozen': 1, 'Disabled': 2 };
+
+  readonly sortedModels = computed(() => {
+    return [...this.models()].sort((a, b) => {
+      const aOrder = MlAdminComponent.stateOrder[a.state] ?? 1;
+      const bOrder = MlAdminComponent.stateOrder[b.state] ?? 1;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return a.name.localeCompare(b.name);
+    });
+  });
 
   ngOnInit(): void {
     this.loadModels();
@@ -259,9 +281,32 @@ export class MlAdminComponent implements OnInit, OnDestroy {
   loadModels(): void {
     this.loading.set(true);
     this.svc.getModels().subscribe({
-      next: models => { this.models.set(models); this.loading.set(false); },
+      next: models => {
+        this.models.set(models);
+        // Collapse Disabled models by default on first load
+        const disabled = new Set(models.filter(m => m.state === 'Disabled').map(m => m.name));
+        this.collapsedModels.update(current => {
+          const merged = new Set(current);
+          disabled.forEach(n => merged.add(n));
+          return merged;
+        });
+        this.loading.set(false);
+      },
       error: () => this.loading.set(false),
     });
+  }
+
+  toggleCollapse(modelName: string): void {
+    this.collapsedModels.update(s => {
+      const next = new Set(s);
+      if (next.has(modelName)) next.delete(modelName);
+      else next.add(modelName);
+      return next;
+    });
+  }
+
+  isCollapsed(modelName: string): boolean {
+    return this.collapsedModels().has(modelName);
   }
 
   trainAll(): void {

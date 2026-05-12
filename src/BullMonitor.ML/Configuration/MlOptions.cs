@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace BullMonitor.ML.Configuration;
 
 public sealed class MlOptions
@@ -176,6 +178,7 @@ public sealed class MlOptions
 ///   <item><term>Disabled</term><description>Off — skipped for both training and inference. Model files preserved.</description></item>
 /// </list>
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ScenarioState
 {
     Enabled,

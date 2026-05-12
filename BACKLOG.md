@@ -23,7 +23,7 @@
 | **E-15** | Dip investigation engine | FUN | 🟡 Med | L | Med | New | E-02 |
 | **E-16** | Codebase cleaning (CR-2 → CR-6) | TEC | 🟡 Med | L | Low | In Progress | — |
 | **E-17** | I/O & query pattern audit | ARC | 🟡 Med | M | Low | New | E-16 (CR-3) |
-| **E-18** | Service boundary separation | ARC | 🟡 Med | L | Med | New | E-17 |
+| **E-18** | Service boundary separation — API / Worker split | ARC | 🟡 Med | L | Med | New | — |
 | **E-19** | News / text interpretation (NLP) | SCR | 🟡 Med | XL | High | New | E-02 |
 | **E-21** | Orleans / actor-based architecture | ARC | 🟢 Low | XL | High | New | E-18 |
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | Low | New | — |
@@ -288,25 +288,64 @@ Trace recalculation DB patterns, over-fetching, batch write opportunities. Profi
 
 ---
 
-### E-18. Service Boundary Separation
-**Type**: ARC | **Impact**: Med | **Effort**: L | **Risk**: Med | **Status**: New
+### E-18. Service Boundary Separation — API / Worker Split
+**Type**: ARC | **Impact**: 🟡 Med | **Effort**: L | **Risk**: Med | **Status**: New
 
-**Problem**: The monolith mixes frontend-serving, sync orchestration, and ML training concerns in a single process. While not a scale problem today, clear service boundaries improve code organisation, testability, and deployment flexibility.
+**Problem**: The single `BullMonitor.Api` process runs portal reads, sync orchestration, and ML training on the same thread pool, memory space, and DB connection pool. ML training (159K+ rows, LightGBM tree building) saturates CPU and memory, causing portal HTTP requests to queue and stock detail pages to take 5-10+ seconds. Sync parallelism (6 concurrent Zacks/Finviz requests) further competes for DB connections.
 
-**Goal**: Establish clean architectural boundaries (separate projects/namespaces, clear contracts) even if deployed as a single process initially. Physical split (separate hosts) is optional and deferred.
+**Goal**: Split into two processes — a read-only **API** for the portal and a **Worker** for sync + ML training — so they don't compete for resources. The current monolith should continue to work as a single process during development; the split is an operational change, not a rewrite.
 
-**Design decisions** (from interview):
-- Event-driven decoupling: "new data arrived" triggers downstream work without tight coupling.
-- Observability: the message flow should be easy to monitor and follow.
-- Service bus integration is appealing for separation of concerns and offloading work to other workers/processes.
+**Design decisions**:
+- **Two processes, not three**: Sync and ML training don't run simultaneously (both manually triggered), so separating them adds complexity without benefit. A third process only makes sense with automated scheduling.
+- **No MediatR**: Use the existing `BullMonitor.Application.Mediator` pattern for in-process communication. For cross-process triggers (API telling Worker to sync), use a minimal HTTP trigger endpoint on the Worker or a shared `Channel<T>` / queue.
+- **No service bus yet**: Start with HTTP triggers between API and Worker. Upgrade to Azure Service Bus / MassTransit only if physical deployment to separate machines is needed.
+- **Aspire orchestration**: Both services registered in `BullMonitor.AppHost` for local dev with shared dashboard, health checks, and tracing.
+- **Database**: Shared SQL Server connection string. Worker uses heavier batched writes; API uses read-optimised queries. No separate read replica needed at current scale.
 
-**Scope sketch**:
-- Define service contracts between FE-serving, sync, and ML boundaries.
-- Extract shared interfaces to abstractions layer.
-- Introduce event-based communication between boundaries (e.g. `DataSyncCompleted` → triggers scoring recalculation). Consider lightweight in-process pub/sub first (MediatR notifications or `Channel<T>`), upgrade to service bus (Azure Service Bus / MassTransit) if physical split follows.
-- Design for observability: structured log correlation across boundaries, event flow dashboard.
-- Ensure each boundary can be tested independently.
-- Aspire orchestration ready for future physical split.
+**Current endpoint classification**:
+
+| Boundary | Endpoint Group | Endpoints | Notes |
+|---|---|---|---|
+| **Portal (API)** | `/api/analysis/*` | 10 GET | Read-only scoring, leaderboard, conviction picks |
+| | `/api/stocks/*` | 4 GET | Stock lookup |
+| | `/api/portfolio/*` | 9 GET/POST/DELETE | Portfolio management (read + write, but lightweight) |
+| | `/api/refs/*` | 2 GET | Reference data |
+| | `/api/rates/*` | 2 GET | Exchange rates |
+| | `/api/macro/*` | 1 GET | Macro regime |
+| | `/api/ml/models` | 1 GET | Model listing (read-only) |
+| | `/api/ml/predict/{ticker}` | 1 GET | Inference (uses loaded model.zip, fast) |
+| | `/api/ml/status` | 1 GET | Model status |
+| **Worker** | `/api/sync/*` | 16 POST + 1 GET | All sync triggers + progress |
+| | `/api/ml/train*` | 3 POST | ML training triggers + status |
+| | `/api/seed/*` | 1 POST | Database seeding |
+
+**Sub-stories**:
+
+| ID | Title | Effort | Description |
+|---|---|---|---|
+| **E-18.1** | Create `BullMonitor.Worker` project | S | New `WebApplication` project with minimal API. References: `Services.Stock`, `ML`, `Data.EF`. Runs on separate port (e.g. 5002). Registers `SyncEndpoints`, `MlEndpoints` (train), `SeedEndpoints`. |
+| **E-18.2** | Trim `BullMonitor.Api` | S | Remove sync/ML-training service registrations and endpoints from Api. Keep ML model loading for inference (`MlForwardMomentumContributor` etc). Remove `StartupSyncService`. |
+| **E-18.3** | Aspire AppHost orchestration | S | Register both Api and Worker in `BullMonitor.AppHost`. Shared SQL Server connection. Health checks on both. Aspire dashboard shows both services. |
+| **E-18.4** | Frontend proxy routing | S | Angular `proxy.conf.json` routes `/api/sync/*` and `/api/ml/train*` to Worker port. Or: Worker exposes its own CORS origin. |
+| **E-18.5** | Sync progress from Worker | XS | Frontend sync progress panel calls Worker's `/api/sync/progress` instead of Api. Or: Api proxies to Worker. |
+| **E-18.6** | ML training session from Worker | XS | `MlTrainingSession` singleton moves to Worker. Frontend ML admin page calls Worker for train-all/train-status. |
+
+**Prerequisites**:
+- None blocking. Current architecture is already clean: stateless singletons, `IFactory<DbContext>`, no scoped dependencies. The split is a DI registration + hosting change, not a refactor.
+
+**What this does NOT include** (deferred):
+- Automated sync scheduling (background `PeriodicTimer`) — separate story
+- Service bus / message queue between Api and Worker — only if needed for deployment topology
+- Redis cache invalidation across processes — separate story (currently in-memory `IDistributedCache`)
+- Read replica / separate DB — not needed at current scale
+
+**Acceptance criteria**:
+- [ ] Worker process runs sync and ML training independently
+- [ ] Api process serves portal reads without CPU/memory competition from sync/ML
+- [ ] Stock detail page response time < 1s during ML training on Worker
+- [ ] Both services visible in Aspire dashboard with health checks
+- [ ] Frontend continues to work with both services running
+- [ ] Single-process fallback: Api can still run everything (for simple dev setups)
 
 ---
 

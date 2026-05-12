@@ -87,6 +87,37 @@ public sealed class MlModelRegistry(
 
         // ── Group 5: Conviction Decay Predictor ───────────────────────────────
         new ConvictionDecayStrategy(decayThreshold: 10.0, horizonDays: 14, minPrice: 3m),     // NEW — predicts >10pt ConvictionScore drop in 14d
+
+        // ── Group 6: Breakout Detectors (ML-02a/b) ──────────────────────────
+        // Results analysis: 3d=5d (both→PriceAt7Days), 10d=15d (both→PriceAt14Days).
+        // Duplicates and calm variants removed. Stricter calm gate didn't improve AUC.
+        // breakout_5d_35pct dropped (AUC 0.716, below InferenceMinAuc).
+        //
+        // New: 20d variants (→PriceAt28Days) — features capture conditions 2+ weeks
+        // before the breakout, catching signals the 1-week window may miss.
+
+        // Short-window (→ PriceAt7Days)
+        new WeeklyBreakoutStrategy(windowDays: 5, thresholdPct: 0.15),                        // AUC 0.805, pos% 2.1 — broadest signal
+        new WeeklyBreakoutStrategy(windowDays: 5, thresholdPct: 0.20),                        // AUC 0.812, pos% 1.1 — best short-window
+        new WeeklyBreakoutStrategy(windowDays: 5, thresholdPct: 0.25),                        // AUC 0.807, pos% 0.7 — base model
+
+        // Medium-window (→ PriceAt14Days)
+        new WeeklyBreakoutStrategy(windowDays: 10, thresholdPct: 0.25),                       // AUC 0.800, pos% 1.5 — sustained broad
+        new WeeklyBreakoutStrategy(windowDays: 10, thresholdPct: 0.35),                       // AUC 0.807, pos% 0.7 — sustained breakout
+        new WeeklyBreakoutStrategy(windowDays: 10, thresholdPct: 0.50),                       // AUC 0.872, pos% 0.3 — 🚀 flagship model
+
+        // Long-window (→ PriceAt28Days) — features see 2+ weeks before event
+        new WeeklyBreakoutStrategy(windowDays: 20, thresholdPct: 0.25),                       // NEW — broad, longer feature lookback
+        new WeeklyBreakoutStrategy(windowDays: 20, thresholdPct: 0.35),                       // NEW — sustained, longer feature lookback
+        new WeeklyBreakoutStrategy(windowDays: 20, thresholdPct: 0.40, calmDays: 10),         // AUC 0.799, pos% 1.2 — monthly breakout
+        new WeeklyBreakoutStrategy(windowDays: 20, thresholdPct: 0.50),                       // NEW — extreme moves with longest lookback
+
+        // ── Group 7: Consecutive-Up-Day Streak (ML-02c) ───────────────────────
+        // Only magnitude-gated variants kept (pos% 5-8%). Without magnitude gate
+        // pos% was 15-19% — too common to be a meaningful signal.
+        // All no-gain and no-magnitude variants removed (AUC 0.617–0.677).
+        new ConsecutiveRiseStrategy(streakLength: 6, minCumulativeGainPct: 0.08),              // AUC 0.736, pos% 8.0
+        new ConsecutiveRiseStrategy(streakLength: 8, minCumulativeGainPct: 0.15),              // AUC 0.741, pos% 5.2 — best streak model
     ];
 
     private static readonly JsonSerializerOptions _jsonOpts =

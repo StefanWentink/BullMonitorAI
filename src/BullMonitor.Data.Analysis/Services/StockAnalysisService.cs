@@ -265,7 +265,7 @@ internal sealed class StockAnalysisService(
         CancellationToken cancellationToken)
     {
         var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
+        var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync([rawData.Stock.Id], cancellationToken);
         var consensusTask = Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPricesTask = PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
         var spyPricesTask = PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
