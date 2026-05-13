@@ -24,6 +24,11 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<TipRanksConsensusSnapshot> TipRanksConsensusSnapshots => Set<TipRanksConsensusSnapshot>();
     public DbSet<TipRanksEarningsRecord> TipRanksEarningsRecords => Set<TipRanksEarningsRecord>();
     public DbSet<TipRanksInsiderTransaction> TipRanksInsiderTransactions => Set<TipRanksInsiderTransaction>();
+    public DbSet<TipRanksInsiderMonthlySummary> TipRanksInsiderMonthlySummaries => Set<TipRanksInsiderMonthlySummary>();
+    public DbSet<TipRanksKpi> TipRanksKpis => Set<TipRanksKpi>();
+    public DbSet<TipRanksBuyback> TipRanksBuybacks => Set<TipRanksBuyback>();
+    public DbSet<TipRanksBloggerPost> TipRanksBloggerPosts => Set<TipRanksBloggerPost>();
+    public DbSet<TipRanksMediaCoverage> TipRanksMediaCoverages => Set<TipRanksMediaCoverage>();
     public DbSet<TipRanksHedgeFundActivity> TipRanksHedgeFundActivities => Set<TipRanksHedgeFundActivity>();
     public DbSet<TipRanksDividend> TipRanksDividends => Set<TipRanksDividend>();
     public DbSet<TipRanksOptionsActivity> TipRanksOptionsActivities => Set<TipRanksOptionsActivity>();

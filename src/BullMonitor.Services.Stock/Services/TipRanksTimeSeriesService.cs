@@ -23,6 +23,8 @@ internal sealed class TipRanksTimeSeriesService(
     IEntityRepositoryService<TipRanksEarningsRecord> EarningsRepo,
     IEntityQuery<TipRanksInsiderTransaction> InsiderQuery,
     IEntityRepositoryService<TipRanksInsiderTransaction> InsiderRepo,
+    IEntityQuery<TipRanksInsiderMonthlySummary> InsiderMonthlyQuery,
+    IEntityRepositoryService<TipRanksInsiderMonthlySummary> InsiderMonthlyRepo,
     IEntityQuery<TipRanksHedgeFundActivity> HedgeFundQuery,
     IEntityRepositoryService<TipRanksHedgeFundActivity> HedgeFundRepo,
     IEntityQuery<TipRanksDividend> DividendQuery,
@@ -31,6 +33,14 @@ internal sealed class TipRanksTimeSeriesService(
     IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
     IEntityQuery<TipRanksDrugPipelineEntry> DrugPipelineQuery,
     IEntityRepositoryService<TipRanksDrugPipelineEntry> DrugPipelineRepo,
+    IEntityQuery<TipRanksKpi> KpiQuery,
+    IEntityRepositoryService<TipRanksKpi> KpiRepo,
+    IEntityQuery<TipRanksBuyback> BuybackQuery,
+    IEntityRepositoryService<TipRanksBuyback> BuybackRepo,
+    IEntityQuery<TipRanksBloggerPost> BloggerPostQuery,
+    IEntityRepositoryService<TipRanksBloggerPost> BloggerPostRepo,
+    IEntityQuery<TipRanksMediaCoverage> MediaCoverageQuery,
+    IEntityRepositoryService<TipRanksMediaCoverage> MediaCoverageRepo,
     ILogger<TipRanksTimeSeriesService> Logger)
     : ITipRanksTimeSeriesService
 {
@@ -43,10 +53,15 @@ internal sealed class TipRanksTimeSeriesService(
         await RunStep("consensus", stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken));
         await RunStep("earnings", stockId, () => SyncEarnings(data.EarningsCalendar, stockId, cancellationToken));
         await RunStep("insider-tx", stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken));
+        await RunStep("insider-monthly", stockId, () => SyncInsiderMonthlySummaries(data.InsiderMonthlySummaries, stockId, cancellationToken));
         await RunStep("hedge-fund", stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
         await RunStep("dividends", stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
         await RunStep("options", stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
         await RunStep("drug-pipeline", stockId, () => SyncDrugPipeline(data.DrugPipeline, stockId, cancellationToken));
+        await RunStep("kpis", stockId, () => SyncKpis(data.Kpis, stockId, cancellationToken));
+        await RunStep("buybacks", stockId, () => SyncBuybacks(data.Buybacks, stockId, cancellationToken));
+        await RunStep("blogger-posts", stockId, () => SyncBloggerPosts(data.BloggerPosts, stockId, cancellationToken));
+        await RunStep("media-coverage", stockId, () => SyncMediaCoverage(data.MediaCoverage, stockId, cancellationToken));
     }
 
     private async Task RunStep(string name, int stockId, Func<Task> step)
@@ -145,6 +160,8 @@ internal sealed class TipRanksTimeSeriesService(
                 BuyCount = s.Buy,
                 HoldCount = s.Hold,
                 SellCount = s.Sell,
+                StrongBuyCount = s.StrongBuy,
+                StrongSellCount = s.StrongSell,
                 ConsensusRating = s.ConsensusRating,
             })
             .ToList();
@@ -432,6 +449,233 @@ internal sealed class TipRanksTimeSeriesService(
         }
 
         Logger.LogDebug("Inserted {Count} drug-pipeline entries for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncInsiderMonthlySummaries(
+        IReadOnlyList<InsiderMonthlySummary> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var command = new QueryCommand<TipRanksInsiderMonthlySummary, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        command.AddCondition(x => x.StockId == stockId);
+        var existing = (await InsiderMonthlyQuery.Get(command, cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .DistinctBy(s => s.Date)
+            .Where(s => !existing.Contains(s.Date))
+            .Select(s => new TipRanksInsiderMonthlySummary
+            {
+                StockId = stockId,
+                Date = s.Date,
+                BuyCount = s.BuyCount,
+                SellCount = s.SellCount,
+                BuyAmount = s.BuyAmount,
+                SellAmount = s.SellAmount,
+                InformativeBuyCount = s.InformativeBuyCount,
+                InformativeSellCount = s.InformativeSellCount,
+                InformativeBuyAmount = s.InformativeBuyAmount,
+                InformativeSellAmount = s.InformativeSellAmount,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await InsiderMonthlyRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} insider monthly summaries for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncKpis(
+        IReadOnlyList<KpiDataPoint> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var kpiCommand = new QueryCommand<TipRanksKpi>();
+        kpiCommand.AddCondition(x => x.StockId == stockId);
+        var existing = (await KpiQuery.Get(kpiCommand, cancellationToken))
+            .Select(x => (x.KpiGroup, x.MetricName, x.Date))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .DistinctBy(k => (k.KpiGroup, k.MetricName, k.Date))
+            .Where(k => !existing.Contains((k.KpiGroup, k.MetricName, k.Date)))
+            .Select(k => new TipRanksKpi
+            {
+                StockId = stockId,
+                KpiGroup = k.KpiGroup,
+                MetricName = k.MetricName,
+                DataType = k.DataType,
+                Date = k.Date,
+                Value = k.Value,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await KpiRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} KPI data points for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncBuybacks(
+        IReadOnlyList<BuybackData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var command = new QueryCommand<TipRanksBuyback, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        command.AddCondition(x => x.StockId == stockId);
+        var existing = (await BuybackQuery.Get(command, cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .DistinctBy(b => b.Date)
+            .Where(b => !existing.Contains(b.Date))
+            .Select(b => new TipRanksBuyback
+            {
+                StockId = stockId,
+                Date = b.Date,
+                Value = b.Value,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await BuybackRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} buyback entries for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncBloggerPosts(
+        IReadOnlyList<BloggerPostRecord> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var withId = incoming.Where(r => r.ExternalId is not null).ToList();
+        if (withId.Count == 0) return;
+
+        var command = new QueryCommand<TipRanksBloggerPost, string>
+        {
+            Projection = x => x.ExternalId!
+        };
+        command.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
+        var existingIds = (await BloggerPostQuery.Get(command, cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+
+        var toInsert = withId
+            .Where(r => !existingIds.Contains(r.ExternalId!))
+            .DistinctBy(r => r.ExternalId!)
+            .Select(r => new TipRanksBloggerPost
+            {
+                StockId = stockId,
+                ExternalId = r.ExternalId,
+                Date = r.Date,
+                Position = r.Position,
+                Action = r.Action,
+                BloggerName = StringUtilities.Truncate(r.BloggerName, 200),
+                BloggerFirm = StringUtilities.Truncate(r.BloggerFirm, 200),
+                BloggerRank = r.BloggerRank,
+                BloggerSuccessRate = r.BloggerSuccessRate,
+                BloggerAvgReturn = r.BloggerAvgReturn,
+                ArticleUrl = StringUtilities.Truncate(r.ArticleUrl, 1000),
+                ArticleSite = StringUtilities.Truncate(r.ArticleSite, 100),
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await BloggerPostRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} blogger posts for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncMediaCoverage(
+        IReadOnlyList<MediaCoverageData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var command = new QueryCommand<TipRanksMediaCoverage, DateOnly>
+        {
+            Projection = x => x.Date
+        };
+        command.AddCondition(x => x.StockId == stockId);
+        var existing = (await MediaCoverageQuery.Get(command, cancellationToken))
+            .ToHashSet();
+
+        var toInsert = incoming
+            .DistinctBy(c => c.Date)
+            .Where(c => !existing.Contains(c.Date))
+            .Select(c => new TipRanksMediaCoverage
+            {
+                StockId = stockId,
+                Date = c.Date,
+                BuyCount = c.BuyCount,
+                NeutralCount = c.NeutralCount,
+                SellCount = c.SellCount,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await MediaCoverageRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} media coverage entries for stockId={StockId}", toInsert.Count, stockId);
     }
 
     private static double? Surprise(double? actual, double? estimate)

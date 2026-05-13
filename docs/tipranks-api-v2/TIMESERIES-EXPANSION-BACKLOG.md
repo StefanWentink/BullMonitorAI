@@ -1,18 +1,35 @@
 # TipRanks Time-Series Data Expansion — Backlog
 
-> **Status:** 🟢 Active  
+> **Status:** 🟡 In Progress (P0 + P1 core complete, P1 financials + P2 remaining)  
 > **Created:** 2026-06  
+> **Last Updated:** 2026-06  
 > **Assessment:** See [PROBE-ASSESSMENT.md](PROBE-ASSESSMENT.md) for raw probe data inventory.  
 > **Goal:** Maximize time-series depth from TipRanks API; fix data gaps in existing pipeline; add high-value new tabs.
+
+### Implementation Progress
+
+| Story | ID | Item | Status |
+|---|---|---|---|
+| 1 | A-01 | StrongBuy/StrongSell consensus fix | ✅ Done — code + migration (truncate + 2 columns) |
+| 2 | A-02 | Insider monthly aggregates (informative breakdown) | ✅ Done — new entity + code + migration |
+| 3 | A-04 | KPIs (company-specific segment metrics, 9Y) | ✅ Done — new entity + code + migration |
+| 4 | B-01 | `stock-buybacks` → TipRanksBuyback | ✅ Done — new tab + entity + code + migration |
+| 5 | B-02 | `stock-bloggers` → TipRanksBloggerPost | ✅ Done — new tab + entity + code + migration |
+| 6 | B-03a | `stock-news` → TipRanksMediaCoverage (weekly B/H/S) | ✅ Done — new tab + entity + code + migration |
+| 7 | B-04 | `stock-financials` → TipRanksQuarterlyFinancials | ❌ Not started (M effort, P1) |
+| — | A-03 | Earnings transcript sentiment + guidance | ❌ Not started (P2) |
+| — | A-05 | Risk factor change counts | ❌ Not started (P2) |
+| — | A-06 | Verify options activity aggregation | ❌ Not started (P2) |
+| — | B-03b | TipRanksNewsArticle (individual articles) | ❌ Not started (P1) |
 
 ---
 
 ## Current State
 
 ### Pipeline is fully wired
-The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetches 9 tabs concurrently → extension classes map to DTOs → `TipRanksData` aggregates all → `TipRanksRatingImportService` calls `TipRanksTimeSeriesService.SyncAsync()` → 8 entities get bulk-inserted with deduplication.
+The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetches 12 tabs concurrently → extension classes map to DTOs → `TipRanksData` aggregates all → `TipRanksRatingImportService` calls `TipRanksTimeSeriesService.SyncAsync()` → 14 entities get bulk-inserted with deduplication.
 
-### Currently fetched tabs (9):
+### Currently fetched tabs (12):
 1. `stock-aianalyst` — **primary tab** (SmartScore, AI, fundamentals, analyst consensus, blog/investor/news aggregates, KPIs, risk factors, technical, 52 analyst ratings, 13-month consensus history)
 2. `stock-insider-trading` — 84 individual insider txns + 12 monthly aggregates
 3. `stock-statistics` — supplementary fundamentals (Beta, EpsGrowth, EpsTtm etc.)
@@ -22,6 +39,9 @@ The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetche
 7. `stock-dividends` — 29-70 dividend payments (17+ years)
 8. `stock-options-activity` — unusual options trades, aggregated to put/call ratio
 9. `stock-drug-pipeline` — drug pipeline entries (pharma stocks)
+10. `stock-buybacks` — 16-49 quarterly buyback amounts (12+ years)
+11. `stock-bloggers` — 12-101 individual blogger posts with quality metrics
+12. `stock-news` — 21-23 weekly media coverage B/H/S sentiment
 
 ### Currently stored entities:
 
@@ -29,13 +49,18 @@ The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetche
 |---|---|---|---|---|
 | `TipRanksRating` | StockId + Date | 1/day | Since Apr 2026 | ✅ Daily snapshot |
 | `TipRanksAnalystRating` | ExternalId | 7-52 | ~12 months | ✅ Event stream |
-| `TipRanksConsensusSnapshot` | StockId + Date + IsTopAnalysts | 26 (13×2) | 13 months | ✅ Monthly B/H/S |
+| `TipRanksConsensusSnapshot` | StockId + Date + IsTopAnalysts | 26 (13×2) | 13 months | ✅ Monthly B/H/S + StrongBuy/StrongSell |
 | `TipRanksEarningsRecord` | StockId + FiscalYear + FiscalQuarter | 32-33 | 8 years | ✅ Quarterly EPS/revenue |
 | `TipRanksInsiderTransaction` | ExternalId | 25-84 | ~12 months | ✅ Event stream |
+| `TipRanksInsiderMonthlySummary` | StockId + Date | 7-12 | ~12 months | ✅ Monthly w/ informative breakdown |
 | `TipRanksHedgeFundActivity` | StockId + Date | 9 | 2+ years | ✅ Quarterly |
 | `TipRanksDividend` | StockId + ExDate | 29-70 | 17+ years | ✅ Per-payment |
 | `TipRanksOptionsActivity` | StockId + Date | 1/sync | Rolling | ✅ Aggregated |
 | `TipRanksDrugPipelineEntry` | StockId + Name + Stage | Varies | Current | ✅ |
+| `TipRanksKpi` | StockId + KpiGroup + MetricName + Date | 100-300+ | 9 years | ✅ Quarterly segment metrics |
+| `TipRanksBuyback` | StockId + Date | 16-49 | 12+ years | ✅ Quarterly |
+| `TipRanksBloggerPost` | ExternalId | 12-101 | ~12 months | ✅ Event stream |
+| `TipRanksMediaCoverage` | StockId + Date | 21-23 | ~5 months | ✅ Weekly B/H/S |
 
 ---
 
@@ -410,8 +435,8 @@ No separate backfill step needed — the API returns full history on every call.
 
 | State | Tabs/stock | Notes |
 |---|---|---|
-| Current | 9 + 1 (prices) | stock-aianalyst, insider-trading, statistics, technical-analysis, earnings-calendar, hedge-funds, dividends, options-activity, drug-pipeline + historical-prices |
-| After P0 | 12 + 1 | Add: stock-buybacks, stock-bloggers, stock-news |
+| Before this sprint | 9 + 1 (prices) | stock-aianalyst, insider-trading, statistics, technical-analysis, earnings-calendar, hedge-funds, dividends, options-activity, drug-pipeline + historical-prices |
+| Current (after P0) | 12 + 1 | Added: stock-buybacks, stock-bloggers, stock-news |
 | After P1 | 13 + 1 | Add: stock-financials |
 
 No need for stock-forecast (stock-aianalyst already has identical consensus + ratings data).

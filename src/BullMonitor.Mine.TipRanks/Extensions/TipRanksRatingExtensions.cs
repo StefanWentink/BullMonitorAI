@@ -145,6 +145,8 @@ internal static class TipRanksRatingExtensions
                 Buy            = snap.Buy,
                 Hold           = snap.Hold,
                 Sell           = snap.Sell,
+                StrongBuy      = snap.StrongBuy,
+                StrongSell     = snap.StrongSell,
                 ConsensusRating = TipRanksParsingHelper.NormalizeConsensusLabel(snap.Id),
                 IsTopAnalysts  = isTopAnalysts,
             });

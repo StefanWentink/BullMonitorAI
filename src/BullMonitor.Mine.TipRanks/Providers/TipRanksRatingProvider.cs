@@ -64,6 +64,9 @@ internal sealed class TipRanksRatingProvider
             var fetchDividendsTask = FetchDividends(symbol, linkedToken);
             var fetchOptionsActivityTask = FetchOptionsActivity(symbol, linkedToken);
             var fetchDrugPipelineTask = FetchDrugPipeline(symbol, linkedToken);
+            var fetchBuybacksTask = FetchBuybacks(symbol, linkedToken);
+            var fetchBloggerPostsTask = FetchBloggerPosts(symbol, linkedToken);
+            var fetchMediaCoverageTask = FetchMediaCoverage(symbol, linkedToken);
 
             var raw = await rawTask;
 
@@ -98,7 +101,10 @@ internal sealed class TipRanksRatingProvider
             var bloggerSentiment = stock?.BloggerOpinions?.ToBloggerSentimentData(symbol);
             var investorActivity = stock?.InvestorActivity?.ToInvestorActivityData(symbol);
 
-            var (insiderActivity, insiderRecords) = await fetchInsiderTransactionsTask;
+            var stockExtra = models?.StocksExtra?.FirstOrDefault(e => string.Equals(e.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+            var kpis = stockExtra?.Kpis.ToKpiDataPoints() ?? [];
+
+            var (insiderActivity, insiderRecords, insiderMonthlySummaries) = await fetchInsiderTransactionsTask;
             var (shortInterest, statsFundamentals) = await fetchStatisticsTask;
             var extendedTechnical = await fetchTechnicalAnalysisTask;
             var earningsCalendar = await fetchEarningsCalendarTask;
@@ -106,6 +112,9 @@ internal sealed class TipRanksRatingProvider
             var dividends = await fetchDividendsTask;
             var optionsActivity = await fetchOptionsActivityTask;
             var drugPipeline = await fetchDrugPipelineTask;
+            var buybacks = await fetchBuybacksTask;
+            var bloggerPosts = await fetchBloggerPostsTask;
+            var mediaCoverage = await fetchMediaCoverageTask;
 
             // Supplement aianalyst fundamentals with fields only available from stock-statistics
             // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
@@ -145,12 +154,17 @@ internal sealed class TipRanksRatingProvider
                     InvestorActivity = investorActivity,
                     InsiderActivity = insiderActivity,
                     InsiderTransactions = insiderRecords,
+                    InsiderMonthlySummaries = insiderMonthlySummaries,
                     ShortInterest = shortInterest,
                     EarningsCalendar = earningsCalendar,
                     HedgeFundActivity = hedgeFundActivity,
                     Dividends = dividends,
                     OptionsActivity = optionsActivity is not null ? [optionsActivity] : [],
                     DrugPipeline = drugPipeline,
+                    Kpis = kpis,
+                    Buybacks = buybacks,
+                    BloggerPosts = bloggerPosts,
+                    MediaCoverage = mediaCoverage,
                 },
                 IsSuccess = true
             };
@@ -196,12 +210,12 @@ internal sealed class TipRanksRatingProvider
     /// and share count) to exclude any stray analyst-style entries with no holding data.
     /// Expert info (name/role) resolved from models.experts[] via expert.uid.
     /// </summary>
-    private async Task<(InsiderActivityData? Activity, List<InsiderTransactionRecord> Records)> FetchInsiderTransactions(
+    private async Task<(InsiderActivityData? Activity, List<InsiderTransactionRecord> Records, List<InsiderMonthlySummary> MonthlySummaries)> FetchInsiderTransactions(
         string symbol,
         CancellationToken cancellationToken)
     {
         var result = await FetchPayloadModels(symbol, "stock-insider-trading", cancellationToken);
-        if (!result.IsSuccess) return (null, []);
+        if (!result.IsSuccess) return (null, [], []);
 
         var ratings = result.Result?.Ratings?
             .Where(r => r.Holding is not null)
@@ -212,9 +226,15 @@ internal sealed class TipRanksRatingProvider
             .ToDictionary(e => e.Uid!, e => e)
             ?? [];
 
+        var monthlySummaries = result.Result?.StocksExtra?
+            .FirstOrDefault(e => string.Equals(e.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.Insiders?.Transactions
+            .ToInsiderMonthlySummaries() ?? [];
+
         return (
             ratings.ToInsiderActivityData(symbol, experts),
-            ratings.ToInsiderTransactionRecords(symbol, experts)
+            ratings.ToInsiderTransactionRecords(symbol, experts),
+            monthlySummaries
         );
     }
 
@@ -362,6 +382,61 @@ internal sealed class TipRanksRatingProvider
             ?.DrugPipeline;
 
         return container.ToDrugPipeline(symbol);
+    }
+
+    /// <summary>
+    /// Fetches quarterly buyback amounts from the stock-buybacks tab.
+    /// Data is at models.stocks_extra[n].buyback[].
+    /// </summary>
+    private async Task<List<BuybackData>> FetchBuybacks(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-buybacks", cancellationToken);
+        if (!result.IsSuccess) return [];
+
+        return result.Result?.StocksExtra?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.Buyback
+            .ToBuybackData() ?? [];
+    }
+
+    /// <summary>
+    /// Fetches individual blogger posts from the stock-bloggers tab.
+    /// Data is at models.ratings[] with expert info at models.experts[].
+    /// </summary>
+    private async Task<List<BloggerPostRecord>> FetchBloggerPosts(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-bloggers", cancellationToken);
+        if (!result.IsSuccess) return [];
+
+        var ratings = result.Result?.Ratings?.ToList();
+
+        var experts = result.Result?.Experts?
+            .Where(e => e.Uid is not null)
+            .ToDictionary(e => e.Uid!, e => e)
+            ?? [];
+
+        return ratings.ToBloggerPostRecords(symbol, experts);
+    }
+
+    /// <summary>
+    /// Fetches weekly media coverage sentiment from the stock-news tab.
+    /// Data is at models.stocks_extra[n].news.mediaCoverage[].
+    /// </summary>
+    private async Task<List<MediaCoverageData>> FetchMediaCoverage(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-news", cancellationToken);
+        if (!result.IsSuccess) return [];
+
+        return result.Result?.StocksExtra?
+            .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
+            ?.News?.MediaCoverage
+            .ToMediaCoverageData() ?? [];
     }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(

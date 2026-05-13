@@ -1,5 +1,6 @@
 using BullMonitor.Mine.Abstractions.TipRanks;
 using BullMonitor.Mine.TipRanks.Dtos;
+using System.Globalization;
 
 namespace BullMonitor.Mine.TipRanks.Extensions;
 
@@ -101,4 +102,32 @@ internal static class TipRanksInsiderExtensions
     private static bool IsSell(string? description)
         => description.Contains("sell", StringComparison.OrdinalIgnoreCase)
             || description is "disposal" or "optionsFullySold";
+
+    internal static List<InsiderMonthlySummary> ToInsiderMonthlySummaries(
+        this List<TipRanksInsiderMonthlyTransactionDto>? transactions)
+    {
+        if (transactions is null || transactions.Count == 0) return [];
+
+        var results = new List<InsiderMonthlySummary>(transactions.Count);
+
+        foreach (var t in transactions)
+        {
+            if (!DateTime.TryParse(t.Date, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)) continue;
+
+            results.Add(new InsiderMonthlySummary
+            {
+                Date = DateOnly.FromDateTime(parsed),
+                BuyCount = t.Buy,
+                SellCount = t.Sell,
+                BuyAmount = t.BuyAmount,
+                SellAmount = t.SellAmount,
+                InformativeBuyCount = t.Informative?.Buy ?? 0,
+                InformativeSellCount = t.Informative?.Sell ?? 0,
+                InformativeBuyAmount = t.Informative?.BuyAmount ?? 0,
+                InformativeSellAmount = t.Informative?.SellAmount ?? 0,
+            });
+        }
+
+        return [.. results.OrderByDescending(s => s.Date)];
+    }
 }

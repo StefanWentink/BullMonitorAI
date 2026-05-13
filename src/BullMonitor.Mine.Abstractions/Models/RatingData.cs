@@ -79,6 +79,8 @@ public class ConsensusSnapshot
     public int Buy { get; init; }
     public int Hold { get; init; }
     public int Sell { get; init; }
+    public int StrongBuy { get; init; }
+    public int StrongSell { get; init; }
     public int TotalAnalysts => Buy + Hold + Sell;
     public string? ConsensusRating { get; init; }
     /// <summary>

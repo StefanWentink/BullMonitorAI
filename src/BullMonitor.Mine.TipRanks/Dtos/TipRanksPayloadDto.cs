@@ -147,6 +147,9 @@ internal sealed class TipRanksArticleDto
 
     [JsonPropertyName("date")]
     public string? Date { get; set; }
+
+    [JsonPropertyName("siteName")]
+    public string? SiteName { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -578,12 +581,94 @@ internal sealed class TipRanksStockExtraDto
     /// <summary>Drug pipeline data from stock-drug-pipeline/payload.json.</summary>
     [JsonPropertyName("drugPipeline")]
     public TipRanksDrugPipelineContainerDto? DrugPipeline { get; set; }
+
+    /// <summary>Insider trading aggregates from stock-insider-trading/payload.json.</summary>
+    [JsonPropertyName("insiders")]
+    public TipRanksInsidersContainerDto? Insiders { get; set; }
+
+    /// <summary>Company-specific quarterly KPIs (segment metrics) from stock-aianalyst.</summary>
+    [JsonPropertyName("kpis")]
+    public TipRanksKpisContainerDto? Kpis { get; set; }
+
+    /// <summary>Quarterly buyback amounts from stock-buybacks.</summary>
+    [JsonPropertyName("buyback")]
+    public List<TipRanksBuybackDto>? Buyback { get; set; }
+
+    /// <summary>News data including weekly media coverage from stock-news.</summary>
+    [JsonPropertyName("news")]
+    public TipRanksNewsContainerDto? News { get; set; }
 }
 
 internal sealed class TipRanksStockDailyDto
 {
     [JsonPropertyName("daily")]
     public List<TipRanksStockPriceDto>? Prices { get; set; }
+}
+
+internal sealed class TipRanksKpisContainerDto
+{
+    [JsonPropertyName("list")]
+    public List<TipRanksKpiGroupDto>? List { get; set; }
+}
+
+internal sealed class TipRanksKpiGroupDto
+{
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    [JsonPropertyName("dataType")]
+    public string? DataType { get; set; }
+
+    [JsonPropertyName("metrics")]
+    public List<TipRanksKpiMetricDto>? Metrics { get; set; }
+}
+
+internal sealed class TipRanksKpiMetricDto
+{
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    [JsonPropertyName("values")]
+    public List<TipRanksKpiValueDto>? Values { get; set; }
+}
+
+internal sealed class TipRanksKpiValueDto
+{
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
+
+    [JsonPropertyName("value")]
+    public decimal? Value { get; set; }
+}
+
+internal sealed class TipRanksBuybackDto
+{
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
+
+    [JsonPropertyName("value")]
+    public decimal? Value { get; set; }
+}
+
+internal sealed class TipRanksNewsContainerDto
+{
+    [JsonPropertyName("mediaCoverage")]
+    public List<TipRanksMediaCoverageDto>? MediaCoverage { get; set; }
+}
+
+internal sealed class TipRanksMediaCoverageDto
+{
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
+
+    [JsonPropertyName("buy")]
+    public int Buy { get; set; }
+
+    [JsonPropertyName("neutral")]
+    public int Neutral { get; set; }
+
+    [JsonPropertyName("sell")]
+    public int Sell { get; set; }
 }
 
 internal sealed class TipRanksStockPriceDto
@@ -650,6 +735,12 @@ internal sealed class TipRanksConsensusSnapshotDto
 
     [JsonPropertyName("sell")]
     public int Sell { get; set; }
+
+    [JsonPropertyName("strongBuy")]
+    public int StrongBuy { get; set; }
+
+    [JsonPropertyName("strongSell")]
+    public int StrongSell { get; set; }
 
     /// <summary>TipRanks consensus label e.g. "strongBuy", "moderateBuy", "hold".</summary>
     [JsonPropertyName("id")]
@@ -966,6 +1057,7 @@ internal sealed class TipRanksPriceBarDtoConverter : JsonConverter<TipRanksPrice
 // Insider trading — stock-insider-trading/payload.json
 // Data is in models.ratings[] (action="informativeBuy"/"informativeSell").
 // Insider name/role resolved from models.experts[] via expert.uid.
+// Monthly aggregates at models.stocks_extra[n].insiders.transactions[].
 // ──────────────────────────────────────────────────────────────────────────────
 
 internal sealed class TipRanksRatingHoldingDto
@@ -979,6 +1071,49 @@ internal sealed class TipRanksRatingHoldingDto
 
     [JsonPropertyName("estimatedSharesValue")]
     public decimal? EstimatedSharesValue { get; set; }
+}
+
+internal sealed class TipRanksInsidersContainerDto
+{
+    [JsonPropertyName("transactions")]
+    public List<TipRanksInsiderMonthlyTransactionDto>? Transactions { get; set; }
+}
+
+/// <summary>Pre-computed monthly insider aggregate with informative breakdown.</summary>
+internal sealed class TipRanksInsiderMonthlyTransactionDto
+{
+    [JsonPropertyName("date")]
+    public string? Date { get; set; }
+
+    [JsonPropertyName("buy")]
+    public int Buy { get; set; }
+
+    [JsonPropertyName("sell")]
+    public int Sell { get; set; }
+
+    [JsonPropertyName("buyAmount")]
+    public long BuyAmount { get; set; }
+
+    [JsonPropertyName("sellAmount")]
+    public long SellAmount { get; set; }
+
+    [JsonPropertyName("informative")]
+    public TipRanksInsiderMonthlyInformativeDto? Informative { get; set; }
+}
+
+internal sealed class TipRanksInsiderMonthlyInformativeDto
+{
+    [JsonPropertyName("buy")]
+    public int Buy { get; set; }
+
+    [JsonPropertyName("sell")]
+    public int Sell { get; set; }
+
+    [JsonPropertyName("buyAmount")]
+    public long BuyAmount { get; set; }
+
+    [JsonPropertyName("sellAmount")]
+    public long SellAmount { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

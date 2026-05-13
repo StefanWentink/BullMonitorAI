@@ -52,6 +52,9 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
     /// <summary>Individual transactions (separate table — add new, never overwrite).</summary>
     public IReadOnlyList<InsiderTransactionRecord> InsiderTransactions { get; init; } = [];
 
+    /// <summary>Pre-computed monthly insider aggregates with informative breakdown — stock-insider-trading.</summary>
+    public IReadOnlyList<InsiderMonthlySummary> InsiderMonthlySummaries { get; init; } = [];
+
     // TipRanksStatisticsExtensions — stock-statistics/payload.json
     public ShortInterestData? ShortInterest { get; init; }
 
@@ -71,4 +74,16 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
 
     /// <summary>Drug pipeline entries — stock-drug-pipeline (pharma/biotech companies only).</summary>
     public IReadOnlyList<DrugPipelineData> DrugPipeline { get; init; } = [];
+
+    /// <summary>Company-specific quarterly KPI segment metrics — stock-aianalyst.</summary>
+    public IReadOnlyList<KpiDataPoint> Kpis { get; init; } = [];
+
+    /// <summary>Quarterly buyback amounts — stock-buybacks.</summary>
+    public IReadOnlyList<BuybackData> Buybacks { get; init; } = [];
+
+    /// <summary>Individual blogger posts with quality metrics — stock-bloggers.</summary>
+    public IReadOnlyList<BloggerPostRecord> BloggerPosts { get; init; } = [];
+
+    /// <summary>Weekly media coverage sentiment — stock-news.</summary>
+    public IReadOnlyList<MediaCoverageData> MediaCoverage { get; init; } = [];
 }

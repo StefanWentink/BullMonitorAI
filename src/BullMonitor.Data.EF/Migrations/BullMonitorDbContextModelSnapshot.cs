@@ -1036,6 +1036,102 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("TipRanksAnalystRatings", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBloggerPost", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ArticleSite")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ArticleUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<double?>("BloggerAvgReturn")
+                        .HasColumnType("float");
+
+                    b.Property<string>("BloggerFirm")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BloggerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("BloggerRank")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("BloggerSuccessRate")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalId")
+                        .HasDatabaseName("IX_TipRanksBloggerPosts_ExternalId");
+
+                    b.HasIndex("StockId", "Date")
+                        .HasDatabaseName("IX_TipRanksBloggerPosts_StockId_Date");
+
+                    b.ToTable("TipRanksBloggerPosts", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBuyback", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(24, 4)
+                        .HasColumnType("decimal(24,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksBuybacks_StockId_Date");
+
+                    b.ToTable("TipRanksBuybacks", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksConsensusSnapshot", b =>
                 {
                     b.Property<long>("Id")
@@ -1067,6 +1163,12 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StrongBuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StrongSellCount")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -1266,6 +1368,56 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("TipRanksHedgeFundActivity", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderMonthlySummary", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BuyAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("BuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<long>("InformativeBuyAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("InformativeBuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("InformativeSellAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("InformativeSellCount")
+                        .HasColumnType("int");
+
+                    b.Property<long>("SellAmount")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SellCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksInsiderMonthlySummaries_StockId_Date");
+
+                    b.ToTable("TipRanksInsiderMonthlySummaries", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderTransaction", b =>
                 {
                     b.Property<long>("Id")
@@ -1316,6 +1468,85 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasDatabaseName("IX_TipRanksInsiderTransactions_StockId_TransactionDate");
 
                     b.ToTable("TipRanksInsiderTransactions", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksKpi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DataType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("KpiGroup")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MetricName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(24, 4)
+                        .HasColumnType("decimal(24,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "KpiGroup", "MetricName", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksKpis_StockId_Group_Metric_Date");
+
+                    b.ToTable("TipRanksKpis", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksMediaCoverage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("BuyCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("NeutralCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SellCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksMediaCoverages_StockId_Date");
+
+                    b.ToTable("TipRanksMediaCoverages", (string)null);
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksOptionsActivity", b =>
@@ -1906,6 +2137,28 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("Stock");
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBloggerPost", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBuyback", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksConsensusSnapshot", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
@@ -1961,10 +2214,43 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Navigation("Stock");
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderMonthlySummary", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderTransaction", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("InsiderTransactions")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksKpi", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksMediaCoverage", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

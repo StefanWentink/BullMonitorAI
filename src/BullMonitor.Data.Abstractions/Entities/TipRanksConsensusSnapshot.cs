@@ -24,6 +24,8 @@ public class TipRanksConsensusSnapshot : IStockDateEntity
     public int BuyCount { get; set; }
     public int HoldCount { get; set; }
     public int SellCount { get; set; }
+    public int StrongBuyCount { get; set; }
+    public int StrongSellCount { get; set; }
 
     public string? ConsensusRating { get; set; }
 
