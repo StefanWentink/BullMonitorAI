@@ -119,3 +119,50 @@ Repositories only have Insert/Upsert/Delete. They inject `IFactory<BullMonitorDb
 3. **Never manually apply `.Where()` loops in EntityQuery** — call `ApplyConditions`.
 4. **Never use `AddScoped`** — all services are singletons; DbContext is created per-operation via `IFactory<T>`.
 5. **Never pass hardcoded 0 for "no data"** in scoring — return `null` instead.
+
+---
+
+## Read/Write separation across hosts
+
+When the system is split into multiple hosts (API, SyncWorker, MlWorker), **read concerns must be separated from write/import concerns** at the interface level.
+
+### Why
+
+Import services (e.g. `IMacroImportService`, `IExchangeRateImportService`) typically mix reads and writes on one interface. Their constructors depend on mining providers (`IMacroDataProvider`, `IHttpClientFactory` for external APIs). If the read API registers these services, it must also register all their provider dependencies — defeating the purpose of the split.
+
+### Rule
+
+> **Import service interfaces contain only write methods** (`SyncAsync`, `SyncHistoryAsync`, `SyncTodayAsync`).
+> **All read methods go on a QueryService** (`I…QueryService` in `Data.Abstractions`).
+> **Import services that need read logic** (e.g. existence checks before insert) **inject the QueryService** — never duplicate the query.
+
+### Pattern
+
+```
+┌──────────────────────────┐     ┌──────────────────────────────┐
+│  IMacroRegimeQueryService│     │  IMacroImportService         │
+│  (Data.Abstractions)     │     │  (Services.Stock)            │
+│                          │     │                              │
+│  GetRegimeAsync()        │◄────│  SyncAsync()                 │
+│                          │     │  SyncHistoryAsync()           │
+└──────────────────────────┘     └──────────────────────────────┘
+         ▲                                    │
+         │                                    │ injects for
+    API reads                            existence checks
+```
+
+### Concrete examples
+
+| Old (mixed) | New (separated) |
+|---|---|
+| `IMacroImportService.GetRegimeAsync()` | `IMacroRegimeQueryService.GetRegimeAsync()` |
+| `IExchangeRateImportService.GetLatestAsync()` | `IExchangeRateQueryService.GetLatestAsync()` |
+| `IExchangeRateImportService.GetHistoricalAnchorsAsync()` | `IExchangeRateQueryService.GetHistoricalAnchorsAsync()` |
+| `ExchangeRateImportService` injecting `IEntityQuery<T>` for existence check | `ExchangeRateImportService` injecting `IExchangeRateQueryService.GetTodayAsync()` |
+
+### Result
+
+- **API** registers only QueryServices (from `Data.Abstractions`) — zero provider dependencies.
+- **SyncWorker** registers both QueryServices and ImportServices + providers.
+- **API works standalone** — SyncWorker doesn't need to be running for reads.
+- **No duplicated query logic** — import services delegate to QueryServices.

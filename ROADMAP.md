@@ -84,7 +84,7 @@ Blocked items: `Blocked (reason)`
 | Data sources | TipRanks, Zacks, FINRA, EDGAR, Finviz. FMP/Yahoo removed entirely. |
 | Score history | Daily snapshots, velocity (7d/28d), stability index. |
 | Portfolio intelligence | Position health, thesis-broken detection, proactive switch opportunities, sell signals. |
-| ML pipeline | 9 `IScoreContributor`, 20+ `ILabelStrategy`, walk-forward training, `MlModelRegistry`. |
+| ML pipeline | 9 `IScoreContributor`, 20+ `ILabelStrategy`, walk-forward training, `MlModelRegistry`. **Contributors disabled** — F1 ≈ 0 across all models (May 2026). Infrastructure preserved. |
 | Frontend | Dashboard, detail view, score history chart, sparklines, narrative panel, portfolio panel, earnings watch. |
 | Codebase health | 189 warnings (from 893). Legacy score fields dropped. `UseRingEngine` removed. |
 

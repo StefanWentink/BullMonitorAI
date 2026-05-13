@@ -6,6 +6,24 @@
 
 ---
 
+## ⛔ May 2026 Assessment — All Binary Classification Models Failed
+
+**All existing models (24 trained, 5 explosive gains frozen) produce F1 ≈ 0.**
+They predict "negative" for virtually every stock, exploiting the extreme class imbalance
+(pos% 0.2–3.8%) rather than learning signal. AUC looks reasonable (0.72–0.86) but is
+misleading — the models achieve it by correctly ranking the massive true-negative pool,
+not by identifying actual winners.
+
+**Root cause**: Binary classification on rare events is the wrong problem formulation.
+No amount of tuning, retraining, or feature engineering will fix this.
+
+**All `IScoreContributor` registrations have been removed from the scoring engine.**
+All models moved to `DisabledScenarios` in config. Infrastructure preserved.
+
+**The viable path forward is Learning-to-Rank (ML-12) — see below.**
+
+---
+
 ## Global Constraints
 
 ### Minimum Price Filter
@@ -15,6 +33,11 @@ Sub-$10 stocks have fundamentally different volatility characteristics and pollu
 ### Data Sources
 See [ML_ROADMAP.md — Data Availability](ML_ROADMAP.md#data-availability) for earliest dates per source.
 
+**Key advantage**: The ML feature vector uses only event/transaction tables (TipRanksAnalystRatings,
+TipRanksConsensusSnapshots, TipRanksDividends, TipRanksHedgeFundActivity, TipRanksInsiderTransactions,
+TipRanksOptionsActivity, StockPrices) — NOT TipRanksRating or ZacksRating snapshots. This means
+**5 years of training data** (2021-05 to present), not just since April 2025.
+
 ---
 
 ## Sub-Story Summary
@@ -22,9 +45,13 @@ See [ML_ROADMAP.md — Data Availability](ML_ROADMAP.md#data-availability) for e
 | ID | Title | Type | Effort | Priority | Status |
 |---|---|---|---|---|---|
 | **ML-01** | Scenario enable/disable in config | INFRA | XS | P0 | ✅ Done |
-| **ML-02a** | Breakout detector: single-week explosive rise (7 variants) | MODEL | M | P0 | New |
-| **ML-02b** | Breakout detector: two-week sustained rise (7 variants) | MODEL | M | P1 | New |
-| **ML-02c** | Breakout detector: consecutive-up-day streak (7 variants) | MODEL | M | P1 | New |
+| **ML-12** | **Learning-to-Rank: stock ranking model** | MODEL | L | **P0** | **New** |
+| **ML-12a** | LTR variant: 14-day forward return | MODEL | S | P0 | New |
+| **ML-12b** | LTR variant: 7-day forward return | MODEL | S | P1 | New |
+| **ML-12c** | LTR variant: sector-relative 28-day return | MODEL | S | P1 | New |
+| **ML-02a** | Breakout detector: single-week explosive rise (7 variants) | MODEL | M | P2 | ⛔ Blocked (F1 ≈ 0) |
+| **ML-02b** | Breakout detector: two-week sustained rise (7 variants) | MODEL | M | P2 | ⛔ Blocked (F1 ≈ 0) |
+| **ML-02c** | Breakout detector: consecutive-up-day streak (7 variants) | MODEL | M | P2 | ⛔ Blocked (F1 ≈ 0) |
 | **ML-03** | Pre-breakout signal analysis & feature importance | ANALYSIS | L | P1 | New |
 | **ML-04** | Reversal detector: post-drop recovery | MODEL | M | P2 | New |
 | **ML-05** | Sector-relative breakout detector | MODEL | M | P2 | New |
@@ -99,35 +126,117 @@ window length, gain threshold, and calm-gate strictness. Variants are organised 
 
 ## Execution Order
 
-### Wave 1 — Operational Control (P0)
-1. **ML-01** Scenario enable/disable
-2. **ML-02a** Single-week breakout detector (Tier 1: v1, v3, v6)
-3. → **Train, evaluate AUC, review results together**
+### Wave 0 — Learning-to-Rank (P0, replaces binary classification)
+1. **ML-12** LTR 28-day forward return ranker (base model)
+2. **ML-12a** LTR 14-day variant
+3. → **Validate with NDCG@20 and Spearman rank correlation. If top-20 picks show positive forward return vs universe median, proceed.**
+4. **ML-12b** LTR 7-day variant (if 28d/14d show signal)
+5. **ML-12c** LTR sector-relative variant
 
-### Wave 2 — Broader Horizons (P1)
-4. **ML-07** Earnings catalyst predictor (data exists, highly actionable)
-5. **ML-08** Squeeze setup predictor (FINRA data exists, complements ML-02a)
-6. **ML-02b** Two-week sustained rise (Tier 1: v1)
-7. **ML-02c** Consecutive-up-day streak (Tier 1: v1, v4)
-8. **ML-02a/b/c Tier 2 variants** (02a-v5, 02a-v7, 02b-v2, 02b-v5, 02c-v5) — only if Tier 1 shows signal
-9. **ML-03** Pre-breakout signal analysis (on all trained ML-02 models)
-10. **ML-11** Model staleness monitor
-11. → **Review feature importance, cross-variant comparisons, feed back into scoring engine**
+### Wave 1 — Analysis & Monitoring (P1)
+6. **ML-03** Pre-breakout signal analysis (repurpose as feature importance on LTR models)
+7. **ML-07** Earnings catalyst predictor (reframe as LTR with earnings-window features)
+8. **ML-11** Model staleness monitor
 
-### Wave 3 — Extensions (P2)
-12. **ML-02 Tier 3 variants** (remaining 10 models) — only if Tier 1+2 show signal
-13. **ML-04** Reversal detection (feeds E-15 Dip Investigation)
-14. **ML-09** Score decay predictor (sell signal complement to breakout)
-15. **ML-06** Volume-confirmed breakout (quick variant of ML-02a)
-16. **ML-10** Analyst upgrade cascade (needs TipRanks analyst event depth)
-17. **ML-05** Sector-relative breakout (needs sector ETF price data)
+### Wave 2 — Extensions (P2, only if Wave 0 validates)
+9. **ML-08** Squeeze setup predictor (reframe as ranking context feature)
+10. **ML-02a/b/c** Breakout detectors — only revisit if LTR identifies breakout-correlated features
+
+### Parked (blocked on binary classification failure)
+- **ML-04** Reversal detector
+- **ML-05** Sector-relative breakout
+- **ML-06** Volume-confirmed breakout
+- **ML-09** Score decay predictor
+- **ML-10** Analyst upgrade cascade
 
 ---
 
 ## Sub-Story Details
 
+### ML-12. Learning-to-Rank: Stock Ranking Model
+**Type**: MODEL | **Effort**: L | **Priority**: P0 | **Status**: New
+
+**Why this replaces binary classification**:
+
+The fundamental flaw in all existing models is asking "will this stock rise X%?" — a binary
+question with a 0.3–3.8% positive rate. Any classifier will converge to "predict no" because
+that's 97%+ accurate. The F1 ≈ 0 results prove this conclusively.
+
+Learning-to-Rank (LTR) reframes the question: **"Given 500 stocks today, rank them from
+most to least likely to outperform over the next N days."** This has no class imbalance
+because every stock gets a position in the ranking. The model learns to differentiate
+relative quality, which is exactly what BullMonitor's Q1 needs:
+*"I have 500 euros — which stock should I buy now?"*
+
+**Data advantage**: The ML feature vector uses only event/transaction tables (AnalystRatings,
+ConsensusSnapshots, Dividends, HedgeFundActivity, InsiderTransactions, OptionsActivity,
+StockPrices) — NOT TipRanksRating or ZacksRating snapshots. This gives **5 years of training
+data** (2021-05 to present), not just since April 2025.
+
+**Problem formulation**:
+- **Input**: All 95 features from `MlFeatureVector` for every active stock on a given date
+- **Label**: Continuous forward relative return (stock return − SPY return) over N days
+- **Grouping**: All stocks on the same `SnapshotDate` form one ranking group
+- **Trainer**: `LightGbmRankingTrainer` (LambdaMART) — native ranking objective in ML.NET
+- **Evaluation**: NDCG@20 (are the top-20 picks actually good stocks?) + Spearman correlation
+
+**Variants**:
+
+| ID | Horizon | Label | Hypothesis |
+|---|---|---|---|
+| **ML-12** (base) | 28 days | Return vs SPY | Primary — matches the engine's 2–12 week forward window |
+| **ML-12a** | 14 days | Return vs SPY | Shorter signal — more responsive to catalyst events |
+| **ML-12b** | 7 days | Return vs SPY | Very short term — mostly price momentum driven |
+| **ML-12c** | 28 days | Return vs Sector ETF | Sector-relative — finds within-sector winners |
+
+**Implementation plan**:
+
+1. **New `ILabelStrategy`**: `RankingReturnStrategy` — assigns continuous forward return as label
+   instead of a boolean. Each variant parameterised by (horizonDays, benchmarkType).
+
+2. **New trainer**: `RankingTrainer` (separate from `RisePredictionTrainer`) — uses
+   `LightGbmRankingTrainer` with `GroupIdColumnName = "GroupId"` where GroupId encodes the
+   snapshot date. Walk-forward temporal split identical to existing trainer.
+
+3. **New sidecar metrics**: `NdcgAt20`, `SpearmanCorrelation`, `Top20AvgReturn`,
+   `Bottom20AvgReturn`, `Top20VsUniverseMedian` — replaces AUC/F1 as quality gate.
+
+4. **New contributor**: `RankingScoreContributor : IScoreContributor` — returns the stock's
+   predicted ranking percentile (0–100) as its score. Only re-registers as `IScoreContributor`
+   **after validation proves it adds value** — not before.
+
+5. **Reuse**: Existing `MlFeatureVector`, `FeatureBuilder`, `InferenceRowAdapter`,
+   `IMlTrainingDataQuery`, `MlModelRegistry` all work as-is. The `MlRawTrainingRow` already
+   has `PriceAt7Days`, `PriceAt14Days`, `PriceAt28Days`, `SpyPriceAtSnapshot`, `SpyPriceAt28Days`.
+
+**Validation gate (honest — no shortcuts)**:
+- NDCG@20 ≥ 0.70 on walk-forward test set
+- Top-20 predicted stocks must beat universe median return by ≥ 2 percentage points
+- Spearman rank correlation ≥ 0.10 (weak but meaningful)
+- Validated over ≥ 3 non-overlapping test periods
+- Only then wire as `IScoreContributor` with weight ≤ 0.05
+
+**Why we believe this will work**:
+- No class imbalance — every stock participates in every ranking group
+- LambdaMART is the industry standard for tabular ranking (used at Google, Bing, quant funds)
+- 95 features × ~1000 stocks × ~1200 snapshot dates = ~1.2M training rows with natural grouping
+- The existing feature set (analyst events, insider buys, options flow, momentum) contains
+  signals that differentiate relative performance — the current hand-crafted scoring engine
+  already proves these features have predictive power for ranking
+
+**Acceptance criteria**:
+- [ ] `RankingReturnStrategy` assigns continuous forward return as label
+- [ ] `RankingTrainer` uses `LightGbmRankingTrainer` with temporal walk-forward split
+- [ ] Sidecar reports NDCG@20, Spearman correlation, and top-20 vs median return
+- [ ] 28-day base model trained and evaluated
+- [ ] Results compared against random ranking baseline
+- [ ] Model NOT wired into scoring engine until validation gate is passed
+- [ ] At least 14-day variant (ML-12a) also trained for horizon comparison
+
+---
+
 ### ML-01. Scenario Enable/Disable in Config
-**Type**: INFRA | **Effort**: XS | **Priority**: P0 | **Status**: New
+**Type**: INFRA | **Effort**: XS | **Priority**: P0 | **Status**: ✅ Done
 
 **Problem**: All `ILabelStrategy` implementations are always active during training.
 During development of new scenarios, stale or experimental strategies consume training time

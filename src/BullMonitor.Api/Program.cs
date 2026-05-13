@@ -1,14 +1,12 @@
 using System.Text.Json.Serialization;
 using BullMonitor.Api.Endpoints;
-using BullMonitor.Api.Extensions;
-using BullMonitor.Api.Services;
 using BullMonitor.Application.Extensions;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.ML.Extensions;
-using BullMonitor.Services.Stock.Extensions;
+using BullMonitor.Services.Stock.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,9 +16,9 @@ builder.AddServiceDefaults();
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddMiningProviders(builder.Configuration);
-builder.Services.AddStockServices(builder.Configuration);
-builder.Services.AddHostedService<StartupSyncService>();
+// SyncProgressService is needed for score snapshot/backfill progress tracking.
+// All import/sync services run in SyncWorker — the frontend proxy routes /api/sync/* there.
+builder.Services.AddSingleton<SyncProgressService>();
 
 // When running via AppHost, Aspire injects the Redis connection string.
 // When running standalone (F5 without AppHost), fall back to in-memory distributed cache.
@@ -34,7 +32,7 @@ builder.Services
     .AddDataContext(builder.Configuration)
     .AddDatabaseSeeding(builder.Configuration)
     .AddStockAnalysis(builder.Configuration)
-    .AddApplication()
+    .AddApplicationQueries()
     .AddMlScoring(builder.Configuration)
     .AddOpenApi();
 
@@ -62,12 +60,13 @@ app.MapDefaultEndpoints();
 
 app.MapAnalysisEndpoints();
 app.MapStockEndpoints();
-app.MapSyncEndpoints();
 app.MapPortfolioEndpoints();
 app.MapReferenceEndpoints();
 app.MapRateEndpoints();
 app.MapMacroEndpoints();
 app.MapMlEndpoints();
-app.MapSeedEndpoints();
+
+// Sync, ML training, and seed endpoints are served by SyncWorker and MlWorker respectively.
+// The frontend proxy routes /api/sync/* → SyncWorker:5001, /api/ml/train* → MlWorker:5002.
 
 await app.RunAsync();

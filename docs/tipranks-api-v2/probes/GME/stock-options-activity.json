@@ -1,0 +1,5128 @@
+{
+  "_meta": {
+    "take": 28,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-12T20:32:41.215Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "consumercyclical"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "GME",
+        "company": {
+          "name": "GameStop",
+          "fullName": "GameStop Corp",
+          "address": "625 Westport Parkway, Grapevine, TX, 76051, US",
+          "ceo": "Ryan Cohen",
+          "tradeOn": "us",
+          "employees": 6000,
+          "isomic": "xnys",
+          "sector": "consumercyclical",
+          "followers": 11968,
+          "industry": "Specialty Retail",
+          "isin": "US36467W1099",
+          "description": "GameStop Corp., a specialty retailer, provides games and entertainment products through its e-commerce properties and various stores in the United States, Canada, Australia, and Europe. The company sells new and pre-owned gaming platforms; accessories, such as controllers, gaming headsets, virtual reality products, and memory cards; new and pre-owned gaming software; and in-game digital currency, digital downloadable content, and full-game downloads. It also sells collectibles comprising licensed merchandise primarily related to the gaming, television, and movie industries, as well as pop culture themes. As of January 29, 2022, the company operated 4,573 stores and ecommerce sites under the GameStop, EB Games, and Micromania brands; and 50 pop culture themed stores that sell collectibles, apparel, gadgets, electronics, toys, and other retail products under the Zing Pop Culture brand, as well as offers Game Informer, a print and digital video game publication featuring reviews of new releases, previews of the big titles on the horizon, and coverage of the latest developments in the gaming industry. The company was formerly known as GSC Holdings Corp. GameStop Corp. was founded in 1996 and is headquartered in Grapevine, Texas.",
+          "website": "https://www.gamestop.com",
+          "websiteCategory": "ec",
+          "isSecondary": false,
+          "incomeSources": "GameStop primarily makes money by selling merchandise, with revenue recognized largely at the point of sale through its retail stores and online channels. Key revenue streams include: (1) Video game hardware and accessories: sales of new and pre-owned consoles, controllers, headsets, peripherals, and related add-ons; (2) Video game software: sales of new and pre-owned physical game titles and, where applicable, digital products and codes sold through its channels; (3) Collectibles: sales of licensed merchandise such as figures, apparel, and other pop-culture/gaming-themed products. A notable contributor to gross profit historically has been the trade-in and resale model for pre-owned products (customers trade in used games/hardware for store credit or cash, which GameStop then resells at a margin). The company also earns revenue from ancillary items tied to retail operations (e.g., certain service offerings, warranties/protection plans, and similar in-store/online attach products), but specific breakdowns or partner terms are null if not publicly detailed in the requested context. Significant factors affecting earnings typically include consumer demand for console cycles, new game release schedules, pricing and promotional intensity, the mix of new vs. pre-owned products, and the ongoing shift of the industry toward digital distribution, which can reduce demand for physical media and related trade-ins.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "GameStop Corp"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": -0.15867828612926643,
+            "price": 27.54,
+            "range": {
+              "high": 35.81,
+              "low": 19.93,
+              "lossBelowHigh": 0.3529740296006702,
+              "gainAboveLow": 0.1625689914701456
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.028104026845637505,
+            "price": 23.84
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.0457166392092257,
+            "price": 23.17,
+            "volume": 14853040,
+            "dollarVolume": 344144936,
+            "priceUSD": 23.17,
+            "priceChange": -1.1099999999999994
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": -0.3691805063980397,
+            "price": 36.73
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.0021533161068043568,
+            "price": 23.22
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": -0.04295745559686077,
+            "price": 24.21
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": 0.08018648018648031,
+            "price": 21.45
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 2.814814814814815,
+            "price": 5.67
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": 0.10967432950191584,
+            "price": 20.88
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.005059797608095651,
+            "price": 21.74
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.3552631578947367,
+            "price": 15.96
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.0535801266439356,
+            "price": 20.53
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.15388446215139462,
+            "price": 20.08
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": -0.394999999999996,
+              "percent": -0.011836979322744863
+            },
+            "price": 32.975,
+            "lastTrade": "2025-01-08T14:30:00.000Z",
+            "volume": 414163
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:02.000Z",
+            "change": {
+              "percent": -0.025019857029388363,
+              "amount": -0.629999999999999
+            },
+            "price": 24.55,
+            "ask": 0,
+            "bid": 0,
+            "volume": 8161048
+          },
+          "tradeTime": "close",
+          "after": {
+            "change": {
+              "amount": -0.07000000000000028,
+              "percent": -0.0028513238289205817
+            },
+            "lastTrade": "2026-04-17T23:59:33.000Z",
+            "price": 24.48,
+            "volume": 668147
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "GME",
+        "news": {
+          "keywords": [
+            {
+              "weight": 9,
+              "text": "bought more Bitcoin"
+            },
+            {
+              "weight": 24,
+              "text": "fell short of Wall Street expectations"
+            },
+            {
+              "weight": 12,
+              "text": "jumped to $972 million"
+            },
+            {
+              "weight": 9,
+              "text": "posted its third-quarter results"
+            },
+            {
+              "weight": 4,
+              "text": "posted otherworldly gains in 2021"
+            },
+            {
+              "weight": 9,
+              "text": "trailing 12 months"
+            }
+          ],
+          "mediaCoverage": [
+            {
+              "buy": 2,
+              "sell": 1,
+              "neutral": 9,
+              "date": "2026-04-12T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 1,
+              "date": "2026-04-05T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-03-29T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 7,
+              "neutral": 19,
+              "date": "2026-03-22T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 8,
+              "date": "2026-03-15T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 1,
+              "neutral": 3,
+              "date": "2026-03-08T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2026-03-01T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-02-22T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2026-02-15T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 3,
+              "date": "2026-02-08T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 2,
+              "neutral": 2,
+              "date": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "buy": 21,
+              "sell": 2,
+              "neutral": 5,
+              "date": "2026-01-25T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 1,
+              "neutral": 6,
+              "date": "2026-01-18T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-01-11T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 7,
+              "neutral": 5,
+              "date": "2026-01-04T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2025-12-28T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2025-12-21T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 4,
+              "date": "2025-12-14T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 18,
+              "date": "2025-12-07T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 8,
+              "date": "2025-11-30T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 1,
+              "date": "2025-11-23T00:00:00.000Z"
+            }
+          ],
+          "news": [
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-85-thefly-news",
+              "date": "2026-04-17T14:35:24.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.85%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8798810/allbirds-surges-582-then-drops-31-after-ai-rebrand-pivot",
+              "date": "2026-04-16T19:56:00.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Allbirds Surges 582% Then Drops 31% After AI Rebrand Pivot",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bullish-flow-in-gamestop-with-shares-up-2-04-thefly-news",
+              "date": "2026-04-16T18:05:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bullish flow in GameStop with shares up 2.04%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/16/retail-traders-pile-into-allbirds-after-odd-ai-pivot-history-shows-it-wont-end-well.html",
+              "date": "2026-04-16T15:47:09.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Retail traders pile into Allbirds after odd AI pivot. History shows it won\u0027t end well",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8796341/insider-sell-mark-robinson-sells-shares-of-gamestop-corp-gme",
+              "date": "2026-04-16T01:01:49.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Insider Sell: Mark Robinson Sells Shares of GameStop Corp (GME)",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/ais-most-dangerous-moment",
+              "date": "2026-04-16T00:34:42.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "AI\u2019s Most Dangerous Moment",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-call-volume-above-normal-and-directionally-bullish-thefly-news",
+              "date": "2026-04-15T14:25:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.thestreet.com/investing/stocks/gamestops-latest-launch-caught-everyone-by-surprise",
+              "date": "2026-04-15T11:37:00.000Z",
+              "siteName": "TheStreet.com",
+              "sentiment": "neutral",
+              "title": "GameStop\u2019s latest launch caught everyone by surprise",
+              "site": "https://www.thestreet.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8792501/gamestop-gme-launches-digital-trading-card-platform-power-packs",
+              "date": "2026-04-14T15:57:41.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Launches Digital Trading Card Platform Power Packs",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-launches-power-packs-for-digital-trading-cards-thefly-news",
+              "date": "2026-04-14T12:20:13.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop launches Power Packs for digital trading cards",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/spacex-could-be-ultimate-meme-stock-investors-should-avoid-unprecedented-ipo",
+              "date": "2026-04-12T11:26:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "SpaceX Could Be the Ultimate Meme Stock. Investors Should Avoid This Unprecedented IPO.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestops-cash-reserves-hit-9-billion-wall-street-analysts-are-skeptical-about-its",
+              "date": "2026-04-12T06:50:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "GameStop\u0027s Cash Reserves Hit $9 Billion, but Wall Street Analysts Are Skeptical About Its Potential",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-13-thefly-news",
+              "date": "2026-04-08T20:10:44.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.13%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-stockpiling-cash-here-are-3-big-moves-company-could-make-2026",
+              "date": "2026-04-08T07:35:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Is Stockpiling Cash. Here Are 3 Big Moves the Company Could Make in 2026.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-reportedly-considering-acquisition-could-be-transformational-business-heres-what",
+              "date": "2026-04-06T11:37:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Is Reportedly Considering an Acquisition That Could be \u0022Transformational\u0022 for the Business. Here\u0027s What We Know.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/carnival-gamestop-c3-ai-arista-lululemon-insider-shake-up",
+              "date": "2026-04-04T13:00:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Carnival, GameStop, C3.ai, Arista, Lululemon Insider Shake-Up",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-insiders-quietly-cash-out-in-twin-stock-moves-insider-trading-news",
+              "date": "2026-04-04T02:03:46.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Insiders Quietly Cash Out in Twin Stock Moves",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-up-0-2-thefly-news",
+              "date": "2026-04-01T16:14:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares up 0.2%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-revenue-down-should-investors-consider-buying-famous-meme-stock-dip",
+              "date": "2026-03-31T18:25:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Revenue Is Down. Should Investors Consider Buying the Famous Meme Stock on the Dip?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-11-thefly-news",
+              "date": "2026-03-27T20:31:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.11%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/27/sony-playstation-5-ps5-price-rise.html",
+              "date": "2026-03-27T14:08:46.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Sony hikes PS5 prices by up to $150 citing \u0027pressures\u0027 in global economy",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/26/stocks-making-the-biggest-moves-midday-meta-bby-app-smg.html",
+              "date": "2026-03-26T16:51:26.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: Meta, Best Buy, AppLovin, Scotts Miracle-Gro and more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/crypto-currents-mara-sells-1-1b-in-bitcoin-to-retire-debt-thefly-news",
+              "date": "2026-03-26T15:45:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Crypto Currents: MARA sells $1.1B in Bitcoin to retire debt",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-swap-position-signals-deal-prep-in-motion-says-gordon-haskett-thefly-news",
+              "date": "2026-03-26T13:55:50.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop swap position signals deal prep \u2018in motion,\u2019 says Gordon Haskett",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-revenue-fell-14-fourth-quarter-here-are-3-more-reasons-investors-should-steer",
+              "date": "2026-03-25T22:26:29.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "GameStop Revenue Fell 14% in the Fourth Quarter. Here Are 3 More Reasons Investors Should Steer Clear of This Meme Stock.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestops-q4-earnings-prove-the-rise-of-pc-gaming-is-bad-for-gme-stock",
+              "date": "2026-03-25T14:14:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop\u2019s Q4 Earnings Prove the Rise of PC Gaming Is Bad for GME Stock",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1089498/gamestop-posts-mixed-results-for-fiscal-fourth-quarter-1089498.html",
+              "date": "2026-03-25T13:47:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "neutral",
+              "title": "GameStop posts mixed results for fiscal fourth quarter",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8741116/gamestop-revenue-slides-as-digital-shift-deepens",
+              "date": "2026-03-25T12:52:58.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "negative",
+              "title": "GameStop Revenue Slides as Digital Shift Deepens",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740890/decoding-gamestop-corp-gme-a-strategic-swot-insight",
+              "date": "2026-03-25T05:01:01.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Decoding GameStop Corp (GME): A Strategic SWOT Insight",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/closing-bell-movers-kb-home-slips-on-earnings-miss-thefly-news",
+              "date": "2026-03-24T23:30:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Closing Bell Movers: KB Home slips on earnings miss",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740627/gamestop-gme-reports-earnings-beat-despite-revenue-decline",
+              "date": "2026-03-24T22:55:26.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Earnings Beat Despite Revenue Decline",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740592/gamestop-gme-reports-strong-earnings-with-11b-revenue",
+              "date": "2026-03-24T22:00:20.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Strong Earnings with $1.1B Revenue",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740444/gamestop-gme-reports-strong-q4-earnings-despite-revenue-decline",
+              "date": "2026-03-24T21:59:33.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Strong Q4 Earnings Despite Revenue Decline",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740434/gamestop-gme-reports-q4-earnings-with-improved-profitability",
+              "date": "2026-03-24T21:56:18.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Q4 Earnings with Improved Profitability",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-posts-higher-profitability-despite-lower-quarterly-sales",
+              "date": "2026-03-24T20:36:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Posts Higher Profitability Despite Lower Quarterly Sales",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-corp-bottom-line-declines-q4",
+              "date": "2026-03-24T20:31:43.000Z",
+              "siteName": "rttnews",
+              "sentiment": "negative",
+              "title": "GameStop Corp. Bottom Line Declines In Q4",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-reports-adjusted-q4-eps-49c-vs-30c-last-year-thefly-news",
+              "date": "2026-03-24T20:14:23.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop reports adjusted Q4 EPS 49c vs. 30c last year",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gme-earnings-gamestop-stock-gains-after-topping-q4-profit-expectations",
+              "date": "2026-03-24T20:09:03.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GME Earnings: GameStop Stock Gains after Topping Q4 Profit Expectations",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-reports-q4-eps-22c-vs-29c-last-year-thefly-news",
+              "date": "2026-03-24T20:06:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop reports Q4 EPS 22c vs. 29c last year",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-down-5-at-21-70-after-q4-results-thefly-news",
+              "date": "2026-03-24T20:05:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop down 5% at $21.70 after Q4 results",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/24/home-depot-makes-another-pro-deal-plus-whats-behind-cornings-big-rally.html",
+              "date": "2026-03-24T18:55:17.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Home Depot makes another pro deal \u2014 plus, what\u0027s behind Corning\u0027s big rally",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-options-imply-6-7-move-in-share-price-post-earnings-thefly-news",
+              "date": "2026-03-24T17:05:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop options imply 6.7% move in share price post-earnings",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8739716/gamestop-gme-options-activity-suggests-bullish-sentiment-ahead-of-q4-report",
+              "date": "2026-03-24T15:58:10.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Options Activity Suggests Bullish Sentiment Ahead of Q4 Report",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/options-volatility-and-implied-earnings-moves-today-march-24-2026",
+              "date": "2026-03-24T12:05:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Options Volatility and Implied Earnings Moves Today, March 24, 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/23/tuesdays-big-stock-stories-whats-likely-to-move-the-market.html",
+              "date": "2026-03-23T23:21:24.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Tuesday\u0027s big stock stories: What\u2019s likely to move the market in the next trading session",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8736730/gamestop-gme-awaits-q4-earnings-amid-ma-speculation",
+              "date": "2026-03-23T21:56:19.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Awaits Q4 Earnings Amid M\u0026A Speculation",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/options-volatility-and-implied-earnings-moves-this-week-march-23-march-27-2026",
+              "date": "2026-03-23T12:00:57.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Options Volatility and Implied Earnings Moves This Week, March 23 \u2013 March 27, 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-will-report-q4-earnings-tomorrow-what-to-expect-from-the-meme-stock",
+              "date": "2026-03-23T05:11:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Will Report Q4 Earnings Tomorrow: What to Expect from the Meme Stock?",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/22/here-are-4-big-things-were-watching-in-the-stock-market-this-week.html",
+              "date": "2026-03-22T22:29:26.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here are 4 big things we\u0027re watching in the stock market this week",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8734154/gamestop-gme-eyes-major-acquisition-amid-earnings-anticipation",
+              "date": "2026-03-22T15:55:20.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Eyes Major Acquisition Amid Earnings Anticipation",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/pre-earnings/gamestop-corp-gme-q4-earnings-cheat-sheet-pre-earnings-news",
+              "date": "2026-03-22T09:00:18.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Corp (GME) Q4 Earnings Cheat Sheet",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/is-gamestop-stock-gme-a-buy-ahead-of-q4-earnings",
+              "date": "2026-03-20T18:01:29.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Is GameStop Stock (GME) a Buy Ahead of Q4 Earnings?",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-heads-into-q4-earnings-with-strong-cash-and-big-questions",
+              "date": "2026-03-20T08:18:22.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Heads into Q4 Earnings With Strong Cash and Big Questions",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-down-1-99-thefly-news",
+              "date": "2026-03-19T18:06:11.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares down 1.99%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/19/openclaw-demand-in-china-is-driving-up-the-price-of-secondhand-macbooks.html",
+              "date": "2026-03-19T11:02:11.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "OpenClaw demand in China is driving up the price of used MacBooks",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-74-thefly-news",
+              "date": "2026-03-18T18:07:39.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.74%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/opendoor-technologies-stock-down-50-it-finally-time-buy",
+              "date": "2026-03-18T16:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "Opendoor Technologies Stock Is Down 50%. Is It Finally Time to Buy?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/03/18/has-gme-been-a-good-buy-before-earnings",
+              "date": "2026-03-18T10:15:48.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "Has GME been a good buy before earnings?",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-25-thefly-news",
+              "date": "2026-03-17T17:15:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.25%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-11-thefly-news",
+              "date": "2026-03-16T16:10:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.11%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/16/oil-crude-iran-war-retailers-meme.html",
+              "date": "2026-03-16T08:02:05.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Oil\u2019s war-driven volatility pulls in record retail money, fueling \u0027meme-style\u0027 trading",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/how-much-lower-can-opendoor-technologies-stock-go",
+              "date": "2026-03-14T12:01:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "How Much Lower Can Opendoor Technologies Stock Go?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/commentary/2883354/gamestop-s-second-act-a-stroke-of-luck-a-hoard-of-cash",
+              "date": "2026-03-12T20:55:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "GameStop\u0027s Second Act: A Stroke of Luck \u0026 a Hoard of Cash",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/11/microsoft-plans-to-ship-prototype-of-next-xbox-to-developers-in-2027.html",
+              "date": "2026-03-11T18:30:41.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Microsoft plans to ship prototype of next Xbox console to developers in 2027",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-up-0-9-thefly-news",
+              "date": "2026-03-11T14:15:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares up 0.9%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-01-thefly-news",
+              "date": "2026-03-09T17:30:37.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.01%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/insiders-bullish-certain-holdings-buzz-1",
+              "date": "2026-03-09T13:38:35.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Insiders Bullish on Certain Holdings of BUZZ",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/notable-tuesday-option-activity-corz-gme-hrow",
+              "date": "2026-03-03T20:20:35.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Notable Tuesday Option Activity: CORZ, GME, HROW",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.economies.com/stocks/united-states-analysis/gamestop-price-surrounded-with-positive-pressures---forecast-today---03-03-2026-125262",
+              "date": "2026-03-03T12:32:12.000Z",
+              "siteName": "Economies.com",
+              "sentiment": "positive",
+              "title": "Gamestop price surrounded with positive pressures - Forecast today - 03-03-2026",
+              "site": "https://www.economies.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shareslittle-changed-thefly-news",
+              "date": "2026-03-02T19:20:32.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shareslittle changed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/berkshire-hathaways-last-buys-warren-buffett-ceo",
+              "date": "2026-03-02T15:41:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "Berkshire Hathaway\u0027s Last Buys With Warren Buffett as CEO",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/american-bitcoin-bleeds-59-million-as-the-trump-familys-crypto-bet-hits-a-wall",
+              "date": "2026-02-26T14:32:45.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "American Bitcoin Bleeds $59 Million as the Trump Family\u2019s Crypto Bet Hits a Wall",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/you-wont-believe-what-most-searched-stocks-are",
+              "date": "2026-02-26T04:29:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "You Won\u0027t Believe What the Most Searched Stocks Are",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-59-thefly-news",
+              "date": "2026-02-24T19:20:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.59%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/notable-monday-option-activity-gme-okta-asth",
+              "date": "2026-02-23T20:32:11.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Notable Monday Option Activity: GME, OKTA, ASTH",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/21/hasbro-vs-mattel-toy-industry-pressures-make-digital-the-star.html",
+              "date": "2026-02-21T13:00:01.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Under mounting toy pressures, Hasbro has a secret sauce that Mattel hasn\u0027t matched",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-1-53-thefly-news",
+              "date": "2026-02-20T19:35:20.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 1.53%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8607958/gamestops-gme-options-activity-highlights-mixed-sentiment",
+              "date": "2026-02-11T22:07:10.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop\u0027s (GME) Options Activity Highlights Mixed Sentiment",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-52-thefly",
+              "date": "2026-02-11T21:31:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.52%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/circana-projects-u-s-video-game-industry-spending-to-rise-3-to-62-8b-in-2026-thefly",
+              "date": "2026-02-11T17:55:42.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Circana projects U.S. video game industry spending to rise 3% to $62.8B in 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-down-1-74-thefly",
+              "date": "2026-02-09T19:35:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares down 1.74%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/05/silver-resumes-its-slide-plunging-12percent-after-short-lived-rebound.html",
+              "date": "2026-02-05T04:53:31.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Silver resumes its slide, plunging 13%, after short-lived rebound",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8582320/gamestop-gme-faces-impact-from-bitcoin-valuation-drop",
+              "date": "2026-02-04T17:56:54.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "negative",
+              "title": "GameStop (GME) Faces Impact from Bitcoin Valuation Drop",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/03/gamestop-in-2026-how-silver-market-has-morphed-into-meme-trading-.html",
+              "date": "2026-02-03T04:36:02.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Is silver a meme trade? How the metal became \u0027GameStop in 2026\u0027",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/02/store-openings-and-closures-2026-dollar-general-aldi-gamestop.html",
+              "date": "2026-02-02T22:32:20.000Z",
+              "siteName": "CNBC",
+              "sentiment": "negative",
+              "title": "Here are the retailers with the most store openings and closures planned for 2026",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8574741/gamestop-gme-eyes-major-ma-moves-under-ceo-cohen",
+              "date": "2026-02-02T19:55:46.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Eyes Major M\u0026A Moves Under CEO Cohen",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8574146/gamestop-gme-surges-amid-speculation-on-ryan-cohens-ma-strategy",
+              "date": "2026-02-02T15:58:15.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Surges Amid Speculation on Ryan Cohen\u0027s M\u0026A Strategy",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8570627/gamestop-gme-eyes-major-acquisition-to-transform-future",
+              "date": "2026-01-31T14:55:49.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Eyes Major Acquisition to Transform Future",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/ibm-pg-gamestop-crispr-agnc-insider-moves-exposed",
+              "date": "2026-01-31T13:00:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "IBM, P\u0026G, GameStop, Crispr, AGNC: Insider Moves Exposed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-ceo-tells-cnbc-company-seeking-very-big-acquisition-thefly",
+              "date": "2026-01-30T19:55:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop CEO tells CNBC company seeking \u2018very big\u2019 acquisition",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/30/gamestop-ceo-ryan-cohen-targets-consumer-mega-deal.html",
+              "date": "2026-01-30T19:36:21.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "GameStop\u0027s Ryan Cohen eyes \u0027very big\u0027 consumer megadeal that could increase company\u0027s value tenfold",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/morning-news-wrap-up-fridays-biggest-stock-market-stories-jan-30th",
+              "date": "2026-01-30T18:00:43.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning News Wrap-Up: Friday\u2019s Biggest Stock Market Stories!",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/30/retail-investors-meme-stocks-gamestop-wall-street.html",
+              "date": "2026-01-30T17:53:24.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "The hottest retail investor picks since the meme stock craze shook up Wall Street",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/midday-fly-by-warsh-nominated-for-fed-chair-apple-reports-q1-beat-thefly",
+              "date": "2026-01-30T17:01:13.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Midday Fly By: Warsh nominated for Fed chair, Apple reports Q1 beat",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-jumps-as-ryan-cohen-eyes-massive-deal-to-escape-meme-stock-past",
+              "date": "2026-01-30T16:14:45.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Jumps as Ryan Cohen Eyes Massive Deal to Escape Meme-Stock Past",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-call-volume-above-normal-and-directionally-bullish-thefly-4",
+              "date": "2026-01-30T15:05:18.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-ceo-looking-at-major-acquisition-of-publicly-traded-company-wsj-says-thefly",
+              "date": "2026-01-30T11:26:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop CEO looking at major acquisition of publicly traded company, WSJ says",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/crypto-currents-tech-giants-and-regulators-shape-digital-asset-infrastructure-thefly",
+              "date": "2026-01-29T18:21:34.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Crypto Currents: Tech giants and regulators shape digital asset infrastructure",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/29/gamestop-meme-stocks-retail-investors-wall-street-young-investors.html",
+              "date": "2026-01-29T14:54:30.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "GameStop mania fed off investor angst \u2014 unease that continues to fuel \u0027gamblifying\u0027 of investing",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.businessinsider.com/gamestop-stock-business-michael-burry-investment-bull-case-ryan-cohen-2026-1",
+              "date": "2026-01-28T10:40:01.000Z",
+              "siteName": "Markets Insider",
+              "sentiment": "positive",
+              "title": "Now that Michael Burry is buying in, is it finally time to start taking GameStop seriously?",
+              "site": "https://www.businessinsider.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/27/5-things-to-know-before-the-stock-market-opens.html",
+              "date": "2026-01-27T13:30:31.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "Uncle Sam\u0027s rare earth stake, Nike layoffs, five years of meme stocks and more in Morning Squawk",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/27/gamestop-meme-stocks-retail-investors-wall-street.html",
+              "date": "2026-01-27T11:21:36.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Five years after the GameStop mania, retail investors have become a force Wall Street can\u2019t ignore",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-insider-just-made-a-bold-move-on-wall-street-insider-trading-2",
+              "date": "2026-01-27T02:01:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Insider Just Made a Bold Move on Wall Street",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.businessinsider.com/gamestop-stock-michael-burry-big-short-meme-stocks-gme-amc-2026-1",
+              "date": "2026-01-26T20:34:49.000Z",
+              "siteName": "Markets Insider",
+              "sentiment": "positive",
+              "title": "Michael Burry says he\u0027s been buying GameStop shares, and it\u0027s not a bet on more meme-stock mania",
+              "site": "https://www.businessinsider.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/michael-burry-goes-all-in-on-gamestop-gme-heres-what-it-means-for-investors",
+              "date": "2026-01-26T18:47:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Michael Burry Goes All In on GameStop (GME). Here\u2019s What It Means for Investors",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/26/gamestop-shares-move-higher-after-michael-burry-says-hes-been-buying-the-stock.html",
+              "date": "2026-01-26T17:51:36.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "GameStop shares move higher after Michael Burry says he\u0027s been buying the stock",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/26/stocks-making-the-biggest-moves-midday-gme-bah-cvi-crwv-.html",
+              "date": "2026-01-26T17:45:06.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: GameStop, Booz Allen, CVR Energy, CoreWeave \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552188/gamestop-gme-rises-7-following-michael-burrys-endorsement",
+              "date": "2026-01-26T17:30:08.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Rises 7% Following Michael Burry\u0027s Endorsement",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552182/gamestop-gme-shares-climb-following-michael-burrys-investment",
+              "date": "2026-01-26T17:27:55.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Shares Climb Following Michael Burry\u0027s Investment",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552180/gamestop-gme-sees-stock-surge-following-investor-support",
+              "date": "2026-01-26T17:27:03.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Sees Stock Surge Following Investor Support",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/catalyst/why-gamestop-stock-is-suddenly-surging-again",
+              "date": "2026-01-26T17:20:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Why GameStop Stock Is Suddenly Surging Again",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-jumps-after-michael-burry-announces-long-term-position-thefly",
+              "date": "2026-01-26T17:15:23.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop jumps after Michael Burry announces \u2018long-term\u2019 position",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-surges-after-michael-burry-reveals-hes-buying-shares",
+              "date": "2026-01-26T17:14:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Surges after Michael Burry Reveals He\u2019s Been Buying Shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-rallies-after-michael-burry-announces-long-position-thefly",
+              "date": "2026-01-26T17:10:30.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop rallies after Michael Burry announces long position",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-jumps-7-to-24-66-after-michael-burry-says-buying-shares-thefly",
+              "date": "2026-01-26T17:05:31.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop jumps 7% to $24.66 after Michael Burry says buying shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/ceo-ryan-cohen-just-bought-10-million-gamestop-stock-it-time-give-meme-stock-another-look",
+              "date": "2026-01-25T01:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "CEO Ryan Cohen Just Bought $10 Million of GameStop Stock. Is it Time to Give This Meme Stock Another Look?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/gamestop-soars-as-ryan-cohen-doubles-down",
+              "date": "2026-01-24T14:02:42.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Soars as Ryan Cohen Doubles Down",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/costco-strategy-snap-delta-gamestop-insider-moves-exposed",
+              "date": "2026-01-24T13:00:22.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Costco, Strategy, Snap, Delta, GameStop: Insider Moves Exposed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-executive-makes-bold-multimillion-dollar-move-insider-trading",
+              "date": "2026-01-23T02:02:02.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Executive Makes Bold Multimillion-Dollar Move",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/22/stocks-making-the-biggest-moves-midday-ge-pg-ntrs-meta.html",
+              "date": "2026-01-22T17:57:42.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: GE Aerospace, Procter \u0026 Gamble, Northern Trust, Meta \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/u-s-video-game-spending-rose-3-y-y-in-december-says-circana-thefly",
+              "date": "2026-01-22T17:01:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "U.S. video game spending rose 3% y/y in December, says Circana",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/morning-movers-abbott-and-mccormick-sink-following-fourth-quarter-results-thefly",
+              "date": "2026-01-22T13:55:34.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning Movers: Abbott and McCormick sink following fourth quarter results",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/22/stocks-making-the-biggest-moves-premarke-.html",
+              "date": "2026-01-22T12:40:23.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves premarket: Procter \u0026 Gamble, Mobileye, McCormick, GameStop \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/gamestop-director-makes-bold-new-bet-on-the-companys-future-insider-trading",
+              "date": "2026-01-22T02:01:59.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Director Makes Bold New Bet on the Company\u2019s Future",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-chairman-ryan-cohen-buys-additional-500k-shares-thefly",
+              "date": "2026-01-21T21:30:54.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop chairman Ryan Cohen buys additional 500K shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/morning-news-wrap-up-wednesdays-biggest-stock-market-stories-jan-21st",
+              "date": "2026-01-21T17:18:55.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning News Wrap-Up: Wednesday\u2019s Biggest Stock Market Stories!",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-is-expected-to-close-470-stores-by-end-of-january",
+              "date": "2026-01-21T17:07:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Is Expected to Close 470 Stores by End of January",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-surges-on-ceo-ryan-cohens-massive-share-purchase",
+              "date": "2026-01-21T13:59:57.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Surges on CEO Ryan Cohen\u2019s Massive Share Purchase",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/mcdonalds-delta-rocket-lab-gamestop-applied-digital-insider-shock",
+              "date": "2026-01-17T13:01:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "McDonald\u2019s, Delta, Rocket Lab, GameStop, Applied Digital Insider Shock",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/game-on-gta-vi-delay-rumors-spread-despite-no-reporting-thefly",
+              "date": "2026-01-13T17:31:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Game On: \u2018GTA VI\u2019 delay rumors spread despite no reporting",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-0-31-thefly",
+              "date": "2026-01-13T17:25:24.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 0.31%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-stuck-in-neutral-as-sluggish-execution-takes-its-toll",
+              "date": "2026-01-13T00:50:00.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Stock (GME) \u2018Stuck in Neutral\u2019 as Sluggish Execution Takes Its Toll",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/snowflake-caterpillar-gamestop-viking-sunrun-insider-shake-up",
+              "date": "2026-01-10T13:00:39.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Snowflake, Caterpillar, GameStop, Viking, Sunrun Insider Shake-Up",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-closes-hundreds-of-stores-polygon-reports-thefly",
+              "date": "2026-01-09T17:35:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop closes hundreds of stores, Polygon reports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/will-latest-ceo-pay-package-rescue-gamestop-stock",
+              "date": "2026-01-09T08:05:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "Will the Latest CEO Pay Package Rescue GameStop Stock?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-seeks-shareholder-approval-for-ryan-cohen-award",
+              "date": "2026-01-08T22:49:21.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Seeks Shareholder Approval for Ryan Cohen Award",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-rallies-ceo-pay-news-isnt-the-only-trigger",
+              "date": "2026-01-08T03:59:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Rallies \u2014 CEO Pay News Isn\u2019t the Only Trigger",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-ties-ryan-cohens-pay-100-bln-market-cap-bet",
+              "date": "2026-01-07T22:30:36.000Z",
+              "siteName": "rttnews",
+              "sentiment": "negative",
+              "title": "GameStop Ties Ryan Cohen\u0027s Pay To A $100 Bln Market Cap Bet",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1085275/dow-falls-s-p-holds-steady-as-adp-payrolls-fall-short-of-estimates-1085275.html",
+              "date": "2026-01-07T19:42:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "positive",
+              "title": "Dow falls, S\u0026P holds steady as ADP payrolls fall short of estimates",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.economies.com/stocks/united-states-analysis/gamestop-price-tries-to-vent-off-oversold-saturation---forecast-today---07-01-2026-123917",
+              "date": "2026-01-07T18:29:32.000Z",
+              "siteName": "Economies.com",
+              "sentiment": "negative",
+              "title": "Gamestop price tries to vent off oversold saturation - Forecast today - 07-01-2026",
+              "site": "https://www.economies.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-3-85-thefly",
+              "date": "2026-01-07T18:15:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 3.85%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/stocks-making-the-biggest-moves-midday-deck-amgn-wdc.html",
+              "date": "2026-01-07T17:20:08.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: Deckers Outdoor, Amgen, Western Digital, Ventyx Biosciences \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1085290/gamestop-shares-jump-as-35b-ceo-pay-plan-unveiled-1085290.html",
+              "date": "2026-01-07T16:50:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "positive",
+              "title": "GameStop shares jump as $35B CEO pay plan unveiled",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/ryan-cohen-could-be-in-for-a-big-payday-but-he-has-to-grow-meme-darling-gamestop-to-100-billion.html",
+              "date": "2026-01-07T14:12:57.000Z",
+              "siteName": "CNBC",
+              "sentiment": "negative",
+              "title": "Ryan Cohen could be in for a big payday, but he has to grow meme darling GameStop to $100 billion",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/morning-movers-gamestop-up-after-granting-stock-option-award-to-cohen-thefly",
+              "date": "2026-01-07T14:00:25.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning Movers: GameStop up after granting stock option award to Cohen",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/stocks-making-the-biggest-moves-premarket-mbly-gme-cvx.html",
+              "date": "2026-01-07T12:22:50.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves premarket: Mobileye, GameStop, Chevron \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-grants-ryan-cohen-performance-based-stock-option-package",
+              "date": "2026-01-07T11:47:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Grants Ryan Cohen Performance-Based Stock Option Package",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-turns-ceo-pay-into-a-long-term-bet-on-a-100-billion-future",
+              "date": "2026-01-07T11:38:21.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop (GME) Turns CEO Pay Into a Long-Term Bet on a $100 Billion Future",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-announces-long-term-performance-award-for-chairman-ceo-ryan-cohen-thefly",
+              "date": "2026-01-07T11:26:28.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop announces long-term performance award for chairman, CEO Ryan Cohen",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/01/07/gamestop-ceo-pay-aligned-100-billion-growth-performance-milestones",
+              "date": "2026-01-07T07:07:00.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "GameStop Aligns CEO Pay with $100 Billion Growth Target: Performance Milestones Laid Out in Bold New Award",
+              "site": "https://marketchameleon.com"
+            }
+          ],
+          "keyPoints": [
+            {
+              "sentiment": "bullish",
+              "title": "Business Ventures",
+              "description": "GameStop\u0027s entry into the trading card business seems to be the only recent business venture to see modest success."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Category Growth",
+              "description": "The \u0027collectibles\u0027 category grew by 15% in Q4, despite an overall sales decline of 28% year-over-year."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Profitability",
+              "description": "GameStop impressed with a rare operating profit for its holiday quarter, despite sharply lower revenue."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Market Strategy",
+              "description": "In contrast, its NFT marketplace strategy has struggled to gain traction."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Revenue Decline",
+              "description": "Revenue continues to fall dramatically year-over-year as GameStop closes stores and more games are sold digitally."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Stock Valuation",
+              "description": "The company\u2019s shares trade at 2.4x cash while its operations continue to lose money."
+            }
+          ]
+        },
+        "options": {
+          "activities": {
+            "data": [
+              {
+                "ticker": "GME260522C00026500",
+                "name": "GME May 22 \u002726 26.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 47,
+                "closePrice": 0.29,
+                "currency": "USD",
+                "previousClose": 0.31,
+                "strike": 26.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 47,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260522C00035000",
+                "name": "GME May 22 \u002726 35.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 33,
+                "closePrice": 0.15,
+                "currency": "USD",
+                "previousClose": 0.1,
+                "strike": 35,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 33,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260522C00027500",
+                "name": "GME May 22 \u002726 27.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 28,
+                "closePrice": 0.3,
+                "currency": "USD",
+                "previousClose": 0.4,
+                "strike": 27.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 28,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME261016C00019000",
+                "name": "GME Oct 16 \u002726 19.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 100,
+                "closePrice": 5.51,
+                "currency": "USD",
+                "previousClose": 5.69,
+                "strike": 19,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 25,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "GME260522C00028500",
+                "name": "GME May 22 \u002726 28.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 15,
+                "closePrice": 0.32,
+                "currency": "USD",
+                "previousClose": 0.31,
+                "strike": 28.5,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 15,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260522P00024500",
+                "name": "GME May 22 \u002726 24.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 8,
+                "closePrice": 2,
+                "currency": "USD",
+                "previousClose": 1.03,
+                "strike": 24.5,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 8,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00025500",
+                "name": "GME May 22 \u002726 25.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 7,
+                "closePrice": 0.54,
+                "currency": "USD",
+                "previousClose": 0.34,
+                "strike": 25.5,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 7,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260522P00021500",
+                "name": "GME May 22 \u002726 21.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 6,
+                "closePrice": 0.52,
+                "currency": "USD",
+                "previousClose": 0.05,
+                "strike": 21.5,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 6,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522P00022000",
+                "name": "GME May 22 \u002726 22.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 29,
+                "closePrice": 0.63,
+                "currency": "USD",
+                "previousClose": 0.62,
+                "strike": 22,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 5.8,
+                  "open": 5
+                }
+              },
+              {
+                "ticker": "GME260508P00023000",
+                "name": "GME May 8 \u002726 23.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 488,
+                "closePrice": 0.76,
+                "currency": "USD",
+                "previousClose": 0.8,
+                "strike": 23,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 5.674,
+                  "open": 86
+                }
+              },
+              {
+                "ticker": "GME260501C00026500",
+                "name": "GME May 1 \u002726 26.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 214,
+                "closePrice": 0.2,
+                "currency": "USD",
+                "previousClose": 0.24,
+                "strike": 26.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 5.35,
+                  "open": 40
+                }
+              },
+              {
+                "ticker": "GME260522C00026000",
+                "name": "GME May 22 \u002726 26.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 102,
+                "closePrice": 0.58,
+                "currency": "USD",
+                "previousClose": 0.46,
+                "strike": 26,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 4.636,
+                  "open": 22
+                }
+              },
+              {
+                "ticker": "GME260522C00027000",
+                "name": "GME May 22 \u002726 27.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 97,
+                "closePrice": 0.43,
+                "currency": "USD",
+                "previousClose": 0.35,
+                "strike": 27,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 4.041,
+                  "open": 24
+                }
+              },
+              {
+                "ticker": "GME260501P00018000",
+                "name": "GME May 1 \u002726 18.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 4,
+                "closePrice": 0.06,
+                "currency": "USD",
+                "previousClose": 0.57,
+                "strike": 18,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 4,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522P00018500",
+                "name": "GME May 22 \u002726 18.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 4,
+                "closePrice": 0.3,
+                "currency": "USD",
+                "previousClose": 0.68,
+                "strike": 18.5,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 4,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME261016C00016000",
+                "name": "GME Oct 16 \u002726 16.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 22,
+                "closePrice": 7.89,
+                "currency": "USD",
+                "previousClose": 8.12,
+                "strike": 16,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3.666,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "GME260522C00023500",
+                "name": "GME May 22 \u002726 23.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 97,
+                "closePrice": 1.33,
+                "currency": "USD",
+                "previousClose": 1.05,
+                "strike": 23.5,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 3.344,
+                  "open": 29
+                }
+              },
+              {
+                "ticker": "GME260508C00027500",
+                "name": "GME May 8 \u002726 27.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 10,
+                "closePrice": 0.27,
+                "currency": "USD",
+                "previousClose": 0.21,
+                "strike": 27.5,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 3.333,
+                  "open": 3
+                }
+              },
+              {
+                "ticker": "GME260522P00017000",
+                "name": "GME May 22 \u002726 17.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 3,
+                "closePrice": 0.4,
+                "currency": "USD",
+                "previousClose": 0.43,
+                "strike": 17,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 3,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522P00025000",
+                "name": "GME May 22 \u002726 25.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 3,
+                "closePrice": 2.2,
+                "currency": "USD",
+                "previousClose": 1.59,
+                "strike": 25,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00022000",
+                "name": "GME May 22 \u002726 22.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 100,
+                "closePrice": 2.11,
+                "currency": "USD",
+                "previousClose": 1.88,
+                "strike": 22,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 2.857,
+                  "open": 35
+                }
+              },
+              {
+                "ticker": "GME261016C00021000",
+                "name": "GME Oct 16 \u002726 21.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 64,
+                "closePrice": 4.6,
+                "currency": "USD",
+                "previousClose": 4.38,
+                "strike": 21,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 2,
+                  "open": 32
+                }
+              },
+              {
+                "ticker": "GME260424P00021500",
+                "name": "GME Apr 24 \u002726 21.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 423,
+                "closePrice": 0.17,
+                "currency": "USD",
+                "previousClose": 0.17,
+                "strike": 21.5,
+                "type": "put",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 1.949,
+                  "open": 217
+                }
+              },
+              {
+                "ticker": "GME260424C00030000",
+                "name": "GME Apr 24 \u002726 30.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 3562,
+                "closePrice": 0.07,
+                "currency": "USD",
+                "previousClose": 0.07,
+                "strike": 30,
+                "type": "call",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 1.837,
+                  "open": 1938
+                }
+              },
+              {
+                "ticker": "GME260717P00022000",
+                "name": "GME Jul 17 \u002726 22.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 220,
+                "closePrice": 1.3,
+                "currency": "USD",
+                "previousClose": 1.31,
+                "strike": 22,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.774,
+                  "open": 124
+                }
+              },
+              {
+                "ticker": "GME260508C00034000",
+                "name": "GME May 8 \u002726 34.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 62,
+                "closePrice": 0.14,
+                "currency": "USD",
+                "previousClose": 0.05,
+                "strike": 34,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.771,
+                  "open": 35
+                }
+              },
+              {
+                "ticker": "GME260424P00024500",
+                "name": "GME Apr 24 \u002726 24.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 5,
+                "closePrice": 1.39,
+                "currency": "USD",
+                "previousClose": 2.59,
+                "strike": 24.5,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.666,
+                  "open": 3
+                }
+              },
+              {
+                "ticker": "GME260717C00034000",
+                "name": "GME Jul 17 \u002726 34.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 243,
+                "closePrice": 0.38,
+                "currency": "USD",
+                "previousClose": 0.45,
+                "strike": 34,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.641,
+                  "open": 148
+                }
+              },
+              {
+                "ticker": "GME260522C00023000",
+                "name": "GME May 22 \u002726 23.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 11,
+                "closePrice": 1.55,
+                "currency": "USD",
+                "previousClose": 1.25,
+                "strike": 23,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.571,
+                  "open": 7
+                }
+              },
+              {
+                "ticker": "GME260918P00027000",
+                "name": "GME Sep 18 \u002726 27.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 50,
+                "closePrice": 5.18,
+                "currency": "USD",
+                "previousClose": 5.65,
+                "strike": 27,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.562,
+                  "open": 32
+                }
+              },
+              {
+                "ticker": "GME260508C00028500",
+                "name": "GME May 8 \u002726 28.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 39,
+                "closePrice": 0.22,
+                "currency": "USD",
+                "previousClose": 0.26,
+                "strike": 28.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.56,
+                  "open": 25
+                }
+              },
+              {
+                "ticker": "GME260501C00023000",
+                "name": "GME May 1 \u002726 23.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 580,
+                "closePrice": 1.14,
+                "currency": "USD",
+                "previousClose": 0.89,
+                "strike": 23,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.518,
+                  "open": 382
+                }
+              },
+              {
+                "ticker": "GME260410P00028000",
+                "name": "GME Apr 10 \u002726 28.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 3,
+                "closePrice": 4.8,
+                "currency": "USD",
+                "previousClose": 4.87,
+                "strike": 28,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.5,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260410P00029500",
+                "name": "GME Apr 10 \u002726 29.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 3,
+                "closePrice": 6.22,
+                "currency": "USD",
+                "previousClose": 6.2,
+                "strike": 29.5,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.5,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260424C00027000",
+                "name": "GME Apr 24 \u002726 27.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 992,
+                "closePrice": 0.13,
+                "currency": "USD",
+                "previousClose": 0.11,
+                "strike": 27,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.467,
+                  "open": 676
+                }
+              },
+              {
+                "ticker": "GME260508C00025000",
+                "name": "GME May 8 \u002726 25.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 648,
+                "closePrice": 0.52,
+                "currency": "USD",
+                "previousClose": 0.41,
+                "strike": 25,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.375,
+                  "open": 471
+                }
+              },
+              {
+                "ticker": "GME260522P00022500",
+                "name": "GME May 22 \u002726 22.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 4,
+                "closePrice": 0.96,
+                "currency": "USD",
+                "previousClose": 0.92,
+                "strike": 22.5,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.333,
+                  "open": 3
+                }
+              },
+              {
+                "ticker": "GME260410C00025500",
+                "name": "GME Apr 10 \u002726 25.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 986,
+                "closePrice": 0.05,
+                "currency": "USD",
+                "previousClose": 0.05,
+                "strike": 25.5,
+                "type": "call",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 1.254,
+                  "open": 786
+                }
+              },
+              {
+                "ticker": "GME260410C00018500",
+                "name": "GME Apr 10 \u002726 18.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 5,
+                "closePrice": 4.85,
+                "currency": "USD",
+                "previousClose": 4.95,
+                "strike": 18.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.25,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "GME260424C00028500",
+                "name": "GME Apr 24 \u002726 28.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 358,
+                "closePrice": 0.1,
+                "currency": "USD",
+                "previousClose": 0.1,
+                "strike": 28.5,
+                "type": "call",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 1.193,
+                  "open": 300
+                }
+              },
+              {
+                "ticker": "GME260417C00023500",
+                "name": "GME Apr 17 \u002726 23.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 2411,
+                "closePrice": 0.52,
+                "currency": "USD",
+                "previousClose": 0.38,
+                "strike": 23.5,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.135,
+                  "open": 2124
+                }
+              },
+              {
+                "ticker": "GME260410C00021000",
+                "name": "GME Apr 10 \u002726 21.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 120,
+                "closePrice": 2.46,
+                "currency": "USD",
+                "previousClose": 2.43,
+                "strike": 21,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.121,
+                  "open": 107
+                }
+              },
+              {
+                "ticker": "GME260424P00022500",
+                "name": "GME Apr 24 \u002726 22.50 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 527,
+                "closePrice": 0.33,
+                "currency": "USD",
+                "previousClose": 0.37,
+                "strike": 22.5,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 1.116,
+                  "open": 472
+                }
+              },
+              {
+                "ticker": "GME260522P00021000",
+                "name": "GME May 22 \u002726 21.00 Put",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 97,
+                "closePrice": 0.33,
+                "currency": "USD",
+                "previousClose": 1.5,
+                "strike": 21,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 97,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00030000",
+                "name": "GME May 22 \u002726 30.00 Call",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 33,
+                "closePrice": 0.21,
+                "currency": "USD",
+                "previousClose": 0,
+                "strike": 30,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 33,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00026000",
+                "name": "GME May 22 \u002726 26.00 Call",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 25,
+                "closePrice": 0.46,
+                "currency": "USD",
+                "previousClose": 1.25,
+                "strike": 26,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 25,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00027000",
+                "name": "GME May 22 \u002726 27.00 Call",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 24,
+                "closePrice": 0.35,
+                "currency": "USD",
+                "previousClose": 0.33,
+                "strike": 27,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 24,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522C00024000",
+                "name": "GME May 22 \u002726 24.00 Call",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 60,
+                "closePrice": 0.9,
+                "currency": "USD",
+                "previousClose": 0.95,
+                "strike": 24,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 20,
+                  "open": 3
+                }
+              },
+              {
+                "ticker": "GME260918P00014000",
+                "name": "GME Sep 18 \u002726 14.00 Put",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 20,
+                "closePrice": 0.23,
+                "currency": "USD",
+                "previousClose": 0.16,
+                "strike": 14,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 20,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260522P00023000",
+                "name": "GME May 22 \u002726 23.00 Put",
+                "lastTrade": "2026-04-06T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 16,
+                "closePrice": 1.02,
+                "currency": "USD",
+                "previousClose": 3.1,
+                "strike": 23,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 16,
+                  "open": 0
+                }
+              }
+            ],
+            "total": 1000
+          },
+          "byEarningDate": {
+            "data": [
+              {
+                "ticker": "GME260618C00003000",
+                "name": "GME Jun 18 \u002726 3.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 3,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00005000",
+                "name": "GME Jun 18 \u002726 5.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 5,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00008000",
+                "name": "GME Jun 18 \u002726 8.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 8,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00010000",
+                "name": "GME Jun 18 \u002726 10.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 10,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00011000",
+                "name": "GME Jun 18 \u002726 11.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 11,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00012000",
+                "name": "GME Jun 18 \u002726 12.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 12,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00013000",
+                "name": "GME Jun 18 \u002726 13.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 13,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00014000",
+                "name": "GME Jun 18 \u002726 14.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 14,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00015000",
+                "name": "GME Jun 18 \u002726 15.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 15,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00016000",
+                "name": "GME Jun 18 \u002726 16.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 16,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00017000",
+                "name": "GME Jun 18 \u002726 17.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 17,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00018000",
+                "name": "GME Jun 18 \u002726 18.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 18,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00019000",
+                "name": "GME Jun 18 \u002726 19.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 19,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00020000",
+                "name": "GME Jun 18 \u002726 20.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 20,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00021000",
+                "name": "GME Jun 18 \u002726 21.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 21,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00022000",
+                "name": "GME Jun 18 \u002726 22.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 22,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00023000",
+                "name": "GME Jun 18 \u002726 23.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 23,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00024000",
+                "name": "GME Jun 18 \u002726 24.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 24,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00025000",
+                "name": "GME Jun 18 \u002726 25.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 25,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00026000",
+                "name": "GME Jun 18 \u002726 26.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 26,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00027000",
+                "name": "GME Jun 18 \u002726 27.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 27,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00028000",
+                "name": "GME Jun 18 \u002726 28.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 28,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00029000",
+                "name": "GME Jun 18 \u002726 29.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 29,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00030000",
+                "name": "GME Jun 18 \u002726 30.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 30,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00031000",
+                "name": "GME Jun 18 \u002726 31.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 31,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00032000",
+                "name": "GME Jun 18 \u002726 32.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 32,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00033000",
+                "name": "GME Jun 18 \u002726 33.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 33,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00034000",
+                "name": "GME Jun 18 \u002726 34.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 34,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00035000",
+                "name": "GME Jun 18 \u002726 35.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00036000",
+                "name": "GME Jun 18 \u002726 36.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 36,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00037000",
+                "name": "GME Jun 18 \u002726 37.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 37,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00038000",
+                "name": "GME Jun 18 \u002726 38.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 38,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00039000",
+                "name": "GME Jun 18 \u002726 39.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 39,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00040000",
+                "name": "GME Jun 18 \u002726 40.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 40,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00041000",
+                "name": "GME Jun 18 \u002726 41.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 41,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00042000",
+                "name": "GME Jun 18 \u002726 42.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 42,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00043000",
+                "name": "GME Jun 18 \u002726 43.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 43,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00044000",
+                "name": "GME Jun 18 \u002726 44.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 44,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00045000",
+                "name": "GME Jun 18 \u002726 45.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 45,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00046000",
+                "name": "GME Jun 18 \u002726 46.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00047000",
+                "name": "GME Jun 18 \u002726 47.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 47,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00048000",
+                "name": "GME Jun 18 \u002726 48.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 48,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00049000",
+                "name": "GME Jun 18 \u002726 49.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 49,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00050000",
+                "name": "GME Jun 18 \u002726 50.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 50,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00055000",
+                "name": "GME Jun 18 \u002726 55.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 55,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618C00060000",
+                "name": "GME Jun 18 \u002726 60.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 60,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00003000",
+                "name": "GME Jun 18 \u002726 3.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 3,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00005000",
+                "name": "GME Jun 18 \u002726 5.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 5,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00008000",
+                "name": "GME Jun 18 \u002726 8.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 8,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00010000",
+                "name": "GME Jun 18 \u002726 10.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 10,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00011000",
+                "name": "GME Jun 18 \u002726 11.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 11,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00012000",
+                "name": "GME Jun 18 \u002726 12.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 12,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00013000",
+                "name": "GME Jun 18 \u002726 13.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 13,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00014000",
+                "name": "GME Jun 18 \u002726 14.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 14,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00015000",
+                "name": "GME Jun 18 \u002726 15.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 15,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00016000",
+                "name": "GME Jun 18 \u002726 16.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 16,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00017000",
+                "name": "GME Jun 18 \u002726 17.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 17,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00018000",
+                "name": "GME Jun 18 \u002726 18.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 18,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00019000",
+                "name": "GME Jun 18 \u002726 19.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 19,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00020000",
+                "name": "GME Jun 18 \u002726 20.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 20,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00021000",
+                "name": "GME Jun 18 \u002726 21.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 21,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00022000",
+                "name": "GME Jun 18 \u002726 22.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 22,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00023000",
+                "name": "GME Jun 18 \u002726 23.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 23,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00024000",
+                "name": "GME Jun 18 \u002726 24.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 24,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00025000",
+                "name": "GME Jun 18 \u002726 25.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 25,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00026000",
+                "name": "GME Jun 18 \u002726 26.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 26,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00027000",
+                "name": "GME Jun 18 \u002726 27.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 27,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00028000",
+                "name": "GME Jun 18 \u002726 28.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 28,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00029000",
+                "name": "GME Jun 18 \u002726 29.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 29,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00030000",
+                "name": "GME Jun 18 \u002726 30.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 30,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00031000",
+                "name": "GME Jun 18 \u002726 31.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 31,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00032000",
+                "name": "GME Jun 18 \u002726 32.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 32,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00033000",
+                "name": "GME Jun 18 \u002726 33.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 33,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00034000",
+                "name": "GME Jun 18 \u002726 34.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 34,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00035000",
+                "name": "GME Jun 18 \u002726 35.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00036000",
+                "name": "GME Jun 18 \u002726 36.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 36,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00037000",
+                "name": "GME Jun 18 \u002726 37.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 37,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00038000",
+                "name": "GME Jun 18 \u002726 38.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 38,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00039000",
+                "name": "GME Jun 18 \u002726 39.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 39,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00040000",
+                "name": "GME Jun 18 \u002726 40.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 40,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00041000",
+                "name": "GME Jun 18 \u002726 41.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 41,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00042000",
+                "name": "GME Jun 18 \u002726 42.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 42,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00043000",
+                "name": "GME Jun 18 \u002726 43.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 43,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00044000",
+                "name": "GME Jun 18 \u002726 44.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 44,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00045000",
+                "name": "GME Jun 18 \u002726 45.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 45,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00046000",
+                "name": "GME Jun 18 \u002726 46.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00047000",
+                "name": "GME Jun 18 \u002726 47.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 47,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00048000",
+                "name": "GME Jun 18 \u002726 48.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 48,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00049000",
+                "name": "GME Jun 18 \u002726 49.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 49,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00050000",
+                "name": "GME Jun 18 \u002726 50.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 50,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00055000",
+                "name": "GME Jun 18 \u002726 55.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 55,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260618P00060000",
+                "name": "GME Jun 18 \u002726 60.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 60,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              }
+            ],
+            "total": 76
+          },
+          "dates": [
+            {
+              "date": "2026-04-24T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-01T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-08T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-15T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-05-22T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-29T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-06-18T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-07-17T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-09-18T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-10-16T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-12-18T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-01-15T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-09-17T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-12-17T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2028-01-21T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2028-06-16T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2028-12-15T00:00:00.000Z",
+              "frequency": "monthly"
+            }
+          ],
+          "list": {
+            "data": [
+              {
+                "ticker": "GME260424C00013000",
+                "name": "GME Apr 24 \u002726 13.00 Call",
+                "lastTrade": "2026-04-16T15:36:26.000Z",
+                "change": {
+                  "amount": 0.33
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 13,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260424C00014000",
+                "name": "GME Apr 24 \u002726 14.00 Call",
+                "lastTrade": "2026-04-15T19:56:26.000Z",
+                "change": {
+                  "amount": 0.61
+                },
+                "volume": 6,
+                "currency": "USD",
+                "strike": 14,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 5
+                }
+              },
+              {
+                "ticker": "GME260424C00015000",
+                "name": "GME Apr 24 \u002726 15.00 Call",
+                "lastTrade": "2026-04-17T19:55:06.000Z",
+                "change": {
+                  "amount": -0.6
+                },
+                "volume": 6,
+                "currency": "USD",
+                "strike": 15,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 8
+                }
+              },
+              {
+                "ticker": "GME260424C00016000",
+                "name": "GME Apr 24 \u002726 16.00 Call",
+                "lastTrade": "2026-04-16T15:38:26.000Z",
+                "change": {
+                  "amount": 0.54
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 16,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260424C00017000",
+                "name": "GME Apr 24 \u002726 17.00 Call",
+                "lastTrade": "2026-04-14T17:27:21.000Z",
+                "change": {
+                  "amount": 1.8
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 17,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 8
+                }
+              },
+              {
+                "ticker": "GME260424C00018000",
+                "name": "GME Apr 24 \u002726 18.00 Call",
+                "lastTrade": "2026-04-15T19:42:17.000Z",
+                "change": {
+                  "amount": 0.55
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 18,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 23
+                }
+              },
+              {
+                "ticker": "GME260424C00018500",
+                "name": "GME Apr 24 \u002726 18.50 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 18.5,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424C00019000",
+                "name": "GME Apr 24 \u002726 19.00 Call",
+                "lastTrade": "2026-04-15T19:54:18.000Z",
+                "change": {
+                  "amount": 2.19
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 19,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 43
+                }
+              },
+              {
+                "ticker": "GME260424C00019500",
+                "name": "GME Apr 24 \u002726 19.50 Call",
+                "lastTrade": "2026-04-17T19:00:41.000Z",
+                "change": {
+                  "amount": 1.52
+                },
+                "volume": 10,
+                "currency": "USD",
+                "strike": 19.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "GME260424C00020000",
+                "name": "GME Apr 24 \u002726 20.00 Call",
+                "lastTrade": "2026-04-17T19:56:34.000Z",
+                "change": {
+                  "amount": -0.8
+                },
+                "volume": 54,
+                "currency": "USD",
+                "strike": 20,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 213
+                }
+              },
+              {
+                "ticker": "GME260424C00020500",
+                "name": "GME Apr 24 \u002726 20.50 Call",
+                "lastTrade": "2026-04-17T19:45:39.000Z",
+                "change": {
+                  "amount": 1.64
+                },
+                "volume": 109,
+                "currency": "USD",
+                "strike": 20.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 16
+                }
+              },
+              {
+                "ticker": "GME260424C00021000",
+                "name": "GME Apr 24 \u002726 21.00 Call",
+                "lastTrade": "2026-04-17T19:54:23.000Z",
+                "change": {
+                  "amount": -0.66
+                },
+                "volume": 68,
+                "currency": "USD",
+                "strike": 21,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 489
+                }
+              },
+              {
+                "ticker": "GME260424C00021500",
+                "name": "GME Apr 24 \u002726 21.50 Call",
+                "lastTrade": "2026-04-17T15:25:41.000Z",
+                "change": {
+                  "amount": -0.09
+                },
+                "volume": 18,
+                "currency": "USD",
+                "strike": 21.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 444
+                }
+              },
+              {
+                "ticker": "GME260424C00022000",
+                "name": "GME Apr 24 \u002726 22.00 Call",
+                "lastTrade": "2026-04-17T19:59:38.000Z",
+                "change": {
+                  "amount": -0.75
+                },
+                "volume": 2120,
+                "currency": "USD",
+                "strike": 22,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1706
+                }
+              },
+              {
+                "ticker": "GME260424C00022500",
+                "name": "GME Apr 24 \u002726 22.50 Call",
+                "lastTrade": "2026-04-17T19:56:29.000Z",
+                "change": {
+                  "amount": -0.43
+                },
+                "volume": 1328,
+                "currency": "USD",
+                "strike": 22.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1115
+                }
+              },
+              {
+                "ticker": "GME260424C00023000",
+                "name": "GME Apr 24 \u002726 23.00 Call",
+                "lastTrade": "2026-04-17T19:58:59.000Z",
+                "change": {
+                  "amount": -0.69
+                },
+                "volume": 4469,
+                "currency": "USD",
+                "strike": 23,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 3704
+                }
+              },
+              {
+                "ticker": "GME260424C00023500",
+                "name": "GME Apr 24 \u002726 23.50 Call",
+                "lastTrade": "2026-04-17T19:56:50.000Z",
+                "change": {
+                  "amount": -0.63
+                },
+                "volume": 4173,
+                "currency": "USD",
+                "strike": 23.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 3068
+                }
+              },
+              {
+                "ticker": "GME260424C00024000",
+                "name": "GME Apr 24 \u002726 24.00 Call",
+                "lastTrade": "2026-04-17T19:59:40.000Z",
+                "change": {
+                  "amount": -0.59
+                },
+                "volume": 8616,
+                "currency": "USD",
+                "strike": 24,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4618
+                }
+              },
+              {
+                "ticker": "GME260424C00024500",
+                "name": "GME Apr 24 \u002726 24.50 Call",
+                "lastTrade": "2026-04-17T19:59:48.000Z",
+                "change": {
+                  "amount": -0.45
+                },
+                "volume": 2791,
+                "currency": "USD",
+                "strike": 24.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2738
+                }
+              },
+              {
+                "ticker": "GME260424C00025000",
+                "name": "GME Apr 24 \u002726 25.00 Call",
+                "lastTrade": "2026-04-17T19:59:44.000Z",
+                "change": {
+                  "amount": -0.36
+                },
+                "volume": 11232,
+                "currency": "USD",
+                "strike": 25,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 11965
+                }
+              },
+              {
+                "ticker": "GME260424C00025500",
+                "name": "GME Apr 24 \u002726 25.50 Call",
+                "lastTrade": "2026-04-17T19:59:43.000Z",
+                "change": {
+                  "amount": -0.25
+                },
+                "volume": 5530,
+                "currency": "USD",
+                "strike": 25.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4979
+                }
+              },
+              {
+                "ticker": "GME260424C00026000",
+                "name": "GME Apr 24 \u002726 26.00 Call",
+                "lastTrade": "2026-04-17T19:59:59.000Z",
+                "change": {
+                  "amount": -0.19
+                },
+                "volume": 8424,
+                "currency": "USD",
+                "strike": 26,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 9197
+                }
+              },
+              {
+                "ticker": "GME260424C00026500",
+                "name": "GME Apr 24 \u002726 26.50 Call",
+                "lastTrade": "2026-04-17T19:59:47.000Z",
+                "change": {
+                  "amount": -0.18
+                },
+                "volume": 1650,
+                "currency": "USD",
+                "strike": 26.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4916
+                }
+              },
+              {
+                "ticker": "GME260424C00027000",
+                "name": "GME Apr 24 \u002726 27.00 Call",
+                "lastTrade": "2026-04-17T19:59:36.000Z",
+                "change": {
+                  "amount": -0.16
+                },
+                "volume": 7380,
+                "currency": "USD",
+                "strike": 27,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 6135
+                }
+              },
+              {
+                "ticker": "GME260424C00027500",
+                "name": "GME Apr 24 \u002726 27.50 Call",
+                "lastTrade": "2026-04-17T19:59:26.000Z",
+                "change": {
+                  "amount": -0.13
+                },
+                "volume": 1174,
+                "currency": "USD",
+                "strike": 27.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2516
+                }
+              },
+              {
+                "ticker": "GME260424C00028000",
+                "name": "GME Apr 24 \u002726 28.00 Call",
+                "lastTrade": "2026-04-17T19:59:56.000Z",
+                "change": {
+                  "amount": -0.12
+                },
+                "volume": 4757,
+                "currency": "USD",
+                "strike": 28,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 8511
+                }
+              },
+              {
+                "ticker": "GME260424C00028500",
+                "name": "GME Apr 24 \u002726 28.50 Call",
+                "lastTrade": "2026-04-17T19:44:00.000Z",
+                "change": {
+                  "amount": -0.12
+                },
+                "volume": 89,
+                "currency": "USD",
+                "strike": 28.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 358
+                }
+              },
+              {
+                "ticker": "GME260424C00029000",
+                "name": "GME Apr 24 \u002726 29.00 Call",
+                "lastTrade": "2026-04-17T19:49:19.000Z",
+                "change": {
+                  "amount": -0.1
+                },
+                "volume": 810,
+                "currency": "USD",
+                "strike": 29,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1912
+                }
+              },
+              {
+                "ticker": "GME260424C00029500",
+                "name": "GME Apr 24 \u002726 29.50 Call",
+                "lastTrade": "2026-04-17T18:13:46.000Z",
+                "change": {
+                  "amount": -0.1
+                },
+                "volume": 124,
+                "currency": "USD",
+                "strike": 29.5,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 238
+                }
+              },
+              {
+                "ticker": "GME260424C00030000",
+                "name": "GME Apr 24 \u002726 30.00 Call",
+                "lastTrade": "2026-04-17T19:59:39.000Z",
+                "change": {
+                  "amount": -0.08
+                },
+                "volume": 27992,
+                "currency": "USD",
+                "strike": 30,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 33551
+                }
+              },
+              {
+                "ticker": "GME260424C00031000",
+                "name": "GME Apr 24 \u002726 31.00 Call",
+                "lastTrade": "2026-04-17T19:56:49.000Z",
+                "change": {
+                  "amount": -0.08
+                },
+                "volume": 252,
+                "currency": "USD",
+                "strike": 31,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 685
+                }
+              },
+              {
+                "ticker": "GME260424C00032000",
+                "name": "GME Apr 24 \u002726 32.00 Call",
+                "lastTrade": "2026-04-17T19:55:32.000Z",
+                "change": {
+                  "amount": -0.06
+                },
+                "volume": 767,
+                "currency": "USD",
+                "strike": 32,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1269
+                }
+              },
+              {
+                "ticker": "GME260424C00033000",
+                "name": "GME Apr 24 \u002726 33.00 Call",
+                "lastTrade": "2026-04-17T19:55:21.000Z",
+                "change": {
+                  "amount": -0.04
+                },
+                "volume": 81,
+                "currency": "USD",
+                "strike": 33,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 334
+                }
+              },
+              {
+                "ticker": "GME260424C00034000",
+                "name": "GME Apr 24 \u002726 34.00 Call",
+                "lastTrade": "2026-04-17T19:45:52.000Z",
+                "change": {
+                  "amount": -0.03
+                },
+                "volume": 59,
+                "currency": "USD",
+                "strike": 34,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 175
+                }
+              },
+              {
+                "ticker": "GME260424C00035000",
+                "name": "GME Apr 24 \u002726 35.00 Call",
+                "lastTrade": "2026-04-17T19:59:55.000Z",
+                "change": {
+                  "amount": -0.02
+                },
+                "volume": 2283,
+                "currency": "USD",
+                "strike": 35,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 5563
+                }
+              },
+              {
+                "ticker": "GME260424C00036000",
+                "name": "GME Apr 24 \u002726 36.00 Call",
+                "lastTrade": "2026-04-17T19:01:02.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 36,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424C00037000",
+                "name": "GME Apr 24 \u002726 37.00 Call",
+                "lastTrade": "2026-04-17T19:11:47.000Z",
+                "change": {
+                  "amount": -0.03
+                },
+                "volume": 60,
+                "currency": "USD",
+                "strike": 37,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424C00038000",
+                "name": "GME Apr 24 \u002726 38.00 Call",
+                "lastTrade": "2026-04-17T19:59:08.000Z",
+                "change": {
+                  "amount": -0.23
+                },
+                "volume": 2227,
+                "currency": "USD",
+                "strike": 38,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00013000",
+                "name": "GME Apr 24 \u002726 13.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 13,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00014000",
+                "name": "GME Apr 24 \u002726 14.00 Put",
+                "lastTrade": "2026-04-10T19:23:53.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 14,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260424P00015000",
+                "name": "GME Apr 24 \u002726 15.00 Put",
+                "lastTrade": "2026-04-17T17:40:58.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 96,
+                "currency": "USD",
+                "strike": 15,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 26
+                }
+              },
+              {
+                "ticker": "GME260424P00016000",
+                "name": "GME Apr 24 \u002726 16.00 Put",
+                "lastTrade": "2026-04-17T14:12:05.000Z",
+                "change": {
+                  "amount": -0.01
+                },
+                "volume": 144,
+                "currency": "USD",
+                "strike": 16,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 40
+                }
+              },
+              {
+                "ticker": "GME260424P00017000",
+                "name": "GME Apr 24 \u002726 17.00 Put",
+                "lastTrade": "2026-04-09T19:27:37.000Z",
+                "change": {
+                  "amount": -0.03
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 17,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "GME260424P00018000",
+                "name": "GME Apr 24 \u002726 18.00 Put",
+                "lastTrade": "2026-04-16T14:22:22.000Z",
+                "change": {
+                  "amount": -0.11
+                },
+                "volume": 8,
+                "currency": "USD",
+                "strike": 18,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 16
+                }
+              },
+              {
+                "ticker": "GME260424P00018500",
+                "name": "GME Apr 24 \u002726 18.50 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 18.5,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00019000",
+                "name": "GME Apr 24 \u002726 19.00 Put",
+                "lastTrade": "2026-04-16T19:22:08.000Z",
+                "change": {
+                  "amount": -0.03
+                },
+                "volume": 54,
+                "currency": "USD",
+                "strike": 19,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 173
+                }
+              },
+              {
+                "ticker": "GME260424P00019500",
+                "name": "GME Apr 24 \u002726 19.50 Put",
+                "lastTrade": "2026-04-17T19:53:55.000Z",
+                "change": {
+                  "amount": -0.01
+                },
+                "volume": 55,
+                "currency": "USD",
+                "strike": 19.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 65
+                }
+              },
+              {
+                "ticker": "GME260424P00020000",
+                "name": "GME Apr 24 \u002726 20.00 Put",
+                "lastTrade": "2026-04-17T19:58:42.000Z",
+                "change": {
+                  "amount": 0.01
+                },
+                "volume": 161,
+                "currency": "USD",
+                "strike": 20,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1546
+                }
+              },
+              {
+                "ticker": "GME260424P00020500",
+                "name": "GME Apr 24 \u002726 20.50 Put",
+                "lastTrade": "2026-04-17T16:45:15.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 30,
+                "currency": "USD",
+                "strike": 20.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 235
+                }
+              },
+              {
+                "ticker": "GME260424P00021000",
+                "name": "GME Apr 24 \u002726 21.00 Put",
+                "lastTrade": "2026-04-17T19:40:54.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 50,
+                "currency": "USD",
+                "strike": 21,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 695
+                }
+              },
+              {
+                "ticker": "GME260424P00021500",
+                "name": "GME Apr 24 \u002726 21.50 Put",
+                "lastTrade": "2026-04-17T17:34:26.000Z",
+                "change": {
+                  "amount": -0.01
+                },
+                "volume": 12,
+                "currency": "USD",
+                "strike": 21.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 601
+                }
+              },
+              {
+                "ticker": "GME260424P00022000",
+                "name": "GME Apr 24 \u002726 22.00 Put",
+                "lastTrade": "2026-04-17T19:46:26.000Z",
+                "change": {
+                  "amount": -0.01
+                },
+                "volume": 863,
+                "currency": "USD",
+                "strike": 22,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2926
+                }
+              },
+              {
+                "ticker": "GME260424P00022500",
+                "name": "GME Apr 24 \u002726 22.50 Put",
+                "lastTrade": "2026-04-17T19:59:49.000Z",
+                "change": {
+                  "amount": -0.01
+                },
+                "volume": 414,
+                "currency": "USD",
+                "strike": 22.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1446
+                }
+              },
+              {
+                "ticker": "GME260424P00023000",
+                "name": "GME Apr 24 \u002726 23.00 Put",
+                "lastTrade": "2026-04-17T19:59:24.000Z",
+                "change": {
+                  "amount": -0.02
+                },
+                "volume": 1214,
+                "currency": "USD",
+                "strike": 23,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 6696
+                }
+              },
+              {
+                "ticker": "GME260424P00023500",
+                "name": "GME Apr 24 \u002726 23.50 Put",
+                "lastTrade": "2026-04-17T19:59:57.000Z",
+                "change": {
+                  "amount": 0.03
+                },
+                "volume": 870,
+                "currency": "USD",
+                "strike": 23.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4482
+                }
+              },
+              {
+                "ticker": "GME260424P00024000",
+                "name": "GME Apr 24 \u002726 24.00 Put",
+                "lastTrade": "2026-04-17T19:59:24.000Z",
+                "change": {
+                  "amount": 0.08
+                },
+                "volume": 5323,
+                "currency": "USD",
+                "strike": 24,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1138
+                }
+              },
+              {
+                "ticker": "GME260424P00024500",
+                "name": "GME Apr 24 \u002726 24.50 Put",
+                "lastTrade": "2026-04-17T19:59:59.000Z",
+                "change": {
+                  "amount": 0.19
+                },
+                "volume": 1352,
+                "currency": "USD",
+                "strike": 24.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 940
+                }
+              },
+              {
+                "ticker": "GME260424P00025000",
+                "name": "GME Apr 24 \u002726 25.00 Put",
+                "lastTrade": "2026-04-17T19:53:50.000Z",
+                "change": {
+                  "amount": 0.28
+                },
+                "volume": 1307,
+                "currency": "USD",
+                "strike": 25,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1571
+                }
+              },
+              {
+                "ticker": "GME260424P00025500",
+                "name": "GME Apr 24 \u002726 25.50 Put",
+                "lastTrade": "2026-04-17T19:46:29.000Z",
+                "change": {
+                  "amount": 0.36
+                },
+                "volume": 184,
+                "currency": "USD",
+                "strike": 25.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 129
+                }
+              },
+              {
+                "ticker": "GME260424P00026000",
+                "name": "GME Apr 24 \u002726 26.00 Put",
+                "lastTrade": "2026-04-17T18:48:50.000Z",
+                "change": {
+                  "amount": 0.28
+                },
+                "volume": 45,
+                "currency": "USD",
+                "strike": 26,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 80
+                }
+              },
+              {
+                "ticker": "GME260424P00026500",
+                "name": "GME Apr 24 \u002726 26.50 Put",
+                "lastTrade": "2026-04-17T15:10:15.000Z",
+                "change": {
+                  "amount": -0.18
+                },
+                "volume": 3,
+                "currency": "USD",
+                "strike": 26.5,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "GME260424P00027000",
+                "name": "GME Apr 24 \u002726 27.00 Put",
+                "lastTrade": "2026-04-17T19:51:10.000Z",
+                "change": {
+                  "amount": 0.12
+                },
+                "volume": 20,
+                "currency": "USD",
+                "strike": 27,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "GME260424P00027500",
+                "name": "GME Apr 24 \u002726 27.50 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 27.5,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00028000",
+                "name": "GME Apr 24 \u002726 28.00 Put",
+                "lastTrade": "2026-04-17T18:21:47.000Z",
+                "change": {
+                  "amount": -1.1
+                },
+                "volume": 42,
+                "currency": "USD",
+                "strike": 28,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 70
+                }
+              },
+              {
+                "ticker": "GME260424P00028500",
+                "name": "GME Apr 24 \u002726 28.50 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 28.5,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00029000",
+                "name": "GME Apr 24 \u002726 29.00 Put",
+                "lastTrade": "2026-04-17T15:10:15.000Z",
+                "change": {
+                  "amount": -0.05
+                },
+                "volume": 16,
+                "currency": "USD",
+                "strike": 29,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260424P00029500",
+                "name": "GME Apr 24 \u002726 29.50 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 29.5,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00030000",
+                "name": "GME Apr 24 \u002726 30.00 Put",
+                "lastTrade": "2026-04-17T19:59:24.000Z",
+                "change": {
+                  "amount": -0.38
+                },
+                "volume": 51,
+                "currency": "USD",
+                "strike": 30,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 21
+                }
+              },
+              {
+                "ticker": "GME260424P00031000",
+                "name": "GME Apr 24 \u002726 31.00 Put",
+                "lastTrade": "2026-04-17T19:24:50.000Z",
+                "change": {
+                  "amount": 0.88
+                },
+                "volume": 19,
+                "currency": "USD",
+                "strike": 31,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260424P00032000",
+                "name": "GME Apr 24 \u002726 32.00 Put",
+                "lastTrade": "2026-04-17T19:24:14.000Z",
+                "change": {
+                  "amount": 0.6
+                },
+                "volume": 76,
+                "currency": "USD",
+                "strike": 32,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "GME260424P00033000",
+                "name": "GME Apr 24 \u002726 33.00 Put",
+                "lastTrade": "2026-04-17T19:23:45.000Z",
+                "change": {
+                  "amount": 0.59
+                },
+                "volume": 11,
+                "currency": "USD",
+                "strike": 33,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260424P00034000",
+                "name": "GME Apr 24 \u002726 34.00 Put",
+                "lastTrade": "2026-04-14T19:57:17.000Z",
+                "change": {
+                  "amount": 0.13
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 34,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260424P00035000",
+                "name": "GME Apr 24 \u002726 35.00 Put",
+                "lastTrade": "2026-04-17T17:29:53.000Z",
+                "change": {
+                  "amount": -0.45
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 35,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "GME260424P00036000",
+                "name": "GME Apr 24 \u002726 36.00 Put",
+                "lastTrade": "2026-04-17T19:22:41.000Z",
+                "change": {
+                  "amount": 0.08
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 36,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00037000",
+                "name": "GME Apr 24 \u002726 37.00 Put",
+                "lastTrade": "2026-04-17T19:22:08.000Z",
+                "change": {
+                  "amount": 0.64
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 37,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "GME260424P00038000",
+                "name": "GME Apr 24 \u002726 38.00 Put",
+                "lastTrade": "2026-04-17T19:22:17.000Z",
+                "change": {
+                  "amount": 0.19
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 38,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              }
+            ],
+            "total": 76
+          }
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "GME"
+}

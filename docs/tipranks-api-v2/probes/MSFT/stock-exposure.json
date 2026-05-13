@@ -1,0 +1,4680 @@
+{
+  "_meta": {
+    "take": 41,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T03:36:51.441Z"
+  },
+  "models": {
+    "etfs": [
+      {
+        "_id": "ACWI",
+        "company": {
+          "name": "iShares MSCI ACWI ETF",
+          "fullName": "iShares MSCI ACWI",
+          "isin": "US4642882579",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally will invest at least 80% of its assets in the component securities of its underlying index and in investments that have economic characteristics that are substantially identical to the component securities of its underlying index. The index is a free float-adjusted market capitalization index designed to measure the combined equity market performance of developed and emerging markets countries.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0032,
+          "marketCap": 30798898332.4,
+          "beta": 0.9024289,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "AU:SPY",
+        "company": {
+          "name": "SPDR S\u0026P 500 ETF Trust CDI"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009449999999999999,
+          "marketCap": 992046548651.309
+        }
+      },
+      {
+        "_id": "CGDV",
+        "company": {
+          "name": "Capital Group Dividend Value ETF",
+          "fullName": "Capital Group Dividend Value ETF",
+          "isin": "US14020W1062",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0033,
+          "marketCap": 31648183087.272,
+          "beta": 0.86867017,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "CGGR",
+        "company": {
+          "name": "Capital Group Growth ETF",
+          "fullName": "Capital Group Growth ETF",
+          "isin": "US14020G1013",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0039000000000000003,
+          "marketCap": 21745439692.872,
+          "beta": 1.2035924,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "CGUS",
+        "company": {
+          "name": "Capital Group Core Equity ETF",
+          "fullName": "Capital Group Core Equity ETF",
+          "isin": "US14020V1089",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0033,
+          "marketCap": 9908524921.956,
+          "beta": 0.9556297,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "CH:ACWUKD",
+        "company": {
+          "name": "UBS MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 295982928.5728
+        }
+      },
+      {
+        "_id": "CH:JUHC",
+        "company": {
+          "name": "JPMorgan ETFs (Ireland) ICAV - US Research Enhanced Index Equity (ESG) UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 53016080.2368
+        }
+      },
+      {
+        "_id": "CH:SMCH",
+        "company": {
+          "name": "Amundi Smart Overnight Return -UCITS ETF CHF Hedged- Capitalisation"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 2025032.929764
+        }
+      },
+      {
+        "_id": "CH:XD9C",
+        "company": {
+          "name": "Xtrackers MSCI USA UCITS ETF 3C - CHF Hedged"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 289106263.299
+        }
+      },
+      {
+        "_id": "CH:XD9D",
+        "company": {
+          "name": "Xtrackers MSCI USA UCITS ETF 1D"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0007000000000000001,
+          "marketCap": 294023312.5739
+        }
+      },
+      {
+        "_id": "CH:XWCH",
+        "company": {
+          "name": "Xtrackers MSCI World UCITS ETF Accum -3D- Hedged CHF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0017000000000000001,
+          "marketCap": 42026826.099
+        }
+      },
+      {
+        "_id": "DE:2B7E",
+        "company": {
+          "name": "iShares Core MSCI World UCITS ETF Hedged GBP"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.003,
+          "marketCap": 887448501.8088
+        }
+      },
+      {
+        "_id": "DE:6TVM",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF D USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 4430442999.2088
+        }
+      },
+      {
+        "_id": "DE:BUN0",
+        "company": {
+          "name": "Lyxor MSCI World Ucits ETF Monthly Hedged EUR SICAV Act"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 506010922.048
+        }
+      },
+      {
+        "_id": "DE:DJAB",
+        "company": {
+          "name": "Lyxor MSCI World UCITS ETF Hedged EUR",
+          "address": "FR",
+          "description": "The Sub-funds investment objective is to replicate the performance, whether positive or negative, of the MSCI World Net Total Return index, i.e. with net dividends reinvested (the Benchmark Index), denominated in US dollars (USD)",
+          "employees": null,
+          "fullName": "Lyxor MSCI World UCITS",
+          "industry": "Asset Management",
+          "isin": "FR0011660927",
+          "isomic": "xdus",
+          "sector": "general",
+          "tradeOn": "de",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.003,
+          "marketCap": 642566272.1307,
+          "beta": 0.68455243,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "DE:EQQA",
+        "company": {
+          "name": "Invesco EQQQ NASDAQ-100 UCITS ETF GBP"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0034999999999999996,
+          "marketCap": 428445700.8
+        }
+      },
+      {
+        "_id": "DE:H4ZF",
+        "company": {
+          "name": "HSBC S\u0026P 500 UCITS ETF USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 8672984209.4258
+        }
+      },
+      {
+        "_id": "DE:I500",
+        "company": {
+          "name": "iShares S\u0026P 500 Swap UCITS ETF AccumUSD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 11725647401.2692
+        }
+      },
+      {
+        "_id": "DE:IBCF",
+        "company": {
+          "name": "iShares S\u0026P 500 EUR Hedged UCITS ETF (Acc)",
+          "address": null,
+          "ceo": null,
+          "description": null,
+          "employees": null,
+          "fullName": "iShares S\u0026P 500 EUR Hedged UCITS",
+          "industry": null,
+          "isin": "IE00B3ZW0K18",
+          "isomic": "xfra",
+          "sector": "general",
+          "tradeOn": "de",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 7865480000,
+          "beta": 0.60947216,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "DE:LYOR",
+        "company": {
+          "name": "Lyxor Smart Overnight Return"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 5770922919.6006
+        }
+      },
+      {
+        "_id": "DE:LYP2",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF Daily Hedged D EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0007000000000000001,
+          "marketCap": 1377341489.6274
+        }
+      },
+      {
+        "_id": "DE:MWRE",
+        "company": {
+          "name": "Amundi Index MSCI World UCITS ETF DR Capitalisation"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0014000000000000002,
+          "marketCap": 14901974699.7375
+        }
+      },
+      {
+        "_id": "DE:QDVU",
+        "company": {
+          "name": "iShares Core S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 1713666060.1125
+        }
+      },
+      {
+        "_id": "DE:SML2",
+        "company": {
+          "name": "Invesco S\u0026P 500 UCITS ETF Hedged GBP",
+          "address": "IE",
+          "description": "The investment objective of the Fund is to achieve the net total return performance of the S\u0026P 500 Index (the Reference Index) (less fees, expenses and transaction costs).",
+          "employees": null,
+          "fullName": "Invesco S\u0026P 500 UCITS",
+          "industry": "Asset Management",
+          "isin": "IE00BKX8G916",
+          "isomic": "xdus",
+          "sector": "general",
+          "tradeOn": "de",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 1267904675.5281,
+          "beta": 0.6753564,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "DFAC",
+        "company": {
+          "name": "Dimensional U.S. Core Equity 2 ETF",
+          "fullName": "Dimensional U.S. Core Equity 2 ETF",
+          "isin": "US25434V7082",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0017000000000000001,
+          "marketCap": 43469551665.4347,
+          "beta": 0.9882041,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DFAU",
+        "company": {
+          "name": "Dimensional US Core Equity Market ETF",
+          "fullName": "Dimensional US Core Equity Market ETF",
+          "isin": "US25434V1044",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 11078160142.608,
+          "beta": 1.011096,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DFUS",
+        "company": {
+          "name": "Dimensional U.S. Equity ETF",
+          "fullName": "Dimensional U.S. Equity ETF",
+          "isin": "US25434V4014",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 19277991543.0298,
+          "beta": 1.025712,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DGRO",
+        "company": {
+          "name": "iShares Core Dividend Growth ETF",
+          "fullName": "iShares Core Dividend Growth ETF",
+          "isin": "US46434V6213",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0008,
+          "marketCap": 39007248130.05,
+          "beta": 0.71956414,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DGRW",
+        "company": {
+          "name": "WisdomTree US Quality Dividend Growth Fund",
+          "fullName": "WisdomTree US Quality Dividend Growth Fund",
+          "isin": "US97717X6691",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "Under normal circumstances, at least 80% of the fund\u0027s total assets (exclusive of collateral held from securities lending) will be invested in component securities of the index and investments that have economic characteristics that are substantially identical to the economic characteristics of such component securities. The index is a fundamentally weighted index that consists of dividend-paying U.S. common stocks with growth characteristics. The fund is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0028000000000000004,
+          "marketCap": 16251817050,
+          "beta": 0.81236184,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "DIA",
+        "company": {
+          "name": "SPDR Dow Jones Industrial Average ETF Trust",
+          "description": "The Trust\u2019s Portfolio consists of substantially all of the component common stocks that comprise the DJIA, which are weighted in accordance with the terms of the Trust Agreement.",
+          "fullName": "SPDR Dow Jones Industrial Average ETF Trust",
+          "isin": "US78467X1090",
+          "sector": "general",
+          "tradeOn": "us",
+          "industry": "Asset Management",
+          "address": "US"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0016,
+          "marketCap": 43406269619.9295,
+          "beta": 0.7948397,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DUHP",
+        "company": {
+          "name": "Dimensional US High Profitability ETF",
+          "fullName": "Dimensional US High Profitability ETF",
+          "isin": "US25434V8312",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 11180517160.47,
+          "beta": 0.90553087,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "DYNF",
+        "company": {
+          "name": "BlackRock U.S. Equity Factor Rotation ETF",
+          "fullName": "BlackRock U.S. Equity Factor Rotation ETF",
+          "isin": "US09290C1036",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0026,
+          "marketCap": 33056509645,
+          "beta": 1.0788316,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "ESGU",
+        "company": {
+          "name": "iShares ESG Aware MSCI USA ETF",
+          "fullName": "iShares ESG Aware MSCI USA ETF",
+          "isin": "US46435G4257",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 16082681652.9,
+          "beta": 1.0144714,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "ESGV",
+        "company": {
+          "name": "Vanguard ESG U.S. Stock ETF",
+          "fullName": "Vanguard ESG U.S. Stock",
+          "isin": "US9219107334",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The adviser attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index. The index, which is market-capitalization weighted, is composed of large-, mid-, and small-cap stocks of companies located in the United States that are screened for certain environmental, social, and corporate governance (ESG) criteria by the index sponsor, which is independent of Vanguard.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "bats",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 12187900000,
+          "beta": 1.0722721,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "FNDX",
+        "company": {
+          "name": "Schwab Fundamental US Large Co. Index ETF",
+          "fullName": "Schwab Fundamental US Large Co. Index ETF",
+          "isin": "US8085247711",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0025,
+          "marketCap": 25063820000,
+          "beta": 0.82530314,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "FR:S500",
+        "company": {
+          "name": "Amundi S\u0026P 500 ESG ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 3686450841.0502
+        }
+      },
+      {
+        "_id": "FR:S500H",
+        "company": {
+          "name": "Amundi S\u0026P 500 ESG"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0028000000000000004,
+          "marketCap": 1231994169.825
+        }
+      },
+      {
+        "_id": "FR:WLD",
+        "company": {
+          "name": "Lyxor MSCI World UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.003,
+          "marketCap": 7933025138.0814
+        }
+      },
+      {
+        "_id": "FR:WLDC",
+        "company": {
+          "name": "Amundi MSCI World II UCITS ETF Acc"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 507927193.9434
+        }
+      },
+      {
+        "_id": "FTEC",
+        "company": {
+          "name": "Fidelity MSCI Information Technology Index ETF",
+          "fullName": "Fidelity MSCI Information Technology Index",
+          "isin": "US3160928087",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund invests at least 80% of assets in securities included in the fund\u0027s underlying index. The fund\u0027s underlying index is the MSCI USA IMI Information Technology 25/50 Index, which represents the performance of the information technology sector in the U.S. equity market. It may or may not hold all of the securities in the MSCI USA IMI Information Technology 25/50 Index. The fund is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.00084,
+          "marketCap": 17150639220,
+          "beta": 1.5065085,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "GB:0A3D",
+        "company": {
+          "name": "iShares Core S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 10439959933.457
+        }
+      },
+      {
+        "_id": "GB:0DAO",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 34360683201.5348
+        }
+      },
+      {
+        "_id": "GB:0DXT",
+        "company": {
+          "name": "Xtrackers MSCI WORLD SWAP UCITS ETF Capitalisation 4C"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0039000000000000003,
+          "marketCap": 1267971130.499
+        }
+      },
+      {
+        "_id": "GB:0E4Y",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF Daily Hedged C-CHF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0007000000000000001,
+          "marketCap": 106005232.9392
+        }
+      },
+      {
+        "_id": "GB:0H1C",
+        "company": {
+          "name": "Invesco EQQQ Nasdaq-100 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0034999999999999996,
+          "marketCap": 490988226.345
+        }
+      },
+      {
+        "_id": "GB:0MIU",
+        "company": {
+          "name": "Invesco EQQQ Nasdaq-100 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0034999999999999996,
+          "marketCap": 587176478.12
+        }
+      },
+      {
+        "_id": "GB:0MVP",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF D EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 2762126265.3823
+        }
+      },
+      {
+        "_id": "GB:0Y6S",
+        "company": {
+          "name": "Invesco S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 2656839920.0448
+        }
+      },
+      {
+        "_id": "GB:0Y7U",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 2316755560.312
+        }
+      },
+      {
+        "_id": "GB:0Y7V",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 1595183261.9671
+        }
+      },
+      {
+        "_id": "GB:0Y7W",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 1582254005.5725
+        }
+      },
+      {
+        "_id": "GB:0Y8H",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 55845727.5496
+        }
+      },
+      {
+        "_id": "GB:0Y8I",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 39254662.76
+        }
+      },
+      {
+        "_id": "GB:0Y8J",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 391756927.072
+        }
+      },
+      {
+        "_id": "GB:0Y9J",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 60365557.6812
+        }
+      },
+      {
+        "_id": "GB:CSH2",
+        "company": {
+          "name": "LIF Smart Cash Shs -UCITS ETF C-GBP- Capitalisation"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 1378926881.3056
+        }
+      },
+      {
+        "_id": "GB:EDMG",
+        "company": {
+          "name": "iShares MSCI USA ESG Enhanced UCITS ETF Hedged GBP"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 363452266.7556
+        }
+      },
+      {
+        "_id": "GB:EEDS",
+        "company": {
+          "name": "iShares MSCI USA ESG Enhanced UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 16348694774.766
+        }
+      },
+      {
+        "_id": "GB:HSPA",
+        "company": {
+          "name": "HSBC ETFs PLC - HSBC S\u0026P 500 UCITS ETF Accum USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 596247504.3096
+        }
+      },
+      {
+        "_id": "GB:HSPC",
+        "company": {
+          "name": "HSBC S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 2176968.42
+        }
+      },
+      {
+        "_id": "GB:HWDC",
+        "company": {
+          "name": "HSBC MSCI WORLD UCITS ETF CHF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 46234605.9137
+        }
+      },
+      {
+        "_id": "GB:HWDE",
+        "company": {
+          "name": "HSBC MSCI World UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 305412967.9592
+        }
+      },
+      {
+        "_id": "GB:I50D",
+        "company": {
+          "name": "iShares S\u0026P 500 Swap UCITS ETF USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 2184597310.4944
+        }
+      },
+      {
+        "_id": "GB:I50G",
+        "company": {
+          "name": "iShares VI PLC - iShares S\u0026P 500 Swap UCITS ETF Hedged USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 93059047.147
+        }
+      },
+      {
+        "_id": "GB:ISAD",
+        "company": {
+          "name": "iShares V PLC - iShares MSCI ACWI UCITS ETF - USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 6452378.7998
+        }
+      },
+      {
+        "_id": "GB:IWDD",
+        "company": {
+          "name": "iShares III PLC - iShares Core MSCI World UCITS ETF USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 603090737.6547
+        }
+      },
+      {
+        "_id": "GB:JREU",
+        "company": {
+          "name": "US Research Enhanced Index Equity (ESG) UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 10993543062.8916
+        }
+      },
+      {
+        "_id": "GB:JRUD",
+        "company": {
+          "name": "JPMorgan ETFs (Ireland) ICAV - US Research Enhanced Index Equity (ESG) UCITS ETF USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 1194687751.2592
+        }
+      },
+      {
+        "_id": "GB:JUHG",
+        "company": {
+          "name": "JPMorgan ETFs (Ireland) ICAV - US Research Enhanced Index Equity Active UCITS ETF - Hedged GBP",
+          "address": null,
+          "ceo": null,
+          "description": null,
+          "employees": null,
+          "fullName": "JPMorgan",
+          "industry": null,
+          "isin": "IE0003FI3HY1",
+          "isomic": "xlon",
+          "sector": "general",
+          "tradeOn": "uk",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0026,
+          "marketCap": 964716.4164,
+          "beta": 0.43019027,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "GB:QYLU",
+        "company": {
+          "name": "Global X NASDAQ 100 Covered Call ETF Accum- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0045000000000000005,
+          "marketCap": 87662459.8814198
+        }
+      },
+      {
+        "_id": "GB:SMTC",
+        "company": {
+          "name": "LIF Smart Cash Shs -UCTIS ETF C-USD- Capitalisation"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 2161025029.6832
+        }
+      },
+      {
+        "_id": "GB:SP5G",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 1179287756.325
+        }
+      },
+      {
+        "_id": "GB:SPPG",
+        "company": {
+          "name": "SPDR S\u0026P 500 UCITS ETF Hedged GBP"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 230973430.776
+        }
+      },
+      {
+        "_id": "GB:SPXD",
+        "company": {
+          "name": "Invesco S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 10253959593.0858
+        }
+      },
+      {
+        "_id": "GB:SPYL",
+        "company": {
+          "name": "SPDR S\u0026P 500 UCITS ETF Accum- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 15352497074.068
+        }
+      },
+      {
+        "_id": "GB:SWLH",
+        "company": {
+          "name": "SPDR MSCI World UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0017000000000000001,
+          "marketCap": 233474134.049
+        }
+      },
+      {
+        "_id": "GB:WLDU",
+        "company": {
+          "name": "Lyx Wld UC ETF Parts -M Hedged D USD- "
+        },
+        "fundamentals": {
+          "expenseRatio": 0.003,
+          "marketCap": 37326574.8639
+        }
+      },
+      {
+        "_id": "GB:XDWD",
+        "company": {
+          "name": "Con db x-t Wrld Accum.Ptg.Shs Class -1C- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 20692668891.45
+        }
+      },
+      {
+        "_id": "GB:XDWG",
+        "company": {
+          "name": "Xtrackers MSCI World UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0029,
+          "marketCap": 371282551.3344
+        }
+      },
+      {
+        "_id": "GB:XDWL",
+        "company": {
+          "name": "Xtrackers MSCI World UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 5014742876.1696
+        }
+      },
+      {
+        "_id": "GB:XDWT",
+        "company": {
+          "name": "Co dbx Inf Tec Accum.Ptg.Shs Class -1C- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0025,
+          "marketCap": 5221525796.9004
+        }
+      },
+      {
+        "_id": "GB:XWD1",
+        "company": {
+          "name": "Xtrackers MSCI World Swap UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0019,
+          "marketCap": 4524571644.621
+        }
+      },
+      {
+        "_id": "GB:XZMD",
+        "company": {
+          "name": "Xtrackers MSCI USA ESG UCITS ETF 1D USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 320376153.006
+        }
+      },
+      {
+        "_id": "GB:XZMU",
+        "company": {
+          "name": "Xtrackers MSCI USA ESG UCITS ETF Accum Shs -1C- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 7896874338.2578
+        }
+      },
+      {
+        "_id": "GB:XZW0",
+        "company": {
+          "name": "Xtrackers MSCI World ESG UCITS ETF Accum Shs -1C- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0025,
+          "marketCap": 5694810077.3744
+        }
+      },
+      {
+        "_id": "GSLC",
+        "company": {
+          "name": "Goldman Sachs ActiveBeta U.S. Large Cap Equity ETF",
+          "fullName": "Goldman Sachs ActiveBeta U.S. Large Cap Equity",
+          "isin": "US3814305039",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The index is designed to deliver exposure to equity securities of large capitalization U.S. issuers. The fund seeks to achieve its investment objective by investing at least 80% of its assets (exclusive of collateral held from securities lending) in securities included in its underlying index, in depositary receipts representing securities included in its underlying index and in underlying stocks in respect of depositary receipts included in its underlying index.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 14771588975,
+          "beta": 0.98792756,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IGM",
+        "company": {
+          "name": "iShares Expanded Tech Sector ETF",
+          "fullName": "iShares Expanded Tech Sector",
+          "isin": "US4642875490",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "400 Howard Street, San Francisco, DE, 94105-2618, US",
+          "description": "The fund generally will invest at least 80% of its assets in the component securities of its underlying index and in investments that have economic characteristics that are substantially identical to the component securities of its underlying index. A significant portion of the underlying index is represented by securities of companies in the technology industry or sector. It is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": "https://www.ishares.com/us/products/239769/ishares-north-american-tech-etf"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0039000000000000003,
+          "marketCap": 9087457617,
+          "beta": 1.4677211,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IGV",
+        "company": {
+          "name": "iShares Expanded Tech-Software Sector ETF",
+          "fullName": "iShares Expanded Tech-Software Sector ETF",
+          "isin": "US4642875151",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0039000000000000003,
+          "marketCap": 12182035000.75,
+          "beta": 1.3252465,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IOO",
+        "company": {
+          "name": "iShares Global 100 ETF",
+          "fullName": "iShares Global 100 ETF",
+          "isin": "US4642875722",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.004,
+          "marketCap": 8228201424.3,
+          "beta": 1.0177988,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IT:ACWIA",
+        "company": {
+          "name": "UBS (IRL) Fund Solutions Plc - MSCI ACWI SF UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 4142718800.4536
+        }
+      },
+      {
+        "_id": "IT:CEB7",
+        "company": {
+          "name": "iShares VI PLC - iShares S\u0026P 500 Swap UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0008,
+          "marketCap": 507984592.1906
+        }
+      },
+      {
+        "_id": "IT:E127",
+        "company": {
+          "name": "Amundi MSCI Emerging Markets II -Dist- Distribution"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0014000000000000002,
+          "marketCap": 5283379712.6439
+        }
+      },
+      {
+        "_id": "IT:HMWA",
+        "company": {
+          "name": "HSBC MSCI WORLD UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0017000000000000001,
+          "marketCap": 1898725204.2656
+        }
+      },
+      {
+        "_id": "IT:JUHE",
+        "company": {
+          "name": "US Research Enhanced Index Equity (ESG) UCITS ETF EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 1073288396.416
+        }
+      },
+      {
+        "_id": "IT:JUIE",
+        "company": {
+          "name": "JPMorgan ETFs (Ireland) ICAV - US Research Enhanced Index Equity (ESG) UCITS ETF AccumUnhedged EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0024,
+          "marketCap": 11729178.1197
+        }
+      },
+      {
+        "_id": "IT:SAUA",
+        "company": {
+          "name": "iShares MSCI USA ESG Screened UCITS ETF AccumHedged EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.001,
+          "marketCap": 716595959.0172
+        }
+      },
+      {
+        "_id": "IT:SPHC",
+        "company": {
+          "name": "Lyxor S\u0026P 500 UCITS ETF -Daily Hedged C EUR Capitalisation"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0007000000000000001,
+          "marketCap": 1522361045.92
+        }
+      },
+      {
+        "_id": "IT:SPXE",
+        "company": {
+          "name": "SPDR S\u0026P 500 UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 2189432464.422
+        }
+      },
+      {
+        "_id": "IT:SWRE",
+        "company": {
+          "name": "SPDR MSCI World UCITS ETF Accum Shs -Hedged- EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0017000000000000001,
+          "marketCap": 699594565.0374
+        }
+      },
+      {
+        "_id": "IT:XD9E",
+        "company": {
+          "name": "Xtrackers MSCI USA UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0012,
+          "marketCap": 524538599.12
+        }
+      },
+      {
+        "_id": "IT:XMWO",
+        "company": {
+          "name": "Xtrackers MSCI WORLD SWAP UCITS ETF Capitalisation 1C"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0045000000000000005,
+          "marketCap": 5680719249.009
+        }
+      },
+      {
+        "_id": "IT:XZME",
+        "company": {
+          "name": "Xtrackers MSCI USA ESG UCITS ETF EUR"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 259049269.1376
+        }
+      },
+      {
+        "_id": "IT:XZWD",
+        "company": {
+          "name": "Xtrackers MSCI World ESG UCITS ETF -1D- USD"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0025,
+          "marketCap": 18258484.1532
+        }
+      },
+      {
+        "_id": "IT:XZWE",
+        "company": {
+          "name": "Xtrackers MSCI World ESG UCITS ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.003,
+          "marketCap": 966365792.0554
+        }
+      },
+      {
+        "_id": "ITOT",
+        "company": {
+          "name": "iShares Core S\u0026P Total U.S. Stock Market ETF",
+          "fullName": "iShares Core S\u0026P Total U.S. Stock Market ETF",
+          "isin": "US4642871507",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 86662288461.95,
+          "beta": 1.0176777,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IUSG",
+        "company": {
+          "name": "iShares Core S\u0026P U.S. Growth ETF",
+          "fullName": "iShares Core S\u0026P U.S. Growth ETF",
+          "isin": "US4642876712",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The iShares Core S\u0026P U.S. Growth ETF (Ticker: IUSG) offers investors a strategic opportunity to tap into the vibrant growth segment of the U.S. total market. This ETF is meticulously designed for those seeking to harness the potential of companies poised for expansion, characterized by strong earnings growth and robust revenue trajectories. Categorized under the Size and Style segment, IUSG zeroes in on the growth niche, making it a quintessential choice for investors who prioritize capital appreciation over income generation.\n\nThe fund tracks the performance of the S\u0026P U.S. Growth Index, which is composed of a diversified array of U.S. companies that exhibit superior growth characteristics. By investing in IUSG, investors gain exposure to a basket of large, mid, and small-cap stocks, providing a comprehensive representation of the growth sector across the entire market capitalization spectrum.\n\nWith its low-cost structure and strategic focus, IUSG is an ideal core holding for long-term growth-oriented portfolios. This ETF not only offers a diversified approach to growth investing but also reflects the dynamism and innovation inherent in the U.S. economy. Whether you are a seasoned investor or new to the market, the iShares Core S\u0026P U.S. Growth ETF stands as a compelling option for those aiming to capture the growth potential of the U.S. market."
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0004,
+          "marketCap": 29182939334.7,
+          "beta": 1.1973352,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IVV",
+        "company": {
+          "name": "iShares Core S\u0026P 500 ETF",
+          "fullName": "iShares Core S\u0026P 500",
+          "isin": "US4642872000",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The index measures the performance of the large-capitalization sector of the U.S. equity market, as determined by SPDJI. The fund generally will invest at least 80% of its assets in the component securities of its index and in investments that have economic characteristics that are substantially identical to the component securities of its index and may invest up to 20% of its assets in certain futures, options and swap contracts, cash and cash equivalents.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 774288182014.2,
+          "beta": 1.0009972,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IVW",
+        "company": {
+          "name": "iShares S\u0026P 500 Growth ETF",
+          "fullName": "iShares S\u0026P 500 Growth ETF",
+          "isin": "US4642873099",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 68318407418.4,
+          "beta": 1.2091627,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IWB",
+        "company": {
+          "name": "iShares Russell 1000 ETF",
+          "fullName": "iShares Russell 1000 ETF",
+          "isin": "US4642876225",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 45862473641.6,
+          "beta": 1.0090225,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IWF",
+        "company": {
+          "name": "iShares Russell 1000 Growth ETF",
+          "fullName": "iShares Russell 1000 Growth",
+          "isin": "US4642876142",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally invests at least 80% of its assets in the component securities of its underlying index and in investments that have economic characteristics that are substantially identical to the component securities of its underlying index and may invest up to 20% of its assets in certain futures, options and swap contracts, cash and cash equivalents.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": "http://www.ishares.com"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 122756009852,
+          "beta": 1.2495439,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IWV",
+        "company": {
+          "name": "iShares Russell 3000 ETF",
+          "fullName": "iShares Russell 3000",
+          "isin": "US4642876894",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally invests at least 80% of its assets in the component securities of its underlying index and in investments that have economic characteristics that are substantially identical to the component securities of its underlying index (i.e., depositary receipts representing securities of the underlying index) and may invest up to 20% of its assets in certain futures, options and swap contracts, cash and cash equivalents.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 18449261245.8,
+          "beta": 1.0016735,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IWY",
+        "company": {
+          "name": "iShares Russell Top 200 Growth ETF",
+          "fullName": "iShares Russell Top 200 Growth ETF",
+          "isin": "US4642894384",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 16216159764.6,
+          "beta": 1.2109169,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "IXN",
+        "company": {
+          "name": "iShares Global Tech ETF",
+          "fullName": "iShares Global Tech",
+          "isin": "US4642872919",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The index measures the performance of all members of the S\u0026P Global 1200 that are classified within the GICS\u00AE information technology sector. The fund generally will invest at least 80% of its assets in the component securities of its index and in investments that have economic characteristics that are substantially identical to the component securities of its index and may invest up to 20% of its assets in certain futures, options and swap contracts, cash and cash equivalents. It is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0039000000000000003,
+          "marketCap": 7365246707.5,
+          "beta": 1.4702387,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "IYW",
+        "company": {
+          "name": "iShares U.S. Technology ETF",
+          "fullName": "iShares U.S. Technology",
+          "isin": "US4642877215",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally will invest at least 80% of its assets in the component securities of its underlying index and in investments that have economic characteristics that are substantially identical to the component securities of its underlying index. The underlying index measures the performance of the technology sector of the U.S. equity market, as defined by FTSE Russell. The fund is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0038,
+          "marketCap": 20197885338.25,
+          "beta": 1.4950993,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "JEPI",
+        "company": {
+          "name": "JPMorgan Equity Premium Income ETF",
+          "fullName": "JPMorgan Equity Premium Income ETF",
+          "isin": "US46641Q3323",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0034999999999999996,
+          "marketCap": 45151837500,
+          "beta": 0.5951937,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "JEPQ",
+        "company": {
+          "name": "J.P. Morgan Nasdaq Equity Premium Income ETF",
+          "fullName": "J.P. Morgan Nasdaq Equity Premium Income ETF",
+          "isin": "US46654Q2030",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0034999999999999996,
+          "marketCap": 36446631000,
+          "beta": 0.93077445,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "JGRO",
+        "company": {
+          "name": "JPMorgan Active Growth ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0044,
+          "marketCap": 9044919000
+        }
+      },
+      {
+        "_id": "MGC",
+        "company": {
+          "name": "Vanguard Mega Cap ETF",
+          "fullName": "Vanguard Mega Cap ETF",
+          "isin": "US9219108738",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 9149802901.47,
+          "beta": 1.0299494,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "MGK",
+        "company": {
+          "name": "Vanguard Mega Cap Growth ETF",
+          "fullName": "Vanguard Mega Cap Growth ETF",
+          "isin": "US9219108167",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0005,
+          "marketCap": 31078873854.3614,
+          "beta": 1.2513292,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "OEF",
+        "company": {
+          "name": "iShares S\u0026P 100 ETF",
+          "fullName": "iShares S\u0026P 100",
+          "isin": "US4642871010",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The index measures the performance of the large-capitalization sector of the U.S. equity market. The fund generally will invest at least 80% of its assets in the component securities of its index and in investments that have economic characteristics that are substantially identical to the component securities of its indexi and may invest up to 20% of its assets in certain futures, options and swap contracts, cash and cash equivalents.",
+          "address": "US",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 19084179528,
+          "beta": 1.0712883,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "ONEQ",
+        "company": {
+          "name": "Fidelity Nasdaq Composite Index ETF",
+          "fullName": "Fidelity Nasdaq Composite Index",
+          "isin": "US3159128087",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund normally invests at least 80% of assets in common stocks included in the index. The advisor uses statistical sampling techniques that take into account such factors as capitalization, industry exposures, dividend yield, price/earnings (P/E) ratio, price/book (P/B) ratio, and earnings growth to create a portfolio of securities listed in the Nasdaq Composite Index\u00AE that have a similar investment profile to the entire index.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0021,
+          "marketCap": 9624707689.45,
+          "beta": 1.2868227,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "PBUS",
+        "company": {
+          "name": "Invesco PureBeta MSCI USA ETF"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0004,
+          "marketCap": 10567396595.297
+        }
+      },
+      {
+        "_id": "QQQ",
+        "company": {
+          "name": "Invesco QQQ Trust",
+          "description": "The Invesco QQQ Trust, Series 1 is an exchange-traded fund (ETF) launched by Invesco on March 10, 1999, which is structured to track the price and yield performance of the NASDAQ-100 Index.",
+          "fullName": "Invesco QQQ Trust",
+          "isin": "US46090E1038",
+          "sector": "general",
+          "tradeOn": "us",
+          "industry": "Asset Management",
+          "website": "http://www.invesco.com/portal/site/us/investors/etfs/product-detail?productId=QQQ",
+          "address": "US",
+          "ceo": null,
+          "employees": null,
+          "isomic": "xnas"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0018,
+          "marketCap": 420535518000,
+          "beta": 1.2693584,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "QQQI",
+        "company": {
+          "name": "NEOS Nasdaq 100 High Income ETF",
+          "fullName": "NEOS Nasdaq 100 High Income ETF",
+          "isin": "US78433H6751",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0068000000000000005,
+          "marketCap": 10662775013,
+          "beta": 1.0072384,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "QQQM",
+        "company": {
+          "name": "Invesco NASDAQ 100 ETF",
+          "fullName": "Invesco NASDAQ 100",
+          "isin": "US46138G6492",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally will invest at least 90% of its total assets in the securities that comprise the underlying index. Strictly in accordance with its guidelines and mandated procedures, Nasdaq, Inc. (\u201CNasdaq\u201D or the \u201Cindex provider\u201D) compiles, maintains and calculates the underlying index, which includes securities of 100 of the largest domestic and international nonfinancial companies listed on The Nasdaq Stock Market LLC based on market capitalization. It is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 78410458493.733,
+          "beta": 1.2663516,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "QUAL",
+        "company": {
+          "name": "iShares MSCI USA Quality Factor ETF",
+          "fullName": "iShares MSCI USA Quality Factor",
+          "isin": "US46432F3394",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally will invest at least 90% of its assets in the component securities of the underlying index and may invest up to 10% of its assets in certain futures, options and swap contracts, cash and cash equivalents. The index is based on a traditional market capitalization-weighted parent index, the MSCI USA Index.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "bats",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0015,
+          "marketCap": 49243167150.25,
+          "beta": 0.9484139,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "QYLD",
+        "company": {
+          "name": "Global X NASDAQ 100 Covered Call ETF",
+          "fullName": "Global X NASDAQ 100 Covered Call",
+          "isin": "US37954Y4834",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund will invest at least 80% of its total assets in the securities of the underlying index. The CBOE NASDAQ-100\u00AE BuyWrite Index is a benchmark index that measures the performance of a theoretical portfolio that holds a portfolio of the stocks included in the NASDAQ-100\u00AE Index, and writes (or sells) a succession of one-month at-the-money NASDAQ-100\u00AE Index covered call options. It is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management - Global",
+          "isomic": "xnas",
+          "website": "http://www.globalxfunds.com/funds/qyld"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.006,
+          "marketCap": 8225919278.44168,
+          "beta": 0.71845603,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "SCHB",
+        "company": {
+          "name": "Schwab U.S. Broad Market ETF",
+          "fullName": "Schwab U.S. Broad Market ETF",
+          "isin": "US8085241029",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The Schwab U.S. Broad Market ETF (SCHB) is a comprehensive investment vehicle designed to offer investors exposure to the vast landscape of the U.S. equity market. This ETF is strategically positioned within the Total Market category, aiming to provide a holistic representation of the U.S. stock market across various sizes and styles of companies. As a broad-based fund, SCHB encompasses a wide array of sectors and industries, offering diversification benefits by including small-cap, mid-cap, and large-cap stocks. This inclusivity makes it an ideal choice for investors seeking to capture the overall market performance, reflecting the dynamism and potential of the American economy. With its focus on a broad-based niche, SCHB is well-suited for those looking to balance risk and reward through a single, efficient investment vehicle, allowing for participation in the growth potential of a diversified portfolio that mirrors the U.S. market\u0027s expansive reach."
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 39995676000,
+          "beta": 1.0220363,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SCHG",
+        "company": {
+          "name": "Schwab U.S. Large-Cap Growth ETF",
+          "fullName": "Schwab U.S. Large-Cap Growth ETF",
+          "isin": "US8085243009",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0004,
+          "marketCap": 53106070500,
+          "beta": 1.2425663,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SCHX",
+        "company": {
+          "name": "Schwab U.S. Large-Cap ETF",
+          "fullName": "Schwab U.S. Large-Cap ETF",
+          "isin": "US8085242019",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 66560462500,
+          "beta": 1.021207,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SPTM",
+        "company": {
+          "name": "SPDR Portfolio S\u0026P 1500 Composite Stock Market ETF",
+          "fullName": "SPDR Portfolio S\u0026P 1500 Composite Stock Market ETF",
+          "isin": "US78464A8053",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 12740569120.2522,
+          "beta": 0.99833196,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SPY",
+        "company": {
+          "name": "SPDR S\u0026P 500 ETF Trust",
+          "fullName": "SPDR S\u0026P 500 ETF Trust",
+          "isin": "US78462F1030",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The Trust seeks to achieve its investment objective by holding a portfolio of the common stocks that are included in the index (the \u201CPortfolio\u201D), with the weight of each stock in the Portfolio substantially corresponding to the weight of such stock in the index.",
+          "industry": "Asset Management",
+          "website": "http://www.spdrs.com",
+          "address": "US"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009449999999999999,
+          "marketCap": 714796356873.986,
+          "beta": 0.9960729,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SPYG",
+        "company": {
+          "name": "SPDR Portfolio S\u0026P 500 Growth ETF",
+          "fullName": "SPDR Portfolio S\u0026P 500 Growth ETF",
+          "isin": "US78464A4094",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0004,
+          "marketCap": 47654194884.4256,
+          "beta": 1.2089541,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "SPYM",
+        "company": {
+          "fullName": "Tradr 2X Long SPY Monthly ETF",
+          "name": "State Street SPDR Portfolio S\u0026P 500 ETF",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "marketCapCurrency": "USD",
+          "expenseRatio": 0.0002,
+          "marketCap": 133906335838.8
+        }
+      },
+      {
+        "_id": "TCAF",
+        "company": {
+          "name": "T. Rowe Price Capital Appreciation Equity ETF",
+          "fullName": "T. Rowe Price Capital Appreciation Equity ETF",
+          "isin": "US87283Q8675",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0031,
+          "marketCap": 6722596662,
+          "beta": 0.88831633,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "THRO",
+        "company": {
+          "name": "iShares US Thematic Rotation Active ETF",
+          "fullName": "Ishares U.S. Thematic Rotation Active Etf",
+          "isin": "US09290C8064",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.005699999999999999,
+          "marketCap": 7930548996,
+          "beta": 1.0531439,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "TSE:ZSP",
+        "company": {
+          "name": "BMO S\u0026P500 IdxCAD Un"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 21926757258.0378
+        }
+      },
+      {
+        "_id": "TSE:ZSP.U",
+        "company": {
+          "name": "BMO S\u0026P500 Idx US Un"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 2644892099.168
+        }
+      },
+      {
+        "_id": "VGT",
+        "company": {
+          "name": "Vanguard Information Technology ETF",
+          "fullName": "Vanguard Information Technology ETF",
+          "isin": "US92204A7028",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The Vanguard Information Technology ETF (VGT) is a dynamic investment vehicle designed to offer investors targeted exposure to the rapidly evolving and innovation-driven Information Technology sector. As a sector-focused exchange-traded fund (ETF), VGT is meticulously crafted to tap into the growth and potential of technology companies, providing an accessible pathway for investors seeking to capture the momentum of this pivotal industry segment.\n\nVGT\u0027s broad-based niche within the Information Technology category encompasses a diverse array of tech giants and emerging innovators, spanning sub-sectors such as software, hardware, semiconductors, and IT services. With a portfolio that includes stalwarts like Apple, Microsoft, and NVIDIA, alongside promising up-and-comers, the ETF offers a balanced blend of stability and growth potential.\n\nThe fund\u0027s strategic composition is designed to reflect the dynamic landscape of tech, where advancements in cloud computing, artificial intelligence, cybersecurity, and digital transformation are reshaping industries and consumer behaviors. By investing in VGT, individuals can harness the transformative power of technology that is driving efficiencies and creating new business models across the globe.\n\nVGT is an attractive option for investors seeking to enhance their portfolios with exposure to cutting-edge technology developments while benefiting from the long-term growth prospects of leading tech companies. Its concentrated focus offers an insightful perspective on the Information Technology sector\u0027s role as a cornerstone of modern economic progress, making it a compelling choice for both seasoned investors and newcomers looking to capitalize on technological evolution."
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0009,
+          "marketCap": 119188107679.764,
+          "beta": 1.4689791,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "VIG",
+        "company": {
+          "name": "Vanguard Dividend Appreciation ETF",
+          "description": "The adviser employs an indexing investment approach designed to track the performance of the index, which consists of common stocks of companies that have a record of increasing dividends over time. The adviser attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index.",
+          "fullName": "Vanguard Dividend Appreciation ETF",
+          "isin": "US9219088443",
+          "sector": "general",
+          "tradeOn": "us",
+          "industry": "Asset Management",
+          "address": "US"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0004,
+          "marketCap": 104034506872.919,
+          "beta": 0.7800777,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "VONE",
+        "company": {
+          "name": "Vanguard Russell 1000 ETF",
+          "description": "The fund employs an indexing investment approach designed to track the performance of the Russell 1000\u00AE Index. The index is designed to measure the performance of large-capitalization stocks in the United States. The Advisor attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index.",
+          "fullName": "Vanguard Russell 1000",
+          "isin": "US92206C7305",
+          "sector": "general",
+          "tradeOn": "us",
+          "industry": "Asset Management",
+          "address": "US",
+          "ceo": null,
+          "employees": null,
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0006,
+          "marketCap": 7512148400,
+          "beta": 1.0030928,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "VONG",
+        "company": {
+          "name": "Vanguard Russell 1000 Growth ETF",
+          "fullName": "Vanguard Russell 1000 Growth",
+          "isin": "US92206C6802",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The index is designed to measure the performance of large-capitalization growth stocks in the United States. The Advisor attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index. The fund may become non-diversified, as defined under the Investment Company Act of 1940, solely as a result of a change in relative market capitalization or index weighting of one or more constituents of the index.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "xnas",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0006,
+          "marketCap": 41389520186.76,
+          "beta": 1.2518294,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "VOO",
+        "company": {
+          "name": "Vanguard S\u0026P 500 ETF",
+          "description": "The fund employs an indexing investment approach designed to track the performance of the Standard \u0026 Poor\u0027s 500 Index, a widely recognized benchmark of U.S. stock market performance that is dominated by the stocks of large U.S. companies. The advisor attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index.",
+          "fullName": "Vanguard S\u0026P 500",
+          "isin": "US9229083632",
+          "sector": "general",
+          "tradeOn": "us",
+          "industry": "Asset Management",
+          "address": "US",
+          "ceo": null,
+          "employees": null,
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 895298468484.017,
+          "beta": 0.98877907,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "VOOG",
+        "company": {
+          "name": "Vanguard S\u0026P 500 Growth ETF",
+          "fullName": "Vanguard S\u0026P 500 Growth ETF",
+          "isin": "US9219325050",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0007000000000000001,
+          "marketCap": 23361083618.895,
+          "beta": 1.208515,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "VTI",
+        "company": {
+          "name": "Vanguard Total Stock Market ETF",
+          "fullName": "Vanguard Total Stock Market ETF",
+          "isin": "US9229087690",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 607330399081.5,
+          "beta": 1.0172224,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "VUG",
+        "company": {
+          "name": "Vanguard Growth ETF",
+          "fullName": "Vanguard Growth",
+          "isin": "US9229087369",
+          "sector": "general",
+          "tradeOn": "us",
+          "description": "The fund employs an indexing investment approach designed to track the performance of the index, a broadly diversified index predominantly made up of growth stocks of large U.S. companies. The advisor attempts to replicate the target index by investing all, or substantially all, of its assets in the stocks that make up the index, holding each stock in approximately the same proportion as its weighting in the index.",
+          "address": "US",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 207425836668.611,
+          "beta": 1.2589117,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "VV",
+        "company": {
+          "name": "Vanguard Large-Cap ETF",
+          "fullName": "Vanguard Large-Cap ETF",
+          "isin": "US9229086379",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0003,
+          "marketCap": 49414878262.1738,
+          "beta": 1.0125252,
+          "marketCapCurrency": "USD"
+        }
+      },
+      {
+        "_id": "XLG",
+        "company": {
+          "name": "Invesco S\u0026P 500 Top 50 ETF",
+          "fullName": "Invesco S\u0026P 500 Top 50",
+          "isin": "US46137V2337",
+          "sector": "general",
+          "tradeOn": "us",
+          "address": "US",
+          "description": "The fund generally will invest at least 90% of its total assets in the securities that comprise the underlying index. The index provider compiles, maintains and calculates the underlying index, which consists of the 50 largest companies in the S\u0026P 500\u00AE Index based on float-adjusted market capitalization. The underlying index\u0027s components are weighted by float-adjusted market capitalization. The fund is non-diversified.",
+          "employees": null,
+          "industry": "Asset Management",
+          "isomic": "arcx",
+          "website": null
+        },
+        "fundamentals": {
+          "expenseRatio": 0.002,
+          "marketCap": 10460125042.05,
+          "beta": 1.1188016,
+          "marketCapCurrency": "USD",
+          "pe": null,
+          "rSquared": null,
+          "shares": null,
+          "standardDeviation": null
+        }
+      },
+      {
+        "_id": "XLK",
+        "company": {
+          "name": "Technology Select Sector SPDR Fund",
+          "fullName": "Technology Select Sector SPDR Fund",
+          "isin": "US81369Y8030",
+          "sector": "general",
+          "tradeOn": "us"
+        },
+        "fundamentals": {
+          "expenseRatio": 0.0008,
+          "marketCap": 95998256828.3873,
+          "beta": 1.4499803,
+          "marketCapCurrency": "USD"
+        }
+      }
+    ],
+    "sectors": [
+      {
+        "_id": "technology"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "MSFT",
+        "company": {
+          "name": "Microsoft",
+          "fullName": "Microsoft",
+          "address": "One Microsoft Way, Redmond, WA, 98052-6399, US",
+          "ceo": "Satya Nadella",
+          "tradeOn": "us",
+          "employees": 228000,
+          "isomic": "xnas",
+          "sector": "technology",
+          "followers": 248108,
+          "industry": "Software - Infrastructure",
+          "isin": "US5949181045",
+          "description": "Microsoft Corporation develops, licenses, and supports software, services, devices, and solutions worldwide. The company operates in three segments: Productivity and Business Processes, Intelligent Cloud, and More Personal Computing. The Productivity and Business Processes segment offers Office, Exchange, SharePoint, Microsoft Teams, Office 365 Security and Compliance, Microsoft Viva, and Skype for Business; Skype, Outlook.com, OneDrive, and LinkedIn; and Dynamics 365, a set of cloud-based and on-premises business solutions for organizations and enterprise divisions. The Intelligent Cloud segment licenses SQL, Windows Servers, Visual Studio, System Center, and related Client Access Licenses; GitHub that provides a collaboration platform and code hosting service for developers; Nuance provides healthcare and enterprise AI solutions; and Azure, a cloud platform. It also offers enterprise support, Microsoft consulting, and nuance professional services to assist customers in developing, deploying, and managing Microsoft server and desktop solutions; and training and certification on Microsoft products. The More Personal Computing segment provides Windows original equipment manufacturer (OEM) licensing and other non-volume licensing of the Windows operating system; Windows Commercial, such as volume licensing of the Windows operating system, Windows cloud services, and other Windows commercial offerings; patent licensing; and Windows Internet of Things. It also offers Surface, PC accessories, PCs, tablets, gaming and entertainment consoles, and other devices; Gaming, including Xbox hardware, and Xbox content and services; video games and third-party video game royalties; and Search, including Bing and Microsoft advertising. The company sells its products through OEMs, distributors, and resellers; and directly through digital marketplaces, online stores, and retail stores. Microsoft Corporation was founded in 1975 and is headquartered in Redmond, Washington.",
+          "website": "https://www.microsoft.com",
+          "isSecondary": false,
+          "websiteCategory": "se",
+          "incomeSources": "Microsoft primarily makes money by selling subscriptions, usage-based cloud services, software licensing, and related support/consulting, with additional revenue from devices, gaming, and advertising. Key revenue streams include: (1) Cloud services: Azure generates revenue largely through consumption-based pricing (customers pay for compute, storage, networking, databases, and other cloud services) plus contracted/commitment arrangements; Microsoft also sells cloud-based server products and enterprise support tied to these deployments. (2) Productivity subscriptions and business applications: Microsoft 365 (consumer and commercial) is predominantly subscription-based (per-user/per-month or annual), and Dynamics 365 is sold via subscription licensing with related services; LinkedIn contributes through talent solutions (recruiting), marketing/ads, and premium subscriptions. (3) Software licensing: Windows revenue comes from OEM licensing to PC manufacturers, commercial licensing to enterprises, and other Windows-related offerings; Microsoft also monetizes on-premises server products (e.g., Windows Server and SQL Server) through licensing and associated client access licenses, plus software assurance/support programs. (4) Gaming and content: Xbox revenue comes from first- and third-party game sales (digital and physical), in-game content, subscriptions such as Game Pass, and platform/store fees on transactions, alongside hardware sales. (5) Devices: Surface and other hardware contribute through direct product sales, generally with lower margins than software and cloud. (6) Search and news advertising: Microsoft earns advertising revenue primarily from search (e.g., Bing) and partner distribution, as well as ad placements across certain Microsoft properties. Significant factors supporting earnings include the company\u2019s large installed base of Windows and Office users, long-term enterprise contracts, a partner ecosystem that distributes and builds on Microsoft platforms (including OEM PC partners, cloud/channel partners, and independent software vendors), and product bundling/cross-selling across Microsoft 365, Azure, security, and Dynamics.",
+          "last3DaysNewFollowers": 1012,
+          "companyName": "Microsoft",
+          "market": "NASDAQ",
+          "isPrimaryMarket": true
+        },
+        "fundamentals": {
+          "marketCap": 3083691722556,
+          "shares": 7428434600,
+          "beta": 1.0710021,
+          "pe": 21.625,
+          "marketCapCurrency": "USD",
+          "enterpriseValue": 3108104155800,
+          "exchangeRateToUSD": {
+            "$numberDecimal": "1"
+          },
+          "alpha": 0.0058,
+          "rSquared": null,
+          "standardDeviation": null,
+          "priceFreeCashFlowRatio": 51.62961737721859,
+          "priceToSalesRatio": 13.123654818190854,
+          "priceFreeCashFlow": 51.62961737721859,
+          "priceCashFlowRatio": 27.153306575990367,
+          "priceToBook": 10.764118126581247,
+          "priceToSales": 13.123654818190854,
+          "assetGrowth": 0.233911,
+          "returnOnEquity": 0.33130299999999996,
+          "epsGrowth": 0.296349859609985,
+          "revenueGrowth": 0.178745231658087,
+          "score": 90,
+          "pegRatio": 2.34024452283087,
+          "average3MVolume": 33843817,
+          "epsTtm": 16.79,
+          "marketCapUSD": 3083691722556,
+          "payoutRatio": 0.20726,
+          "relativeVolume3M": 1.0513898890305429,
+          "yield": 0.008433069005961325,
+          "ttmDividendAmount": 3.48,
+          "yieldForward": 0.008820821014879077
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": -0.05942151209171926,
+            "price": 438.73,
+            "range": {
+              "high": 555.45,
+              "low": 356.28,
+              "lossBelowHigh": 0.2570708434602575,
+              "gainAboveLow": 0.15824632311665
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.0023209709395096453,
+            "price": 413.62
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.005925997301984969,
+            "price": 412.66,
+            "volume": 35583047,
+            "dollarVolume": 14683700175,
+            "priceUSD": 412.66,
+            "priceChange": -2.4599999999999795
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": 0.6759127644884866,
+            "price": 246.23
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": 0.11268099333998441,
+            "price": 370.87
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": 0.020501026287805774,
+            "price": 404.37
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": -0.18876307305182036,
+            "price": 508.68
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 9.441362742956978,
+            "price": 45.79
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": 0.3306891103156945,
+            "price": 310.11
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.014043553575847566,
+            "price": 484.92
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.319470125569201,
+            "price": 362.35
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": -0.018456169164442638,
+            "price": 487.1
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": -0.14672676895082912,
+            "price": 483.62
+          }
+        },
+        "quotes": {
+          "after": {
+            "change": {
+              "amount": -0.4600000000000364,
+              "percent": -0.0010880105962771975
+            },
+            "price": 422.33,
+            "lastTrade": "2026-04-17T23:59:58.000Z",
+            "volume": 3378092
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:00.000Z",
+            "change": {
+              "percent": 0.0060200828058821435,
+              "amount": 2.5300000000000296
+            },
+            "price": 422.79,
+            "ask": 0,
+            "bid": 0,
+            "volume": 48568190
+          },
+          "tradeTime": "close"
+        },
+        "ownership": {
+          "distributution": {
+            "etf": 0.22041673,
+            "fund": 0.21704428,
+            "insider": 0.00034173,
+            "institution": 0.06463605,
+            "retailInvestor": 0.49756119
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "MSFT",
+        "stockOwnership": {
+          "etf": {
+            "data": [
+              {
+                "ticker": "VTI",
+                "shares": 235877602,
+                "holding": 0.04362238999345288,
+                "value": 87314811932,
+                "weightInAsset": 0.03175333898746312
+              },
+              {
+                "ticker": "VOO",
+                "shares": 189087339,
+                "holding": 0.04916442613550129,
+                "value": 69994460278,
+                "weightInAsset": 0.025454533718315298
+              },
+              {
+                "ticker": "IVV",
+                "shares": 96142741,
+                "holding": 0.048176280911621315,
+                "value": 39674263501.06,
+                "weightInAsset": 0.012942530449147388
+              },
+              {
+                "ticker": "SPY",
+                "shares": 89185277,
+                "holding": 0.04858933770858166,
+                "value": 37022592188.24,
+                "weightInAsset": 0.012005931505407613
+              },
+              {
+                "ticker": "AU:SPY",
+                "shares": 89075157,
+                "holding": 0.053977808874968246,
+                "value": 38614080559.5,
+                "weightInAsset": 0.011991107386204894
+              },
+              {
+                "ticker": "VUG",
+                "shares": 78080552,
+                "holding": 0.09090844128518812,
+                "value": 28903077934,
+                "weightInAsset": 0.010511037143680312
+              },
+              {
+                "ticker": "QQQ",
+                "shares": 56710308,
+                "holding": 0.05051809341768978,
+                "value": 23402075699.28,
+                "weightInAsset": 0.007634220539546785
+              },
+              {
+                "ticker": "VGT",
+                "shares": 33541703,
+                "holding": 0.10201163238063352,
+                "value": 12416132200,
+                "weightInAsset": 0.004515312418581433
+              },
+              {
+                "ticker": "IWF",
+                "shares": 26398003,
+                "holding": 0.08489071522273224,
+                "value": 10893399917.98,
+                "weightInAsset": 0.0035536427822895553
+              },
+              {
+                "ticker": "XLK",
+                "shares": 23595933,
+                "holding": 0.08543758308715045,
+                "value": 9795143706.96,
+                "weightInAsset": 0.0031764341036266243
+              },
+              {
+                "ticker": "DE:QDVU",
+                "shares": 17494720,
+                "holding": 0.04818389331612786,
+                "value": 7219371155.2,
+                "weightInAsset": 0.0023551018407027505
+              },
+              {
+                "ticker": "GB:0A3D",
+                "shares": 17494720,
+                "holding": 0.04818389331612786,
+                "value": 7219371155.2,
+                "weightInAsset": 0.0023551018407027505
+              },
+              {
+                "ticker": "SPYM",
+                "shares": 16623028,
+                "holding": 0.04859462112155169,
+                "value": 6900551383.36,
+                "weightInAsset": 0.0022377565254461554
+              },
+              {
+                "ticker": "IVW",
+                "shares": 15710772,
+                "holding": 0.08774270114036668,
+                "value": 6483207173.52,
+                "weightInAsset": 0.002114950571147251
+              },
+              {
+                "ticker": "VIG",
+                "shares": 12088623,
+                "holding": 0.03808641714766125,
+                "value": 4474845576,
+                "weightInAsset": 0.0016273446090512799
+              },
+              {
+                "ticker": "DE:2B7E",
+                "shares": 11391196,
+                "holding": 0.03281723468069361,
+                "value": 4728713283.52,
+                "weightInAsset": 0.0015334584758947734
+              },
+              {
+                "ticker": "GB:IWDD",
+                "shares": 11391196,
+                "holding": 0.03281723468069361,
+                "value": 4728713283.52,
+                "weightInAsset": 0.0015334584758947734
+              },
+              {
+                "ticker": "QQQM",
+                "shares": 11089726,
+                "holding": 0.05049072366711228,
+                "value": 4576286331.16,
+                "weightInAsset": 0.001492875228382572
+              },
+              {
+                "ticker": "SPYG",
+                "shares": 11062916,
+                "holding": 0.08850275238183374,
+                "value": 4592437689.92,
+                "weightInAsset": 0.001489266123444097
+              },
+              {
+                "ticker": "VONG",
+                "shares": 10721031,
+                "holding": 0.08807615827271899,
+                "value": 3968604045,
+                "weightInAsset": 0.0014432422949513482
+              },
+              {
+                "ticker": "ITOT",
+                "shares": 9435662,
+                "holding": 0.042726017264312216,
+                "value": 3893720280.92,
+                "weightInAsset": 0.001270208665497304
+              },
+              {
+                "ticker": "SCHG",
+                "shares": 9276468,
+                "holding": 0.06802747087737077,
+                "value": 3850847396.16,
+                "weightInAsset": 0.001248778309228165
+              },
+              {
+                "ticker": "VV",
+                "shares": 8718225,
+                "holding": 0.050433363649014164,
+                "value": 3227225348.25,
+                "weightInAsset": 0.001173628828878698
+              },
+              {
+                "ticker": "SCHX",
+                "shares": 7778498,
+                "holding": 0.046247157693437596,
+                "value": 3229010089.76,
+                "weightInAsset": 0.0010471247872331003
+              },
+              {
+                "ticker": "MGK",
+                "shares": 6782733,
+                "holding": 0.08999793110279654,
+                "value": 2510764275,
+                "weightInAsset": 0.000913077029714982
+              },
+              {
+                "ticker": "IUSG",
+                "shares": 6393046,
+                "holding": 0.08337379250854422,
+                "value": 2638154362.36,
+                "weightInAsset": 0.0008606181980790408
+              },
+              {
+                "ticker": "DE:SML2",
+                "shares": 6381284,
+                "holding": 0.04900202742384667,
+                "value": 2335358597.07381,
+                "weightInAsset": 0.0008590348564523944
+              },
+              {
+                "ticker": "GB:SPXD",
+                "shares": 6381284,
+                "holding": 0.04900202742384667,
+                "value": 2335358597.07381,
+                "weightInAsset": 0.0008590348564523944
+              },
+              {
+                "ticker": "GB:0Y6S",
+                "shares": 6381284,
+                "holding": 0.04900202742384667,
+                "value": 2335358597.07381,
+                "weightInAsset": 0.0008590348564523944
+              },
+              {
+                "ticker": "QUAL",
+                "shares": 6200369,
+                "holding": 0.05021542331308782,
+                "value": 2558644271.54,
+                "weightInAsset": 0.0008346804318638008
+              },
+              {
+                "ticker": "DIA",
+                "shares": 5458428,
+                "holding": 0.051476913710414934,
+                "value": 2265902631.36,
+                "weightInAsset": 0.0007348019191015022
+              },
+              {
+                "ticker": "VOOG",
+                "shares": 5338739,
+                "holding": 0.09469955582702845,
+                "value": 1976241016,
+                "weightInAsset": 0.0007186896415565131
+              },
+              {
+                "ticker": "IWB",
+                "shares": 5210439,
+                "holding": 0.045314340498636,
+                "value": 2150139757.74,
+                "weightInAsset": 0.0007014181695831313
+              },
+              {
+                "ticker": "IT:SPXE",
+                "shares": 4742643,
+                "holding": 0.04854797147861652,
+                "value": 1968765962.16,
+                "weightInAsset": 0.0006384444711945098
+              },
+              {
+                "ticker": "GB:SPYL",
+                "shares": 4742643,
+                "holding": 0.04854797147861652,
+                "value": 1968765962.16,
+                "weightInAsset": 0.0006384444711945098
+              },
+              {
+                "ticker": "GB:SPPG",
+                "shares": 4742643,
+                "holding": 0.04854797147861652,
+                "value": 1968765962.16,
+                "weightInAsset": 0.0006384444711945098
+              },
+              {
+                "ticker": "DYNF",
+                "shares": 4473854,
+                "holding": 0.05264556185771462,
+                "value": 1857186272.48,
+                "weightInAsset": 0.0006022606701013428
+              },
+              {
+                "ticker": "JEPQ",
+                "shares": 4453098,
+                "holding": 0.053991024302921034,
+                "value": 1848570041.76,
+                "weightInAsset": 0.0005994665417125702
+              },
+              {
+                "ticker": "CGDV",
+                "shares": 4448550,
+                "holding": 0.05429174955105559,
+                "value": 1835738643,
+                "weightInAsset": 0.000598854299666312
+              },
+              {
+                "ticker": "FTEC",
+                "shares": 4408446,
+                "holding": 0.09361656801058699,
+                "value": 1830034103.52,
+                "weightInAsset": 0.0005934555848415223
+              },
+              {
+                "ticker": "SCHB",
+                "shares": 4386034,
+                "holding": 0.043232457491347416,
+                "value": 1820730434.08,
+                "weightInAsset": 0.0005904385292696795
+              },
+              {
+                "ticker": "DFAC",
+                "shares": 4300886,
+                "holding": 0.03929098265503758,
+                "value": 1785383796.32,
+                "weightInAsset": 0.0005789760873710862
+              },
+              {
+                "ticker": "IWY",
+                "shares": 3920160,
+                "holding": 0.09493796772145105,
+                "value": 1617693225.6,
+                "weightInAsset": 0.0005277235664159983
+              },
+              {
+                "ticker": "OEF",
+                "shares": 3211020,
+                "holding": 0.06566462156997209,
+                "value": 1325059513.2,
+                "weightInAsset": 0.0004322606542164348
+              },
+              {
+                "ticker": "DE:6TVM",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "DE:LYP2",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "GB:0MVP",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "GB:SP5G",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "GB:0E4Y",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "IT:SPHC",
+                "shares": 3154631,
+                "holding": 0.04483207716535403,
+                "value": 1127090163.77,
+                "weightInAsset": 0.00042466968747358963
+              },
+              {
+                "ticker": "GB:EEDS",
+                "shares": 3057534,
+                "holding": 0.04590668735185933,
+                "value": 1269243514.08,
+                "weightInAsset": 0.0004115986967159945
+              },
+              {
+                "ticker": "GB:EDMG",
+                "shares": 3057534,
+                "holding": 0.04590668735185933,
+                "value": 1269243514.08,
+                "weightInAsset": 0.0004115986967159945
+              },
+              {
+                "ticker": "DGRO",
+                "shares": 2831165,
+                "holding": 0.02967935067048415,
+                "value": 1168308548.9,
+                "weightInAsset": 0.00038112538542104144
+              },
+              {
+                "ticker": "IGV",
+                "shares": 2587681,
+                "holding": 0.08225180079002209,
+                "value": 1067832441.46,
+                "weightInAsset": 0.0003483480893807694
+              },
+              {
+                "ticker": "DE:EQQA",
+                "shares": 2352878,
+                "holding": 0.050427210317686294,
+                "value": 970938635.48,
+                "weightInAsset": 0.0003167394110193822
+              },
+              {
+                "ticker": "GB:0H1C",
+                "shares": 2352878,
+                "holding": 0.050427210317686294,
+                "value": 970938635.48,
+                "weightInAsset": 0.0003167394110193822
+              },
+              {
+                "ticker": "GB:0MIU",
+                "shares": 2352878,
+                "holding": 0.050427210317686294,
+                "value": 970938635.48,
+                "weightInAsset": 0.0003167394110193822
+              },
+              {
+                "ticker": "TSE:ZSP",
+                "shares": 2325045,
+                "holding": 0.04976060016196005,
+                "value": 1309665590.6000004,
+                "weightInAsset": 0.00031299259200585813
+              },
+              {
+                "ticker": "TSE:ZSP.U",
+                "shares": 2325045,
+                "holding": 0.04976060016196005,
+                "value": 1309665590.6000004,
+                "weightInAsset": 0.00031299259200585813
+              },
+              {
+                "ticker": "CGGR",
+                "shares": 2313218,
+                "holding": 0.04104455690479954,
+                "value": 954572539.8800001,
+                "weightInAsset": 0.00031140046652628536
+              },
+              {
+                "ticker": "IT:SAUA",
+                "shares": 2296515,
+                "holding": 0.04870054060420924,
+                "value": 953329306.8,
+                "weightInAsset": 0.0003091519443410056
+              },
+              {
+                "ticker": "GB:ISAD",
+                "shares": 2237362,
+                "holding": 0.028731343722819047,
+                "value": 928773713.44,
+                "weightInAsset": 0.0003011888938215866
+              },
+              {
+                "ticker": "ACWI",
+                "shares": 2222841,
+                "holding": 0.028556023144363486,
+                "value": 917277567.06,
+                "weightInAsset": 0.000299234107815932
+              },
+              {
+                "ticker": "GB:XDWD",
+                "shares": 2209097,
+                "holding": 0.03287869046008439,
+                "value": 917040346.64,
+                "weightInAsset": 0.00029738391989073983
+              },
+              {
+                "ticker": "GB:XDWL",
+                "shares": 2209097,
+                "holding": 0.03287869046008439,
+                "value": 917040346.64,
+                "weightInAsset": 0.00029738391989073983
+              },
+              {
+                "ticker": "GB:XDWG",
+                "shares": 2209097,
+                "holding": 0.03287869046008439,
+                "value": 917040346.64,
+                "weightInAsset": 0.00029738391989073983
+              },
+              {
+                "ticker": "CH:XWCH",
+                "shares": 2209097,
+                "holding": 0.03287869046008439,
+                "value": 917040346.64,
+                "weightInAsset": 0.00029738391989073983
+              },
+              {
+                "ticker": "DFUS",
+                "shares": 2186989,
+                "holding": 0.04494786429820655,
+                "value": 907862873.68,
+                "weightInAsset": 0.0002944077881496056
+              },
+              {
+                "ticker": "XLG",
+                "shares": 2142437,
+                "holding": 0.07979696057311442,
+                "value": 884098052.4199998,
+                "weightInAsset": 0.00028841029306497497
+              },
+              {
+                "ticker": "IYW",
+                "shares": 2132023,
+                "holding": 0.03667143769017044,
+                "value": 879800611.1799998,
+                "weightInAsset": 0.0002870083826274785
+              },
+              {
+                "ticker": "GB:XZMD",
+                "shares": 2055378,
+                "holding": 0.09417419582629365,
+                "value": 853228515.36,
+                "weightInAsset": 0.0002766905964279473
+              },
+              {
+                "ticker": "GB:XZMU",
+                "shares": 2055378,
+                "holding": 0.09417419582629365,
+                "value": 853228515.36,
+                "weightInAsset": 0.0002766905964279473
+              },
+              {
+                "ticker": "IT:XZME",
+                "shares": 2055378,
+                "holding": 0.09417419582629365,
+                "value": 853228515.36,
+                "weightInAsset": 0.0002766905964279473
+              },
+              {
+                "ticker": "IWV",
+                "shares": 2044919,
+                "holding": 0.043202126094583,
+                "value": 843856274.5399998,
+                "weightInAsset": 0.000275282628186563
+              },
+              {
+                "ticker": "DGRW",
+                "shares": 1968045,
+                "holding": 0.04894468613336366,
+                "value": 812133449.7,
+                "weightInAsset": 0.00026493401449613626
+              },
+              {
+                "ticker": "ESGU",
+                "shares": 1839664,
+                "holding": 0.0444870398735363,
+                "value": 759155746.24,
+                "weightInAsset": 0.00024765163847575636
+              },
+              {
+                "ticker": "GB:JREU",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "GB:JRUD",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "IT:JUHE",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "CH:JUHC",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "IT:JUIE",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "GB:JUHG",
+                "shares": 1776323,
+                "holding": 0.05226909088067748,
+                "value": 737387203.7600019,
+                "weightInAsset": 0.00023912480834118133
+              },
+              {
+                "ticker": "IGM",
+                "shares": 1763861,
+                "holding": 0.0699793025825088,
+                "value": 727874880.26,
+                "weightInAsset": 0.00023744720051785878
+              },
+              {
+                "ticker": "ONEQ",
+                "shares": 1757950,
+                "holding": 0.06903849915567144,
+                "value": 729760204,
+                "weightInAsset": 0.0002366514743227328
+              },
+              {
+                "ticker": "GSLC",
+                "shares": 1696748,
+                "holding": 0.04577898012122152,
+                "value": 700180029.68,
+                "weightInAsset": 0.00022841259179962357
+              },
+              {
+                "ticker": "GB:XDWT",
+                "shares": 1672105,
+                "holding": 0.11249640896517255,
+                "value": 694124227.6,
+                "weightInAsset": 0.00022509520377281104
+              },
+              {
+                "ticker": "ESGV",
+                "shares": 1671518,
+                "holding": 0.05354244191776028,
+                "value": 693880552.16,
+                "weightInAsset": 0.00022501618308654153
+              },
+              {
+                "ticker": "IOO",
+                "shares": 1618396,
+                "holding": 0.07587813958512737,
+                "value": 667847293.36,
+                "weightInAsset": 0.00021786501290594926
+              },
+              {
+                "ticker": "IXN",
+                "shares": 1592938,
+                "holding": 0.07528149194300993,
+                "value": 657341795.08,
+                "weightInAsset": 0.0002144379113198358
+              },
+              {
+                "ticker": "IT:SWRE",
+                "shares": 1560861,
+                "holding": 0.03291455000000001,
+                "value": 649157212.375,
+                "weightInAsset": 0.00021011977409076202
+              },
+              {
+                "ticker": "GB:SWLH",
+                "shares": 1560861,
+                "holding": 0.03291455000000001,
+                "value": 649157212.375,
+                "weightInAsset": 0.00021011977409076202
+              },
+              {
+                "ticker": "JEPI",
+                "shares": 1537361,
+                "holding": 0.01614946335680598,
+                "value": 638189298.32,
+                "weightInAsset": 0.00020695625428269907
+              },
+              {
+                "ticker": "MGC",
+                "shares": 1524165,
+                "holding": 0.06015329085483408,
+                "value": 564200158,
+                "weightInAsset": 0.00020517983694707363
+              },
+              {
+                "ticker": "CGUS",
+                "shares": 1493914,
+                "holding": 0.05878352322602803,
+                "value": 616478551.24,
+                "weightInAsset": 0.00020110751193797951
+              },
+              {
+                "ticker": "IT:XD9E",
+                "shares": 1490226,
+                "holding": 0.04549309290483693,
+                "value": 618622617.12,
+                "weightInAsset": 0.0002006110412549099
+              },
+              {
+                "ticker": "CH:XD9D",
+                "shares": 1490226,
+                "holding": 0.04549309290483693,
+                "value": 618622617.12,
+                "weightInAsset": 0.0002006110412549099
+              },
+              {
+                "ticker": "CH:XD9C",
+                "shares": 1490226,
+                "holding": 0.04549309290483693,
+                "value": 618622617.12,
+                "weightInAsset": 0.0002006110412549099
+              },
+              {
+                "ticker": "GB:CSH2",
+                "shares": 1463632,
+                "holding": 0.02692695740414952,
+                "value": 515361802.17,
+                "weightInAsset": 0.00019703101377509605
+              },
+              {
+                "ticker": "GB:SMTC",
+                "shares": 1463632,
+                "holding": 0.02692695740414952,
+                "value": 515361802.17,
+                "weightInAsset": 0.00019703101377509605
+              },
+              {
+                "ticker": "DE:LYOR",
+                "shares": 1463632,
+                "holding": 0.02692695740414952,
+                "value": 515361802.17,
+                "weightInAsset": 0.00019703101377509605
+              },
+              {
+                "ticker": "SPTM",
+                "shares": 1444731,
+                "holding": 0.04487765530613829,
+                "value": 599736732.72,
+                "weightInAsset": 0.00019448660152436424
+              },
+              {
+                "ticker": "QQQI",
+                "shares": 1443167,
+                "holding": 0.051568801581510865,
+                "value": 599087485.04,
+                "weightInAsset": 0.00019427605918479783
+              },
+              {
+                "ticker": "IT:HMWA",
+                "shares": 1441101,
+                "holding": 0.032747502921549,
+                "value": 598229847.12,
+                "weightInAsset": 0.00019399793867741664
+              },
+              {
+                "ticker": "CH:SMCH",
+                "shares": 1413632,
+                "holding": 0.0267364244660658,
+                "value": 505064054.21,
+                "weightInAsset": 0.0001903001205664515
+              },
+              {
+                "ticker": "DE:MWRE",
+                "shares": 1382333,
+                "holding": 0.033562372355899706,
+                "value": 581644256.41,
+                "weightInAsset": 0.00018608671603570422
+              },
+              {
+                "ticker": "FNDX",
+                "shares": 1378484,
+                "holding": 0.0218397953133519,
+                "value": 572236278.08,
+                "weightInAsset": 0.00018556857187650275
+              },
+              {
+                "ticker": "GB:XWD1",
+                "shares": 1359795,
+                "holding": 0.04576581939471272,
+                "value": 564478100.4,
+                "weightInAsset": 0.0001830526986129756
+              },
+              {
+                "ticker": "GB:0DXT",
+                "shares": 1359795,
+                "holding": 0.04576581939471272,
+                "value": 564478100.4,
+                "weightInAsset": 0.0001830526986129756
+              },
+              {
+                "ticker": "IT:XMWO",
+                "shares": 1359795,
+                "holding": 0.04576581939471272,
+                "value": 564478100.4,
+                "weightInAsset": 0.0001830526986129756
+              },
+              {
+                "ticker": "DFAU",
+                "shares": 1308130,
+                "holding": 0.0460826202760139,
+                "value": 543030925.6,
+                "weightInAsset": 0.00017609766666048322
+              },
+              {
+                "ticker": "GB:XZW0",
+                "shares": 1297810,
+                "holding": 0.07353583163576398,
+                "value": 538746887.2,
+                "weightInAsset": 0.000174708410302219
+              },
+              {
+                "ticker": "IT:XZWE",
+                "shares": 1297810,
+                "holding": 0.07353583163576398,
+                "value": 538746887.2,
+                "weightInAsset": 0.000174708410302219
+              },
+              {
+                "ticker": "IT:XZWD",
+                "shares": 1297810,
+                "holding": 0.07353583163576398,
+                "value": 538746887.2,
+                "weightInAsset": 0.000174708410302219
+              },
+              {
+                "ticker": "THRO",
+                "shares": 1291561,
+                "holding": 0.06194550535775094,
+                "value": 536152802.32,
+                "weightInAsset": 0.0001738671832690026
+              },
+              {
+                "ticker": "DUHP",
+                "shares": 1289517,
+                "holding": 0.04631381672242868,
+                "value": 535304297.04,
+                "weightInAsset": 0.00017359202435463322
+              },
+              {
+                "ticker": "GB:0Y7U",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y8H",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y8I",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y7V",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y8J",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y9J",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0Y7W",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "GB:0DAO",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "IT:ACWIA",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "CH:ACWUKD",
+                "shares": 1276840,
+                "holding": 0.04396586935584994,
+                "value": 520669958.74,
+                "weightInAsset": 0.00017188552107600167
+              },
+              {
+                "ticker": "VONE",
+                "shares": 1261646,
+                "holding": 0.04567320326070698,
+                "value": 467023500,
+                "weightInAsset": 0.00016984008986227058
+              },
+              {
+                "ticker": "PBUS",
+                "shares": 1226199,
+                "holding": 0.045287542149923275,
+                "value": 506003279.34,
+                "weightInAsset": 0.00016506829043093412
+              },
+              {
+                "ticker": "FR:S500",
+                "shares": 1225119,
+                "holding": 0.08146950127591046,
+                "value": 515493321.63,
+                "weightInAsset": 0.00016492290313762742
+              },
+              {
+                "ticker": "FR:S500H",
+                "shares": 1225119,
+                "holding": 0.08146950127591046,
+                "value": 515493321.63,
+                "weightInAsset": 0.00016492290313762742
+              },
+              {
+                "ticker": "TCAF",
+                "shares": 1208776,
+                "holding": 0.07075556450645537,
+                "value": 501787093.12,
+                "weightInAsset": 0.00016272284338344985
+              },
+              {
+                "ticker": "GB:HWDC",
+                "shares": 1186052,
+                "holding": 0.04407841392691595,
+                "value": 518340305.56,
+                "weightInAsset": 0.0001596637870379851
+              },
+              {
+                "ticker": "GB:HWDE",
+                "shares": 1186052,
+                "holding": 0.04407841392691595,
+                "value": 518340305.56,
+                "weightInAsset": 0.0001596637870379851
+              },
+              {
+                "ticker": "GB:HSPC",
+                "shares": 1172754,
+                "holding": 0.06526488660240758,
+                "value": 512528680.62,
+                "weightInAsset": 0.000157873638680214
+              },
+              {
+                "ticker": "DE:IBCF",
+                "shares": 1172411,
+                "holding": 0.04848702871696728,
+                "value": 413325954.44,
+                "weightInAsset": 0.0001578274647528027
+              },
+              {
+                "ticker": "IT:E127",
+                "shares": 1159051,
+                "holding": 0.043954713425957526,
+                "value": 487693889.27,
+                "weightInAsset": 0.0001560289700874529
+              },
+              {
+                "ticker": "GB:WLDU",
+                "shares": 1145207,
+                "holding": 0.04083861484412044,
+                "value": 409160863.88,
+                "weightInAsset": 0.0001541653203758434
+              },
+              {
+                "ticker": "DE:BUN0",
+                "shares": 1145207,
+                "holding": 0.04083861484412044,
+                "value": 409160863.88,
+                "weightInAsset": 0.0001541653203758434
+              },
+              {
+                "ticker": "DE:DJAB",
+                "shares": 1145207,
+                "holding": 0.04083861484412044,
+                "value": 409160863.88,
+                "weightInAsset": 0.0001541653203758434
+              },
+              {
+                "ticker": "FR:WLD",
+                "shares": 1145207,
+                "holding": 0.04083861484412044,
+                "value": 409160863.88,
+                "weightInAsset": 0.0001541653203758434
+              },
+              {
+                "ticker": "FR:WLDC",
+                "shares": 1145207,
+                "holding": 0.04083861484412044,
+                "value": 409160863.88,
+                "weightInAsset": 0.0001541653203758434
+              },
+              {
+                "ticker": "DE:H4ZF",
+                "shares": 1140690,
+                "holding": 0.048519437490323565,
+                "value": 473523232.8,
+                "weightInAsset": 0.00015355725148337443
+              },
+              {
+                "ticker": "GB:HSPA",
+                "shares": 1140690,
+                "holding": 0.048519437490323565,
+                "value": 473523232.8,
+                "weightInAsset": 0.00015355725148337443
+              },
+              {
+                "ticker": "DE:I500",
+                "shares": 1140270,
+                "holding": 0.045043432447702286,
+                "value": 590603000,
+                "weightInAsset": 0.00015350071198042182
+              },
+              {
+                "ticker": "GB:I50D",
+                "shares": 1140270,
+                "holding": 0.045043432447702286,
+                "value": 590603000,
+                "weightInAsset": 0.00015350071198042182
+              },
+              {
+                "ticker": "GB:I50G",
+                "shares": 1140270,
+                "holding": 0.045043432447702286,
+                "value": 590603000,
+                "weightInAsset": 0.00015350071198042182
+              },
+              {
+                "ticker": "IT:CEB7",
+                "shares": 1140270,
+                "holding": 0.045043432447702286,
+                "value": 590603000,
+                "weightInAsset": 0.00015350071198042182
+              },
+              {
+                "ticker": "CH:I50C",
+                "shares": 1140270,
+                "holding": 0.045043432447702286,
+                "value": 590603000,
+                "weightInAsset": 0.00015350071198042182
+              },
+              {
+                "ticker": "JGRO",
+                "shares": 1136699,
+                "holding": 0.04869926200750884,
+                "value": 471866488.88,
+                "weightInAsset": 0.00015301999158746042
+              },
+              {
+                "ticker": "QYLD",
+                "shares": 1128081,
+                "holding": 0.055847184851330584,
+                "value": 468288984.72,
+                "weightInAsset": 0.00015185985483401847
+              },
+              {
+                "ticker": "GB:QYLU",
+                "shares": 1128081,
+                "holding": 0.055847184851330584,
+                "value": 468288984.72,
+                "weightInAsset": 0.00015185985483401847
+              }
+            ],
+            "total": 150
+          },
+          "etfBrand": {
+            "data": [
+              {
+                "name": "Vanguard",
+                "shares": 617737560,
+                "value": 254915581509.6,
+                "holding": 0.08315851,
+                "type": "etf"
+              },
+              {
+                "name": "iShares",
+                "shares": 341741347,
+                "value": 141022984253.02002,
+                "holding": 0.04600449,
+                "type": "etf"
+              },
+              {
+                "name": "SPDR",
+                "shares": 263016250,
+                "value": 108536285725,
+                "holding": 0.03540668,
+                "type": "etf"
+              },
+              {
+                "name": "Invesco",
+                "shares": 121443234,
+                "value": 50114764942.44,
+                "holding": 0.01634842,
+                "type": "etf"
+              },
+              {
+                "name": "Amundi",
+                "shares": 56020335,
+                "value": 23117351441.100002,
+                "holding": 0.007541330000000001,
+                "type": "etf"
+              },
+              {
+                "name": "Xtrackers",
+                "shares": 41279075,
+                "value": 17034223089.500002,
+                "holding": 0.0055569,
+                "type": "etf"
+              },
+              {
+                "name": "UBS",
+                "shares": 38747386,
+                "value": 15989496306.76,
+                "holding": 0.00521609,
+                "type": "etf"
+              },
+              {
+                "name": "JPMorgan",
+                "shares": 29279520,
+                "value": 12082486723.2,
+                "holding": 0.00394154,
+                "type": "etf"
+              },
+              {
+                "name": "Schwab",
+                "shares": 23478182,
+                "value": 9688506584.12,
+                "holding": 0.00316058,
+                "type": "etf"
+              },
+              {
+                "name": "Fidelity",
+                "shares": 13469112,
+                "value": 5558163757.92,
+                "holding": 0.0018131800000000002,
+                "type": "etf"
+              },
+              {
+                "name": "Capital Group",
+                "shares": 9769170,
+                "value": 4031345692.2000003,
+                "holding": 0.0013150999999999998,
+                "type": "etf"
+              },
+              {
+                "name": "Dimensional",
+                "shares": 9571487,
+                "value": 3949769825.42,
+                "holding": 0.00128849,
+                "type": "etf"
+              },
+              {
+                "name": "BMO",
+                "shares": 5740192,
+                "value": 2368747630.7200003,
+                "holding": 0.0007727299999999999,
+                "type": "etf"
+              },
+              {
+                "name": "HSBC",
+                "shares": 4592495,
+                "value": 1895138986.7,
+                "holding": 0.00061823,
+                "type": "etf"
+              },
+              {
+                "name": "WisdomTree",
+                "shares": 4227935,
+                "value": 1744699657.1000001,
+                "holding": 0.00056915,
+                "type": "etf"
+              },
+              {
+                "name": "Global X",
+                "shares": 4039061,
+                "value": 1666758912.26,
+                "holding": 0.0005437199999999999,
+                "type": "etf"
+              },
+              {
+                "name": "ProShares",
+                "shares": 3890545,
+                "value": 1605472299.7,
+                "holding": 0.00052373,
+                "type": "etf"
+              },
+              {
+                "name": "Goldman Sachs",
+                "shares": 3771883,
+                "value": 1556505238.7800002,
+                "holding": 0.00050776,
+                "type": "etf"
+              },
+              {
+                "name": "First Trust",
+                "shares": 3581979,
+                "value": 1478139454.14,
+                "holding": 0.00048218999999999996,
+                "type": "etf"
+              },
+              {
+                "name": "BNP Paribas",
+                "shares": 2861487,
+                "value": 1180821225.42,
+                "holding": 0.0003852,
+                "type": "etf"
+              },
+              {
+                "name": "TD",
+                "shares": 2860259,
+                "value": 1180314478.94,
+                "holding": 0.00038503999999999996,
+                "type": "etf"
+              },
+              {
+                "name": "T. Rowe Price",
+                "shares": 2675077,
+                "value": 1103897274.8200002,
+                "holding": 0.00036011,
+                "type": "etf"
+              },
+              {
+                "name": "Neos",
+                "shares": 2633309,
+                "value": 1086661291.94,
+                "holding": 0.00035449,
+                "type": "etf"
+              },
+              {
+                "name": "Avantis",
+                "shares": 1776072,
+                "value": 732913871.5200001,
+                "holding": 0.00023909,
+                "type": "etf"
+              },
+              {
+                "name": "Direxion",
+                "shares": 1733828,
+                "value": 715481462.48,
+                "holding": 0.0002334,
+                "type": "etf"
+              },
+              {
+                "name": "Leverage Shares",
+                "shares": 1507043,
+                "value": 621896364.38,
+                "holding": 0.00020287,
+                "type": "etf"
+              },
+              {
+                "name": "Amplify",
+                "shares": 1100034,
+                "value": 453940030.44000006,
+                "holding": 0.00014808,
+                "type": "etf"
+              },
+              {
+                "name": "Ossiam",
+                "shares": 1091414,
+                "value": 450382901.24,
+                "holding": 0.00014692,
+                "type": "etf"
+              },
+              {
+                "name": "Columbia",
+                "shares": 846546,
+                "value": 349335672.36,
+                "holding": 0.00011396,
+                "type": "etf"
+              },
+              {
+                "name": "VanEck",
+                "shares": 802291,
+                "value": 331073404.06,
+                "holding": 0.00010800000000000001,
+                "type": "etf"
+              },
+              {
+                "name": "D-X Funds",
+                "shares": 779850,
+                "value": 321812901,
+                "holding": 0.00010498,
+                "type": "etf"
+              },
+              {
+                "name": "Pacer",
+                "shares": 765334,
+                "value": 315822728.44,
+                "holding": 0.00010302,
+                "type": "etf"
+              },
+              {
+                "name": "Roundhill",
+                "shares": 754745,
+                "value": 311453071.70000005,
+                "holding": 0.0001016,
+                "type": "etf"
+              },
+              {
+                "name": "GMO",
+                "shares": 696060,
+                "value": 287236119.6,
+                "holding": 0.0000937,
+                "type": "etf"
+              },
+              {
+                "name": "Franklin",
+                "shares": 686302,
+                "value": 283209383.32,
+                "holding": 0.00009237999999999999,
+                "type": "etf"
+              },
+              {
+                "name": "Harvest ETFs",
+                "shares": 654487,
+                "value": 270080605.42,
+                "holding": 0.0000881,
+                "type": "etf"
+              },
+              {
+                "name": "NBI",
+                "shares": 640918,
+                "value": 264481221.88000003,
+                "holding": 0.00008627,
+                "type": "etf"
+              },
+              {
+                "name": "BNY Mellon",
+                "shares": 636395,
+                "value": 262614760.70000002,
+                "holding": 0.00008567,
+                "type": "etf"
+              },
+              {
+                "name": "Putnam",
+                "shares": 620254,
+                "value": 255954015.64000002,
+                "holding": 0.00008349,
+                "type": "etf"
+              },
+              {
+                "name": "CI",
+                "shares": 614638,
+                "value": 253636517.08,
+                "holding": 0.00008274,
+                "type": "etf"
+              },
+              {
+                "name": "Mackenzie",
+                "shares": 583808,
+                "value": 240914209.28,
+                "holding": 0.00007858999999999999,
+                "type": "etf"
+              },
+              {
+                "name": "SP Funds",
+                "shares": 549959,
+                "value": 226946080.94000003,
+                "holding": 0.00007403,
+                "type": "etf"
+              },
+              {
+                "name": "FlexShares",
+                "shares": 537737,
+                "value": 221902550.42000002,
+                "holding": 0.00007238,
+                "type": "etf"
+              },
+              {
+                "name": "Nuveen",
+                "shares": 535853,
+                "value": 221125098.98000002,
+                "holding": 0.00007213,
+                "type": "etf"
+              },
+              {
+                "name": "Principal",
+                "shares": 499693,
+                "value": 206203313.38000003,
+                "holding": 0.00006726,
+                "type": "etf"
+              },
+              {
+                "name": "L\u0026G",
+                "shares": 469045,
+                "value": 193556109.70000002,
+                "holding": 0.00006314,
+                "type": "etf"
+              },
+              {
+                "name": "Eagle",
+                "shares": 456639,
+                "value": 188436649.74,
+                "holding": 0.00006146999999999999,
+                "type": "etf"
+              },
+              {
+                "name": "Morgan Stanley",
+                "shares": 453613,
+                "value": 187187940.58,
+                "holding": 0.00006106,
+                "type": "etf"
+              },
+              {
+                "name": "Manulife",
+                "shares": 417479,
+                "value": 172276884.14000002,
+                "holding": 0.0000562,
+                "type": "etf"
+              },
+              {
+                "name": "Harbor",
+                "shares": 338904,
+                "value": 139852124.64000002,
+                "holding": 0.00004562,
+                "type": "etf"
+              }
+            ],
+            "total": 50
+          },
+          "fund": {
+            "data": [
+              {
+                "name": "Ken Fisher",
+                "shares": 25941594,
+                "value": 10705058180.04,
+                "holding": 0.0034921999999999996,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Christopher Anthony Hohn",
+                "shares": 16781953,
+                "value": 6925240724.9800005,
+                "holding": 0.00225915,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Bill Gates",
+                "shares": 7691207,
+                "value": 3173853480.6200004,
+                "holding": 0.00103537,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "John A. Gunn",
+                "shares": 7441750,
+                "value": 3070912555,
+                "holding": 0.00100179,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Theofanis Kolokotrones",
+                "shares": 7264560,
+                "value": 2997793329.6000004,
+                "holding": 0.0009779300000000001,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Chase Coleman",
+                "shares": 5477747,
+                "value": 2260447077.02,
+                "holding": 0.0007374,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Philippe Laffont",
+                "shares": 5171976,
+                "value": 2134267616.16,
+                "holding": 0.0006962400000000001,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Magnus Billing",
+                "shares": 4300000,
+                "value": 1774438000,
+                "holding": 0.00057885,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "David Blood",
+                "shares": 4128300,
+                "value": 1703584278,
+                "holding": 0.00055574,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Boykin Curry",
+                "shares": 3893229,
+                "value": 1606579879.14,
+                "holding": 0.00052409,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Andreas Halvorsen",
+                "shares": 3217642,
+                "value": 1327792147.72,
+                "holding": 0.00043315,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Andrew J.M. Spokes",
+                "shares": 2214079,
+                "value": 913661840.1400001,
+                "holding": 0.00029805,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Mark Thomas Massey",
+                "shares": 2082357,
+                "value": 859305439.62,
+                "holding": 0.00028032,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Bill Frels",
+                "shares": 1912896,
+                "value": 789375663.36,
+                "holding": 0.00025749999999999997,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "John Armitage",
+                "shares": 1748656,
+                "value": 721600384.96,
+                "holding": 0.00023539999999999998,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Philippe Zaouati",
+                "shares": 1555616,
+                "value": 641940498.5600001,
+                "holding": 0.00020941000000000002,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Frank Sands",
+                "shares": 1530124,
+                "value": 631420969.84,
+                "holding": 0.00020598000000000003,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Michael Rockefeller",
+                "shares": 1302633,
+                "value": 537544533.7800001,
+                "holding": 0.00017534999999999998,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Brad Gerstner",
+                "shares": 1277352,
+                "value": 527112076.32000005,
+                "holding": 0.00017194999999999998,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Steve Mandel",
+                "shares": 1234125,
+                "value": 509274022.50000006,
+                "holding": 0.00016612999999999998,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Richard Walker",
+                "shares": 1206424,
+                "value": 497842927.84000003,
+                "holding": 0.00016240000000000002,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Lee Ainslie",
+                "shares": 1150498,
+                "value": 474764504.68,
+                "holding": 0.00015487,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "C.T Fitzpatrick",
+                "shares": 1108991,
+                "value": 457636226.06,
+                "holding": 0.00014928,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Ric Dillon",
+                "shares": 1023723,
+                "value": 422449533.18,
+                "holding": 0.00013781,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Donald Yacktman",
+                "shares": 992916,
+                "value": 409736716.56,
+                "holding": 0.00013366,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Marina Lund",
+                "shares": 988547,
+                "value": 407933805.02000004,
+                "holding": 0.00013307,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Ray Dalio",
+                "shares": 984091,
+                "value": 406094992.06,
+                "holding": 0.00013247,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Richard Chilton",
+                "shares": 982395,
+                "value": 405395120.70000005,
+                "holding": 0.00013224,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Bill Manning",
+                "shares": 945896,
+                "value": 390333443.36,
+                "holding": 0.00012733,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Miltos Bossinis",
+                "shares": 859000,
+                "value": 354474940,
+                "holding": 0.00011563,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Jean Marie Eveillard",
+                "shares": 557601,
+                "value": 230099628.66000003,
+                "holding": 0.00007506,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Jacob Mitchell",
+                "shares": 531725,
+                "value": 219421638.5,
+                "holding": 0.00007157000000000001,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "David Tepper",
+                "shares": 500000,
+                "value": 206330000,
+                "holding": 0.0000673,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Bruce Gordon Veaco",
+                "shares": 479400,
+                "value": 197829204,
+                "holding": 0.00006453000000000001,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Ferdinand Groos",
+                "shares": 478708,
+                "value": 197543643.28,
+                "holding": 0.00006444,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Robert Karr",
+                "shares": 359300,
+                "value": 148268738,
+                "holding": 0.00004836,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Charles F. Pollnow IV",
+                "shares": 352504,
+                "value": 145464300.64000002,
+                "holding": 0.00004745,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Cory Whitaker",
+                "shares": 349140,
+                "value": 144076112.4,
+                "holding": 0.000047000000000000004,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Thomas Jason Coleman\u0026Michael Bernard Lowenstein",
+                "shares": 338600,
+                "value": 139726676,
+                "holding": 0.00004558000000000001,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Steve Bates",
+                "shares": 306565,
+                "value": 126507112.9,
+                "holding": 0.00004126,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "George Soros",
+                "shares": 263041,
+                "value": 108546499.06,
+                "holding": 0.00003541,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "David Gladstone",
+                "shares": 238707,
+                "value": 98504830.62,
+                "holding": 0.00003213,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Stephen A. Schwarzman",
+                "shares": 215459,
+                "value": 88911310.94000001,
+                "holding": 0.000028999999999999997,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Alex Captain",
+                "shares": 208023,
+                "value": 85842771.18,
+                "holding": 0.000028,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Stanley Druckenmiller",
+                "shares": 200930,
+                "value": 82915773.80000001,
+                "holding": 0.00002704,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Gavin Baker",
+                "shares": 181468,
+                "value": 74884584.88000001,
+                "holding": 0.00002442,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Keith Meister",
+                "shares": 173661,
+                "value": 71662948.26,
+                "holding": 0.00002337,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "John Rogers",
+                "shares": 172455,
+                "value": 71165280.3,
+                "holding": 0.000023210000000000003,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "John Kim",
+                "shares": 171942,
+                "value": 70953585.72,
+                "holding": 0.000023140000000000002,
+                "type": "hedgeFund"
+              },
+              {
+                "name": "Donald R. Jowdy",
+                "shares": 165619,
+                "value": 68344336.54,
+                "holding": 0.000022290000000000002,
+                "type": "hedgeFund"
+              }
+            ],
+            "total": 50
+          },
+          "insider": {
+            "data": [
+              {
+                "name": "Satya Nadella",
+                "shares": 896595,
+                "value": 369988892.70000005,
+                "holding": 0.00012069,
+                "type": "insider"
+              },
+              {
+                "name": "Amy Hood",
+                "shares": 562777,
+                "value": 232235556.82000002,
+                "holding": 0.00007575,
+                "type": "insider"
+              },
+              {
+                "name": "Bradford L. Smith",
+                "shares": 448007,
+                "value": 184874568.62,
+                "holding": 0.000060299999999999995,
+                "type": "insider"
+              },
+              {
+                "name": "Kathleen Hogan",
+                "shares": 137933,
+                "value": 56919431.78,
+                "holding": 0.00001856,
+                "type": "insider"
+              },
+              {
+                "name": "Judson Althoff",
+                "shares": 125947,
+                "value": 51973289.02,
+                "holding": 0.00001695,
+                "type": "insider"
+              },
+              {
+                "name": "John W. Stanton",
+                "shares": 87527,
+                "value": 36118891.82,
+                "holding": 0.00001178,
+                "type": "insider"
+              },
+              {
+                "name": "Alice L. Jolla",
+                "shares": 71561,
+                "value": 29530362.26,
+                "holding": 0.00000963,
+                "type": "insider"
+              },
+              {
+                "name": "Takeshi Numoto",
+                "shares": 54430,
+                "value": 22461083.8,
+                "holding": 0.00000732,
+                "type": "insider"
+              },
+              {
+                "name": "Amy Coleman",
+                "shares": 47265,
+                "value": 19504374.900000002,
+                "holding": 0.000006359999999999999,
+                "type": "insider"
+              },
+              {
+                "name": "Charles Scharf",
+                "shares": 45417,
+                "value": 18741779.220000003,
+                "holding": 0.00000611,
+                "type": "insider"
+              },
+              {
+                "name": "Reid Hoffman",
+                "shares": 15905,
+                "value": 6563357.300000001,
+                "holding": 0.00000214,
+                "type": "insider"
+              },
+              {
+                "name": "Penny Pritzker",
+                "shares": 12000,
+                "value": 4951920,
+                "holding": 0.00000161,
+                "type": "insider"
+              },
+              {
+                "name": "Emma N Walmsley",
+                "shares": 9913,
+                "value": 4090698.58,
+                "holding": 0.00000133,
+                "type": "insider"
+              },
+              {
+                "name": "Hugh Johnston",
+                "shares": 7818,
+                "value": 3226175.8800000004,
+                "holding": 0.0000010500000000000001,
+                "type": "insider"
+              },
+              {
+                "name": "John Rainey",
+                "shares": 5464,
+                "value": 2254774.24,
+                "holding": 7.3e-7,
+                "type": "insider"
+              },
+              {
+                "name": "Sandra Peterson",
+                "shares": 5400,
+                "value": 2228364,
+                "holding": 7.2e-7,
+                "type": "insider"
+              },
+              {
+                "name": "Teri List",
+                "shares": 2947,
+                "value": 1216109.02,
+                "holding": 3.8999999999999997e-7,
+                "type": "insider"
+              },
+              {
+                "name": "Mark Mason",
+                "shares": 1675,
+                "value": 691205.5,
+                "holding": 2.1999999999999998e-7,
+                "type": "insider"
+              }
+            ],
+            "total": 18
+          },
+          "mutualFund": {
+            "data": [
+              {
+                "name": "VANGUARD INDEX FUNDS",
+                "shares": 507245125,
+                "value": 209319773282.5,
+                "holding": 0.06828425,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Concord Street Trust",
+                "shares": 131770152,
+                "value": 54376270924.32,
+                "holding": 0.01773861,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD WORLD FUND",
+                "shares": 54929576,
+                "value": 22667238832.16,
+                "holding": 0.007394500000000001,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD INSTITUTIONAL INDEX FUNDS",
+                "shares": 46204049,
+                "value": 19066562860.34,
+                "holding": 0.0062198900000000005,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Growth Fund of America",
+                "shares": 33690788,
+                "value": 13902840576.08,
+                "holding": 0.00453538,
+                "type": "mutualFund"
+              },
+              {
+                "name": "TIAA-CREF Funds",
+                "shares": 31600830,
+                "value": 13040398507.800001,
+                "holding": 0.00425403,
+                "type": "mutualFund"
+              },
+              {
+                "name": "JPMorgan Trust II",
+                "shares": 27427142,
+                "value": 11318084417.720001,
+                "holding": 0.0036921799999999998,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Securities Fund",
+                "shares": 27123617,
+                "value": 11192831791.220001,
+                "holding": 0.00365132,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Investment Co of America",
+                "shares": 25184994,
+                "value": 10392839624.04,
+                "holding": 0.00339035,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Washington Mutual Investors Fund",
+                "shares": 24526281,
+                "value": 10121015117.460001,
+                "holding": 0.00330167,
+                "type": "mutualFund"
+              },
+              {
+                "name": "SCHWAB CAPITAL TRUST",
+                "shares": 22889564,
+                "value": 9445607480.24,
+                "holding": 0.00308134,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Contrafund",
+                "shares": 22223198,
+                "value": 9170624886.68,
+                "holding": 0.0029916300000000003,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Salem Street Trust",
+                "shares": 20708675,
+                "value": 8545641825.500001,
+                "holding": 0.00278775,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Mt. Vernon Street Trust",
+                "shares": 19197722,
+                "value": 7922131960.52,
+                "holding": 0.0025843500000000004,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Rutland Square Trust II",
+                "shares": 19025457,
+                "value": 7851045085.620001,
+                "holding": 0.0025611600000000003,
+                "type": "mutualFund"
+              },
+              {
+                "name": "American Funds Fundamental Investors",
+                "shares": 18308855,
+                "value": 7555332104.3,
+                "holding": 0.00246469,
+                "type": "mutualFund"
+              },
+              {
+                "name": "JANUS INVESTMENT FUND",
+                "shares": 18083616,
+                "value": 7462384978.56,
+                "holding": 0.00243437,
+                "type": "mutualFund"
+              },
+              {
+                "name": "American Balanced Fund",
+                "shares": 17816303,
+                "value": 7352075595.9800005,
+                "holding": 0.00239839,
+                "type": "mutualFund"
+              },
+              {
+                "name": "T. ROWE PRICE BLUE CHIP GROWTH FUND, INC.",
+                "shares": 16753126,
+                "value": 6913344975.160001,
+                "holding": 0.00225527,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD SPECIALIZED FUNDS",
+                "shares": 15535415,
+                "value": 6410844353.900001,
+                "holding": 0.0020913399999999997,
+                "type": "mutualFund"
+              },
+              {
+                "name": "American Mutual Fund",
+                "shares": 14542132,
+                "value": 6000956191.120001,
+                "holding": 0.00195763,
+                "type": "mutualFund"
+              },
+              {
+                "name": "T. ROWE PRICE CAPITAL APPRECIATION FUND, INC.",
+                "shares": 14479545,
+                "value": 5975129039.700001,
+                "holding": 0.0019492,
+                "type": "mutualFund"
+              },
+              {
+                "name": "AMCAP Fund",
+                "shares": 13305781,
+                "value": 5490763587.46,
+                "holding": 0.00179119,
+                "type": "mutualFund"
+              },
+              {
+                "name": "SIX CIRCLES TRUST",
+                "shares": 12690425,
+                "value": 5236830780.5,
+                "holding": 0.00170835,
+                "type": "mutualFund"
+              },
+              {
+                "name": "IVY FUNDS",
+                "shares": 12680169,
+                "value": 5232598539.54,
+                "holding": 0.00170697,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD SCOTTSDALE FUNDS",
+                "shares": 12228198,
+                "value": 5046088186.68,
+                "holding": 0.00164613,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD WELLINGTON FUND",
+                "shares": 11961696,
+                "value": 4936113471.360001,
+                "holding": 0.00161025,
+                "type": "mutualFund"
+              },
+              {
+                "name": "JPMorgan Trust I",
+                "shares": 11855728,
+                "value": 4892384716.4800005,
+                "holding": 0.0015959899999999998,
+                "type": "mutualFund"
+              },
+              {
+                "name": "New Perspective Fund",
+                "shares": 11672667,
+                "value": 4816842764.22,
+                "holding": 0.00157134,
+                "type": "mutualFund"
+              },
+              {
+                "name": "T. ROWE PRICE GROWTH STOCK FUND, INC.",
+                "shares": 11586679,
+                "value": 4781358956.14,
+                "holding": 0.00155977,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Advisor Series I",
+                "shares": 10438872,
+                "value": 4307704919.52,
+                "holding": 0.00140525,
+                "type": "mutualFund"
+              },
+              {
+                "name": "American Century Mutual Funds, Inc.",
+                "shares": 10235158,
+                "value": 4223640300.28,
+                "holding": 0.0013778299999999998,
+                "type": "mutualFund"
+              },
+              {
+                "name": "MFS Series Trust II",
+                "shares": 9608378,
+                "value": 3964993265.48,
+                "holding": 0.0012934499999999998,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Select Portfolios",
+                "shares": 9153068,
+                "value": 3777105040.88,
+                "holding": 0.0012321600000000002,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Capital World Growth \u0026 Income Fund",
+                "shares": 8694488,
+                "value": 3587867418.0800004,
+                "holding": 0.0011704299999999999,
+                "type": "mutualFund"
+              },
+              {
+                "name": "COLUMBIA FUNDS SERIES TRUST I",
+                "shares": 8051592,
+                "value": 3322569954.7200003,
+                "holding": 0.00108388,
+                "type": "mutualFund"
+              },
+              {
+                "name": "DFA INVESTMENT DIMENSIONS GROUP INC",
+                "shares": 7902094,
+                "value": 3260878110.04,
+                "holding": 0.00106376,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Franklin Custodian Funds",
+                "shares": 7105864,
+                "value": 2932305838.2400002,
+                "holding": 0.00095657,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Puritan Trust",
+                "shares": 6936580,
+                "value": 2862449102.8,
+                "holding": 0.00093378,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Bridge Builder Trust",
+                "shares": 6778867,
+                "value": 2797367256.2200003,
+                "holding": 0.00091255,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Principal Funds, Inc",
+                "shares": 6694267,
+                "value": 2762456220.2200003,
+                "holding": 0.00090116,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Magellan Fund",
+                "shares": 6599682,
+                "value": 2723424774.1200004,
+                "holding": 0.0008884300000000001,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Victory Portfolios III",
+                "shares": 6564340,
+                "value": 2708840544.4,
+                "holding": 0.00088367,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Fidelity Hastings Street Trust",
+                "shares": 6527120,
+                "value": 2693481339.2000003,
+                "holding": 0.00087866,
+                "type": "mutualFund"
+              },
+              {
+                "name": "T. Rowe Price Equity Funds, Inc.",
+                "shares": 6089942,
+                "value": 2513075465.7200003,
+                "holding": 0.00081981,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Putnam Investment Funds",
+                "shares": 5677889,
+                "value": 2343037674.7400002,
+                "holding": 0.0007643400000000001,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD INTERNATIONAL EQUITY INDEX FUNDS",
+                "shares": 5552719,
+                "value": 2291385022.54,
+                "holding": 0.00074749,
+                "type": "mutualFund"
+              },
+              {
+                "name": "VANGUARD ADMIRAL FUNDS",
+                "shares": 5352637,
+                "value": 2208819184.42,
+                "holding": 0.00072056,
+                "type": "mutualFund"
+              },
+              {
+                "name": "Dodge \u0026 Cox Funds",
+                "shares": 5155000,
+                "value": 2127262300.0000002,
+                "holding": 0.00069395,
+                "type": "mutualFund"
+              },
+              {
+                "name": "T. ROWE PRICE INDEX TRUST, INC.",
+                "shares": 5152098,
+                "value": 2126064760.68,
+                "holding": 0.00069356,
+                "type": "mutualFund"
+              }
+            ],
+            "total": 50
+          }
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "MSFT"
+}

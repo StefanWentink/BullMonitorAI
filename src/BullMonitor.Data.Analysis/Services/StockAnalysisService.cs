@@ -20,7 +20,6 @@ internal sealed class StockAnalysisService(
     IDistributedCache Cache,
     IProviderBaselineCache BaselineCache,
     IEnumerable<ISignalDetector> SignalDetectors,
-    IEnumerable<IScoreContributor> Contributors,
     IStockScoringEngine ScoringEngine) : IStockAnalysisService
 {
     /// <summary>
@@ -654,94 +653,13 @@ internal sealed class StockAnalysisService(
             .ToList();
     }
 
-    public async Task<List<MlLeaderboardEntry>> GetMlLeaderboard(
+    public Task<List<MlLeaderboardEntry>> GetMlLeaderboard(
         int topN,
         CancellationToken cancellationToken)
     {
-        var contributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
-        if (contributor is null)
-            return [];
-
-        var (date, stalenessCutoff) = ResolveDates(null);
-        var minScore = Options.Value.MlLeaderboardMinOverallScore;
-
-        // Use persisted score history as a quality gate — avoids running ScoringEngine.Compute
-        // on all stocks just to get OverallScore.  Stocks without any history pass through
-        // (they may be new entries) but speculative stocks with low persisted scores are excluded.
-        var latestHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
-
-        // Pre-screen using the cached ranked stocks to avoid a duplicate full-universe DB load.
-        // Stocks without TipRanks data cannot produce meaningful ML scores.
-        var ranked = await GetRankedStocks(null, cancellationToken);
-        var candidateIds = ranked
-            .Where(r => r.TipRanksDataDate is not null)
-            .Select(r => r.StockId)
-            .ToList();
-
-        if (candidateIds.Count == 0)
-            return [];
-
-        var rawData = await Query.GetActiveByIdsWithLatestData(candidateIds, date, stalenessCutoff, cancellationToken);
-        if (rawData.Count == 0)
-            return [];
-
-        var rsRatings = await ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        foreach (var d in rawData)
-            if (rsRatings.TryGetValue(d.Stock.Id, out var rs))
-                d.RsRating = rs;
-
-        // Pre-filter to avoid ML inference on stocks below the quality gate.
-        var candidates = rawData
-            .Where(data =>
-            {
-                if (latestHistory.TryGetValue(data.Stock.Id, out var h)
-                    && h.ConvictionScore is double histScore
-                    && histScore < minScore)
-                    return false;
-                return true;
-            })
-            .ToList();
-
-        var entries = new System.Collections.Concurrent.ConcurrentBag<MlLeaderboardEntry>();
-        var options = Options.Value;
-
-        await Parallel.ForEachAsync(candidates, new ParallelOptions
-        {
-            MaxDegreeOfParallelism = 8,
-            CancellationToken = cancellationToken,
-        }, async (data, token) =>
-        {
-            var mlResult = await contributor.ComputeAsync(data, token);
-            if (mlResult is null) return;
-
-            // Use persisted overall score when available; fall back to live compute only when
-            // no history exists (new stock) to avoid the full ScoringEngine.Compute in the hot path.
-            latestHistory.TryGetValue(data.Stock.Id, out var hist);
-            double? overallScore = hist?.ConvictionScore;
-            if (overallScore is null)
-            {
-                overallScore = ScoringEngine.ComputeRing(data, options).OverallRingScore?.Score;
-            }
-
-            var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
-
-            entries.Add(new MlLeaderboardEntry(
-                StockId: data.Stock.Id,
-                Symbol: data.Stock.Symbol,
-                Name: data.Stock.Name,
-                Sector: data.Stock.Industry.Sector.Name,
-                Exchange: data.Stock.StockMarket.Code,
-                CurrentPrice: currentPrice,
-                OverallScore: overallScore,
-                MlScore: Math.Round(mlResult.Score, 1),
-                BuyAdvice: overallScore is >= 65 ? "Buy" : overallScore is >= 50 ? "Hold" : "Sell"));
-        });
-
-        return entries
-            .OrderByDescending(e => e.MlScore)
-            .DistinctBy(e => e.Symbol)
-            .Take(Math.Clamp(topN, 5, 200))
-            .ToList();
+        // ML contributors disabled (May 2026) — F1 ≈ 0 across all models.
+        // See BACKLOG.md E-07 for unblock conditions.
+        return Task.FromResult<List<MlLeaderboardEntry>>([]);
     }
 
     public async Task<ConvictionPickResult?> GetConvictionPick(CancellationToken cancellationToken)
@@ -763,9 +681,8 @@ internal sealed class StockAnalysisService(
         if (candidates.Count == 0)
             return null;
 
-        // Run ML inference on candidates to score forward momentum.
-        // Batch-load all candidate stock data in a single query instead of N+1 individual loads.
-        var mlContributor = Contributors.FirstOrDefault(c => c.Name == "MlForwardMomentum");
+        // ML inference disabled (May 2026) — F1 ≈ 0 across all models.
+        // ConvictionPick now scores purely on engine dimensions + velocity + analyst conviction.
         var (date, stalenessCutoff) = ResolveDates(null);
 
         var candidateIds = candidates.Select(c => c.StockId).ToList();
@@ -779,45 +696,25 @@ internal sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(data.Stock.Id, out var rs))
                 data.RsRating = rs;
 
-        // Run ML inference in parallel — contributors are stateless singletons.
-        var mlScores = new System.Collections.Concurrent.ConcurrentDictionary<int, double>();
-        if (mlContributor is not null)
-        {
-            await Parallel.ForEachAsync(candidates, new ParallelOptions
-            {
-                MaxDegreeOfParallelism = 8,
-                CancellationToken = cancellationToken,
-            }, async (candidate, token) =>
-            {
-                if (!candidateDataLookup.TryGetValue(candidate.StockId, out var rawData)) return;
-                var mlResult = await mlContributor.ComputeAsync(rawData, token);
-                if (mlResult is not null)
-                    mlScores[candidate.StockId] = mlResult.Score;
-            });
-        }
-
-        double BestConvictionScore(StockSummaryResult r, double mlScore)
+        double BestConvictionScore(StockSummaryResult r)
         {
             var overall = r.Scores.EffectiveScore ?? 0;
             var analyst = r.Scores.AnalystConvictionScore ?? overall * 0.7;
             var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
             var velBonus = Math.Max(0, velocity) * 0.5;
-            return overall * 0.45 + mlScore * 0.35 + analyst * 0.15 + velBonus;
+            return overall * 0.55 + analyst * 0.30 + velBonus;
         }
 
         double bestConviction = -1;
         StockSummaryResult? bestCandidate = null;
-        double bestMlScore = 0;
 
         foreach (var candidate in candidates)
         {
-            mlScores.TryGetValue(candidate.StockId, out var mlScore);
-            var conviction = BestConvictionScore(candidate, mlScore);
+            var conviction = BestConvictionScore(candidate);
             if (conviction > bestConviction)
             {
                 bestConviction = conviction;
                 bestCandidate = candidate;
-                bestMlScore = mlScore;
             }
         }
 
@@ -846,11 +743,11 @@ internal sealed class StockAnalysisService(
             AnalystUpsidePercent: bestCandidate.AnalystUpsidePercent,
             AnalystCount: bestCandidate.AnalystCount,
             OverallScore: Math.Round(bestCandidate.Scores.EffectiveScore ?? 0, 1),
-            MlScore: Math.Round(bestMlScore, 1),
+            MlScore: 0,
             ConvictionScore: Math.Round(bestConviction, 1),
             BuyAdvice: bestCandidate.Scores.BuyAdvice,
             InvestmentProfile: BuildProfileLabel(bestCandidate.Scores.InvestmentProfile),
-            Reasons: BuildConvictionReasons(bestCandidate, bestMlScore, modifiers),
+            Reasons: BuildConvictionReasons(bestCandidate, 0, modifiers),
             FoundationScore: foundationScore,
             OpportunityScore: opportunityScore,
             AdjustedConvictionScore: adjustedConviction,

@@ -1,0 +1,4512 @@
+{
+  "_meta": {
+    "take": 31,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-12T21:26:54.088Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "healthcare"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "BMY",
+        "company": {
+          "name": "Bristol-Myers Squibb",
+          "fullName": "Bristol-Myers Squibb",
+          "address": "Route 206 \u0026 Province Line Road, Princeton, NJ, 08543, US",
+          "ceo": "Christopher S. Boerner",
+          "tradeOn": "us",
+          "employees": 34100,
+          "isomic": "xnys",
+          "sector": "healthcare",
+          "followers": 12074,
+          "industry": "Drug Manufacturers - General",
+          "isin": "US1101221083",
+          "description": "Bristol-Myers Squibb Company discovers, develops, licenses, manufactures, and markets biopharmaceutical products worldwide. It offers products for hematology, oncology, cardiovascular, immunology, fibrotic, neuroscience, and covid-19 diseases. The company\u0027s products include Revlimid, an oral immunomodulatory drug for the treatment of multiple myeloma; Eliquis, an oral inhibitor for reduction in risk of stroke/systemic embolism in NVAF, and for the treatment of DVT/PE; Opdivo for anti-cancer indications; Pomalyst/Imnovid indicated for patients with multiple myeloma; and Orencia for adult patients with active RA and psoriatic arthritis. It also provides Sprycel for the treatment of Philadelphia chromosome-positive chronic myeloid leukemia; Yervoy for the treatment of patients with unresectable or metastatic melanoma; Abraxane, a protein-bound chemotherapy product; Reblozyl for the treatment of anemia in adult patients with beta thalassemia; and Empliciti for the treatment of multiple myeloma. In addition, the company offers Zeposia to treat relapsing forms of multiple sclerosis; Breyanzi, a CD19-directed genetically modified autologous T cell immunotherapy for the treatment of adult patients with relapsed or refractory large B-cell lymphoma; Inrebic, an oral kinase inhibitor indicated for the treatment of adult patients with myelofibrosis; and Onureg for the treatment of adult patients with AML. It sells products to wholesalers, distributors, pharmacies, retailers, hospitals, clinics, and government agencies. The company was formerly known as Bristol-Myers Company. The company was founded in 1887 and is headquartered in New York, New York.",
+          "website": "https://www.bms.com",
+          "isSecondary": false,
+          "incomeSources": "Bristol-Myers Squibb primarily makes money by selling patented, branded prescription medicines and biologic therapies. Revenue is generated through product sales to wholesalers, distributors, pharmacies, hospitals, and other healthcare channels in the United States and internationally; net sales reflect gross sales less rebates, chargebacks, Medicaid/Medicare and other government pricing adjustments, sales returns, and other allowances typical in the pharmaceutical industry. A smaller portion of revenue can come from collaboration arrangements\u2014such as licensing, co-development and co-commercialization deals\u2014where the company may receive upfront payments, milestones tied to development or regulatory events, and royalties or profit-sharing based on partner sales; the significance and timing of these payments depend on the specific agreements. Key factors that influence earnings include the commercial performance and pricing/reimbursement of major brands, patent and regulatory exclusivity (and resulting generic/biosimilar competition after expiry), product mix, geographic mix, and the pace of new product launches and label expansions. Manufacturing scale, supply reliability, and research-and-development productivity also affect profitability by shaping cost structure and the ability to replenish the portfolio as products mature.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "Bristol-Myers Squibb Company"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": 0.19849300322927876,
+            "price": 46.45,
+            "range": {
+              "high": 62.886,
+              "low": 42.52,
+              "lossBelowHigh": 0.11474732054829374,
+              "gainAboveLow": 0.30926622765757283
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.02980132450331127,
+            "price": 57.38
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.008725071225071225,
+            "price": 55.67,
+            "volume": 8388190,
+            "dollarVolume": 466970537,
+            "priceUSD": 55.67,
+            "priceChange": -0.4899999999999949
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": -0.13367569249922195,
+            "price": 64.26
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.050324121460252405,
+            "price": 58.62
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": -0.07108293008509925,
+            "price": 59.93
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": 0.14265188834154358,
+            "price": 48.72
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 0.24944121591417068,
+            "price": 44.74
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": -0.19412275622466701,
+            "price": 69.08
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": 0.034801925212884034,
+            "price": 54.02
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.18057022175290385,
+            "price": 47.35
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.04525056095736728,
+            "price": 53.48
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.03207267334074906,
+            "price": 53.94
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": 0.6099999999999923,
+              "percent": 0.010057708161582725
+            },
+            "price": 61.26,
+            "lastTrade": "2026-04-01T13:30:00.000Z",
+            "volume": 17148
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-01T19:05:45.000Z",
+            "change": {
+              "percent": 0.018301731244847356,
+              "amount": 1.1099999999999923
+            },
+            "price": 60.17,
+            "ask": 0,
+            "bid": 0,
+            "volume": 5700182
+          },
+          "tradeTime": "open"
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "BMY",
+        "news": {
+          "keyPoints": [
+            {
+              "sentiment": "bullish",
+              "title": "CELMoD clinical efficacy",
+              "description": "Analyst notes Phase III EXCALIBER-RRMM showed a statistically significant improvement in minimal residual disease negativity for iberdomide plus Darzalex, indicating meaningful disease control that could support broader adoption of CELMoD therapies."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Eliquis pricing boost and guidance",
+              "description": "Analyst points out that one-time US pricing adjustments removed certain rebate and penalty liabilities for the leading anticoagulant, lifting revenue expectations and underpinning guidance that exceeded consensus."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Regulatory momentum for iberdomide",
+              "description": "Analyst highlights that the FDA accepted the NDA for iberdomide using minimal residual disease as an endpoint and granted breakthrough therapy designation, signaling regulatory recognition that could expedite market access if approval is secured."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Approval risk tied to survival data",
+              "description": "Analyst warns that overall survival and confirmatory outcomes remain pending, creating uncertainty about converting accelerated approvals into full approvals and the drug\u0027s ultimate commercial impact."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Clinical safety and tolerability concerns",
+              "description": "Analyst cautions that choosing a lower iberdomide dose suggests potential toxicity issues, with prior neutropenia observations that could limit tolerability and constrain real-world use."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Loss of exclusivity and generic erosion",
+              "description": "Analyst notes that the leading anticoagulant will face generic competition when exclusivity ends, posing a significant revenue erosion risk for the company."
+            }
+          ],
+          "keywords": [
+            {
+              "weight": 5,
+              "text": "buying the stock"
+            },
+            {
+              "weight": 6,
+              "text": "issued a $65 price target"
+            },
+            {
+              "weight": 5,
+              "text": "leading to its price moving higher"
+            },
+            {
+              "weight": 8,
+              "text": "Trust is long BA"
+            }
+          ],
+          "mediaCoverage": [
+            {
+              "buy": 3,
+              "sell": 0,
+              "neutral": 17,
+              "date": "2026-04-12T00:00:00.000Z"
+            },
+            {
+              "buy": 4,
+              "sell": 0,
+              "neutral": 13,
+              "date": "2026-04-05T00:00:00.000Z"
+            },
+            {
+              "buy": 8,
+              "sell": 1,
+              "neutral": 18,
+              "date": "2026-03-29T00:00:00.000Z"
+            },
+            {
+              "buy": 11,
+              "sell": 2,
+              "neutral": 5,
+              "date": "2026-03-22T00:00:00.000Z"
+            },
+            {
+              "buy": 8,
+              "sell": 1,
+              "neutral": 10,
+              "date": "2026-03-15T00:00:00.000Z"
+            },
+            {
+              "buy": 10,
+              "sell": 2,
+              "neutral": 10,
+              "date": "2026-03-08T00:00:00.000Z"
+            },
+            {
+              "buy": 9,
+              "sell": 0,
+              "neutral": 14,
+              "date": "2026-03-01T00:00:00.000Z"
+            },
+            {
+              "buy": 13,
+              "sell": 0,
+              "neutral": 16,
+              "date": "2026-02-22T00:00:00.000Z"
+            },
+            {
+              "buy": 10,
+              "sell": 1,
+              "neutral": 4,
+              "date": "2026-02-15T00:00:00.000Z"
+            },
+            {
+              "buy": 5,
+              "sell": 0,
+              "neutral": 4,
+              "date": "2026-02-08T00:00:00.000Z"
+            },
+            {
+              "buy": 27,
+              "sell": 3,
+              "neutral": 21,
+              "date": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "buy": 8,
+              "sell": 1,
+              "neutral": 6,
+              "date": "2026-01-25T00:00:00.000Z"
+            },
+            {
+              "buy": 9,
+              "sell": 0,
+              "neutral": 7,
+              "date": "2026-01-18T00:00:00.000Z"
+            },
+            {
+              "buy": 9,
+              "sell": 2,
+              "neutral": 13,
+              "date": "2026-01-11T00:00:00.000Z"
+            },
+            {
+              "buy": 15,
+              "sell": 1,
+              "neutral": 10,
+              "date": "2026-01-04T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 6,
+              "date": "2025-12-28T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 13,
+              "date": "2025-12-21T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 19,
+              "date": "2025-12-14T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 14,
+              "date": "2025-12-07T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 16,
+              "date": "2025-11-30T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 13,
+              "date": "2025-11-23T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 3,
+              "date": "2025-11-16T00:00:00.000Z"
+            }
+          ],
+          "news": [
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-names-erica-schwartz-cdc-director-thefly-news",
+              "date": "2026-04-16T19:42:21.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump names Erica Schwartz CDC Director",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/16/heres-our-april-update-on-all-31-portfolio-stocks-including-4-buys.html",
+              "date": "2026-04-16T19:14:37.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here\u0027s our monthly update on all 31 portfolio stocks, including 3 on the buy list",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-squibb-call-volume-above-normal-and-directionally-bullish-thefly-news-3",
+              "date": "2026-04-16T18:50:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/private-markets-slate-auto-plata-land-major-rounds-thefly-news",
+              "date": "2026-04-16T18:41:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Private Markets: Slate Auto, Plata land major rounds",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/psychedelic-clearminds-cmnd-100-meets-primary-endpoint-in-trial-thefly-news",
+              "date": "2026-04-16T15:27:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Psychedelic: Clearmind\u2019s CMND-100 meets primary endpoint in trial",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-trade-white-house-launches-space-nuclear-initiative-thefly-news",
+              "date": "2026-04-16T14:55:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump Trade: White House launches space nuclear initiative",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/16/our-4-best-and-worst-performing-stocks-since-the-iran-war-market-bottom.html",
+              "date": "2026-04-16T14:21:11.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Our 4 best and worst performing stocks since the Iran war market bottom",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.economies.com/stocks/united-states-analysis/bristol-myers-squibb-price-suffers-from-negative-pressures---forecast-today---16-04-2026-126302",
+              "date": "2026-04-16T13:40:27.000Z",
+              "siteName": "Economies.com",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb price suffers from negative pressures - Forecast today - 16-04-2026",
+              "site": "https://www.economies.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/drugmakers-raised-prices-on-hundreds-of-drugs-nbc-news-reports-thefly-news",
+              "date": "2026-04-16T13:34:47.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Drugmakers raised prices on hundreds of drugs, NBC News reports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/helus-pharma-appoints-kramer-as-senior-vice-president-medical-affairs-thefly-news",
+              "date": "2026-04-16T11:38:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Helus Pharma appoints Kramer as Senior Vice President, Medical Affairs",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/2-healthcare-stocks-buy-and-1-approach-caution",
+              "date": "2026-04-15T21:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "2 Healthcare Stocks to Buy and 1 to Approach With Caution",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/14/jj-is-off-to-a-strong-2026-how-our-newest-stock-can-build-on-it.html",
+              "date": "2026-04-14T18:09:21.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "J\u0026J is off to a strong start in 2026 \u2014 here\u0027s how our newest stock can build on it",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8791656/is-bmy-undervalued-dcf-says-worth-76",
+              "date": "2026-04-14T12:12:57.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "Is BMY Undervalued? DCF Says Worth $76",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8790945/market-resilience-amid-geopolitical-tensions-focus-on-rates-says-cramer",
+              "date": "2026-04-14T03:21:18.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Market Resilience Amid Geopolitical Tensions: Focus on Rates, Says Cramer",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/13/jim-cramer-stocks-rallying-despite-iran-war-why.html",
+              "date": "2026-04-13T23:06:21.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Jim Cramer says this is the real reason why stocks are shrugging off Iran war fears",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2899126/replimune-gets-second-fda-crl-for-melanoma-drug-bla-stock-crashes",
+              "date": "2026-04-13T15:31:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Replimune Gets Second FDA CRL for Melanoma Drug BLA, Stock Crashes",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8789671/investors-turn-to-dividend-stocks-amid-geopolitical-tensions-and-oil-price-surge",
+              "date": "2026-04-13T14:57:26.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Investors Turn to Dividend Stocks Amid Geopolitical Tensions and Oil Price Surge",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/wells-fargo-reaffirms-their-hold-rating-on-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-04-13T10:57:03.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Wells Fargo Reaffirms Their Hold Rating on Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/which-dividend-pharma-stock-should-value-investor-choose-today",
+              "date": "2026-04-13T00:48:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "Which Dividend Pharma Stock Should a Value Investor Choose Today?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/12/here-are-the-3-big-things-were-watching-in-the-stock-market-this-week.html",
+              "date": "2026-04-12T14:57:42.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here are the 3 big things we\u0027re watching in the stock market this week",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2898500/bmy-gains-10-year-to-date-should-you-buy-sell-or-hold-the-stock",
+              "date": "2026-04-10T18:28:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "BMY Gains 10% Year to Date: Should You Buy, Sell or Hold the Stock?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/10/jim-cramer-offers-two-trade-ideas-one-is-a-trim-after-a-big-run-the-other-is-a-buy.html",
+              "date": "2026-04-10T15:04:14.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Jim Cramer offers two trade ideas: One is a trim after a big run, the other is a buy",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bristol-myers-squibb-bmy-gets-a-hold-from-rbc-capital-blurbs-news",
+              "date": "2026-04-10T11:16:00.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb (BMY) Gets a Hold from RBC Capital",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2897635/does-cobenfy-have-the-potential-to-become-a-top-drug-for-bmy",
+              "date": "2026-04-09T16:13:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Does Cobenfy Have the Potential to Become a Top Drug for BMY?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-price-target-lowered-to-67-from-68-at-bofa-thefly-news",
+              "date": "2026-04-09T13:40:05.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol Myers price target lowered to $67 from $68 at BofA",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2896875/bristol-myers-squibb-bmy-rises-higher-than-market-key-facts",
+              "date": "2026-04-08T21:45:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Rises Higher Than Market: Key Facts",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/08/were-exiting-our-position-in-a-drug-stock-and-initiating-a-stake-in-a-more-attractive-rival.html",
+              "date": "2026-04-08T16:06:24.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "We\u0027re exiting our position in a drug stock and initiating a stake in a more attractive rival",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/08/jim-cramers-top-10-things-to-watch-in-the-stock-market-wednesday.html",
+              "date": "2026-04-08T13:12:15.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Jim Cramer\u0027s top 10 things to watch in the stock market Wednesday",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-price-target-raised-to-54-from-45-at-cantor-fitzgerald-thefly-news",
+              "date": "2026-04-08T11:38:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol Myers price target raised to $54 from $45 at Cantor Fitzgerald",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/analysts-offer-insights-on-healthcare-companies-insmed-insm-vor-biopharma-vor-and-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-04-08T11:20:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Analysts Offer Insights on Healthcare Companies: Insmed (INSM), Vor Biopharma (VOR) and Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.quiverquant.com/news/Gilead\u002Bto\u002BAcquire\u002BTubulis\u002Bfor\u002BUp\u002Bto\u002B%245\u002BBillion\u002Bto\u002BExpand\u002BCancer\u002BDrug\u002BPipeline",
+              "date": "2026-04-07T13:26:44.000Z",
+              "siteName": "Quiver Quantitative",
+              "sentiment": "neutral",
+              "title": "Gilead to Acquire Tubulis for Up to $5 Billion to Expand Cancer Drug Pipeline",
+              "site": "https://www.quiverquant.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/bmy-extends-admilparant-program-reinforcing-its-bet-on-pulmonary-fibrosis",
+              "date": "2026-04-06T16:30:52.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "BMY Extends Admilparant Program, Reinforcing Its Bet on Pulmonary Fibrosis",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-trade-u-s-strengthens-tariffs-on-steel-aluminum-copper-imports-thefly-news",
+              "date": "2026-04-06T14:16:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump Trade: U.S. strengthens tariffs on steel, aluminum, copper imports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2894625/how-to-maximize-your-retirement-portfolio-with-these-top-ranked-dividend-stocks",
+              "date": "2026-04-06T13:10:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "How to Maximize Your Retirement Portfolio with These Top-Ranked Dividend Stocks",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/analysts-offer-insights-on-healthcare-companies-unitedhealth-unh-ideaya-biosciences-idya-and-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-04-06T11:50:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Analysts Offer Insights on Healthcare Companies: UnitedHealth (UNH), IDEAYA Biosciences (IDYA) and Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bristol-myers-squibb-bmy-gets-a-buy-from-piper-sandler-blurbs-news",
+              "date": "2026-04-06T10:56:28.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol-Myers Squibb (BMY) Gets a Buy from Piper Sandler",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/analysts-offer-insights-on-healthcare-companies-viridian-therapeutics-vrdn-and-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-04-06T07:50:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Analysts Offer Insights on Healthcare Companies: Viridian Therapeutics (VRDN) and Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2894285/why-bristol-myers-squibb-bmy-is-a-top-value-stock-for-the-long-term",
+              "date": "2026-04-03T13:40:01.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Why Bristol Myers Squibb (BMY) is a Top Value Stock for the Long-Term",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/03/trump-tariffs-trade-war-impact.html",
+              "date": "2026-04-03T11:30:01.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "Trump tariff fallout: Some industries grapple with lingering effects one year later",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bristol-myers-squibb-bmy-gets-a-hold-from-erste-group-blurbs-news",
+              "date": "2026-04-02T20:05:56.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb (BMY) Gets a Hold from Erste Group",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/white-house-says-imposing-tariffs-on-patented-pharmaceutical-products-thefly-news",
+              "date": "2026-04-02T19:36:45.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "White House says imposing tariffs on patented pharmaceutical products",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/02/trump-pharmaceutical-tariffs-100percent.html",
+              "date": "2026-04-02T15:35:15.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Trump administration prepares up to 100% pharmaceutical tariffs on some imported drugs",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-trade-president-says-iran-war-will-still-take-weeks-thefly-news",
+              "date": "2026-04-02T14:11:35.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump Trade: President says Iran war will still take weeks",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2893573/investors-heavily-search-bristol-myers-squibb-company-bmy-here-is-what-you-need-to-know",
+              "date": "2026-04-02T13:00:03.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Investors Heavily Search Bristol Myers Squibb Company (BMY): Here is What You Need to Know",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/04/02/bullish-on-BMY-you-might-want-to-consider-this-credit-put-spread-expiring-in-16-days",
+              "date": "2026-04-02T12:28:58.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "positive",
+              "title": "Bullish On BMY? You Might Want To Consider This Credit Put Spread Expiring in 16 Days",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-administration-readying-new-pharmaceutical-tariffs-ft-reports-thefly-news",
+              "date": "2026-04-02T10:11:02.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump administration readying new pharmaceutical tariffs, FT reports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/01/buy-these-small-caps-set-for-big-gains-in-the-spring-says-oppenheimer.html",
+              "date": "2026-04-01T16:26:36.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Buy these small-cap stocks set for big gains in the spring, says Oppenheimer",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2893214/will-bristol-myers-bmy-beat-estimates-again-in-its-next-earnings-report",
+              "date": "2026-04-01T16:10:03.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Will Bristol Myers (BMY) Beat Estimates Again in Its Next Earnings Report?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/04/01/bullish-on-BMY-you-might-want-to-consider-this-credit-put-spread-expiring-in-17-days",
+              "date": "2026-04-01T12:25:05.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "Bullish On BMY? You Might Want To Consider This Credit Put Spread Expiring in 17 Days",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/janux-announces-development-candidate-nomination-under-bristol-myers-collab-thefly-news",
+              "date": "2026-04-01T12:12:32.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Janux announces development candidate nomination under Bristol Myers collab",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bristol-myers-squibb-bmy-receives-a-hold-from-wells-fargo-blurbs-news",
+              "date": "2026-04-01T10:58:10.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb (BMY) Receives a Hold from Wells Fargo",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2892482/bristol-myers-squibb-bmy-ascends-but-remains-behind-market-some-facts-to-note",
+              "date": "2026-03-31T21:45:03.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Ascends But Remains Behind Market: Some Facts to Note",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2892464/bioharvest-sciences-inc-bhst-reports-q4-loss-lags-revenue-estimates",
+              "date": "2026-03-31T20:55:01.000Z",
+              "siteName": "Zacks",
+              "sentiment": "negative",
+              "title": "BioHarvest Sciences Inc. (BHST) Reports Q4 Loss, Lags Revenue Estimates",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bernstein-reaffirms-their-hold-rating-on-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-03-31T18:15:54.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bernstein Reaffirms Their Hold Rating on Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-trade-u-s-not-pulling-assets-from-strait-of-hormuz-yet-thefly-news",
+              "date": "2026-03-31T14:28:37.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump Trade: U.S. not pulling assets from Strait of Hormuz yet",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2892039/these-2-medical-stocks-could-beat-earnings-why-they-should-be-on-your-radar",
+              "date": "2026-03-31T12:55:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "These 2 Medical Stocks Could Beat Earnings: Why They Should Be on Your Radar",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/drugmakers-delay-drug-launch-in-europe-over-u-s-pricing-policies-reuters-says-thefly-news",
+              "date": "2026-03-31T10:55:07.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Drugmakers delay drug launch in Europe over U.S. pricing policies, Reuters says",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/03/31/bms-myeloma-care-survey-standing-in-the-gaap-expansion",
+              "date": "2026-03-31T09:27:07.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb Launches Nationwide Multiple Myeloma Survey to Advance Equitable Care as Standing in the Gaap Program Expands",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2891784/will-positive-camzyos-data-strengthen-bmy-s-cardiovascular-portfolio",
+              "date": "2026-03-30T18:59:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Will Positive Camzyos Data Strengthen BMY\u0027s Cardiovascular Portfolio?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/jpmorgan-us-quality-factor-etf-experiences-big-outflow",
+              "date": "2026-03-30T14:49:25.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "JPMorgan US Quality Factor ETF Experiences Big Outflow",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2891417/3-top-dividend-stocks-to-maximize-your-retirement-income",
+              "date": "2026-03-30T13:10:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "3 Top Dividend Stocks to Maximize Your Retirement Income",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-announces-phase-3-scout-hcm-trial-of-camzyos-met-primary-endpoint-thefly-news",
+              "date": "2026-03-29T15:55:43.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers announces Phase 3 Scout-HCM trial of Camzyos met primary endpoint",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-announces-data-from-phase-4-trial-of-cobenfy-thefly-news",
+              "date": "2026-03-29T14:45:07.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers announces data from Phase 4 trial of Cobenfy",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-week-that-was-the-week-ahead-macro-and-markets-mar-29",
+              "date": "2026-03-29T09:52:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "The Week That Was, The Week Ahead: Macro and Markets, Mar. 29",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/27/heres-a-rapid-fire-update-on-all-our-ai-stocks-and-5-names-jim-cramer-wants-to-buy.html",
+              "date": "2026-03-27T19:05:54.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here\u0027s a rapid-fire update on all our AI stocks and 5 names Jim Cramer wants to buy",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/bristol-myers-squibbs-repotrectinib-ddi-study-what-investors-should-watch",
+              "date": "2026-03-27T16:36:26.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb\u2019s Repotrectinib DDI Study: What Investors Should Watch",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/milvexian-phase-3-wraps-up-what-bristol-myers-squibb-investors-should-watch-next",
+              "date": "2026-03-27T16:35:03.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Milvexian Phase 3 Wraps Up: What Bristol-Myers Squibb Investors Should Watch Next",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2890742/can-mrk-s-ongoing-m-a-push-aid-long-term-growth-ahead-of-keytruda-loe",
+              "date": "2026-03-27T13:05:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Can MRK\u0027s Ongoing M\u0026A Push Aid Long-Term Growth Ahead of Keytruda LOE?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2890697/can-gilead-s-recent-acquisitions-strengthen-its-long-term-growth-outlook",
+              "date": "2026-03-27T12:49:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Can Gilead\u0027s Recent Acquisitions Strengthen Its Long-Term Growth Outlook?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-squibb-call-volume-above-normal-and-directionally-bullish-thefly-news-2",
+              "date": "2026-03-26T18:45:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2889843/bristol-myers-squibb-bmy-surpasses-market-returns-some-facts-worth-knowing",
+              "date": "2026-03-25T21:45:04.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Surpasses Market Returns: Some Facts Worth Knowing",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/25/why-trumps-meeting-with-xi-matters-for-boeing-and-honeywell-inks-a-deal-with-the-pentagon.html",
+              "date": "2026-03-25T18:56:19.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Why Trump\u0027s meeting with Xi matters for Boeing, and Honeywell inks a deal with the Pentagon",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2889728/will-the-recent-label-expansion-of-bmy-s-opdivo-boost-its-io-franchise",
+              "date": "2026-03-25T16:01:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Will the Recent Label Expansion of BMY\u0027s Opdivo Boost Its IO Franchise?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/what-considered-good-stock-dividend-2-healthcare-stocks-fit-bill-0",
+              "date": "2026-03-24T11:26:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "What Is Considered a Good Stock Dividend? 2 Healthcare Stocks Fit the Bill.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/should-you-buy-bristol-myers-squibb-stock-its-44-yielding-dividend",
+              "date": "2026-03-23T20:50:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "Should You Buy Bristol Myers Squibb Stock for Its 4.4%-Yielding Dividend?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2888223/fda-approves-bmy-s-opdivo-label-expansion-in-classical-hodgkin-lymphoma",
+              "date": "2026-03-23T15:29:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "FDA Approves BMY\u0027s Opdivo Label Expansion in Classical Hodgkin Lymphoma",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2888122/can-anktiva-s-label-expansion-unlock-the-next-growth-phase-for-ibrx",
+              "date": "2026-03-23T13:57:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "negative",
+              "title": "Can Anktiva\u0027s Label Expansion Unlock the Next Growth Phase for IBRX?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/viz-ai-announces-three-abstracts-on-viz-hcm-at-acc-26-thefly-news",
+              "date": "2026-03-23T13:16:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Viz.ai announces three abstracts on Viz HCM at ACC.26",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2887957/3-top-ranked-dividend-stocks-a-smarter-way-to-boost-your-retirement-income",
+              "date": "2026-03-23T13:10:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "3 Top-Ranked Dividend Stocks: A Smarter Way to Boost Your Retirement Income",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/oxford-biomedica-resumed-with-a-buy-at-jefferies-thefly-news",
+              "date": "2026-03-23T12:42:12.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Oxford Biomedica resumed with a Buy at Jefferies",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/insitro-announces-expansion-of-collaboration-with-bristol-myers-thefly-news",
+              "date": "2026-03-23T12:36:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "insitro announces expansion of collaboration with Bristol Myers",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-announces-presentation-of-new-trial-data-for-camzyos-thefly-news",
+              "date": "2026-03-23T12:06:26.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers announces presentation of new trial, data for Camzyos",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/1-high-yield-dividend-stock-thats-too-cheap-ignore",
+              "date": "2026-03-21T19:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "1 High-Yield Dividend Stock That\u0027s Too Cheap to Ignore",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-announces-expanded-approvals-for-opdivo-in-u-s-eu-thefly-news",
+              "date": "2026-03-20T20:50:28.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers announces expanded approvals for Opdivo in U.S., EU,",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8731387/bristol-myers-squibb-bmy-gains-fda-approval-for-expanded-use-of-opdivo",
+              "date": "2026-03-20T18:56:47.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb (BMY) Gains FDA Approval for Expanded Use of Opdivo",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2887651/will-the-recent-label-expansion-of-bmy-s-sotyktu-boost-its-prospects",
+              "date": "2026-03-20T18:46:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Will the Recent Label Expansion of BMY\u0027s Sotyktu Boost Its Prospects?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2887214/here-is-what-to-know-beyond-why-bristol-myers-squibb-company-bmy-is-a-trending-stock",
+              "date": "2026-03-20T13:00:03.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Here is What to Know Beyond Why Bristol Myers Squibb Company (BMY) is a Trending Stock",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/analysts-offer-insights-on-healthcare-companies-prokidney-prok-molecular-partners-moln-and-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-03-19T13:20:11.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Analysts Offer Insights on Healthcare Companies: ProKidney (PROK), Molecular Partners (MOLN) and Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-trade-president-issues-short-term-waiver-of-jones-act-thefly-news",
+              "date": "2026-03-18T14:16:23.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump Trade: President issues short-term waiver of Jones Act",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/trump-claims-trumprx-website-offers-lowest-prices-review-says-not-so-nyt-says-thefly-news",
+              "date": "2026-03-18T13:41:34.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Trump claims TrumpRx website offers lowest prices, review says not so, NYT says",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/bristol-myers-squibb-boring-dividend-stock-id-happily-hold-through-any-crash",
+              "date": "2026-03-18T09:04:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "Bristol\u2011Myers Squibb: The Boring Dividend Stock I\u0027d Happily Hold Through Any Crash",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/readystate-dumps-361000-workiva-shares-worth-32-million",
+              "date": "2026-03-18T01:07:25.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "READYSTATE Dumps 361,000 Workiva Shares Worth $32 Million",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/bristol-myers-squibb-advances-bms-986278-through-key-heart-safety-study",
+              "date": "2026-03-17T16:31:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol-Myers Squibb Advances BMS-986278 Through Key Heart Safety Study",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2885186/here-s-why-bristol-myers-squibb-bmy-is-a-strong-value-stock",
+              "date": "2026-03-17T13:40:03.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Here\u0027s Why Bristol Myers Squibb (BMY) is a Strong Value Stock",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2885005/will-anktiva-continue-to-drive-immunitybio-s-top-line-growth-in-2026",
+              "date": "2026-03-17T12:41:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "negative",
+              "title": "Will Anktiva Continue to Drive ImmunityBio\u0027s Top-Line Growth in 2026?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-price-target-raised-to-60-from-53-at-hsbc-thefly-news",
+              "date": "2026-03-17T09:41:03.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol Myers price target raised to $60 from $53 at HSBC",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/district-court-rules-federal-limits-to-vaccines-not-based-on-science-nyt-says-thefly-news",
+              "date": "2026-03-16T22:45:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "District court rules federal limits to vaccines not based on science, NYT says",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2884813/bristol-myers-squibb-bmy-exceeds-market-returns-some-facts-to-consider",
+              "date": "2026-03-16T21:45:05.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Exceeds Market Returns: Some Facts to Consider",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2884782/pfe-vs-bmy-which-large-oncology-drugmaker-is-a-better-pick-now",
+              "date": "2026-03-16T18:43:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "PFE vs BMY: Which Large Oncology Drugmaker Is a Better Pick Now?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2884550/can-merck-s-new-drugs-pipeline-ease-keytruda-loe-concerns",
+              "date": "2026-03-16T14:03:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Can Merck\u0027s New Drugs \u0026 Pipeline Ease Keytruda LOE Concerns?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/1-etf-could-turn-100-month-67380",
+              "date": "2026-03-15T09:25:54.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "1 ETF That Could Turn $100 Per Month Into $67,380",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2884061/immunitybio-valuation-paying-33x-sales-for-anktiva",
+              "date": "2026-03-13T17:32:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "ImmunityBio Valuation: Paying 33x Sales for Anktiva",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2884060/ibrx-stock-anktiva-s-approvals-and-what-comes-next",
+              "date": "2026-03-13T17:31:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "negative",
+              "title": "IBRX Stock: Anktiva\u0027s Approvals and What Comes Next",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/bmy-targets-real-world-edge-for-ozanimod-in-ulcerative-colitis",
+              "date": "2026-03-13T16:32:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "BMY Targets Real-World Edge for Ozanimod in Ulcerative Colitis",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2883813/will-gild-s-move-to-acquire-aclx-boost-its-cell-therapy-franchise",
+              "date": "2026-03-13T14:07:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Will GILD\u0027s Move to Acquire ACLX Boost Its Cell Therapy Franchise?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2883808/immunitybio-stock-soars-295-ytd-time-to-buy-hold-or-sell",
+              "date": "2026-03-13T14:03:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "negative",
+              "title": "ImmunityBio Stock Soars 295% YTD: Time to Buy, Hold or Sell?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/analysts-offer-insights-on-healthcare-companies-korro-bio-krro-sagimet-biosciences-inc-class-a-sgmt-and-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-03-13T09:50:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Analysts Offer Insights on Healthcare Companies: Korro Bio (KRRO), Sagimet Biosciences, Inc. Class A (SGMT) and Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/colgate-palmolive-names-bristol-myers-ceo-boerner-to-board-thefly-news",
+              "date": "2026-03-12T20:42:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Colgate-Palmolive names Bristol-Myers CEO Boerner to board",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2883253/is-bristol-myers-deep-pipeline-the-key-to-future-growth",
+              "date": "2026-03-12T16:14:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Is Bristol Myers\u0027 Deep Pipeline the Key to Future Growth?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2883191/incyte-incy-down-4-2-since-last-earnings-report-can-it-rebound",
+              "date": "2026-03-12T15:30:07.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Incyte (INCY) Down 4.2% Since Last Earnings Report: Can It Rebound?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/curanex-appoints-two-research-experts-to-board-of-directors-thefly-news",
+              "date": "2026-03-11T12:23:14.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Curanex appoints two research experts to board of directors",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2881595/bmy-advances-celmod-program-with-positive-phase-iii-results",
+              "date": "2026-03-10T13:55:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "BMY Advances CELMoD Program With Positive Phase III Results",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/3-healthcare-stocks-paying-highest-dividends-2026-0",
+              "date": "2026-03-10T13:05:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "3 Healthcare Stocks Paying the Highest Dividends of 2026",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/citi-reaffirms-their-hold-rating-on-bristol-myers-squibb-bmy-blurbs-news",
+              "date": "2026-03-10T12:37:01.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Citi Reaffirms Their Hold Rating on Bristol-Myers Squibb (BMY)",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2881105/bmy-wins-fda-nod-to-expand-sotyktu-label-for-psoriatic-arthritis",
+              "date": "2026-03-09T16:02:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "BMY Wins FDA Nod to Expand Sotyktu Label for Psoriatic Arthritis",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/ratings/balanced-outlook-on-bmy-positive-mezigdomide-phase-iii-data-support-celmod-platform-but-long-term-execution-risks-warrant-hold-rating-ratings-news",
+              "date": "2026-03-09T13:15:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Balanced Outlook on BMY: Positive Mezigdomide Phase III Data Support CELMoD Platform, but Long-Term Execution Risks Warrant Hold Rating",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2880684/is-trending-stock-bristol-myers-squibb-company-bmy-a-buy-now",
+              "date": "2026-03-09T13:00:04.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Is Trending Stock Bristol Myers Squibb Company (BMY) a Buy Now?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8689559/bristol-myers-squibb-bmy-cancer-drug-achieves-key-goal-in-phase-3-trial",
+              "date": "2026-03-09T12:56:48.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb (BMY) Cancer Drug Achieves Key Goal in Phase 3 Trial",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-reports-positive-phase-3-results-from-successor-2-study-thefly-news",
+              "date": "2026-03-09T11:07:02.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers reports \u2018positive\u2019 Phase 3 results from SUCCESSOR-2 study",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/03/09/bmy-positive-phase-3-mezigdomide-multiple-myeloma",
+              "date": "2026-03-09T07:12:10.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb\u0027s Phase 3 Mezigdomide Study Delivers First Positive Results in Refractory Multiple Myeloma",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/why-bristol-myers-squibb-stock-crushed-it-february",
+              "date": "2026-03-09T00:07:46.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "Why Bristol Myers Squibb Stock Crushed it in February",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/controversial-prasad-leaving-fda-nyt-reports-thefly-news",
+              "date": "2026-03-08T20:55:51.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Controversial Prasad leaving FDA, NYT reports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-announces-u-s-fda-approved-sotyktu-for-treatment-of-psa-thefly-news",
+              "date": "2026-03-08T17:05:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers announces U.S. FDA approved Sotyktu for treatment of PsA",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/fda-approves-bristol-myers-squibbs-sotyktu-psoriatic-arthritis",
+              "date": "2026-03-08T02:58:14.000Z",
+              "siteName": "rttnews",
+              "sentiment": "positive",
+              "title": "FDA Approves Bristol Myers Squibb\u0027s Sotyktu For Psoriatic Arthritis",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8688077/bristol-myers-squibb-bmy-gains-fda-approval-for-sotyktu-in-psoriatic-arthritis",
+              "date": "2026-03-07T14:55:19.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb (BMY) Gains FDA Approval for Sotyktu in Psoriatic Arthritis",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/bristol-myers-squibb-tracks-real-world-impact-of-karxt-in-schizophrenia",
+              "date": "2026-03-06T16:33:44.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb Tracks Real-World Impact of KarXT in Schizophrenia",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/iyh-bmy-mdt-bsx-large-outflows-detected-etf",
+              "date": "2026-03-06T15:51:11.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "IYH, BMY, MDT, BSX: Large Outflows Detected at ETF",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-price-target-raised-to-70-from-65-at-ubs-thefly-news",
+              "date": "2026-03-06T13:35:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers price target raised to $70 from $65 at UBS",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/blurbs/bristol-myers-squibb-bmy-receives-a-hold-from-citi-blurbs-news",
+              "date": "2026-03-06T11:59:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb (BMY) Receives a Hold from Citi",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2879714/bristol-myers-squibb-bmy-registers-a-bigger-fall-than-the-market-important-facts-to-note",
+              "date": "2026-03-05T22:45:05.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Registers a Bigger Fall Than the Market: Important Facts to Note",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/2-top-healthcare-dividend-stocks-buy-and-hold-forever",
+              "date": "2026-03-05T20:50:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "2 Top Healthcare Dividend Stocks to Buy and Hold Forever",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2879666/can-reblozyl-stabilize-bmy-s-top-line-amid-legacy-drugs-decline",
+              "date": "2026-03-05T17:53:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Can Reblozyl Stabilize BMY\u0027s Top Line Amid Legacy Drugs Decline?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8681164/motley-fool-100-index-etf-buys-58444-shares-of-bristolmyers-squibb-co-bmy",
+              "date": "2026-03-05T13:20:07.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Motley Fool 100 Index ETF Buys 58,444 Shares of Bristol-Myers Squibb Co (BMY)",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.fool.com.au/2026/03/05/5-simple-asx-etfs-to-build-a-long-term-portfolio-around/",
+              "date": "2026-03-04T22:14:19.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "5 simple ASX ETFs to build a long-term portfolio around",
+              "site": "https://www.fool.com.au"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2878550/3-top-dividend-stocks-to-maximize-your-retirement-income",
+              "date": "2026-03-04T14:10:02.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "3 Top Dividend Stocks to Maximize Your Retirement Income",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bristol-myers-squibb-call-volume-above-normal-and-directionally-bullish-thefly-news",
+              "date": "2026-03-03T16:45:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bristol Myers Squibb call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2878133/merck-s-keytruda-drives-its-2025-revenue-surge-what-s-ahead",
+              "date": "2026-03-03T15:05:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "Merck\u0027s Keytruda Drives its 2025 Revenue Surge: What\u0027s Ahead?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8673151/boston-partners-global-sustainability-fund-sells-1270-shares-of-bristolmyers-squibb-co-bmy",
+              "date": "2026-03-03T13:22:07.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Boston Partners Global Sustainability Fund Sells 1,270 Shares of Bristol-Myers Squibb Co (BMY)",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8670337/bristolmyers-squibb-bmy-maintains-quarterly-dividend-of-063share",
+              "date": "2026-03-02T21:57:33.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb (BMY) Maintains Quarterly Dividend of $0.63/Share",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8670167/bristolmyers-squibb-co-at-td-cowen-healthcare-conference-transcript",
+              "date": "2026-03-02T20:00:22.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Bristol-Myers Squibb Co at TD Cowen Healthcare Conference Transcript",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2877711/bmy-gains-11-4-in-a-month-should-you-buy-sell-or-hold-the-stock",
+              "date": "2026-03-02T17:42:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "BMY Gains 11.4% in a Month: Should You Buy, Sell or Hold the Stock?",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.thestreet.com/investing/stocks/barclays-names-2-drug-stocks-investors-should-own-in-2026",
+              "date": "2026-03-02T17:29:27.000Z",
+              "siteName": "TheStreet.com",
+              "sentiment": "neutral",
+              "title": "Barclays names 2 drug stocks investors should own in 2026",
+              "site": "https://www.thestreet.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8668883/columbia-large-cap-enhanced-core-fund-sells-7422-shares-of-bristolmyers-squibb-co-bmy",
+              "date": "2026-03-02T13:21:41.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Columbia Large Cap Enhanced Core Fund Sells 7,422 Shares of Bristol-Myers Squibb Co (BMY)",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/fourworld-takes-major-swing-sable-offshore-soc-buying-8-million-shares",
+              "date": "2026-03-02T05:11:10.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "FourWorld Takes a Major Swing on Sable Offshore (SOC), Buying 8 Million Shares",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/01/cramer-how-to-think-about-whats-presumably-wrong-with-stocks-and-what-to-do-about-it.html",
+              "date": "2026-03-01T23:20:42.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "How to think about everything presumably wrong with stocks and what to do about it",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/barclays-names-eli-lilly-lly-and-bristol-myers-squibb-bmy-as-top-pharma-stocks-to-buy-now",
+              "date": "2026-03-01T11:00:00.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Barclays Names Eli Lilly (LLY) and Bristol-Myers Squibb (BMY) as Top Pharma Stocks to Buy Now",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/big-pharma-dividend-stock-bmy-could-help-turn-100000-seven-figure-retirement",
+              "date": "2026-03-01T04:50:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "Big Pharma Dividend Stock BMY Could Help Turn $100,000 Into a Seven\u2011Figure Retirement",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/stock/news/2877091/bristol-myers-squibb-bmy-ascends-while-market-falls-some-facts-to-note",
+              "date": "2026-02-27T22:45:04.000Z",
+              "siteName": "Zacks",
+              "sentiment": "neutral",
+              "title": "Bristol Myers Squibb (BMY) Ascends While Market Falls: Some Facts to Note",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/prothena-expects-to-end-year-with-255m-in-cash-equivalents-thefly-news",
+              "date": "2026-02-27T21:20:25.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Prothena expects to end year with $255M in cash, equivalents",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/27/jim-cramers-update-on-our-ai-stocks-and-the-rest-of-the-portfolio.html",
+              "date": "2026-02-27T19:30:43.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here\u0027s an update on our 4th Industrial Revolution stocks and the rest of the portfolio",
+              "site": "https://www.cnbc.com"
+            }
+          ],
+          "summary": {
+            "keypoints": [
+              {
+                "sentiment": "bullish",
+                "description": "An analyst notes that Eliquis has delivered stronger-than-expected performance and that recent U.S. pricing rule changes, which reduce rebate and penalty liabilities, support more predictable product revenue and could drive upside to guidance. That improved revenue visibility not only strengthens the near-term financial outlook but also bolsters the company\u2019s ability to invest in late-stage programs, and the analyst highlights that a data monitoring committee\u2019s recommendation to continue milvexian trials\u2014together with encouraging readthroughs from a competitor\u2014raises confidence that upcoming Phase III results in stroke prevention and atrial fibrillation could act as material catalysts. The analyst also points to positive minimal residual disease results and interim improvements for an oral CELMoD candidate in combination therapy as evidence that the CELMoD family could meaningfully expand the oncology franchise if direct comparative trials confirm clinical benefit."
+              },
+              {
+                "sentiment": "bearish",
+                "description": "An analyst warns that a temporary wholesaler inventory build tied to a U.S. price change artificially boosted reported demand for Eliquis, and that a reversal of this build could produce near-term softness in sales trends. The same analyst cautions that approval prospects for programs such as cobenfy and some CELMoD candidates hinge on multiple trial outcomes and definitive survival evidence, creating regulatory risk that could disappoint expectations. Coupled with anticipated generic competition for key medicines and a measured pace of new launches that limit revenue upside, these factors support a market view that shares may remain range-bound until decisive clinical readouts shift the growth outlook."
+              }
+            ]
+          }
+        },
+        "options": {
+          "activities": {
+            "data": [
+              {
+                "ticker": "BMY260508P00050000",
+                "name": "BMY May 8 \u002726 50.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 602,
+                "closePrice": 0.27,
+                "currency": "USD",
+                "previousClose": 1.19,
+                "strike": 50,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 602,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260508P00049000",
+                "name": "BMY May 8 \u002726 49.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 502,
+                "closePrice": 0.22,
+                "currency": "USD",
+                "previousClose": 0.58,
+                "strike": 49,
+                "type": "put",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 502,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260508C00068000",
+                "name": "BMY May 8 \u002726 68.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 379,
+                "closePrice": 0.1,
+                "currency": "USD",
+                "previousClose": 0.22,
+                "strike": 68,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 379,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260508C00066000",
+                "name": "BMY May 8 \u002726 66.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 200,
+                "closePrice": 0.22,
+                "currency": "USD",
+                "previousClose": 0.6,
+                "strike": 66,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 200,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260424C00047000",
+                "name": "BMY Apr 24 \u002726 47.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 98,
+                "closePrice": 11.74,
+                "currency": "USD",
+                "previousClose": 10.4,
+                "strike": 47,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 98,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424C00051000",
+                "name": "BMY Apr 24 \u002726 51.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 92,
+                "closePrice": 7.88,
+                "currency": "USD",
+                "previousClose": 8.68,
+                "strike": 51,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 92,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260522C00064000",
+                "name": "BMY May 22 \u002726 64.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 76,
+                "closePrice": 0.61,
+                "currency": "USD",
+                "previousClose": 0.74,
+                "strike": 64,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 76,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260417C00058000",
+                "name": "BMY Apr 17 \u002726 58.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 985,
+                "closePrice": 1.3,
+                "currency": "USD",
+                "previousClose": 2.07,
+                "strike": 58,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 70.357,
+                  "open": 14
+                }
+              },
+              {
+                "ticker": "BMY260424C00052000",
+                "name": "BMY Apr 24 \u002726 52.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 66,
+                "closePrice": 6.95,
+                "currency": "USD",
+                "previousClose": 7.65,
+                "strike": 52,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 66,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260508C00063000",
+                "name": "BMY May 8 \u002726 63.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 115,
+                "closePrice": 0.7,
+                "currency": "USD",
+                "previousClose": 0.81,
+                "strike": 63,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 19.166,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "BMY260508P00053000",
+                "name": "BMY May 8 \u002726 53.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 827,
+                "closePrice": 0.69,
+                "currency": "USD",
+                "previousClose": 0.43,
+                "strike": 53,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 16.877,
+                  "open": 49
+                }
+              },
+              {
+                "ticker": "BMY260508C00064000",
+                "name": "BMY May 8 \u002726 64.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 251,
+                "closePrice": 0.4,
+                "currency": "USD",
+                "previousClose": 0.83,
+                "strike": 64,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 14.764,
+                  "open": 17
+                }
+              },
+              {
+                "ticker": "BMY260410C00058000",
+                "name": "BMY Apr 10 \u002726 58.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 86,
+                "closePrice": 0.57,
+                "currency": "USD",
+                "previousClose": 1.44,
+                "strike": 58,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 14.333,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "BMY260417C00057500",
+                "name": "BMY Apr 17 \u002726 57.50 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 410,
+                "closePrice": 1.29,
+                "currency": "USD",
+                "previousClose": 2.35,
+                "strike": 57.5,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 12.424,
+                  "open": 33
+                }
+              },
+              {
+                "ticker": "BMY260508C00058000",
+                "name": "BMY May 8 \u002726 58.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 12,
+                "closePrice": 2.61,
+                "currency": "USD",
+                "previousClose": 2.99,
+                "strike": 58,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 12,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260417C00057000",
+                "name": "BMY Apr 17 \u002726 57.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 11,
+                "closePrice": 1.74,
+                "currency": "USD",
+                "previousClose": 4.79,
+                "strike": 57,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 11,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424C00050000",
+                "name": "BMY Apr 24 \u002726 50.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 86,
+                "closePrice": 8.22,
+                "currency": "USD",
+                "previousClose": 9.34,
+                "strike": 50,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 10.75,
+                  "open": 8
+                }
+              },
+              {
+                "ticker": "BMY260417C00071000",
+                "name": "BMY Apr 17 \u002726 71.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 10,
+                "closePrice": 0.02,
+                "currency": "USD",
+                "previousClose": 0.02,
+                "strike": 71,
+                "type": "call",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 10,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424C00073000",
+                "name": "BMY Apr 24 \u002726 73.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 10,
+                "closePrice": 0.05,
+                "currency": "USD",
+                "previousClose": 0.05,
+                "strike": 73,
+                "type": "call",
+                "sentiment": "neutral",
+                "interest": {
+                  "volumeRatio": 10,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260508P00052000",
+                "name": "BMY May 8 \u002726 52.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 262,
+                "closePrice": 0.54,
+                "currency": "USD",
+                "previousClose": 0.36,
+                "strike": 52,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 8.187,
+                  "open": 32
+                }
+              },
+              {
+                "ticker": "BMY260522P00052000",
+                "name": "BMY May 22 \u002726 52.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 8,
+                "closePrice": 0.69,
+                "currency": "USD",
+                "previousClose": 0.22,
+                "strike": 52,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 8,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260522P00058000",
+                "name": "BMY May 22 \u002726 58.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 22,
+                "closePrice": 2.44,
+                "currency": "USD",
+                "previousClose": 1.92,
+                "strike": 58,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 7.333,
+                  "open": 3
+                }
+              },
+              {
+                "ticker": "BMY260424C00054000",
+                "name": "BMY Apr 24 \u002726 54.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 80,
+                "closePrice": 4.54,
+                "currency": "USD",
+                "previousClose": 5.56,
+                "strike": 54,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 7.272,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "BMY260410C00047000",
+                "name": "BMY Apr 10 \u002726 47.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 7,
+                "closePrice": 11.2,
+                "currency": "USD",
+                "previousClose": 11.05,
+                "strike": 47,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 7,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260410C00048000",
+                "name": "BMY Apr 10 \u002726 48.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 6,
+                "closePrice": 10.1,
+                "currency": "USD",
+                "previousClose": 14.34,
+                "strike": 48,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 6,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424C00049000",
+                "name": "BMY Apr 24 \u002726 49.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 64,
+                "closePrice": 9.63,
+                "currency": "USD",
+                "previousClose": 10.33,
+                "strike": 49,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 5.818,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "BMY260508P00054000",
+                "name": "BMY May 8 \u002726 54.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 245,
+                "closePrice": 0.86,
+                "currency": "USD",
+                "previousClose": 0.62,
+                "strike": 54,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 5.104,
+                  "open": 48
+                }
+              },
+              {
+                "ticker": "BMY260410C00035000",
+                "name": "BMY Apr 10 \u002726 35.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 5,
+                "closePrice": 23.17,
+                "currency": "USD",
+                "previousClose": 22.3,
+                "strike": 35,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 5,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260410C00045000",
+                "name": "BMY Apr 10 \u002726 45.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 4,
+                "closePrice": 13.19,
+                "currency": "USD",
+                "previousClose": 17.17,
+                "strike": 45,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 4,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260522P00054000",
+                "name": "BMY May 22 \u002726 54.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 4,
+                "closePrice": 1.08,
+                "currency": "USD",
+                "previousClose": 0.68,
+                "strike": 54,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 4,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260508C00062000",
+                "name": "BMY May 8 \u002726 62.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 94,
+                "closePrice": 0.84,
+                "currency": "USD",
+                "previousClose": 1.12,
+                "strike": 62,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3.916,
+                  "open": 24
+                }
+              },
+              {
+                "ticker": "BMY260508P00051000",
+                "name": "BMY May 8 \u002726 51.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 166,
+                "closePrice": 0.35,
+                "currency": "USD",
+                "previousClose": 0.32,
+                "strike": 51,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3.86,
+                  "open": 43
+                }
+              },
+              {
+                "ticker": "BMY260417P00054000",
+                "name": "BMY Apr 17 \u002726 54.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 114,
+                "closePrice": 0.21,
+                "currency": "USD",
+                "previousClose": 0.1,
+                "strike": 54,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3.257,
+                  "open": 35
+                }
+              },
+              {
+                "ticker": "BMY260424C00057000",
+                "name": "BMY Apr 24 \u002726 57.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 18,
+                "closePrice": 2.28,
+                "currency": "USD",
+                "previousClose": 4.38,
+                "strike": 57,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "BMY260424C00056000",
+                "name": "BMY Apr 24 \u002726 56.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 6,
+                "closePrice": 3.01,
+                "currency": "USD",
+                "previousClose": 4.09,
+                "strike": 56,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 3,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "BMY260424C00048000",
+                "name": "BMY Apr 24 \u002726 48.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 66,
+                "closePrice": 10.77,
+                "currency": "USD",
+                "previousClose": 11.27,
+                "strike": 48,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 2.75,
+                  "open": 24
+                }
+              },
+              {
+                "ticker": "BMY260424C00053000",
+                "name": "BMY Apr 24 \u002726 53.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 64,
+                "closePrice": 5.85,
+                "currency": "USD",
+                "previousClose": 6.45,
+                "strike": 53,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 2.666,
+                  "open": 24
+                }
+              },
+              {
+                "ticker": "BMY260515C00080000",
+                "name": "BMY May 15 \u002726 80.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 10,
+                "closePrice": 0.05,
+                "currency": "USD",
+                "previousClose": 0.01,
+                "strike": 80,
+                "type": "call",
+                "sentiment": "positive",
+                "interest": {
+                  "volumeRatio": 2.5,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260410C00040000",
+                "name": "BMY Apr 10 \u002726 40.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 26,
+                "closePrice": 18.13,
+                "currency": "USD",
+                "previousClose": 19,
+                "strike": 40,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 2.363,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "BMY260417C00056000",
+                "name": "BMY Apr 17 \u002726 56.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 14,
+                "closePrice": 2.64,
+                "currency": "USD",
+                "previousClose": 5.69,
+                "strike": 56,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 2.333,
+                  "open": 6
+                }
+              },
+              {
+                "ticker": "BMY260522C00058000",
+                "name": "BMY May 22 \u002726 58.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 2,
+                "closePrice": 2.57,
+                "currency": "USD",
+                "previousClose": 3.98,
+                "strike": 58,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 2,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260508P00058000",
+                "name": "BMY May 8 \u002726 58.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 7,
+                "closePrice": 2.1,
+                "currency": "USD",
+                "previousClose": 1.74,
+                "strike": 58,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.75,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260508P00055000",
+                "name": "BMY May 8 \u002726 55.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 121,
+                "closePrice": 1.15,
+                "currency": "USD",
+                "previousClose": 0.83,
+                "strike": 55,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.512,
+                  "open": 80
+                }
+              },
+              {
+                "ticker": "BMY260410P00058000",
+                "name": "BMY Apr 10 \u002726 58.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 663,
+                "closePrice": 0.84,
+                "currency": "USD",
+                "previousClose": 0.32,
+                "strike": 58,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.422,
+                  "open": 466
+                }
+              },
+              {
+                "ticker": "BMY260508C00065000",
+                "name": "BMY May 8 \u002726 65.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 105,
+                "closePrice": 0.32,
+                "currency": "USD",
+                "previousClose": 0.48,
+                "strike": 65,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.381,
+                  "open": 76
+                }
+              },
+              {
+                "ticker": "BMY260410P00056000",
+                "name": "BMY Apr 10 \u002726 56.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 356,
+                "closePrice": 0.23,
+                "currency": "USD",
+                "previousClose": 0.08,
+                "strike": 56,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1.333,
+                  "open": 267
+                }
+              },
+              {
+                "ticker": "BMY260508C00055000",
+                "name": "BMY May 8 \u002726 55.00 Call",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 1,
+                "closePrice": 4.47,
+                "currency": "USD",
+                "previousClose": 4.5,
+                "strike": 55,
+                "type": "call",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260410P00072000",
+                "name": "BMY Apr 10 \u002726 72.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 1,
+                "closePrice": 13.34,
+                "currency": "USD",
+                "previousClose": 12.84,
+                "strike": 72,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260410P00071000",
+                "name": "BMY Apr 10 \u002726 71.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 1,
+                "closePrice": 12.44,
+                "currency": "USD",
+                "previousClose": 11.25,
+                "strike": 71,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260410P00065000",
+                "name": "BMY Apr 10 \u002726 65.00 Put",
+                "lastTrade": "2026-04-07T00:00:00.000Z",
+                "change": {
+                  "amount": null
+                },
+                "volume": 1,
+                "closePrice": 6.59,
+                "currency": "USD",
+                "previousClose": 4.75,
+                "strike": 65,
+                "type": "put",
+                "sentiment": "negative",
+                "interest": {
+                  "volumeRatio": 1,
+                  "open": 0
+                }
+              }
+            ],
+            "total": 644
+          },
+          "byEarningDate": {
+            "data": [
+              {
+                "ticker": "BMY260501C00035000",
+                "name": "BMY May 1 \u002726 35.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00040000",
+                "name": "BMY May 1 \u002726 40.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 40,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00045000",
+                "name": "BMY May 1 \u002726 45.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 45,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00046000",
+                "name": "BMY May 1 \u002726 46.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00047000",
+                "name": "BMY May 1 \u002726 47.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 47,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00048000",
+                "name": "BMY May 1 \u002726 48.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 48,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00049000",
+                "name": "BMY May 1 \u002726 49.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 49,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00050000",
+                "name": "BMY May 1 \u002726 50.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 50,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00051000",
+                "name": "BMY May 1 \u002726 51.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 51,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00052000",
+                "name": "BMY May 1 \u002726 52.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 52,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00053000",
+                "name": "BMY May 1 \u002726 53.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 53,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00054000",
+                "name": "BMY May 1 \u002726 54.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 54,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00055000",
+                "name": "BMY May 1 \u002726 55.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 55,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00056000",
+                "name": "BMY May 1 \u002726 56.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 56,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00057000",
+                "name": "BMY May 1 \u002726 57.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 57,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00058000",
+                "name": "BMY May 1 \u002726 58.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 58,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00059000",
+                "name": "BMY May 1 \u002726 59.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 59,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00060000",
+                "name": "BMY May 1 \u002726 60.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 60,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00061000",
+                "name": "BMY May 1 \u002726 61.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 61,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00062000",
+                "name": "BMY May 1 \u002726 62.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 62,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00063000",
+                "name": "BMY May 1 \u002726 63.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 63,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00064000",
+                "name": "BMY May 1 \u002726 64.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 64,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00065000",
+                "name": "BMY May 1 \u002726 65.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 65,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00066000",
+                "name": "BMY May 1 \u002726 66.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 66,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00067000",
+                "name": "BMY May 1 \u002726 67.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 67,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00068000",
+                "name": "BMY May 1 \u002726 68.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 68,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00069000",
+                "name": "BMY May 1 \u002726 69.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 69,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00070000",
+                "name": "BMY May 1 \u002726 70.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 70,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00071000",
+                "name": "BMY May 1 \u002726 71.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 71,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00072000",
+                "name": "BMY May 1 \u002726 72.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 72,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00073000",
+                "name": "BMY May 1 \u002726 73.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 73,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501C00074000",
+                "name": "BMY May 1 \u002726 74.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 74,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00035000",
+                "name": "BMY May 1 \u002726 35.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00040000",
+                "name": "BMY May 1 \u002726 40.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 40,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00045000",
+                "name": "BMY May 1 \u002726 45.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 45,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00046000",
+                "name": "BMY May 1 \u002726 46.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00047000",
+                "name": "BMY May 1 \u002726 47.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 47,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00048000",
+                "name": "BMY May 1 \u002726 48.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 48,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00049000",
+                "name": "BMY May 1 \u002726 49.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 49,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00050000",
+                "name": "BMY May 1 \u002726 50.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 50,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00051000",
+                "name": "BMY May 1 \u002726 51.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 51,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00052000",
+                "name": "BMY May 1 \u002726 52.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 52,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00053000",
+                "name": "BMY May 1 \u002726 53.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 53,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00054000",
+                "name": "BMY May 1 \u002726 54.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 54,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00055000",
+                "name": "BMY May 1 \u002726 55.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 55,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00056000",
+                "name": "BMY May 1 \u002726 56.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 56,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00057000",
+                "name": "BMY May 1 \u002726 57.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 57,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00058000",
+                "name": "BMY May 1 \u002726 58.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 58,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00059000",
+                "name": "BMY May 1 \u002726 59.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 59,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00060000",
+                "name": "BMY May 1 \u002726 60.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 60,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00061000",
+                "name": "BMY May 1 \u002726 61.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 61,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00062000",
+                "name": "BMY May 1 \u002726 62.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 62,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00063000",
+                "name": "BMY May 1 \u002726 63.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 63,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00064000",
+                "name": "BMY May 1 \u002726 64.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 64,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00065000",
+                "name": "BMY May 1 \u002726 65.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 65,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00066000",
+                "name": "BMY May 1 \u002726 66.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 66,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00067000",
+                "name": "BMY May 1 \u002726 67.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 67,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00068000",
+                "name": "BMY May 1 \u002726 68.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 68,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00069000",
+                "name": "BMY May 1 \u002726 69.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 69,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00070000",
+                "name": "BMY May 1 \u002726 70.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 70,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00071000",
+                "name": "BMY May 1 \u002726 71.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 71,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00072000",
+                "name": "BMY May 1 \u002726 72.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 72,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00073000",
+                "name": "BMY May 1 \u002726 73.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 73,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260501P00074000",
+                "name": "BMY May 1 \u002726 74.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 74,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              }
+            ],
+            "total": 64
+          },
+          "dates": [
+            {
+              "date": "2026-04-24T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-01T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-08T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-15T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-05-22T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-05-29T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-06-18T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2026-07-17T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-09-18T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2026-12-18T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-01-15T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-03-19T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2027-06-17T00:00:00.000Z",
+              "frequency": "weekly"
+            },
+            {
+              "date": "2027-12-17T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2028-01-21T00:00:00.000Z",
+              "frequency": "monthly"
+            },
+            {
+              "date": "2028-12-15T00:00:00.000Z",
+              "frequency": "monthly"
+            }
+          ],
+          "list": {
+            "data": [
+              {
+                "ticker": "BMY260424C00035000",
+                "name": "BMY Apr 24 \u002726 35.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424C00040000",
+                "name": "BMY Apr 24 \u002726 40.00 Call",
+                "lastTrade": "2026-04-17T16:21:06.000Z",
+                "change": {
+                  "amount": 2.88
+                },
+                "volume": 11,
+                "currency": "USD",
+                "strike": 40,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260424C00045000",
+                "name": "BMY Apr 24 \u002726 45.00 Call",
+                "lastTrade": "2026-04-15T16:00:23.000Z",
+                "change": {
+                  "amount": -0.02
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 45,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424C00046000",
+                "name": "BMY Apr 24 \u002726 46.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424C00047000",
+                "name": "BMY Apr 24 \u002726 47.00 Call",
+                "lastTrade": "2026-04-08T19:03:40.000Z",
+                "change": {
+                  "amount": -0.63
+                },
+                "volume": 24,
+                "currency": "USD",
+                "strike": 47,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260424C00048000",
+                "name": "BMY Apr 24 \u002726 48.00 Call",
+                "lastTrade": "2026-04-08T19:08:48.000Z",
+                "change": {
+                  "amount": -0.65
+                },
+                "volume": 22,
+                "currency": "USD",
+                "strike": 48,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 37
+                }
+              },
+              {
+                "ticker": "BMY260424C00049000",
+                "name": "BMY Apr 24 \u002726 49.00 Call",
+                "lastTrade": "2026-04-07T19:30:22.000Z",
+                "change": {
+                  "amount": -0.7
+                },
+                "volume": 64,
+                "currency": "USD",
+                "strike": 49,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "BMY260424C00050000",
+                "name": "BMY Apr 24 \u002726 50.00 Call",
+                "lastTrade": "2026-04-09T18:03:19.000Z",
+                "change": {
+                  "amount": 0.9
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 50,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 13
+                }
+              },
+              {
+                "ticker": "BMY260424C00051000",
+                "name": "BMY Apr 24 \u002726 51.00 Call",
+                "lastTrade": "2026-04-08T19:08:48.000Z",
+                "change": {
+                  "amount": -0.66
+                },
+                "volume": 46,
+                "currency": "USD",
+                "strike": 51,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260424C00052000",
+                "name": "BMY Apr 24 \u002726 52.00 Call",
+                "lastTrade": "2026-04-09T18:03:19.000Z",
+                "change": {
+                  "amount": 0.26
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 52,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 13
+                }
+              },
+              {
+                "ticker": "BMY260424C00053000",
+                "name": "BMY Apr 24 \u002726 53.00 Call",
+                "lastTrade": "2026-04-07T19:30:22.000Z",
+                "change": {
+                  "amount": -0.6
+                },
+                "volume": 64,
+                "currency": "USD",
+                "strike": 53,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 24
+                }
+              },
+              {
+                "ticker": "BMY260424C00054000",
+                "name": "BMY Apr 24 \u002726 54.00 Call",
+                "lastTrade": "2026-04-16T15:06:23.000Z",
+                "change": {
+                  "amount": 0.53
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 54,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 20
+                }
+              },
+              {
+                "ticker": "BMY260424C00055000",
+                "name": "BMY Apr 24 \u002726 55.00 Call",
+                "lastTrade": "2026-04-17T15:09:41.000Z",
+                "change": {
+                  "amount": 1.69
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 55,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 9
+                }
+              },
+              {
+                "ticker": "BMY260424C00056000",
+                "name": "BMY Apr 24 \u002726 56.00 Call",
+                "lastTrade": "2026-04-17T16:07:43.000Z",
+                "change": {
+                  "amount": 0.93
+                },
+                "volume": 12,
+                "currency": "USD",
+                "strike": 56,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 17
+                }
+              },
+              {
+                "ticker": "BMY260424C00057000",
+                "name": "BMY Apr 24 \u002726 57.00 Call",
+                "lastTrade": "2026-04-17T19:32:52.000Z",
+                "change": {
+                  "amount": 1.72
+                },
+                "volume": 13,
+                "currency": "USD",
+                "strike": 57,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 30
+                }
+              },
+              {
+                "ticker": "BMY260424C00058000",
+                "name": "BMY Apr 24 \u002726 58.00 Call",
+                "lastTrade": "2026-04-17T16:52:36.000Z",
+                "change": {
+                  "amount": 0.89
+                },
+                "volume": 22,
+                "currency": "USD",
+                "strike": 58,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 137
+                }
+              },
+              {
+                "ticker": "BMY260424C00059000",
+                "name": "BMY Apr 24 \u002726 59.00 Call",
+                "lastTrade": "2026-04-17T19:33:19.000Z",
+                "change": {
+                  "amount": 0.87
+                },
+                "volume": 1553,
+                "currency": "USD",
+                "strike": 59,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1158
+                }
+              },
+              {
+                "ticker": "BMY260424C00060000",
+                "name": "BMY Apr 24 \u002726 60.00 Call",
+                "lastTrade": "2026-04-17T19:59:41.000Z",
+                "change": {
+                  "amount": 0.51
+                },
+                "volume": 1778,
+                "currency": "USD",
+                "strike": 60,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 828
+                }
+              },
+              {
+                "ticker": "BMY260424C00061000",
+                "name": "BMY Apr 24 \u002726 61.00 Call",
+                "lastTrade": "2026-04-17T19:47:37.000Z",
+                "change": {
+                  "amount": 0.28
+                },
+                "volume": 772,
+                "currency": "USD",
+                "strike": 61,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 775
+                }
+              },
+              {
+                "ticker": "BMY260424C00062000",
+                "name": "BMY Apr 24 \u002726 62.00 Call",
+                "lastTrade": "2026-04-17T19:55:43.000Z",
+                "change": {
+                  "amount": 0.13
+                },
+                "volume": 391,
+                "currency": "USD",
+                "strike": 62,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 454
+                }
+              },
+              {
+                "ticker": "BMY260424C00063000",
+                "name": "BMY Apr 24 \u002726 63.00 Call",
+                "lastTrade": "2026-04-17T19:47:03.000Z",
+                "change": {
+                  "amount": 0.05
+                },
+                "volume": 90,
+                "currency": "USD",
+                "strike": 63,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 370
+                }
+              },
+              {
+                "ticker": "BMY260424C00064000",
+                "name": "BMY Apr 24 \u002726 64.00 Call",
+                "lastTrade": "2026-04-17T19:53:34.000Z",
+                "change": {
+                  "amount": -0.06
+                },
+                "volume": 111,
+                "currency": "USD",
+                "strike": 64,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 420
+                }
+              },
+              {
+                "ticker": "BMY260424C00065000",
+                "name": "BMY Apr 24 \u002726 65.00 Call",
+                "lastTrade": "2026-04-17T19:05:50.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 32,
+                "currency": "USD",
+                "strike": 65,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 567
+                }
+              },
+              {
+                "ticker": "BMY260424C00066000",
+                "name": "BMY Apr 24 \u002726 66.00 Call",
+                "lastTrade": "2026-04-15T15:00:37.000Z",
+                "change": {
+                  "amount": 0.07
+                },
+                "volume": 10,
+                "currency": "USD",
+                "strike": 66,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 377
+                }
+              },
+              {
+                "ticker": "BMY260424C00067000",
+                "name": "BMY Apr 24 \u002726 67.00 Call",
+                "lastTrade": "2026-04-01T16:07:51.000Z",
+                "change": {
+                  "amount": -0.07
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 67,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260424C00068000",
+                "name": "BMY Apr 24 \u002726 68.00 Call",
+                "lastTrade": "2026-03-31T18:50:06.000Z",
+                "change": {
+                  "amount": 0.12
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 68,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "BMY260424C00069000",
+                "name": "BMY Apr 24 \u002726 69.00 Call",
+                "lastTrade": "2026-03-31T18:50:06.000Z",
+                "change": {
+                  "amount": 0.01
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 69,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 2
+                }
+              },
+              {
+                "ticker": "BMY260424C00070000",
+                "name": "BMY Apr 24 \u002726 70.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 70,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424C00071000",
+                "name": "BMY Apr 24 \u002726 71.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 71,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424C00072000",
+                "name": "BMY Apr 24 \u002726 72.00 Call",
+                "change": {
+                  "amount": null
+                },
+                "strike": 72,
+                "type": "call",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424C00073000",
+                "name": "BMY Apr 24 \u002726 73.00 Call",
+                "lastTrade": "2026-04-17T18:55:58.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 10,
+                "currency": "USD",
+                "strike": 73,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 30
+                }
+              },
+              {
+                "ticker": "BMY260424C00074000",
+                "name": "BMY Apr 24 \u002726 74.00 Call",
+                "lastTrade": "2026-04-17T13:47:41.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 20,
+                "currency": "USD",
+                "strike": 74,
+                "type": "call",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 50
+                }
+              },
+              {
+                "ticker": "BMY260424P00035000",
+                "name": "BMY Apr 24 \u002726 35.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 35,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00040000",
+                "name": "BMY Apr 24 \u002726 40.00 Put",
+                "lastTrade": "2026-04-17T13:30:19.000Z",
+                "change": {
+                  "amount": 0
+                },
+                "volume": 6,
+                "currency": "USD",
+                "strike": 40,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424P00045000",
+                "name": "BMY Apr 24 \u002726 45.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 45,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00046000",
+                "name": "BMY Apr 24 \u002726 46.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 46,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00047000",
+                "name": "BMY Apr 24 \u002726 47.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 47,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00048000",
+                "name": "BMY Apr 24 \u002726 48.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 48,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00049000",
+                "name": "BMY Apr 24 \u002726 49.00 Put",
+                "lastTrade": "2026-04-15T15:58:22.000Z",
+                "change": {
+                  "amount": 0.05
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 49,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260424P00050000",
+                "name": "BMY Apr 24 \u002726 50.00 Put",
+                "lastTrade": "2026-04-13T19:49:45.000Z",
+                "change": {
+                  "amount": -0.85
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 50,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 8
+                }
+              },
+              {
+                "ticker": "BMY260424P00051000",
+                "name": "BMY Apr 24 \u002726 51.00 Put",
+                "lastTrade": "2026-04-14T19:10:58.000Z",
+                "change": {
+                  "amount": -0.05
+                },
+                "volume": 3,
+                "currency": "USD",
+                "strike": 51,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 45
+                }
+              },
+              {
+                "ticker": "BMY260424P00052000",
+                "name": "BMY Apr 24 \u002726 52.00 Put",
+                "lastTrade": "2026-04-17T16:32:04.000Z",
+                "change": {
+                  "amount": 0.06
+                },
+                "volume": 57,
+                "currency": "USD",
+                "strike": 52,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 218
+                }
+              },
+              {
+                "ticker": "BMY260424P00053000",
+                "name": "BMY Apr 24 \u002726 53.00 Put",
+                "lastTrade": "2026-04-16T19:11:08.000Z",
+                "change": {
+                  "amount": -0.02
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 53,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 110
+                }
+              },
+              {
+                "ticker": "BMY260424P00054000",
+                "name": "BMY Apr 24 \u002726 54.00 Put",
+                "lastTrade": "2026-04-17T15:58:40.000Z",
+                "change": {
+                  "amount": 0.01
+                },
+                "volume": 16,
+                "currency": "USD",
+                "strike": 54,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 202
+                }
+              },
+              {
+                "ticker": "BMY260424P00055000",
+                "name": "BMY Apr 24 \u002726 55.00 Put",
+                "lastTrade": "2026-04-17T15:26:17.000Z",
+                "change": {
+                  "amount": -0.04
+                },
+                "volume": 28,
+                "currency": "USD",
+                "strike": 55,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 946
+                }
+              },
+              {
+                "ticker": "BMY260424P00056000",
+                "name": "BMY Apr 24 \u002726 56.00 Put",
+                "lastTrade": "2026-04-17T18:59:00.000Z",
+                "change": {
+                  "amount": -0.13
+                },
+                "volume": 45,
+                "currency": "USD",
+                "strike": 56,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 393
+                }
+              },
+              {
+                "ticker": "BMY260424P00057000",
+                "name": "BMY Apr 24 \u002726 57.00 Put",
+                "lastTrade": "2026-04-17T18:52:25.000Z",
+                "change": {
+                  "amount": -0.2
+                },
+                "volume": 101,
+                "currency": "USD",
+                "strike": 57,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 296
+                }
+              },
+              {
+                "ticker": "BMY260424P00058000",
+                "name": "BMY Apr 24 \u002726 58.00 Put",
+                "lastTrade": "2026-04-17T19:51:19.000Z",
+                "change": {
+                  "amount": -0.37
+                },
+                "volume": 126,
+                "currency": "USD",
+                "strike": 58,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 543
+                }
+              },
+              {
+                "ticker": "BMY260424P00059000",
+                "name": "BMY Apr 24 \u002726 59.00 Put",
+                "lastTrade": "2026-04-17T19:51:19.000Z",
+                "change": {
+                  "amount": -0.51
+                },
+                "volume": 274,
+                "currency": "USD",
+                "strike": 59,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 974
+                }
+              },
+              {
+                "ticker": "BMY260424P00060000",
+                "name": "BMY Apr 24 \u002726 60.00 Put",
+                "lastTrade": "2026-04-17T19:47:31.000Z",
+                "change": {
+                  "amount": -0.97
+                },
+                "volume": 4662,
+                "currency": "USD",
+                "strike": 60,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 232
+                }
+              },
+              {
+                "ticker": "BMY260424P00061000",
+                "name": "BMY Apr 24 \u002726 61.00 Put",
+                "lastTrade": "2026-04-17T19:40:33.000Z",
+                "change": {
+                  "amount": -1.5
+                },
+                "volume": 23,
+                "currency": "USD",
+                "strike": 61,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 34
+                }
+              },
+              {
+                "ticker": "BMY260424P00062000",
+                "name": "BMY Apr 24 \u002726 62.00 Put",
+                "lastTrade": "2026-04-17T19:51:40.000Z",
+                "change": {
+                  "amount": -2.11
+                },
+                "volume": 52,
+                "currency": "USD",
+                "strike": 62,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 4
+                }
+              },
+              {
+                "ticker": "BMY260424P00063000",
+                "name": "BMY Apr 24 \u002726 63.00 Put",
+                "lastTrade": "2026-04-17T18:41:08.000Z",
+                "change": {
+                  "amount": -1.53
+                },
+                "volume": 2,
+                "currency": "USD",
+                "strike": 63,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 21
+                }
+              },
+              {
+                "ticker": "BMY260424P00064000",
+                "name": "BMY Apr 24 \u002726 64.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 64,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00065000",
+                "name": "BMY Apr 24 \u002726 65.00 Put",
+                "lastTrade": "2026-04-06T19:02:25.000Z",
+                "change": {
+                  "amount": 1.81
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 65,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 11
+                }
+              },
+              {
+                "ticker": "BMY260424P00066000",
+                "name": "BMY Apr 24 \u002726 66.00 Put",
+                "lastTrade": "2026-03-18T15:33:28.000Z",
+                "change": {
+                  "amount": -0.25
+                },
+                "volume": 1,
+                "currency": "USD",
+                "strike": 66,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 1
+                }
+              },
+              {
+                "ticker": "BMY260424P00067000",
+                "name": "BMY Apr 24 \u002726 67.00 Put",
+                "lastTrade": "2026-04-06T15:14:00.000Z",
+                "change": {
+                  "amount": 0.3
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 67,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424P00068000",
+                "name": "BMY Apr 24 \u002726 68.00 Put",
+                "lastTrade": "2026-04-06T15:23:27.000Z",
+                "change": {
+                  "amount": 0.17
+                },
+                "volume": 4,
+                "currency": "USD",
+                "strike": 68,
+                "type": "put",
+                "volumeTotalValue": 0,
+                "interest": {
+                  "volumeRatio": null,
+                  "open": 0
+                }
+              },
+              {
+                "ticker": "BMY260424P00069000",
+                "name": "BMY Apr 24 \u002726 69.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 69,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00070000",
+                "name": "BMY Apr 24 \u002726 70.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 70,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00071000",
+                "name": "BMY Apr 24 \u002726 71.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 71,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00072000",
+                "name": "BMY Apr 24 \u002726 72.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 72,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00073000",
+                "name": "BMY Apr 24 \u002726 73.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 73,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              },
+              {
+                "ticker": "BMY260424P00074000",
+                "name": "BMY Apr 24 \u002726 74.00 Put",
+                "change": {
+                  "amount": null
+                },
+                "strike": 74,
+                "type": "put",
+                "interest": {
+                  "volumeRatio": null,
+                  "open": null
+                }
+              }
+            ],
+            "total": 64
+          }
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "BMY"
+}

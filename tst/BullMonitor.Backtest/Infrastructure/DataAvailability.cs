@@ -40,13 +40,15 @@ internal static class DataAvailability
         var earliest = new DateOnly(2025, 1, 1); // CoreData baseline
 
         if (dependencies.HasFlag(DataDependency.TipRanks))
-            earliest = Max(earliest, new DateOnly(2026, 4, 1));
+            earliest = Max(earliest, new DateOnly(2026, 3, 29));
         if (dependencies.HasFlag(DataDependency.TipRanksDeltas))
-            earliest = Max(earliest, new DateOnly(2026, 4, 8));
+            earliest = Max(earliest, new DateOnly(2026, 4, 6));
         if (dependencies.HasFlag(DataDependency.Zacks))
-            earliest = Max(earliest, new DateOnly(2026, 4, 1));
+            earliest = Max(earliest, new DateOnly(2026, 3, 29));
         if (dependencies.HasFlag(DataDependency.Finviz))
-            earliest = Max(earliest, new DateOnly(2026, 5, 1));
+            // Temporary override
+            //earliest = Max(earliest, new DateOnly(2026, 5, 1));
+            earliest = Max(earliest, new DateOnly(2026, 4, 1));
 
         return earliest;
     }

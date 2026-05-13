@@ -1,0 +1,2136 @@
+{
+  "_meta": {
+    "take": 43,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T16:48:07.493Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "healthcare",
+        "bloggers": {
+          "ratioPositive": 0.7242,
+          "top": [
+            "PRRUF",
+            "PRNAF",
+            "PBIGF",
+            "NURPF",
+            "MEOBF"
+          ]
+        }
+      }
+    ],
+    "ratings": [
+      {
+        "_id": "BMY|62953530",
+        "_u": {
+          "i": "2025-05-28T09:16:42.652Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-05-27T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "527cb60193b197b76c5724e19eb435bb3547693a",
+          "id": "blogger|11068604"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4790277-bristol-myers-squibb-this-undervalued-dog-needs-an-option-collar",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: This Undervalued Dog Needs An Option Collar",
+          "text": null,
+          "date": "2025-05-27T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63301821",
+        "_u": {
+          "i": "2025-07-30T09:36:17.491Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-07-30T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "0f459db9dd512231ff24e0a950be91414162c88b",
+          "id": "blogger|21414"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "http://www.fool.com/investing/2025/07/30/got-500-blue-chip-dividend-stocks-buy-and-hold/",
+          "site": "fool.com",
+          "siteName": "MotleyFool",
+          "title": "Got $500? 3 Blue Chip Dividend Stocks to Buy and Hold Forever",
+          "text": null,
+          "date": "2025-07-30T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63308132",
+        "_u": {
+          "i": "2025-07-31T15:35:05.693Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-07-31T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "fa370a2e62ac836dcb02834cd8a58cb2b2912664",
+          "id": "blogger|2060867"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/news/4475412-bristol-myers-delivers-double-beat-and-raises-full-year-sales-forecast",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers delivers double beat and raises full-year sales forecast",
+          "text": null,
+          "date": "2025-07-31T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63324229",
+        "_u": {
+          "i": "2025-08-03T07:45:10.916Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-08-01T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "5b2ac2ff21fb3d57d53f789512ad4f6f00df1075",
+          "id": "blogger|538763"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4807716-bristol-myers-squibb-growth-taking-its-time-rating-downgrade",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Growth Is Taking Its Own Time (Rating Downgrade)",
+          "text": null,
+          "date": "2025-08-01T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63333300",
+        "_u": {
+          "i": "2025-08-04T19:15:04.986Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-08-04T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "3d5f954cc12bcf59262199c233b4f96d4af40fca",
+          "id": "blogger|136874"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4808269-bristol-myers-squibb-buy-weakness",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Buy The Weakness",
+          "text": null,
+          "date": "2025-08-04T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63339220",
+        "_u": {
+          "i": "2025-08-05T05:31:16.568Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-08-04T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "568d87e8313081518699a79f1408d40d99d1c957",
+          "id": "blogger|15488"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4808533-bristol-myers-squibb-pounding-the-table-buying-opportunity",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol Myers Squibb: Why I\u0027m Pounding The Table On This Buying Opportunity",
+          "text": null,
+          "date": "2025-08-04T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63710974",
+        "_u": {
+          "i": "2025-09-16T16:21:18.503Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-09-16T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "517e0a4aee8ea390d8657ed924e7bc4608bad46c",
+          "id": "blogger|23788"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "http://www.fool.com/investing/2025/09/16/3-great-high-yield-dividend-stocks-to-buy-in-septe/",
+          "site": "fool.com",
+          "siteName": "MotleyFool",
+          "title": "3 Great High-Yield Dividend Stocks to Buy in September",
+          "text": null,
+          "date": "2025-09-16T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63713666",
+        "_u": {
+          "i": "2025-09-17T10:55:15.469Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-09-16T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "6c8b11e99977449355fde8894ff2402aeed816f5",
+          "id": "blogger|151329"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4823303-10-quality-high-yield-in-roses-income-garden-portfolio-5-winners-to-buy",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "10 Quality High Yield In Rose\u0027s Income Garden Portfolio: 5 Winners To Buy",
+          "text": null,
+          "date": "2025-09-16T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63801560",
+        "_u": {
+          "i": "2025-10-05T10:00:46.840Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-09-30T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "b52925922f23df277609f73672f89b545b9fd904",
+          "id": "blogger|15477"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4826955-7-ideal-safer-dividend-buys-from-61-september-graham-value-all-stars-gvas",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "7 Ideal \u0022Safer\u0022 Dividend Buys From 61 September Graham Value All-Stars (GVAS)",
+          "text": null,
+          "date": "2025-09-30T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63820167",
+        "_u": {
+          "i": "2025-10-09T22:55:12.366Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-10-09T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "59cb3ca4e55b466ebf5f66292ac126dd9c54bd54",
+          "id": "blogger|37000"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4828880-bristol-myers-squibb-your-chance-to-buy-bargain-6-percent-yield",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Your Chance To Buy A Bargain 6% Yield",
+          "text": null,
+          "date": "2025-10-09T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63835730",
+        "_u": {
+          "i": "2025-10-13T18:44:41.335Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-10-13T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "e96a0e1537bc2e25e069538b9147a8907b10872b",
+          "id": "blogger|9962123"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4829435-bristol-myers-stock-looks-undervalued-as-buys-orbital-therapeutics",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Stock Looks Undervalued As Bristol Myers Buys Orbital Therapeutics",
+          "text": null,
+          "date": "2025-10-13T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63871905",
+        "_u": {
+          "i": "2025-10-20T03:50:22.196Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-10-19T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "4f8fb3b836bf03cae37c321b39100fbec72499e5",
+          "id": "blogger|676982"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "http://www.fool.com/investing/2025/10/19/2-high-yield-dividend-stocks-too-cheap-to-ignore/",
+          "site": "fool.com",
+          "siteName": "MotleyFool",
+          "title": "2 High-Yield Dividend Stocks Too Cheap to Ignore",
+          "text": null,
+          "date": "2025-10-19T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63978328",
+        "_u": {
+          "i": "2025-11-04T01:20:13.228Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-11-03T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "96b82eb52eaf6e2f574496c3aff3011f882bdf66",
+          "id": "blogger|2319951"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.tipranks.com/news/how-mrk-abbv-and-bmy-could-rescue-investor-portfolios-in-a-downturn",
+          "site": "tipranks.com",
+          "siteName": "TipRanks Contributor",
+          "title": "How MRK, ABBV, and BMY Could Rescue Investor Portfolios in a Downturn",
+          "text": null,
+          "date": "2025-11-03T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|63982215",
+        "_u": {
+          "i": "2025-11-04T18:00:08.010Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-11-04T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "50c94b141358410ffb4b50c8a7765a38816dbd18",
+          "id": "blogger|883489"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4837071-bristol-myers-squibb-way-too-cheap-at-7x-pe",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Way Too Cheap At 7x P/E",
+          "text": null,
+          "date": "2025-11-04T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|64155108",
+        "_u": {
+          "i": "2025-12-09T17:35:33.618Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-09T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "cefc223e4a7b4d9481baf8f44387736171450779",
+          "id": "blogger|13342387"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4851545-bristol-myers-squibb-cheap-for-a-reason",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Cheap For A Reason",
+          "text": null,
+          "date": "2025-12-09T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "sell",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|64245924",
+        "_u": {
+          "i": "2025-12-23T15:15:03.119Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-23T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "b8998e83ca4135d8847ce131b1c8c5c92dac47c6",
+          "id": "blogger|480993"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4855298-bristol-myers-squibb-still-undervalued-generating-4-65-percent-dividend-yield",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Still Undervalued And Generating 4.65% Dividend Yield",
+          "text": null,
+          "date": "2025-12-23T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|64246042",
+        "_u": {
+          "i": "2025-12-23T19:30:05.207Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-23T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "ea2b05609176c4760fec31a6bb329bbfa40a04ec",
+          "id": "blogger|1939662"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4855220-bristol-myers-squibb-pharma-giant-still-undervalued-and-printing-cash-despite-patent-cliff",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Pharma Giant Still Undervalued And Printing Cash Despite Patent Cliff",
+          "text": null,
+          "date": "2025-12-23T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|64277676",
+        "_u": {
+          "i": "2025-12-31T23:55:02.310Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-31T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "0fd821179434f9b839da48eaeceed25d2371c427",
+          "id": "blogger|7844518"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.fool.co.uk/2025/12/31/i-asked-chatgpt-to-pick-1-growth-stock-to-put-100-of-my-money-into-and-it-chose/",
+          "site": "fool.co.uk",
+          "siteName": "Motley Fool UK",
+          "title": "I asked ChatGPT to pick 1 growth stock to put 100% of my money into, and it chose\u2026",
+          "text": null,
+          "date": "2025-12-31T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|65473418",
+        "_u": {
+          "i": "2026-02-05T01:05:24.057Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-02-04T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "fead6d7ac3f7263430d0ea8c6090068258626d91",
+          "id": "blogger|13065069"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.gurufocus.com/news/8583090/matrix-service-mtrx-anticipates-profit-boost-in-h2-with-strong-revenue-outlook",
+          "site": "gurufocus.com",
+          "siteName": "GuruFocus",
+          "title": "Matrix Service (MTRX) Anticipates Profit Boost in H2 with Strong Revenue Outlook",
+          "text": null,
+          "date": "2026-02-04T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|65513663",
+        "_u": {
+          "i": "2026-02-06T22:35:04.688Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-02-06T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "494a48bf2346c60a5128b62b6ded0f80ecfdadf7",
+          "id": "blogger|15579"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4867305-bristol-myers-squibb-dividend-gem-with-hidden-upside-in-2026",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: A Dividend Gem With Hidden Upside In 2026",
+          "text": null,
+          "date": "2026-02-06T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|65605355",
+        "_u": {
+          "i": "2026-02-12T07:00:24.849Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-02-11T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "a1fcb953be065999c87d22d47dd549c0bccaf37b",
+          "id": "blogger|11771682"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4868937-best-stocks-outside-the-mag-7-to-balance-growth-and-high-yield",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Best Stocks Outside The Mag 7 To Balance Growth And High Yield",
+          "text": null,
+          "date": "2026-02-11T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|65747918",
+        "_u": {
+          "i": "2026-02-19T17:35:02.429Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-02-19T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "e0a56d4ce230b998ba6e47d3fb78d5effee8749c",
+          "id": "blogger|11548229"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4872133-bristol-myers-squibb-oncology-franchise-remains-a-core-strength",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Oncology Franchise Remains A Core Strength",
+          "text": null,
+          "date": "2026-02-19T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|65751116",
+        "_u": {
+          "i": "2026-02-19T21:35:04.843Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-02-19T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "9a9c25191b78d0072681d88f4fd3bafbd073713f",
+          "id": "blogger|13318250"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4872427-bristol-myers-im-buying-post-earnings",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers: I\u0027m Buying Post Earnings",
+          "text": null,
+          "date": "2026-02-19T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|66488748",
+        "_u": {
+          "i": "2026-03-23T13:30:07.337Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-03-23T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "177b410d5f11077d88fa63e87ed8dcd1c744d39c",
+          "id": "blogger|1017020"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4884820-bristol-myers-squibb-an-attractive-high-yield-stock-amid-market-uncertainty",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: An Attractive High-Yield Stock Amid Market Uncertainty",
+          "text": null,
+          "date": "2026-03-23T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|66526926",
+        "_u": {
+          "i": "2026-03-24T18:20:06.136Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-03-24T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "d5c9a4c2bf17e0af2dca11dab5794fefbd22c95a",
+          "id": "blogger|7845327"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4885388-bristol-myers-squibb-stock-dividend-portfolio-renewal-thesis-remains-promising",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: Dividend/Portfolio Renewal Thesis Remains Promising",
+          "text": null,
+          "date": "2026-03-24T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|66657713",
+        "_u": {
+          "i": "2026-03-30T02:10:18.393Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-03-29T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "8eb0c92a0215c51f1bf1db6ed2d159436c7b9bc4",
+          "id": "blogger|703708"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/news/4570036-bristol-myers-drug-shows-promise-for-teens-with-rare-heart-condition",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol Myers drug shows promise for teens with rare heart condition",
+          "text": null,
+          "date": "2026-03-29T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|67176132",
+        "_u": {
+          "i": "2026-04-19T06:40:41.294Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-04-17T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "b94fcaac875f9b74ad0dd7d4ce1651821d5c377b",
+          "id": "blogger|14355056"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4891677-bristol-myers-squibb-the-market-is-not-pricing-the-growth-portfolio-that-replaces-the-patent-cliff",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: The Market Is Not Pricing The Growth Portfolio That Replaces The Patent Cliff",
+          "text": null,
+          "date": "2026-04-17T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|67389386",
+        "_u": {
+          "i": "2026-04-27T10:35:04.874Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-04-27T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "03b29f1aa41ebbe38b9c563c6cba8d8a7f4bea43",
+          "id": "blogger|23705"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4894498-bristol-myers-squibb-strong-buy-as-2026-milestones-could-bolster-its-prospects",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: \u0027Strong Buy\u0027 As 2026 Milestones Could Bolster Its Prospects",
+          "text": null,
+          "date": "2026-04-27T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "BMY|67557331",
+        "_u": {
+          "i": "2026-05-03T07:10:14.656Z",
+          "u": "2026-05-11T02:02:35.916Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-05-02T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "BMY",
+          "name": "Bristol-Myers Squibb"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "e01327ce46b85356c801d42bd2324f4f6daf520e",
+          "id": "blogger|14462736"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4897709-bristol-myers-squibb-the-car-t-giant-the-market-is-undervaluing",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "Bristol-Myers Squibb: The CAR-T Giant The Market Is Undervaluing",
+          "text": null,
+          "date": "2026-05-02T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      }
+    ],
+    "experts": [
+      {
+        "_id": "03b29f1aa41ebbe38b9c563c6cba8d8a7f4bea43",
+        "_u": {
+          "i": "2025-01-09T12:19:05.183Z",
+          "u": "2026-04-20T12:05:30.400Z"
+        },
+        "avgReturn": 0.067,
+        "distribution": {
+          "good": 228,
+          "ratioGood": 0.4769874476987448,
+          "total": 478
+        },
+        "firm": "Seeking Alpha",
+        "name": "Terry Chrisomalis",
+        "rank": {
+          "rank": 0.8314625153625563,
+          "value": 2057
+        },
+        "rankGlobal": {
+          "value": 3873
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "terry-chrisomalis"
+      },
+      {
+        "_id": "0f459db9dd512231ff24e0a950be91414162c88b",
+        "_u": {
+          "i": "2025-01-08T16:46:26.410Z",
+          "u": "2026-04-20T12:05:19.974Z"
+        },
+        "avgReturn": 0.081,
+        "distribution": {
+          "good": 301,
+          "ratioGood": 0.581081081081081,
+          "total": 518
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/21414_BAFJFBAEDB_tsqr.jpg",
+        "name": "Justin Pope",
+        "rank": {
+          "rank": 0.9039737812371978,
+          "value": 1172
+        },
+        "rankGlobal": {
+          "value": 2136
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "justin-pope"
+      },
+      {
+        "_id": "0fd821179434f9b839da48eaeceed25d2371c427",
+        "_u": {
+          "i": "2025-01-09T13:42:46.511Z",
+          "u": "2026-04-20T12:05:14.073Z"
+        },
+        "avgReturn": 0.06,
+        "distribution": {
+          "good": 35,
+          "ratioGood": 0.5645161290322581,
+          "total": 62
+        },
+        "firm": "The Motley Fool",
+        "name": "Charlie Carman",
+        "rank": {
+          "rank": 0.6783285538713641,
+          "value": 3926
+        },
+        "rankGlobal": {
+          "value": 7921
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "charlie-carman"
+      },
+      {
+        "_id": "177b410d5f11077d88fa63e87ed8dcd1c744d39c",
+        "_u": {
+          "i": "2025-01-08T16:46:26.409Z",
+          "u": "2026-04-20T12:05:19.974Z"
+        },
+        "avgReturn": 0.144,
+        "distribution": {
+          "good": 374,
+          "ratioGood": 0.748,
+          "total": 500
+        },
+        "firm": "Investing.com",
+        "name": "Mike Zaccardi, CFA, CMT",
+        "rank": {
+          "rank": 0.9943465792707906,
+          "value": 69
+        },
+        "rankGlobal": {
+          "value": 169
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "mike-zaccardi,-cfa,-cmt"
+      },
+      {
+        "_id": "3d5f954cc12bcf59262199c233b4f96d4af40fca",
+        "_u": {
+          "i": "2025-01-08T16:46:26.412Z",
+          "u": "2026-04-20T12:05:19.967Z"
+        },
+        "avgReturn": 0.091,
+        "distribution": {
+          "good": 330,
+          "ratioGood": 0.6534653465346535,
+          "total": 505
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/136874_CDDJGDIGI_tsqr.jpg",
+        "name": "The Value Portfolio",
+        "rank": {
+          "rank": 0.9451044653830397,
+          "value": 670
+        },
+        "rankGlobal": {
+          "value": 1256
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "the-value-portfolio"
+      },
+      {
+        "_id": "494a48bf2346c60a5128b62b6ded0f80ecfdadf7",
+        "_u": {
+          "i": "2025-01-09T12:24:38.748Z",
+          "u": "2026-04-20T12:00:11.550Z"
+        },
+        "avgReturn": 0.072,
+        "distribution": {
+          "good": 37,
+          "ratioGood": 0.5606060606060606,
+          "total": 66
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/15579_ADAFJHICF_tsqr.jpg",
+        "name": "Brendan O\u0027Boyle",
+        "rank": {
+          "rank": 0.7091356001638672,
+          "value": 3550
+        },
+        "rankGlobal": {
+          "value": 7096
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "brendan-o\u0027boyle"
+      },
+      {
+        "_id": "4f8fb3b836bf03cae37c321b39100fbec72499e5",
+        "_u": {
+          "i": "2025-01-08T16:46:26.410Z",
+          "u": "2026-04-20T12:05:30.397Z"
+        },
+        "avgReturn": 0.126,
+        "distribution": {
+          "good": 333,
+          "ratioGood": 0.6143911439114391,
+          "total": 542
+        },
+        "firm": "The Motley Fool",
+        "name": "Prosper Junior Bakiny",
+        "rank": {
+          "rank": 0.965833674723474,
+          "value": 417
+        },
+        "rankGlobal": {
+          "value": 844
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "prosper-junior-bakiny"
+      },
+      {
+        "_id": "50c94b141358410ffb4b50c8a7765a38816dbd18",
+        "_u": {
+          "i": "2025-01-09T12:17:15.136Z",
+          "u": "2026-04-20T12:05:24.868Z"
+        },
+        "avgReturn": 0.116,
+        "distribution": {
+          "good": 360,
+          "ratioGood": 0.7128712871287128,
+          "total": 505
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/883489_A8DF6C74D1_tsqr.jpg",
+        "name": "Gen Alpha",
+        "rank": {
+          "rank": 0.9886112249078247,
+          "value": 139
+        },
+        "rankGlobal": {
+          "value": 392
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "gen-alpha"
+      },
+      {
+        "_id": "517e0a4aee8ea390d8657ed924e7bc4608bad46c",
+        "_u": {
+          "i": "2025-08-16T12:55:53.716Z",
+          "u": "2026-04-20T12:05:30.397Z"
+        },
+        "avgReturn": 0.104,
+        "distribution": {
+          "good": 77,
+          "ratioGood": 0.6311475409836066,
+          "total": 122
+        },
+        "firm": "The Motley Fool",
+        "firmType": "other",
+        "name": "John Bromels",
+        "rank": {
+          "rank": 0.8279393691110201,
+          "value": 2100
+        },
+        "rankGlobal": {
+          "value": 3977
+        },
+        "type": "blogger",
+        "slug": "john-bromels"
+      },
+      {
+        "_id": "527cb60193b197b76c5724e19eb435bb3547693a",
+        "_u": {
+          "i": "2025-01-09T12:18:18.680Z",
+          "u": "2026-04-20T12:05:30.398Z"
+        },
+        "avgReturn": 0.079,
+        "distribution": {
+          "good": 71,
+          "ratioGood": 0.5819672131147541,
+          "total": 122
+        },
+        "firm": "Seeking Alpha",
+        "name": "Sungarden Investment Publishing",
+        "rank": {
+          "rank": 0.7778779188857026,
+          "value": 2711
+        },
+        "rankGlobal": {
+          "value": 5295
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "sungarden-investment-publishing"
+      },
+      {
+        "_id": "568d87e8313081518699a79f1408d40d99d1c957",
+        "_u": {
+          "i": "2025-01-09T12:17:28.065Z",
+          "u": "2026-04-20T12:05:19.969Z"
+        },
+        "avgReturn": -0.008,
+        "distribution": {
+          "good": 169,
+          "ratioGood": 0.45187165775401067,
+          "total": 374
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/15488_HFCDBIDBF_tsqr.jpg",
+        "name": "Hawkinvest",
+        "rank": {
+          "rank": 0.29463334698893895,
+          "value": 8609
+        },
+        "rankGlobal": {
+          "value": 18336
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "hawkinvest"
+      },
+      {
+        "_id": "59cb3ca4e55b466ebf5f66292ac126dd9c54bd54",
+        "_u": {
+          "i": "2025-01-08T16:46:26.410Z",
+          "u": "2026-04-20T12:05:19.973Z"
+        },
+        "avgReturn": 0.152,
+        "distribution": {
+          "good": 331,
+          "ratioGood": 0.6567460317460317,
+          "total": 504
+        },
+        "firm": "TipRanks Contributor",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/37000_1FF62BCC1B_tsqr.jpg",
+        "name": "Jonathan Weber",
+        "rank": {
+          "rank": 0.9880376894715281,
+          "value": 146
+        },
+        "rankGlobal": {
+          "value": 406
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "jonathan-weber"
+      },
+      {
+        "_id": "5b2ac2ff21fb3d57d53f789512ad4f6f00df1075",
+        "_u": {
+          "i": "2025-01-09T12:17:41.433Z",
+          "u": "2026-04-20T12:05:19.967Z"
+        },
+        "avgReturn": 0.033,
+        "distribution": {
+          "good": 163,
+          "ratioGood": 0.5241157556270096,
+          "total": 311
+        },
+        "firm": "The Motley Fool",
+        "name": "Manika Premsingh",
+        "rank": {
+          "rank": 0.7131503482179434,
+          "value": 3501
+        },
+        "rankGlobal": {
+          "value": 6989
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "manika-premsingh"
+      },
+      {
+        "_id": "6c8b11e99977449355fde8894ff2402aeed816f5",
+        "_u": {
+          "i": "2025-01-09T13:14:41.855Z",
+          "u": "2026-04-20T12:00:11.107Z"
+        },
+        "avgReturn": 0.121,
+        "distribution": {
+          "good": 145,
+          "ratioGood": 0.7712765957446809,
+          "total": 188
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/151329_DCJHIACCCB_tsqr.jpg",
+        "name": "RoseNose",
+        "rank": {
+          "rank": 0.9275706677591151,
+          "value": 884
+        },
+        "rankGlobal": {
+          "value": 1599
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "rosenose"
+      },
+      {
+        "_id": "8eb0c92a0215c51f1bf1db6ed2d159436c7b9bc4",
+        "_u": {
+          "i": "2025-01-09T12:20:34.180Z",
+          "u": "2026-04-20T12:05:24.868Z"
+        },
+        "avgReturn": 0.088,
+        "distribution": {
+          "good": 47,
+          "ratioGood": 0.5465116279069767,
+          "total": 86
+        },
+        "firm": "The Motley Fool",
+        "name": "Rob Williams",
+        "rank": {
+          "rank": 0.7551823023351085,
+          "value": 2988
+        },
+        "rankGlobal": {
+          "value": 5859
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "rob-williams"
+      },
+      {
+        "_id": "96b82eb52eaf6e2f574496c3aff3011f882bdf66",
+        "_u": {
+          "i": "2025-01-08T16:46:26.409Z",
+          "u": "2026-04-20T12:05:30.398Z"
+        },
+        "avgReturn": 0.127,
+        "distribution": {
+          "good": 164,
+          "ratioGood": 0.6639676113360324,
+          "total": 247
+        },
+        "firm": "TipRanks Contributor",
+        "name": "Michael Byrne",
+        "rank": {
+          "rank": 0.9256042605489553,
+          "value": 908
+        },
+        "rankGlobal": {
+          "value": 1643
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "michael-byrne"
+      },
+      {
+        "_id": "9a9c25191b78d0072681d88f4fd3bafbd073713f",
+        "_u": {
+          "i": "2025-02-25T18:10:03.364Z",
+          "u": "2026-04-20T12:05:17.883Z"
+        },
+        "firm": "Seeking Alpha",
+        "name": "Louis Gerard",
+        "type": "blogger",
+        "avgReturn": 0.108,
+        "distribution": {
+          "good": 94,
+          "ratioGood": 0.7230769230769231,
+          "total": 130
+        },
+        "rank": {
+          "rank": 0.8617779598525195,
+          "value": 1687
+        },
+        "rankGlobal": {
+          "value": 3140
+        },
+        "firmType": "other",
+        "slug": "louis-gerard"
+      },
+      {
+        "_id": "a1fcb953be065999c87d22d47dd549c0bccaf37b",
+        "_u": {
+          "i": "2025-01-09T12:18:43.170Z",
+          "u": "2026-04-20T12:05:19.967Z"
+        },
+        "avgReturn": 0.262,
+        "distribution": {
+          "good": 329,
+          "ratioGood": 0.6646464646464646,
+          "total": 495
+        },
+        "firm": "Seeking Alpha",
+        "name": "Steven Cress, Quant Team",
+        "rank": {
+          "rank": 0.9957394510446539,
+          "value": 52
+        },
+        "rankGlobal": {
+          "value": 132
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "steven-cress,-quant-team"
+      },
+      {
+        "_id": "b52925922f23df277609f73672f89b545b9fd904",
+        "_u": {
+          "i": "2025-01-09T12:18:03.434Z",
+          "u": "2026-04-20T11:35:06.504Z"
+        },
+        "avgReturn": 0.078,
+        "distribution": {
+          "good": 139,
+          "ratioGood": 0.5537848605577689,
+          "total": 251
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/15477_FBAIBBCAEB_tsqr.jpg",
+        "name": "Fredrik Arnold",
+        "rank": {
+          "rank": 0.8307251126587465,
+          "value": 2066
+        },
+        "rankGlobal": {
+          "value": 3894
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "fredrik-arnold"
+      },
+      {
+        "_id": "b8998e83ca4135d8847ce131b1c8c5c92dac47c6",
+        "_u": {
+          "i": "2025-01-08T16:46:26.408Z",
+          "u": "2026-04-20T12:05:19.967Z"
+        },
+        "avgReturn": 0.199,
+        "distribution": {
+          "good": 403,
+          "ratioGood": 0.806,
+          "total": 500
+        },
+        "firm": "Seeking Alpha",
+        "name": "Steven Fiorillo",
+        "rank": {
+          "rank": 0.9992625972961902,
+          "value": 9
+        },
+        "rankGlobal": {
+          "value": 23
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "steven-fiorillo"
+      },
+      {
+        "_id": "b94fcaac875f9b74ad0dd7d4ce1651821d5c377b",
+        "_u": {
+          "i": "2026-01-07T02:10:07.248Z",
+          "u": "2026-04-20T11:55:12.579Z"
+        },
+        "firm": "Seeking Alpha",
+        "firmType": "other",
+        "name": "Sandeep Gupta",
+        "rank": {
+          "rank": 0.43088897992625974,
+          "value": 6946
+        },
+        "slug": "sandeep-gupta",
+        "type": "blogger",
+        "avgReturn": 0.031,
+        "distribution": {
+          "good": 3,
+          "ratioGood": 0.6,
+          "total": 5
+        },
+        "rankGlobal": {
+          "value": 14611
+        }
+      },
+      {
+        "_id": "cefc223e4a7b4d9481baf8f44387736171450779",
+        "_u": {
+          "i": "2025-01-09T19:48:18.485Z",
+          "u": "2026-04-20T12:05:19.974Z"
+        },
+        "firm": "Seeking Alpha",
+        "name": "RI Research",
+        "type": "blogger",
+        "avgReturn": 0.284,
+        "distribution": {
+          "good": 40,
+          "ratioGood": 0.6557377049180327,
+          "total": 61
+        },
+        "rank": {
+          "rank": 0.9088078656288406,
+          "value": 1113
+        },
+        "rankGlobal": {
+          "value": 2022
+        },
+        "firmType": "other",
+        "slug": "ri-research"
+      },
+      {
+        "_id": "d5c9a4c2bf17e0af2dca11dab5794fefbd22c95a",
+        "_u": {
+          "i": "2025-01-08T17:13:57.482Z",
+          "u": "2026-04-20T12:05:19.967Z"
+        },
+        "avgReturn": 0.16,
+        "distribution": {
+          "good": 307,
+          "ratioGood": 0.610337972166998,
+          "total": 503
+        },
+        "firm": "Seeking Alpha",
+        "name": "Juxtaposed Ideas",
+        "rank": {
+          "rank": 0.9785333879557558,
+          "value": 262
+        },
+        "rankGlobal": {
+          "value": 591
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "juxtaposed-ideas"
+      },
+      {
+        "_id": "e01327ce46b85356c801d42bd2324f4f6daf520e",
+        "_u": {
+          "i": "2026-03-04T23:40:30.202Z",
+          "u": "2026-04-20T07:40:05.648Z"
+        },
+        "firm": "Seeking Alpha",
+        "firmType": "other",
+        "name": "Joseph Minton",
+        "rank": {
+          "rank": null,
+          "value": null
+        },
+        "slug": "joseph-minton",
+        "type": "blogger"
+      },
+      {
+        "_id": "e0a56d4ce230b998ba6e47d3fb78d5effee8749c",
+        "_u": {
+          "i": "2025-01-09T12:18:18.680Z",
+          "u": "2026-04-20T12:05:17.883Z"
+        },
+        "avgReturn": 0.119,
+        "distribution": {
+          "good": 79,
+          "ratioGood": 0.6694915254237288,
+          "total": 118
+        },
+        "firm": "Seeking Alpha",
+        "name": "ALLKA Research",
+        "rank": {
+          "rank": 0.8529291274068005,
+          "value": 1795
+        },
+        "rankGlobal": {
+          "value": 3362
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "allka-research"
+      },
+      {
+        "_id": "e96a0e1537bc2e25e069538b9147a8907b10872b",
+        "_u": {
+          "i": "2025-01-09T12:18:18.680Z",
+          "u": "2026-04-20T12:00:11.106Z"
+        },
+        "avgReturn": 0.201,
+        "distribution": {
+          "good": 74,
+          "ratioGood": 0.6981132075471698,
+          "total": 106
+        },
+        "firm": "Seeking Alpha",
+        "name": "Brett Ashcroft Green",
+        "rank": {
+          "rank": 0.917328963539533,
+          "value": 1009
+        },
+        "rankGlobal": {
+          "value": 1830
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "brett-ashcroft-green"
+      },
+      {
+        "_id": "ea2b05609176c4760fec31a6bb329bbfa40a04ec",
+        "_u": {
+          "i": "2025-01-08T16:46:26.409Z",
+          "u": "2026-04-20T12:05:19.968Z"
+        },
+        "avgReturn": 0.143,
+        "distribution": {
+          "good": 330,
+          "ratioGood": 0.6547619047619048,
+          "total": 504
+        },
+        "firm": "Seeking Alpha",
+        "name": "JR Research",
+        "rank": {
+          "rank": 0.9837771405161819,
+          "value": 198
+        },
+        "rankGlobal": {
+          "value": 502
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "jr-research"
+      },
+      {
+        "_id": "fa370a2e62ac836dcb02834cd8a58cb2b2912664",
+        "_u": {
+          "i": "2025-01-09T12:17:27.051Z",
+          "u": "2026-04-20T12:00:10.524Z"
+        },
+        "avgReturn": -0.046,
+        "distribution": {
+          "good": 47,
+          "ratioGood": 0.44761904761904764,
+          "total": 105
+        },
+        "firm": "Seeking Alpha",
+        "name": "Preeti Singh",
+        "rank": {
+          "rank": 0.15231462515362557,
+          "value": 10346
+        },
+        "rankGlobal": {
+          "value": 21376
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "preeti-singh"
+      },
+      {
+        "_id": "fead6d7ac3f7263430d0ea8c6090068258626d91",
+        "_u": {
+          "i": "2025-01-08T17:13:57.481Z",
+          "u": "2026-04-20T12:05:30.397Z"
+        },
+        "avgReturn": 0.053,
+        "distribution": {
+          "good": 292,
+          "ratioGood": 0.5604606525911708,
+          "total": 521
+        },
+        "firm": "GuruFocus",
+        "name": "GuruFocus News",
+        "rank": {
+          "rank": 0.8399836132732487,
+          "value": 1953
+        },
+        "rankGlobal": {
+          "value": 3686
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "gurufocus-news"
+      }
+    ],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "MEOBF",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 2.5189378666666666,
+              "upside": 0.4817281568627471
+            }
+          }
+        },
+        "company": {
+          "name": "Mesoblast Limited"
+        }
+      },
+      {
+        "_id": "NURPF",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 15.74335,
+              "upside": 0.8106210465784934
+            }
+          }
+        },
+        "company": {
+          "name": "Neuren Pharmaceuticals Limited"
+        }
+      },
+      {
+        "_id": "PBIGF",
+        "company": {
+          "name": "Paradigm Biopharmaceuticals"
+        },
+        "analystRatings": {}
+      },
+      {
+        "_id": "PRNAF",
+        "company": {
+          "name": "Alterity Therapeutics"
+        },
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 0.0072321,
+              "upside": -0.27679
+            }
+          }
+        }
+      },
+      {
+        "_id": "PRRUF",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 0.12294570000000002,
+              "upside": 1.2767722222222222
+            }
+          }
+        },
+        "company": {
+          "name": "Immutep Ltd"
+        }
+      },
+      {
+        "_id": "BMY",
+        "bloggerOpinions": {
+          "consensus": {
+            "ratioPositive": 0.9655172413793103,
+            "signal": "positive",
+            "signalEnumId": 1,
+            "negative": 1,
+            "neutral": 0,
+            "positive": 28,
+            "total": 29
+          },
+          "articleDistribution": [
+            {
+              "site": "seekingalpha.com",
+              "siteName": "SeekingAlpha",
+              "percentage": 0.79
+            },
+            {
+              "site": "fool.com",
+              "siteName": "MotleyFool",
+              "percentage": 0.1
+            },
+            {
+              "site": "tipranks.com",
+              "siteName": "TipRanks Contributor",
+              "percentage": 0.03
+            },
+            {
+              "site": "Others",
+              "siteName": "Others",
+              "percentage": 0.08
+            }
+          ]
+        },
+        "company": {
+          "name": "Bristol-Myers Squibb",
+          "fullName": "Bristol-Myers Squibb",
+          "address": "Route 206 \u0026 Province Line Road, Princeton, NJ, 08543, US",
+          "ceo": "Christopher S. Boerner",
+          "tradeOn": "us",
+          "employees": 34100,
+          "isomic": "xnys",
+          "sector": "healthcare",
+          "followers": 12074,
+          "industry": "Drug Manufacturers - General",
+          "isin": "US1101221083",
+          "description": "Bristol-Myers Squibb Company discovers, develops, licenses, manufactures, and markets biopharmaceutical products worldwide. It offers products for hematology, oncology, cardiovascular, immunology, fibrotic, neuroscience, and covid-19 diseases. The company\u0027s products include Revlimid, an oral immunomodulatory drug for the treatment of multiple myeloma; Eliquis, an oral inhibitor for reduction in risk of stroke/systemic embolism in NVAF, and for the treatment of DVT/PE; Opdivo for anti-cancer indications; Pomalyst/Imnovid indicated for patients with multiple myeloma; and Orencia for adult patients with active RA and psoriatic arthritis. It also provides Sprycel for the treatment of Philadelphia chromosome-positive chronic myeloid leukemia; Yervoy for the treatment of patients with unresectable or metastatic melanoma; Abraxane, a protein-bound chemotherapy product; Reblozyl for the treatment of anemia in adult patients with beta thalassemia; and Empliciti for the treatment of multiple myeloma. In addition, the company offers Zeposia to treat relapsing forms of multiple sclerosis; Breyanzi, a CD19-directed genetically modified autologous T cell immunotherapy for the treatment of adult patients with relapsed or refractory large B-cell lymphoma; Inrebic, an oral kinase inhibitor indicated for the treatment of adult patients with myelofibrosis; and Onureg for the treatment of adult patients with AML. It sells products to wholesalers, distributors, pharmacies, retailers, hospitals, clinics, and government agencies. The company was formerly known as Bristol-Myers Company. The company was founded in 1887 and is headquartered in New York, New York.",
+          "website": "https://www.bms.com",
+          "isSecondary": false,
+          "incomeSources": "Bristol-Myers Squibb primarily makes money by selling patented, branded prescription medicines and biologic therapies. Revenue is generated through product sales to wholesalers, distributors, pharmacies, hospitals, and other healthcare channels in the United States and internationally; net sales reflect gross sales less rebates, chargebacks, Medicaid/Medicare and other government pricing adjustments, sales returns, and other allowances typical in the pharmaceutical industry. A smaller portion of revenue can come from collaboration arrangements\u2014such as licensing, co-development and co-commercialization deals\u2014where the company may receive upfront payments, milestones tied to development or regulatory events, and royalties or profit-sharing based on partner sales; the significance and timing of these payments depend on the specific agreements. Key factors that influence earnings include the commercial performance and pricing/reimbursement of major brands, patent and regulatory exclusivity (and resulting generic/biosimilar competition after expiry), product mix, geographic mix, and the pace of new product launches and label expansions. Manufacturing scale, supply reliability, and research-and-development productivity also affect profitability by shaping cost structure and the ability to replenish the portfolio as products mature.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "Bristol-Myers Squibb Company"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-12T00:00:00.000Z",
+            "gain": 0.17164798671647993,
+            "price": 48.18,
+            "range": {
+              "high": 62.886,
+              "low": 42.52,
+              "lossBelowHigh": 0.10234392392583404,
+              "gainAboveLow": 0.3276105362182502
+            }
+          },
+          "5d": {
+            "date": "2026-05-05T00:00:00.000Z",
+            "gain": -0.00877963125548727,
+            "price": 56.95
+          },
+          "daily": {
+            "date": "2026-05-12T00:00:00.000Z",
+            "gain": 0.014011137057661218,
+            "price": 56.45,
+            "volume": 9274358,
+            "dollarVolume": 523537509,
+            "priceUSD": 56.45,
+            "priceChange": 0.7800000000000011
+          },
+          "fiveYears": {
+            "date": "2021-05-12T00:00:00.000Z",
+            "gain": -0.12521307918797456,
+            "price": 64.53
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.03701808256567715,
+            "price": 58.62
+          },
+          "quarter": {
+            "date": "2026-02-12T00:00:00.000Z",
+            "gain": -0.05696625459405273,
+            "price": 59.86
+          },
+          "sixMonth": {
+            "date": "2025-11-12T00:00:00.000Z",
+            "gain": 0.15016299918500417,
+            "price": 49.08
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 0.24944121591417068,
+            "price": 44.74
+          },
+          "threeYears": {
+            "date": "2023-05-12T00:00:00.000Z",
+            "gain": -0.17058477813693798,
+            "price": 68.06
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": 0.034801925212884034,
+            "price": 54.02
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.18057022175290385,
+            "price": 47.35
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.04525056095736728,
+            "price": 53.48
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.04653318502039313,
+            "price": 53.94
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": 0.6099999999999923,
+              "percent": 0.010057708161582725
+            },
+            "price": 61.26,
+            "lastTrade": "2026-04-01T13:30:00.000Z",
+            "volume": 17148
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-01T19:05:45.000Z",
+            "change": {
+              "percent": 0.018301731244847356,
+              "amount": 1.1099999999999923
+            },
+            "price": 60.17,
+            "ask": 0,
+            "bid": 0,
+            "volume": 5700182
+          },
+          "tradeTime": "open"
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "BMY",
+        "bloggers": {
+          "ratings": [
+            "BMY|67557331",
+            "BMY|67389386",
+            "BMY|67176132",
+            "BMY|66657713",
+            "BMY|66526926",
+            "BMY|66488748",
+            "BMY|65747918",
+            "BMY|65751116",
+            "BMY|65605355",
+            "BMY|65513663",
+            "BMY|65473418",
+            "BMY|64277676",
+            "BMY|64246042",
+            "BMY|64245924",
+            "BMY|64155108",
+            "BMY|63982215",
+            "BMY|63978328",
+            "BMY|63871905",
+            "BMY|63835730",
+            "BMY|63820167",
+            "BMY|63801560",
+            "BMY|63710974",
+            "BMY|63713666",
+            "BMY|63339220",
+            "BMY|63333300",
+            "BMY|63324229",
+            "BMY|63308132",
+            "BMY|63301821",
+            "BMY|62953530"
+          ]
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-13T07:02:21.062Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 16256
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 107146
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "bestTotal": 172413,
+        "total": 862067,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "BMY"
+}

@@ -1,4 +1,4 @@
-using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Data.Abstractions.Interfaces;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -10,7 +10,7 @@ internal static class RateEndpoints
 
         group.MapGet("/usdeur", GetUsdEurRateAsync)
             .WithName("GetUsdEurRate")
-            .WithSummary("Returns today's USD/EUR rate — from the database if already synced, otherwise fetches and stores it.");
+            .WithSummary("Returns today's USD/EUR rate from the database, or the latest available if not yet synced today.");
 
         group.MapGet("/usdeur/latest", GetLatestStoredRateAsync)
             .WithName("GetLatestStoredRate")
@@ -18,14 +18,17 @@ internal static class RateEndpoints
     }
 
     private static async Task<IResult> GetUsdEurRateAsync(
-        IExchangeRateImportService rateService,
+        IExchangeRateQueryService rateQueryService,
         CancellationToken cancellationToken)
     {
-        var rate = await rateService.SyncTodayAsync(cancellationToken);
-        if (rate is null)
-            return Results.Problem("Exchange rate service returned no data");
+        // Try today's rate first, fall back to latest available.
+        var rate = await rateQueryService.GetTodayAsync(cancellationToken)
+                ?? await rateQueryService.GetLatestAsync(cancellationToken);
 
-        var (week1, month1) = await rateService.GetHistoricalAnchorsAsync(cancellationToken);
+        if (rate is null)
+            return Results.NotFound("No exchange rate data stored yet — SyncWorker must run first.");
+
+        var (week1, month1) = await rateQueryService.GetHistoricalAnchorsAsync(cancellationToken);
 
         // EUR/USD change: positive = EUR strengthened vs USD
         double? eurWeekChange  = week1  is not null ? (double)((rate.EurToUsd - week1.EurToUsd)  / week1.EurToUsd  * 100) : null;
@@ -42,10 +45,10 @@ internal static class RateEndpoints
     }
 
     private static async Task<IResult> GetLatestStoredRateAsync(
-        IExchangeRateImportService rateService,
+        IExchangeRateQueryService rateQueryService,
         CancellationToken cancellationToken)
     {
-        var rate = await rateService.GetLatestAsync(cancellationToken);
+        var rate = await rateQueryService.GetLatestAsync(cancellationToken);
         return rate is null
             ? Results.NotFound("No exchange rate data stored yet")
             : Results.Ok(new

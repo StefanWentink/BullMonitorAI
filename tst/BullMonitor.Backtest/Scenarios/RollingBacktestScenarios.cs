@@ -29,7 +29,7 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
     // StartDate is computed per-scenario based on data source dependencies.
     // As data accumulates over time, each scenario's window automatically grows.
 
-    private static readonly DateOnly EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-32);
+    private static readonly DateOnly EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-16);
     private const int TopN = 20;
 
     /// <summary>Thread-safe collection of all scenario summaries for consolidated output.</summary>
@@ -392,10 +392,16 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
         Output.WriteLine($"╠══════════════════════════════════════════════════════════════╣");
         Output.WriteLine($"║  Weeks evaluated:       {summary.WeeksEvaluated,6}                           ║");
         Output.WriteLine($"║  Weeks with data:       {summary.WeeksWithData,6}                           ║");
-        Output.WriteLine($"║  Mean Excess Return:    {summary.AvgExcessReturn30d,9:+0.00%;-0.00%}   ← ALPHA             ║");
-        Output.WriteLine($"║  Median Excess Return:  {summary.MedianExcessReturn30d,9:+0.00%;-0.00%}   ← ROBUST            ║");
-        Output.WriteLine($"║  Hit Rate (>median):    {summary.HitRate,9:P1}                           ║");
-        Output.WriteLine($"║  Top 10% Rate:          {summary.Top10PctRate,9:P1}                           ║");
+        Output.WriteLine($"╠══ 14-day horizon ═════════════════════════════════════════════╣");
+        Output.WriteLine($"║  Mean Excess 14d:       {summary.AvgExcessReturn14d,9:+0.00%;-0.00%}   ← ALPHA 14d         ║");
+        Output.WriteLine($"║  Median Excess 14d:     {summary.MedianExcessReturn14d,9:+0.00%;-0.00%}   ← ROBUST 14d        ║");
+        Output.WriteLine($"║  Hit Rate 14d:          {summary.HitRate14d,9:P1}                           ║");
+        Output.WriteLine($"╠══ 30-day horizon ═════════════════════════════════════════════╣");
+        Output.WriteLine($"║  Mean Excess 30d:       {summary.AvgExcessReturn30d,9:+0.00%;-0.00%}   ← ALPHA 30d         ║");
+        Output.WriteLine($"║  Median Excess 30d:     {summary.MedianExcessReturn30d,9:+0.00%;-0.00%}   ← ROBUST 30d        ║");
+        Output.WriteLine($"║  Hit Rate 30d:          {summary.HitRate,9:P1}                           ║");
+        Output.WriteLine($"╠══════════════════════════════════════════════════════════════╣");
+        Output.WriteLine($"║  Top 10% Rate (30d):    {summary.Top10PctRate,9:P1}                           ║");
         Output.WriteLine($"║  Score Tie Rate:        {summary.ScoreTieRate,9:P0}                           ║");
         Output.WriteLine($"╚══════════════════════════════════════════════════════════════╝");
 

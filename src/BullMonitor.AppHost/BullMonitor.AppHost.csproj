@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BullMonitor.Api\BullMonitor.Api.csproj" />
+    <ProjectReference Include="..\BullMonitor.SyncWorker\BullMonitor.SyncWorker.csproj" />
+    <ProjectReference Include="..\BullMonitor.MlWorker\BullMonitor.MlWorker.csproj" />
   </ItemGroup>
 
 </Project>

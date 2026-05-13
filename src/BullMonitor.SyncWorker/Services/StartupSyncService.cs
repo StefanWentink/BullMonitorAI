@@ -1,0 +1,82 @@
+using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Services.Stock.Interfaces;
+
+namespace BullMonitor.SyncWorker.Services;
+
+/// <summary>
+/// Runs once on application startup to ensure today's macro observations,
+/// exchange rate, and baseline cache are populated.
+/// </summary>
+internal sealed class StartupSyncService(
+    IServiceProvider serviceProvider,
+    ILogger<StartupSyncService> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+
+        if (stoppingToken.IsCancellationRequested)
+            return;
+
+        await using var scope = serviceProvider.CreateAsyncScope();
+
+        await SyncMacroAsync(scope, stoppingToken);
+        await SyncExchangeRateAsync(scope, stoppingToken);
+        await PreWarmBaselineCacheAsync(stoppingToken);
+    }
+
+    private async Task SyncMacroAsync(AsyncServiceScope scope, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var macroSvc = scope.ServiceProvider.GetRequiredService<IMacroImportService>();
+            logger.LogInformation("Startup: syncing FRED macro indicators");
+            await macroSvc.SyncAsync(cancellationToken);
+
+            var macroQuery = scope.ServiceProvider.GetRequiredService<IMacroRegimeQueryService>();
+            var regime = await macroQuery.GetRegimeAsync(cancellationToken);
+            if (regime is null || regime.YieldCurveTrend.Count < 10)
+            {
+                logger.LogInformation("Startup: macro trend history is sparse — back-filling 2 years from FRED");
+                await macroSvc.SyncHistoryAsync(2, cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Startup macro sync failed — will retry on next restart or manual trigger");
+        }
+    }
+
+    private async Task PreWarmBaselineCacheAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var cache = serviceProvider.GetRequiredService<IProviderBaselineCache>();
+            logger.LogInformation("Startup: pre-warming provider baseline cache");
+            await Task.WhenAll(
+                cache.GetAllEarliestTipRanksAsync(cancellationToken),
+                cache.GetAllEarliestZacksAsync(cancellationToken),
+                cache.GetAllEarliestPricesAsync(cancellationToken),
+                cache.GetAllEarliestFinvizAsync(cancellationToken));
+            logger.LogInformation("Startup: provider baseline cache warmed");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Startup baseline cache pre-warm failed — first request will populate on demand");
+        }
+    }
+
+    private async Task SyncExchangeRateAsync(AsyncServiceScope scope, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rateSvc = scope.ServiceProvider.GetRequiredService<IExchangeRateImportService>();
+            logger.LogInformation("Startup: syncing today's USD/EUR exchange rate");
+            await rateSvc.SyncTodayAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Startup exchange rate sync failed — will retry on next restart or manual trigger");
+        }
+    }
+}

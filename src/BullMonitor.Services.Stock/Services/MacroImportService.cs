@@ -1,7 +1,6 @@
 using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
-using BullMonitor.Mine.Abstractions.Fred;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -47,36 +46,6 @@ internal sealed class MacroImportService(
         {
             logger.LogDebug("Macro indicators already up to date");
         }
-    }
-
-    public async Task<MacroRegimeResult?> GetRegimeAsync(CancellationToken cancellationToken)
-    {
-        var trendCutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90));
-        var map    = new Dictionary<string, MacroIndicator?>(SeriesIds.Length);
-        var trends = new Dictionary<string, List<MacroObservationPoint>>(SeriesIds.Length);
-
-        foreach (var seriesId in SeriesIds)
-        {
-            var firstCommand = new QueryCommand<MacroIndicator>();
-            firstCommand.AddCondition(m => m.SeriesId == seriesId);
-            firstCommand.AddOrder(true, m => m.Date);
-            map[seriesId] = await indicatorQuery.First(firstCommand, cancellationToken);
-
-            var getCommand = new QueryCommand<MacroIndicator>();
-            getCommand.AddCondition(m => m.SeriesId == seriesId && m.Date >= trendCutoff);
-            var raw = await indicatorQuery.Get(getCommand, cancellationToken);
-
-            trends[seriesId] = raw
-                .Where(m => m.Value.HasValue)
-                .OrderBy(m => m.Date)
-                .Select(m => new MacroObservationPoint(m.Date, m.Value!.Value))
-                .ToList();
-        }
-
-        if (map.Values.All(v => v is null))
-            return null;
-
-        return BuildRegime(map, trends);
     }
 
     public async Task SyncHistoryAsync(int years, CancellationToken cancellationToken)
@@ -176,47 +145,4 @@ internal sealed class MacroImportService(
             "VIXCLS"   => value is > 5   and < 300,
             _          => true,
         };
-
-    private static MacroRegimeResult BuildRegime(
-        Dictionary<string, MacroIndicator?> map,
-        Dictionary<string, List<MacroObservationPoint>> trends)
-    {
-        var yc  = map.GetValueOrDefault("T10Y2Y");
-        var ff  = map.GetValueOrDefault("FEDFUNDS");
-        var vix = map.GetValueOrDefault("VIXCLS");
-
-        int bearish = 0;
-        if (yc?.Value  <  0)   bearish++;
-        if (ff?.Value  > 5.0)  bearish++;
-        if (vix?.Value > 30.0) bearish++;
-
-        var ycTrend  = trends.GetValueOrDefault("T10Y2Y")  ?? [];
-        var ffTrend  = trends.GetValueOrDefault("FEDFUNDS") ?? [];
-        var vixTrend = trends.GetValueOrDefault("VIXCLS")  ?? [];
-
-        var ycDelta  = MacroRegimeResult.TrendDelta(ycTrend);
-        var ffDelta  = MacroRegimeResult.TrendDelta(ffTrend);
-        var vixDelta = MacroRegimeResult.TrendDelta(vixTrend);
-
-        return new MacroRegimeResult
-        {
-            RegimeLabel        = bearish >= 2 ? "Red" : bearish == 1 ? "Amber" : "Green",
-            BearishSignalCount = bearish,
-            YieldCurveSpread   = yc?.Value,
-            YieldCurveDate     = yc?.Date,
-            YieldCurveTrend    = ycTrend,
-            YieldCurveDelta    = ycDelta,
-            YieldCurveSignal   = MacroRegimeResult.DeltaSignal(ycDelta, goodIfUp: true),
-            FedFundsRate       = ff?.Value,
-            FedFundsDate       = ff?.Date,
-            FedFundsTrend      = ffTrend,
-            FedFundsDelta      = ffDelta,
-            FedFundsSignal     = MacroRegimeResult.DeltaSignal(ffDelta, goodIfUp: false),
-            VixClose           = vix?.Value,
-            VixDate            = vix?.Date,
-            VixTrend           = vixTrend,
-            VixDelta           = vixDelta,
-            VixSignal          = MacroRegimeResult.DeltaSignal(vixDelta, goodIfUp: false),
-        };
-    }
 }

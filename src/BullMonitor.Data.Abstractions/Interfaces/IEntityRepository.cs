@@ -22,5 +22,9 @@ namespace BullMonitor.Data.Abstractions.Interfaces
             Task Delete(
                 T value,
                 CancellationToken cancellationToken);
+
+            Task Delete(
+                List<T> value,
+                CancellationToken cancellationToken);
         }
 }

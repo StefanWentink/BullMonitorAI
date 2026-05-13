@@ -1,0 +1,1097 @@
+{
+  "_meta": {
+    "take": 33,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T02:31:02.615Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "consumercyclical",
+        "bloggers": {
+          "ratioPositive": null,
+          "top": [
+            "CHWY",
+            "BKNG",
+            "DPZ",
+            "NIO",
+            "AMZN"
+          ]
+        }
+      }
+    ],
+    "ratings": [
+      {
+        "_id": "GME|63549671",
+        "_u": {
+          "i": "2025-08-15T04:50:07.159Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-08-14T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "b2379f949724de345ee23f25adca410b1ba8a7ea",
+          "id": "blogger|575924"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4813833-gamestop-set-to-squeeze",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: Set To Squeeze",
+          "text": null,
+          "date": "2025-08-14T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|63594883",
+        "_u": {
+          "i": "2025-08-20T20:16:05.931Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-08-20T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "482a474102b85c9bddf964cd8883c23ca1deb91b",
+          "id": "blogger|13968798"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4815226-gamestop-downside-risk-is-limited-with-6-billion-in-cash-and-crypto",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: Downside Risk Is Limited With $6 Billion In Cash And Crypto",
+          "text": null,
+          "date": "2025-08-20T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|63686807",
+        "_u": {
+          "i": "2025-09-10T09:25:55.850Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-09-09T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "92945e99eeea9013bdf9b5329bec3550af5a5e24",
+          "id": "blogger|390929"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4821291-gamestop-q2-profitable-trading-card-business-with-net-cash-masquerading-as-meme-stock",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: Profitable Trading Card Business With Net Cash Masquerading As A Meme Stock",
+          "text": null,
+          "date": "2025-09-09T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|63752629",
+        "_u": {
+          "i": "2025-09-27T03:46:04.583Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-09-27T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "69680a58c48b4f5b87ea3031a4da0aa624ded97a",
+          "id": "blogger|648478"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.tipranks.com/news/how-gamestops-gme-meme-hype-masks-a-weak-retail-core",
+          "site": "tipranks.com",
+          "siteName": "TipRanks Contributor",
+          "title": "How GameStop\u2019s (GME) Meme Hype Masks a Weak Retail Core",
+          "text": null,
+          "date": "2025-09-27T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "sell",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|63815604",
+        "_u": {
+          "i": "2025-10-09T01:45:09.577Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-10-08T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "1ad618cd32c5fc8b0195eeeb5819ab01523646bc",
+          "id": "blogger|14089747"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.gurufocus.com/news/3135665/gamestop-gives-shareholders-warrants-to-buy-stock-at-32",
+          "site": "gurufocus.com",
+          "siteName": "GuruFocus",
+          "title": "GameStop Gives Shareholders Warrants To Buy Stock At $32",
+          "text": null,
+          "date": "2025-10-08T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|63975528",
+        "_u": {
+          "i": "2025-11-02T13:25:41.478Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-10-30T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "be96d97110e8a39de231c1d5b36ebcd5017086ac",
+          "id": "blogger|10537512"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4835336-its-game-on-for-gamestop-upgrade",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "It\u0027s Game On For GameStop (Upgrade)",
+          "text": null,
+          "date": "2025-10-30T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|64159292",
+        "_u": {
+          "i": "2025-12-10T07:35:11.606Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-09T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "0e05e9074569fd77476784d4e11d90cbc2a2d822",
+          "id": "blogger|371462"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4851830-gamestop-healthy-sales-trends-amid-business-simplification",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: Healthy Sales Trends Amid Business Simplification",
+          "text": null,
+          "date": "2025-12-09T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|64171374",
+        "_u": {
+          "i": "2025-12-12T04:10:04.075Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-12-11T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "52d20512c53696eec385f98412a9a9f423d41602",
+          "id": "blogger|23768"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4852705-gamestop-s-turnaround-is-working",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop\u0027s Turnaround Is Working",
+          "text": null,
+          "date": "2025-12-11T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|64928696",
+        "_u": {
+          "i": "2026-01-15T15:38:01.079Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-01-15T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "a516f3c09f7243d135058807189ad57983892f40",
+          "id": "blogger|13965811"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4860105-gamestop-a-cash-rich-holding-company-is-a-new-kind-of-growth-investment",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: A Cash-Rich Holding Company Is A New Kind Of Growth Investment",
+          "text": null,
+          "date": "2026-01-15T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|65447112",
+        "_u": {
+          "i": "2026-02-04T13:40:35.665Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2025-07-14T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "1087b19ce2c6d647a81e475d8620bdf428a8b256",
+          "id": "blogger|11543685"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/article/4801054-gamestop-an-option-on-what-upgrade",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop: An Option On What? (Upgrade)",
+          "text": null,
+          "date": "2025-07-14T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "hold",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|66519573",
+        "_u": {
+          "i": "2026-03-24T15:35:20.188Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-03-24T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "c62f02a5d19e3b1b0d0e582dbb9429ecb9e4c7a7",
+          "id": "blogger|1329466"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://seekingalpha.com/news/4567910-gamestop-options-lean-bullish-ahead-of-earnings",
+          "site": "seekingalpha.com",
+          "siteName": "SeekingAlpha",
+          "title": "GameStop options lean bullish ahead of earnings",
+          "text": null,
+          "date": "2026-03-24T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "buy",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      },
+      {
+        "_id": "GME|67663921",
+        "_u": {
+          "i": "2026-05-07T12:06:37.779Z",
+          "u": "2026-05-07T12:06:37.779Z"
+        },
+        "action": "assigned",
+        "amount": null,
+        "currency": "USD",
+        "date": "2026-05-07T00:00:00.000Z",
+        "portfolioAllocation": null,
+        "object": {
+          "ticker": "GME",
+          "name": "GameStop"
+        },
+        "portfolio": null,
+        "expert": {
+          "type": "blogger",
+          "uid": "2f775f4057c03d627df76c3deacd8eb8c2bd5059",
+          "id": "blogger|10804149"
+        },
+        "holdingChange": null,
+        "article": {
+          "link": "https://www.tipranks.com/news/gamestops-gme-ebay-bid-raises-more-questions-than-confidence-that-keeps-me-neutral",
+          "site": "tipranks.com",
+          "siteName": "TipRanks Contributor",
+          "title": "GameStop\u2019s (GME) eBay Bid Raises More Questions than Confidence. That Keeps Me Neutral",
+          "text": null,
+          "date": "2026-05-07T00:00:00.000Z"
+        },
+        "stockAmount": null,
+        "holding": null,
+        "position": "hold",
+        "priceTarget": null,
+        "oldPriceTarget": null
+      }
+    ],
+    "experts": [
+      {
+        "_id": "0e05e9074569fd77476784d4e11d90cbc2a2d822",
+        "_u": {
+          "i": "2025-01-09T12:17:28.064Z",
+          "u": "2026-04-20T12:05:30.398Z"
+        },
+        "avgReturn": -0.032,
+        "distribution": {
+          "good": 210,
+          "ratioGood": 0.42168674698795183,
+          "total": 498
+        },
+        "firm": "Seeking Alpha",
+        "name": "Gary Alexander",
+        "rank": {
+          "rank": 0.05268332650553052,
+          "value": 11562
+        },
+        "rankGlobal": {
+          "value": 23069
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "gary-alexander"
+      },
+      {
+        "_id": "1087b19ce2c6d647a81e475d8620bdf428a8b256",
+        "_u": {
+          "i": "2025-01-09T12:19:07.802Z",
+          "u": "2026-04-20T12:05:19.969Z"
+        },
+        "avgReturn": -0.046,
+        "distribution": {
+          "good": 23,
+          "ratioGood": 0.46,
+          "total": 50
+        },
+        "firm": "Seeking Alpha",
+        "name": "Florian Muller",
+        "rank": {
+          "rank": 0.2171241294551413,
+          "value": 9555
+        },
+        "rankGlobal": {
+          "value": 20117
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "florian-muller"
+      },
+      {
+        "_id": "1ad618cd32c5fc8b0195eeeb5819ab01523646bc",
+        "_u": {
+          "i": "2025-10-08T23:55:07.012Z",
+          "u": "2026-04-20T12:00:11.107Z"
+        },
+        "firm": "GuruFocus",
+        "firmType": "other",
+        "name": "Moz Farooque ACCA",
+        "type": "blogger",
+        "avgReturn": 0.053,
+        "distribution": {
+          "good": 5,
+          "ratioGood": 0.7142857142857143,
+          "total": 7
+        },
+        "rank": {
+          "rank": 0.4909463334698894,
+          "value": 6213
+        },
+        "rankGlobal": {
+          "value": 13026
+        },
+        "slug": "moz-farooque-acca"
+      },
+      {
+        "_id": "2f775f4057c03d627df76c3deacd8eb8c2bd5059",
+        "_u": {
+          "i": "2025-01-08T16:46:26.408Z",
+          "u": "2026-04-20T12:05:19.974Z"
+        },
+        "avgReturn": 0.123,
+        "distribution": {
+          "good": 282,
+          "ratioGood": 0.573170731707317,
+          "total": 492
+        },
+        "firm": "TipRanks Contributor",
+        "name": "Bernard Zambonin",
+        "rank": {
+          "rank": 0.9432199918066366,
+          "value": 693
+        },
+        "rankGlobal": {
+          "value": 1292
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "bernard-zambonin"
+      },
+      {
+        "_id": "482a474102b85c9bddf964cd8883c23ca1deb91b",
+        "_u": {
+          "i": "2025-08-01T17:16:04.887Z",
+          "u": "2026-04-20T12:05:30.398Z"
+        },
+        "firm": "Seeking Alpha",
+        "name": "The J Thesis",
+        "type": "blogger",
+        "avgReturn": 0.075,
+        "distribution": {
+          "good": 67,
+          "ratioGood": 0.5153846153846153,
+          "total": 130
+        },
+        "rank": {
+          "rank": 0.7612453912331012,
+          "value": 2914
+        },
+        "rankGlobal": {
+          "value": 5711
+        },
+        "firmType": "other",
+        "slug": "the-j-thesis"
+      },
+      {
+        "_id": "52d20512c53696eec385f98412a9a9f423d41602",
+        "_u": {
+          "i": "2025-08-21T12:15:11.029Z",
+          "u": "2026-04-20T12:05:19.969Z"
+        },
+        "avgReturn": 0.025,
+        "distribution": {
+          "good": 37,
+          "ratioGood": 0.5211267605633803,
+          "total": 71
+        },
+        "firm": "The Motley Fool",
+        "firmType": "other",
+        "name": "Eric Novinson",
+        "rank": {
+          "rank": 0.5693568209750103,
+          "value": 5256
+        },
+        "rankGlobal": {
+          "value": 10877
+        },
+        "type": "blogger",
+        "slug": "eric-novinson"
+      },
+      {
+        "_id": "69680a58c48b4f5b87ea3031a4da0aa624ded97a",
+        "_u": {
+          "i": "2025-01-08T16:46:26.408Z",
+          "u": "2026-04-20T12:05:30.397Z"
+        },
+        "avgReturn": 0.122,
+        "distribution": {
+          "good": 335,
+          "ratioGood": 0.6169429097605893,
+          "total": 543
+        },
+        "firm": "TipRanks Contributor",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/648478_D73F91B389_tsqr.jpg",
+        "name": "Nikolaos Sismanis",
+        "rank": {
+          "rank": 0.9640311347808275,
+          "value": 439
+        },
+        "rankGlobal": {
+          "value": 876
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "nikolaos-sismanis"
+      },
+      {
+        "_id": "92945e99eeea9013bdf9b5329bec3550af5a5e24",
+        "_u": {
+          "i": "2025-01-08T16:46:26.408Z",
+          "u": "2026-04-20T12:05:30.398Z"
+        },
+        "avgReturn": 0.157,
+        "distribution": {
+          "good": 337,
+          "ratioGood": 0.6726546906187625,
+          "total": 501
+        },
+        "firm": "Seeking Alpha",
+        "image": "https://tr-cdn.tipranks.com/expert-pictures/390929_285D1534BD_tsqr.jpg",
+        "name": "Julian Lin",
+        "rank": {
+          "rank": 0.9903318312167144,
+          "value": 118
+        },
+        "rankGlobal": {
+          "value": 336
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "julian-lin"
+      },
+      {
+        "_id": "a516f3c09f7243d135058807189ad57983892f40",
+        "_u": {
+          "i": "2025-08-08T13:53:25.086Z",
+          "u": "2026-04-20T12:05:17.884Z"
+        },
+        "firm": "Seeking Alpha",
+        "name": "Esxeleryn Analytics",
+        "type": "blogger",
+        "firmType": "other",
+        "avgReturn": 0.154,
+        "distribution": {
+          "good": 26,
+          "ratioGood": 0.5909090909090909,
+          "total": 44
+        },
+        "rank": {
+          "rank": 0.7865628840639082,
+          "value": 2605
+        },
+        "rankGlobal": {
+          "value": 5035
+        },
+        "slug": "esxeleryn-analytics"
+      },
+      {
+        "_id": "b2379f949724de345ee23f25adca410b1ba8a7ea",
+        "_u": {
+          "i": "2025-01-09T12:18:18.680Z",
+          "u": "2026-04-20T11:55:13.163Z"
+        },
+        "avgReturn": 0.109,
+        "distribution": {
+          "good": 61,
+          "ratioGood": 0.7176470588235294,
+          "total": 85
+        },
+        "firm": "Seeking Alpha",
+        "name": "MacroGirl",
+        "rank": {
+          "rank": 0.8190905366653011,
+          "value": 2208
+        },
+        "rankGlobal": {
+          "value": 4187
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "macrogirl"
+      },
+      {
+        "_id": "be96d97110e8a39de231c1d5b36ebcd5017086ac",
+        "_u": {
+          "i": "2025-01-08T16:46:26.408Z",
+          "u": "2026-04-20T12:05:30.397Z"
+        },
+        "avgReturn": 0.132,
+        "distribution": {
+          "good": 122,
+          "ratioGood": 0.5700934579439252,
+          "total": 214
+        },
+        "firm": "Seeking Alpha",
+        "name": "Bay Area Ideas",
+        "rank": {
+          "rank": 0.894387546087669,
+          "value": 1289
+        },
+        "rankGlobal": {
+          "value": 2369
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "bay-area-ideas"
+      },
+      {
+        "_id": "c62f02a5d19e3b1b0d0e582dbb9429ecb9e4c7a7",
+        "_u": {
+          "i": "2025-01-09T12:19:07.803Z",
+          "u": "2026-04-20T12:05:18.873Z"
+        },
+        "avgReturn": -0.012,
+        "distribution": {
+          "good": 52,
+          "ratioGood": 0.5473684210526316,
+          "total": 95
+        },
+        "firm": "Seeking Alpha",
+        "name": "Kim Khan",
+        "rank": {
+          "rank": 0.3165096272019664,
+          "value": 8342
+        },
+        "rankGlobal": {
+          "value": 17771
+        },
+        "type": "blogger",
+        "firmType": "other",
+        "slug": "kim-khan"
+      }
+    ],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "AMZN",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 318.2325581395349,
+              "upside": 0.1830646423269824
+            }
+          }
+        },
+        "company": {
+          "name": "Amazon"
+        }
+      },
+      {
+        "_id": "BKNG",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 223.00148148148145,
+              "upside": 0.41319063042763626
+            }
+          }
+        },
+        "company": {
+          "name": "Booking Holdings"
+        }
+      },
+      {
+        "_id": "CHWY",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 41.46666666666667,
+              "upside": 0.8437824218171054
+            }
+          }
+        },
+        "company": {
+          "name": "Chewy"
+        }
+      },
+      {
+        "_id": "DPZ",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 420.6,
+              "upside": 0.3428261285997063
+            }
+          }
+        },
+        "company": {
+          "name": "Domino\u0027s Pizza"
+        }
+      },
+      {
+        "_id": "NIO",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 6.214285714285715,
+              "upside": 0.06227106227106325
+            }
+          }
+        },
+        "company": {
+          "name": "Nio"
+        }
+      },
+      {
+        "_id": "GME",
+        "bloggerOpinions": {
+          "consensus": {
+            "ratioPositive": 0.75,
+            "signal": "positive",
+            "signalEnumId": 1,
+            "negative": 1,
+            "neutral": 2,
+            "positive": 9,
+            "total": 12
+          },
+          "articleDistribution": [
+            {
+              "site": "seekingalpha.com",
+              "siteName": "SeekingAlpha",
+              "percentage": 0.75
+            },
+            {
+              "site": "tipranks.com",
+              "siteName": "TipRanks Contributor",
+              "percentage": 0.16
+            },
+            {
+              "site": "gurufocus.com",
+              "siteName": "GuruFocus",
+              "percentage": 0.09
+            }
+          ]
+        },
+        "company": {
+          "name": "GameStop",
+          "fullName": "GameStop Corp",
+          "address": "625 Westport Parkway, Grapevine, TX, 76051, US",
+          "ceo": "Ryan Cohen",
+          "tradeOn": "us",
+          "employees": 6000,
+          "isomic": "xnys",
+          "sector": "consumercyclical",
+          "followers": 11968,
+          "industry": "Specialty Retail",
+          "isin": "US36467W1099",
+          "description": "GameStop Corp., a specialty retailer, provides games and entertainment products through its e-commerce properties and various stores in the United States, Canada, Australia, and Europe. The company sells new and pre-owned gaming platforms; accessories, such as controllers, gaming headsets, virtual reality products, and memory cards; new and pre-owned gaming software; and in-game digital currency, digital downloadable content, and full-game downloads. It also sells collectibles comprising licensed merchandise primarily related to the gaming, television, and movie industries, as well as pop culture themes. As of January 29, 2022, the company operated 4,573 stores and ecommerce sites under the GameStop, EB Games, and Micromania brands; and 50 pop culture themed stores that sell collectibles, apparel, gadgets, electronics, toys, and other retail products under the Zing Pop Culture brand, as well as offers Game Informer, a print and digital video game publication featuring reviews of new releases, previews of the big titles on the horizon, and coverage of the latest developments in the gaming industry. The company was formerly known as GSC Holdings Corp. GameStop Corp. was founded in 1996 and is headquartered in Grapevine, Texas.",
+          "website": "https://www.gamestop.com",
+          "websiteCategory": "ec",
+          "isSecondary": false,
+          "incomeSources": "GameStop primarily makes money by selling merchandise, with revenue recognized largely at the point of sale through its retail stores and online channels. Key revenue streams include: (1) Video game hardware and accessories: sales of new and pre-owned consoles, controllers, headsets, peripherals, and related add-ons; (2) Video game software: sales of new and pre-owned physical game titles and, where applicable, digital products and codes sold through its channels; (3) Collectibles: sales of licensed merchandise such as figures, apparel, and other pop-culture/gaming-themed products. A notable contributor to gross profit historically has been the trade-in and resale model for pre-owned products (customers trade in used games/hardware for store credit or cash, which GameStop then resells at a margin). The company also earns revenue from ancillary items tied to retail operations (e.g., certain service offerings, warranties/protection plans, and similar in-store/online attach products), but specific breakdowns or partner terms are null if not publicly detailed in the requested context. Significant factors affecting earnings typically include consumer demand for console cycles, new game release schedules, pricing and promotional intensity, the mix of new vs. pre-owned products, and the ongoing shift of the industry toward digital distribution, which can reduce demand for physical media and related trade-ins.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "GameStop Corp"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": -0.15867828612926643,
+            "price": 27.54,
+            "range": {
+              "high": 35.81,
+              "low": 19.93,
+              "lossBelowHigh": 0.3529740296006702,
+              "gainAboveLow": 0.1625689914701456
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.028104026845637505,
+            "price": 23.84
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.0457166392092257,
+            "price": 23.17,
+            "volume": 14853040,
+            "dollarVolume": 344144936,
+            "priceUSD": 23.17,
+            "priceChange": -1.1099999999999994
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": -0.3691805063980397,
+            "price": 36.73
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.0021533161068043568,
+            "price": 23.22
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": -0.04295745559686077,
+            "price": 24.21
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": 0.08018648018648031,
+            "price": 21.45
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 2.814814814814815,
+            "price": 5.67
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": 0.10967432950191584,
+            "price": 20.88
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.005059797608095651,
+            "price": 21.74
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.3552631578947367,
+            "price": 15.96
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.0535801266439356,
+            "price": 20.53
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.15388446215139462,
+            "price": 20.08
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": -0.394999999999996,
+              "percent": -0.011836979322744863
+            },
+            "price": 32.975,
+            "lastTrade": "2025-01-08T14:30:00.000Z",
+            "volume": 414163
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:02.000Z",
+            "change": {
+              "percent": -0.025019857029388363,
+              "amount": -0.629999999999999
+            },
+            "price": 24.55,
+            "ask": 0,
+            "bid": 0,
+            "volume": 8161048
+          },
+          "tradeTime": "close",
+          "after": {
+            "change": {
+              "amount": -0.07000000000000028,
+              "percent": -0.0028513238289205817
+            },
+            "lastTrade": "2026-04-17T23:59:33.000Z",
+            "price": 24.48,
+            "volume": 668147
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "GME",
+        "bloggers": {
+          "ratings": [
+            "GME|67663921",
+            "GME|66519573",
+            "GME|64928696",
+            "GME|64171374",
+            "GME|64159292",
+            "GME|63975528",
+            "GME|63815604",
+            "GME|63752629",
+            "GME|63686807",
+            "GME|63594883",
+            "GME|63549671",
+            "GME|65447112"
+          ]
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "GME"
+}

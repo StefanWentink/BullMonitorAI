@@ -1,0 +1,389 @@
+{
+  "_meta": {
+    "take": 22,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T14:35:21.382Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "consumercyclical"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "GME",
+        "company": {
+          "name": "GameStop",
+          "fullName": "GameStop Corp",
+          "address": "625 Westport Parkway, Grapevine, TX, 76051, US",
+          "ceo": "Ryan Cohen",
+          "tradeOn": "us",
+          "employees": 6000,
+          "isomic": "xnys",
+          "sector": "consumercyclical",
+          "followers": 11970,
+          "industry": "Specialty Retail",
+          "isin": "US36467W1099",
+          "description": "GameStop Corp., a specialty retailer, provides games and entertainment products through its e-commerce properties and various stores in the United States, Canada, Australia, and Europe. The company sells new and pre-owned gaming platforms; accessories, such as controllers, gaming headsets, virtual reality products, and memory cards; new and pre-owned gaming software; and in-game digital currency, digital downloadable content, and full-game downloads. It also sells collectibles comprising licensed merchandise primarily related to the gaming, television, and movie industries, as well as pop culture themes. As of January 29, 2022, the company operated 4,573 stores and ecommerce sites under the GameStop, EB Games, and Micromania brands; and 50 pop culture themed stores that sell collectibles, apparel, gadgets, electronics, toys, and other retail products under the Zing Pop Culture brand, as well as offers Game Informer, a print and digital video game publication featuring reviews of new releases, previews of the big titles on the horizon, and coverage of the latest developments in the gaming industry. The company was formerly known as GSC Holdings Corp. GameStop Corp. was founded in 1996 and is headquartered in Grapevine, Texas.",
+          "website": "https://www.gamestop.com",
+          "websiteCategory": "ec",
+          "isSecondary": false,
+          "incomeSources": "GameStop primarily makes money by selling merchandise, with revenue recognized largely at the point of sale through its retail stores and online channels. Key revenue streams include: (1) Video game hardware and accessories: sales of new and pre-owned consoles, controllers, headsets, peripherals, and related add-ons; (2) Video game software: sales of new and pre-owned physical game titles and, where applicable, digital products and codes sold through its channels; (3) Collectibles: sales of licensed merchandise such as figures, apparel, and other pop-culture/gaming-themed products. A notable contributor to gross profit historically has been the trade-in and resale model for pre-owned products (customers trade in used games/hardware for store credit or cash, which GameStop then resells at a margin). The company also earns revenue from ancillary items tied to retail operations (e.g., certain service offerings, warranties/protection plans, and similar in-store/online attach products), but specific breakdowns or partner terms are null if not publicly detailed in the requested context. Significant factors affecting earnings typically include consumer demand for console cycles, new game release schedules, pricing and promotional intensity, the mix of new vs. pre-owned products, and the ongoing shift of the industry toward digital distribution, which can reduce demand for physical media and related trade-ins.",
+          "last3DaysNewFollowers": 7,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "GameStop Corp"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-12T00:00:00.000Z",
+            "gain": -0.20249554367201425,
+            "price": 28.05,
+            "range": {
+              "high": 35.81,
+              "low": 19.93,
+              "lossBelowHigh": 0.37531415805640883,
+              "gainAboveLow": 0.122428499749122
+            }
+          },
+          "5d": {
+            "date": "2026-05-05T00:00:00.000Z",
+            "gain": -0.0767643417251341,
+            "price": 24.23
+          },
+          "daily": {
+            "date": "2026-05-12T00:00:00.000Z",
+            "gain": -0.03452740612861459,
+            "price": 22.37,
+            "volume": 11936650,
+            "dollarVolume": 267022860,
+            "priceUSD": 22.37,
+            "priceChange": -0.8000000000000007
+          },
+          "fiveYears": {
+            "date": "2021-05-12T00:00:00.000Z",
+            "gain": -0.3819929828438821,
+            "price": 36.197
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.03660637381567605,
+            "price": 23.22
+          },
+          "quarter": {
+            "date": "2026-02-12T00:00:00.000Z",
+            "gain": -0.048894557823129195,
+            "price": 23.52
+          },
+          "sixMonth": {
+            "date": "2025-11-12T00:00:00.000Z",
+            "gain": 0.04728464419475663,
+            "price": 21.36
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 2.814814814814815,
+            "price": 5.67
+          },
+          "threeYears": {
+            "date": "2023-05-12T00:00:00.000Z",
+            "gain": 0.08119864668922183,
+            "price": 20.69
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.005059797608095651,
+            "price": 21.74
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.3552631578947367,
+            "price": 15.96
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.0535801266439356,
+            "price": 20.53
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.11404382470119537,
+            "price": 20.08
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": -0.394999999999996,
+              "percent": -0.011836979322744863
+            },
+            "price": 32.975,
+            "lastTrade": "2025-01-08T14:30:00.000Z",
+            "volume": 414163
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:02.000Z",
+            "change": {
+              "percent": -0.025019857029388363,
+              "amount": -0.629999999999999
+            },
+            "price": 24.55,
+            "ask": 0,
+            "bid": 0,
+            "volume": 8161048
+          },
+          "tradeTime": "close",
+          "after": {
+            "change": {
+              "amount": -0.07000000000000028,
+              "percent": -0.0028513238289205817
+            },
+            "lastTrade": "2026-04-17T23:59:33.000Z",
+            "price": 24.48,
+            "volume": 668147
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "GME",
+        "technical": {
+          "day": {
+            "date": "2026-04-17T00:00:00.000Z",
+            "indicators": {
+              "adX_14": {
+                "indicator": "Buy",
+                "score": 18.935308226871175
+              },
+              "atR_14": {
+                "score": 0.7773338330853659
+              },
+              "bullBearPower_13": {
+                "indicator": "Buy",
+                "score": 2.0610200765802347
+              },
+              "ccI_14": {
+                "indicator": "Sell",
+                "score": 188.42865305698757
+              },
+              "macD_12_26": {
+                "indicator": "Sell",
+                "score": 0.2739578143570398
+              },
+              "roc": {
+                "indicator": "Buy",
+                "score": 11.085972850678738
+              },
+              "rsI_14": {
+                "indicator": "Neutral",
+                "score": 59.00370616173685
+              },
+              "stocH_9_6": {
+                "indicator": "Sell",
+                "score": 85.14800893284111
+              },
+              "stochrsI_14": {
+                "indicator": "Sell",
+                "score": 87.16918501328878
+              },
+              "ultimateOscillator": {
+                "indicator": "Neutral",
+                "score": 60.331069953972545
+              },
+              "williamsR": {
+                "indicator": "Buy",
+                "score": -27.405247813411016
+              }
+            },
+            "movingAverages": {
+              "mA10": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 23.97249291253085
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 23.745999999999974
+                }
+              },
+              "mA100": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 23.348020808090116
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 22.907200000000007
+                }
+              },
+              "mA20": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 23.655455286176423
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 23.252000000000027
+                }
+              },
+              "mA200": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 23.892974936190765
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 23.145650000000014
+                }
+              },
+              "mA5": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 24.40345717393092
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 24.390000000000015
+                }
+              },
+              "mA50": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 23.4456299260457
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 23.697599999999998
+                }
+              }
+            },
+            "pivotPoints": {
+              "classic": {
+                "pivotPoint": 25.070000000000004,
+                "r1": 25.60000000000001,
+                "r2": 26.020000000000003,
+                "r3": 26.550000000000008,
+                "s1": 24.65000000000001,
+                "s2": 24.120000000000005,
+                "s3": 23.70000000000001
+              },
+              "fibonacci": {
+                "pivotPoint": 25.070000000000004,
+                "r1": 25.432900000000004,
+                "r2": 25.657100000000003,
+                "r3": 26.020000000000003,
+                "s1": 24.707100000000004,
+                "s2": 24.482900000000004,
+                "s3": 24.120000000000005
+              }
+            },
+            "scores": {
+              "movingAverages": {
+                "buy": 12,
+                "neutral": 0,
+                "scoreScale": 1,
+                "sell": 0
+              },
+              "oscillators": {
+                "buy": 4,
+                "neutral": 2,
+                "scoreScale": 3,
+                "sell": 4
+              },
+              "summary": {
+                "buy": 16,
+                "neutral": 2,
+                "scoreScale": 1,
+                "sell": 4
+              }
+            }
+          }
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-13T07:02:21.062Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 16256
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "total": 107146
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-13T07:02:21.063Z"
+        },
+        "bestTotal": 172413,
+        "total": 862067,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "GME"
+}

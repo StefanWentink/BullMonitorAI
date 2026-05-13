@@ -1,5 +1,3 @@
-using BullMonitor.Mine.Abstractions.Fred;
-
 namespace BullMonitor.Services.Stock.Interfaces;
 
 public interface IMacroImportService
@@ -12,7 +10,4 @@ public interface IMacroImportService
     /// inserting only dates not already in the database.
     /// </summary>
     Task SyncHistoryAsync(int years, CancellationToken cancellationToken);
-
-    /// <summary>Reads the most-recent stored observation per series and returns the computed regime.</summary>
-    Task<MacroRegimeResult?> GetRegimeAsync(CancellationToken cancellationToken);
 }

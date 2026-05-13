@@ -23,6 +23,11 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IEdgarFundamentalQueryService, EdgarFundamentalService>();
         services.AddSingleton<IRatingQueryService<FinvizSnapshot>, FinvizSnapshotService>();
         services.AddSingleton<IStockScoreHistoryQueryService, StockScoreHistoryQueryService>();
+        services.AddSingleton<IMacroRegimeQueryService, MacroRegimeQueryService>();
+        services.AddSingleton<IExchangeRateQueryService, ExchangeRateQueryService>();
+        services.AddSingleton<IRatingCompactionService<TipRanksRating>, RatingCompactionService<TipRanksRating>>();
+        services.AddSingleton<IRatingCompactionService<ZacksRating>, RatingCompactionService<ZacksRating>>();
+        services.AddSingleton<IRatingCompactionService<FinvizSnapshot>, RatingCompactionService<FinvizSnapshot>>();
 
         return services;
     }

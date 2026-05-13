@@ -187,3 +187,13 @@ public sealed class MyImportService(
 | **Yahoo** | Deprecated in scoring; still used for price history gap-fill |
 | **FINRA** | Bi-weekly publication schedule; override `MinFreshDate` to `Today.AddDays(-14)` |
 | **EDGAR** | CIK lookup required first; incremental insert only — never delete historical rows |
+
+---
+
+## Import services and the read/write boundary
+
+Import services live in `Services.Stock` and depend on mining providers. Because the API host does not register providers, **import service interfaces must not expose read methods**.
+
+- Read methods (e.g. `GetRegimeAsync`, `GetLatestAsync`) belong on `I…QueryService` in `Data.Abstractions`.
+- Import services that need read logic (e.g. existence checks before insert) inject the `I…QueryService` — never duplicate the query with raw `IEntityQuery<T>`.
+- See `query-architecture/SKILL.md` § "Read/Write separation across hosts" for the full pattern.

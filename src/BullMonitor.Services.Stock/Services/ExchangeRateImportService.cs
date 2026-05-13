@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
-using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
@@ -10,7 +9,7 @@ namespace BullMonitor.Services.Stock.Services;
 
 internal sealed class ExchangeRateImportService(
     IHttpClientFactory httpClientFactory,
-    IEntityQuery<ExchangeRateHistory> rateQuery,
+    IExchangeRateQueryService rateQueryService,
     IEntityRepositoryService<ExchangeRateHistory> rateRepository,
     ILogger<ExchangeRateImportService> logger) : IExchangeRateImportService
 {
@@ -20,9 +19,7 @@ internal sealed class ExchangeRateImportService(
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var command = new QueryCommand<ExchangeRateHistory>();
-        command.AddCondition(r => r.Date == today);
-        var existing = await rateQuery.Single(command, cancellationToken);
+        var existing = await rateQueryService.GetTodayAsync(cancellationToken);
 
         if (existing is not null)
         {
@@ -40,33 +37,6 @@ internal sealed class ExchangeRateImportService(
         await rateRepository.Insert(fetched, cancellationToken);
         logger.LogInformation("Inserted exchange rate for {Date}: 1 USD = {Rate} EUR", today, fetched.UsdToEur);
         return fetched;
-    }
-
-    public async Task<ExchangeRateHistory?> GetLatestAsync(CancellationToken cancellationToken)
-    {
-        var command = new QueryCommand<ExchangeRateHistory>();
-        command.AddOrder(true, r => r.Date);
-        return await rateQuery.First(command, cancellationToken);
-    }
-
-    public async Task<(ExchangeRateHistory? Week1, ExchangeRateHistory? Month1)> GetHistoricalAnchorsAsync(
-        CancellationToken cancellationToken)
-    {
-        var target7d  = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-7));
-        var target30d = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
-
-        var week1Command = new QueryCommand<ExchangeRateHistory>();
-        week1Command.AddCondition(r => r.Date <= target7d);
-        week1Command.AddOrder(true, r => r.Date);
-
-        var month1Command = new QueryCommand<ExchangeRateHistory>();
-        month1Command.AddCondition(r => r.Date <= target30d);
-        month1Command.AddOrder(true, r => r.Date);
-
-        var week1  = await rateQuery.First(week1Command, cancellationToken);
-        var month1 = await rateQuery.First(month1Command, cancellationToken);
-
-        return (week1, month1);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

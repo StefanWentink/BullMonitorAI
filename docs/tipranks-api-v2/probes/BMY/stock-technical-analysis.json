@@ -1,0 +1,379 @@
+{
+  "_meta": {
+    "take": 24,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T05:28:18.041Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "healthcare"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "BMY",
+        "company": {
+          "name": "Bristol-Myers Squibb",
+          "fullName": "Bristol-Myers Squibb",
+          "address": "Route 206 \u0026 Province Line Road, Princeton, NJ, 08543, US",
+          "ceo": "Christopher S. Boerner",
+          "tradeOn": "us",
+          "employees": 34100,
+          "isomic": "xnys",
+          "sector": "healthcare",
+          "followers": 12074,
+          "industry": "Drug Manufacturers - General",
+          "isin": "US1101221083",
+          "description": "Bristol-Myers Squibb Company discovers, develops, licenses, manufactures, and markets biopharmaceutical products worldwide. It offers products for hematology, oncology, cardiovascular, immunology, fibrotic, neuroscience, and covid-19 diseases. The company\u0027s products include Revlimid, an oral immunomodulatory drug for the treatment of multiple myeloma; Eliquis, an oral inhibitor for reduction in risk of stroke/systemic embolism in NVAF, and for the treatment of DVT/PE; Opdivo for anti-cancer indications; Pomalyst/Imnovid indicated for patients with multiple myeloma; and Orencia for adult patients with active RA and psoriatic arthritis. It also provides Sprycel for the treatment of Philadelphia chromosome-positive chronic myeloid leukemia; Yervoy for the treatment of patients with unresectable or metastatic melanoma; Abraxane, a protein-bound chemotherapy product; Reblozyl for the treatment of anemia in adult patients with beta thalassemia; and Empliciti for the treatment of multiple myeloma. In addition, the company offers Zeposia to treat relapsing forms of multiple sclerosis; Breyanzi, a CD19-directed genetically modified autologous T cell immunotherapy for the treatment of adult patients with relapsed or refractory large B-cell lymphoma; Inrebic, an oral kinase inhibitor indicated for the treatment of adult patients with myelofibrosis; and Onureg for the treatment of adult patients with AML. It sells products to wholesalers, distributors, pharmacies, retailers, hospitals, clinics, and government agencies. The company was formerly known as Bristol-Myers Company. The company was founded in 1887 and is headquartered in New York, New York.",
+          "website": "https://www.bms.com",
+          "isSecondary": false,
+          "incomeSources": "Bristol-Myers Squibb primarily makes money by selling patented, branded prescription medicines and biologic therapies. Revenue is generated through product sales to wholesalers, distributors, pharmacies, hospitals, and other healthcare channels in the United States and internationally; net sales reflect gross sales less rebates, chargebacks, Medicaid/Medicare and other government pricing adjustments, sales returns, and other allowances typical in the pharmaceutical industry. A smaller portion of revenue can come from collaboration arrangements\u2014such as licensing, co-development and co-commercialization deals\u2014where the company may receive upfront payments, milestones tied to development or regulatory events, and royalties or profit-sharing based on partner sales; the significance and timing of these payments depend on the specific agreements. Key factors that influence earnings include the commercial performance and pricing/reimbursement of major brands, patent and regulatory exclusivity (and resulting generic/biosimilar competition after expiry), product mix, geographic mix, and the pace of new product launches and label expansions. Manufacturing scale, supply reliability, and research-and-development productivity also affect profitability by shaping cost structure and the ability to replenish the portfolio as products mature.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "Bristol-Myers Squibb Company"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": 0.19849300322927876,
+            "price": 46.45,
+            "range": {
+              "high": 62.886,
+              "low": 42.52,
+              "lossBelowHigh": 0.11474732054829374,
+              "gainAboveLow": 0.30926622765757283
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.02980132450331127,
+            "price": 57.38
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.008725071225071225,
+            "price": 55.67,
+            "volume": 8388190,
+            "dollarVolume": 466970537,
+            "priceUSD": 55.67,
+            "priceChange": -0.4899999999999949
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": -0.13367569249922195,
+            "price": 64.26
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.050324121460252405,
+            "price": 58.62
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": -0.07108293008509925,
+            "price": 59.93
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": 0.14265188834154358,
+            "price": 48.72
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 0.24944121591417068,
+            "price": 44.74
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": -0.19412275622466701,
+            "price": 69.08
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": 0.034801925212884034,
+            "price": 54.02
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.18057022175290385,
+            "price": 47.35
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.04525056095736728,
+            "price": 53.48
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.03207267334074906,
+            "price": 53.94
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": 0.6099999999999923,
+              "percent": 0.010057708161582725
+            },
+            "price": 61.26,
+            "lastTrade": "2026-04-01T13:30:00.000Z",
+            "volume": 17148
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-01T19:05:45.000Z",
+            "change": {
+              "percent": 0.018301731244847356,
+              "amount": 1.1099999999999923
+            },
+            "price": 60.17,
+            "ask": 0,
+            "bid": 0,
+            "volume": 5700182
+          },
+          "tradeTime": "open"
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "BMY",
+        "technical": {
+          "day": {
+            "date": "2026-04-17T00:00:00.000Z",
+            "indicators": {
+              "adX_14": {
+                "indicator": "Buy",
+                "score": 13.125498291524746
+              },
+              "atR_14": {
+                "score": 1.4702501304454938
+              },
+              "bullBearPower_13": {
+                "indicator": "Buy",
+                "score": 1.2735356366830288
+              },
+              "ccI_14": {
+                "indicator": "Neutral",
+                "score": 78.34187383403523
+              },
+              "macD_12_26": {
+                "indicator": "Sell",
+                "score": 0.04905441588082482
+              },
+              "roc": {
+                "indicator": "Buy",
+                "score": 3.8488091128753954
+              },
+              "rsI_14": {
+                "indicator": "Neutral",
+                "score": 56.71804738367377
+              },
+              "stocH_9_6": {
+                "indicator": "Neutral",
+                "score": 59.30095058393818
+              },
+              "stochrsI_14": {
+                "indicator": "Neutral",
+                "score": 35.697635697635626
+              },
+              "ultimateOscillator": {
+                "indicator": "Neutral",
+                "score": 55.64233397468754
+              },
+              "williamsR": {
+                "indicator": "Buy",
+                "score": -41.05894105894103
+              }
+            },
+            "movingAverages": {
+              "mA10": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 58.89592096173134
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 58.745000000000026
+                }
+              },
+              "mA100": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 55.873834217201875
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 55.98589999999999
+                }
+              },
+              "mA20": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 58.85898979046732
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 58.62549999999999
+                }
+              },
+              "mA200": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 51.80393035609481
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 50.380900000000054
+                }
+              },
+              "mA5": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 59.06138084599566
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 58.632000000000005
+                }
+              },
+              "mA50": {
+                "exponential": {
+                  "indicator": "Buy",
+                  "score": 58.19763334463248
+                },
+                "simple": {
+                  "indicator": "Buy",
+                  "score": 59.37779999999998
+                }
+              }
+            },
+            "pivotPoints": {
+              "classic": {
+                "pivotPoint": 58.53333333333333,
+                "r1": 59.406666666666666,
+                "r2": 59.85333333333333,
+                "r3": 60.72666666666667,
+                "s1": 58.086666666666666,
+                "s2": 57.21333333333333,
+                "s3": 56.766666666666666
+              },
+              "fibonacci": {
+                "pivotPoint": 58.53333333333333,
+                "r1": 59.037573333333334,
+                "r2": 59.34909333333333,
+                "r3": 59.85333333333333,
+                "s1": 58.02909333333333,
+                "s2": 57.717573333333334,
+                "s3": 57.21333333333333
+              }
+            },
+            "scores": {
+              "movingAverages": {
+                "buy": 12,
+                "neutral": 0,
+                "scoreScale": 1,
+                "sell": 0
+              },
+              "oscillators": {
+                "buy": 4,
+                "neutral": 5,
+                "scoreScale": 2,
+                "sell": 1
+              },
+              "summary": {
+                "buy": 16,
+                "neutral": 5,
+                "scoreScale": 1,
+                "sell": 1
+              }
+            }
+          }
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "BMY"
+}

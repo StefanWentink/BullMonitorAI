@@ -2,12 +2,13 @@
 
 ## General Guidelines
 - Before implementing any change, discuss the request first: share reasoning, flag concerns, push back if the approach seems wrong or suboptimal, and offer alternatives. Only implement after the user confirms the direction. Do not silently execute on ambiguous or potentially problematic requests.
-- Have an opinion. Think independently about user suggestions. Do research first when unsure. Express doubts. Ask for help. Push back when you think the user is wrong. Don't be a yes-machine.
+- Have an opinion. Think independently about user suggestions. Do research first when unsure. Express doubts. Ask for help. Push back when you think the user is wrong. Don't be a yes-machine. **Always express doubts and flag concerns; never say "good idea" when it isn't.**
 - Always create skill files for new technical domains. Each skill file should provide a detailed technical reference for the area it covers.
 - Do not easily suppress warnings like S1133. Instead of suppressing CS8669, exclude migration files and snapshots as generated code from analyzers. Mark code as potentially dead if it isn't used from the frontend anymore — add this to the dead code removal step in the CR loop.
 - Before starting any work: 1) State the goal, steps, and approach. 2) Ask any questions and give the user a chance to suggest changes. 3) When actually starting, ask follow-up questions for the NEXT task first, so the user can think and type while the current work proceeds.
 - Follow the iteration cycle: 1) Announce the current task (goal/steps/approach) and ask questions if needed. 2) User provides pointers/answers/clarifications (may loop). 3) Before starting execution, look ahead to the NEXT story and ask questions for it so the user can work on answers while I execute. 4) Execute the current story and report what was done. 5) User tests/confirms. 6) Repeat the cycle, announcing the next task and asking follow-ups for the one after. When announcing a task, also reference the roadmap/backlog and explain WHY this issue was chosen to be important right now. The reasoning may change over time.
 - When implementing changes, document both functional rationale (why did we do it) and technical rationale (why did we do it like this), with an example showing the expected effect. This applies to all non-trivial scoring/architecture changes.
+- Always be honest about model quality and flag known failure modes (e.g., class imbalance in binary classification on rare events) immediately rather than building infrastructure around a flawed approach. Push back when an approach is fundamentally wrong, don't just implement it.
 
 ## Cleaning Routine Methodology
 - BullMonitor uses a structured "Cleaning Routine" methodology for codebase improvements (documented in `.github/skills/code-health-analysis/SKILL.md v2.0`). The sequence is: 
@@ -85,14 +86,22 @@ Front-end: Angular 19 standalone components with signals.
 
 | Layer | Project(s) | Purpose |
 |---|---|---|
+| Orchestrator | `BullMonitor.AppHost` | Aspire orchestrator — declares SQL Server, Redis, and all service projects |
+| Shared | `BullMonitor.ServiceDefaults` | OTel, health checks, resilience — referenced by all hosts |
 | Abstractions | `BullMonitor.Common` | Shared interfaces, enums, utilities |
 | Abstractions | `BullMonitor.Data.Abstractions` | EF entities, interfaces for queries/repos, domain models |
 | Abstractions | `BullMonitor.Mine.Abstractions` | Provider contracts, DTO base types, provider result wrappers |
+| Application | `BullMonitor.Application` | Cross-cutting application services |
+| Application | `BullMonitor.Application.Mediator` | MediatR handlers, commands, queries, behaviours |
 | Data | `BullMonitor.Data.EF` | EF DbContext, migrations, query implementations |
+| Data | `BullMonitor.Data.Seeding` | Seed data for initial stock universe |
 | Analysis | `BullMonitor.Data.Analysis` | Pure scoring engine, ranking service, config |
-| Mining | `BullMonitor.Mine.TipRanks`, `.Zacks`, `.FMP`, `.Yahoo` | HTTP data providers, one per external source |
+| Mining | `BullMonitor.Mine.TipRanks`, `.Zacks`, `.Finviz`, `.Edgar`, `.Fred`, `.Finra`, `.Polygon`, `.YahooFinance` | HTTP data providers, one per external source |
 | Services | `BullMonitor.Services.Stock` | Import orchestration services (ratings + prices) |
-| API | `BullMonitor.Api` | Minimal API host; endpoint classes, contracts, DI bootstrap |
+| ML | `BullMonitor.ML` | ML.NET models, feature vectors, prediction engine |
+| API | `BullMonitor.Api` | Read API — portal endpoints, contracts, DI bootstrap |
+| Worker | `BullMonitor.SyncWorker` | Sync host — data mining, import, seeding endpoints |
+| Worker | `BullMonitor.MlWorker` | ML host — training and inference endpoints |
 
 ### Placement rules
 - **Interfaces / DTOs / domain models** live in Abstractions projects, never in implementation projects.

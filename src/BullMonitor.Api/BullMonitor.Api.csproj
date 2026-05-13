@@ -25,16 +25,7 @@
     <ProjectReference Include="..\BullMonitor.Data.Analysis\BullMonitor.Data.Analysis.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.EF\BullMonitor.Data.EF.csproj" />
     <ProjectReference Include="..\BullMonitor.Data.Seeding\BullMonitor.Data.Seeding.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Finra\BullMonitor.Mine.Finra.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.YahooFinance\BullMonitor.Mine.YahooFinance.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Zacks\BullMonitor.Mine.Zacks.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.TipRanks\BullMonitor.Mine.TipRanks.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Fred\BullMonitor.Mine.Fred.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Edgar\BullMonitor.Mine.Edgar.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Finviz\BullMonitor.Mine.Finviz.csproj" />
     <ProjectReference Include="..\BullMonitor.Services.Stock\BullMonitor.Services.Stock.csproj" />
-    <ProjectReference Include="..\BullMonitor.ServiceDefaults\BullMonitor.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\BullMonitor.Mine.Polygon\BullMonitor.Mine.Polygon.csproj" />
   </ItemGroup>
 
     <ItemGroup>
@@ -51,6 +42,9 @@
         <None Update="appsettings.Local.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
+    </ItemGroup>
+    <ItemGroup>
+      <Folder Include="Services\" />
     </ItemGroup>
 
 </Project>

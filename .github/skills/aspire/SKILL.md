@@ -17,37 +17,61 @@ Aspire on a monolith = distributed complexity without distributed benefits.
 
 ---
 
-## Target service split
+## Target service split ✅ (implemented)
 
 ```
-BullMonitor.AppHost           ← Aspire orchestrator (new)
-BullMonitor.ServiceDefaults   ← Shared OTel, health checks, resilience (new)
-BullMonitor.Api               ← Read API + Portfolio (existing, trimmed)
-BullMonitor.SyncWorker        ← BackgroundService for all mining + import (new)
+BullMonitor.AppHost           ← Aspire orchestrator
+BullMonitor.ServiceDefaults   ← Shared OTel, health checks, resilience
+BullMonitor.Api               ← Read API (portal reads + ML inference)
+BullMonitor.SyncWorker        ← Sync host (data mining, import, seeding)
+BullMonitor.MlWorker          ← ML host (training endpoints)
 ```
 
 Resources (declared in AppHost):
 - SQL Server (existing connection string)
-- Redis (new — scored results cache + rate cache)
+- Redis (container, distributed cache)
+
+Angular dev server runs via `AddNpmApp` with proxy routing:
+- `/api/sync` → SyncWorker
+- `/api/ml/train*` → MlWorker
+- all other `/api/*` → Api
 
 ---
 
-## AppHost structure
+## AppHost structure ✅ (implemented)
 
 ```csharp
 // BullMonitor.AppHost/Program.cs
 var builder = DistributedApplication.CreateBuilder(args);
 
-var sqlServer = builder.AddConnectionString("BullMonitorDb");
+var sqlServer = builder.AddConnectionString("BullMonitor");
 var redis     = builder.AddRedis("redis");
 
 var api = builder.AddProject<Projects.BullMonitor_Api>("api")
     .WithReference(sqlServer)
-    .WithReference(redis);
+    .WithReference(redis)
+    .WithExternalHttpEndpoints();
 
-var worker = builder.AddProject<Projects.BullMonitor_SyncWorker>("sync-worker")
+var syncWorker = builder.AddProject<Projects.BullMonitor_SyncWorker>("sync-worker")
     .WithReference(sqlServer)
-    .WithReference(redis);
+    .WithReference(redis)
+    .WithExternalHttpEndpoints()
+    .WithHttpEndpoint(port: 5001)
+    .ExcludeFromManifest();
+
+var mlWorker = builder.AddProject<Projects.BullMonitor_MlWorker>("ml-worker")
+    .WithReference(sqlServer)
+    .WithReference(redis)
+    .WithExternalHttpEndpoints()
+    .WithHttpEndpoint(port: 5002)
+    .ExcludeFromManifest();
+
+builder.AddNpmApp("ui", "../../ui")
+    .WithReference(api)
+    .WithReference(syncWorker)
+    .WithReference(mlWorker)
+    .WithHttpEndpoint(port: 4200, isProxied: false)
+    .WithExternalHttpEndpoints();
 
 builder.Build().Run();
 ```
@@ -156,7 +180,7 @@ Once `AddServiceDefaults()` is called in each service:
 | Traces | End-to-end request flow: HTTP → Handler → EF query → DB |
 | Metrics | Request rate, error rate, DB query duration |
 | Logs | Structured logs from all services in one view |
-| Health | Live status of API and SyncWorker |
+| Health | Live status of API, SyncWorker, and MlWorker |
 
 No code changes needed beyond `AddServiceDefaults()`.
 
@@ -178,15 +202,16 @@ No local SQL Server installation required.
 
 ---
 
-## Migration steps (when ready)
+## Migration steps ✅ (completed)
 
-1. `dotnet new aspire-apphost --output src\BullMonitor.AppHost`
-2. `dotnet new aspire-servicedefaults --output src\BullMonitor.ServiceDefaults`
-3. Add `ServiceDefaults` reference to `Api` and `SyncWorker`
-4. Create `BullMonitor.SyncWorker` project, move `SyncProgressService`, `RatingImportServiceBase`, and `BackgroundService` workers from `Services.Stock`
-5. Declare SQL Server + Redis resources in `AppHost/Program.cs`
-6. Remove `SyncEndpoints.cs` fire-and-forget routes (keep `GET /sync/progress`)
-7. Replace in-memory `MemoryCache` for scored results with Redis `IDistributedCache`
+1. ~~`dotnet new aspire-apphost --output src\BullMonitor.AppHost`~~ ✅
+2. ~~`dotnet new aspire-servicedefaults --output src\BullMonitor.ServiceDefaults`~~ ✅
+3. ~~Add `ServiceDefaults` reference to `Api`, `SyncWorker`, and `MlWorker`~~ ✅
+4. ~~Create `BullMonitor.SyncWorker` project — sync/import/seeding endpoints~~ ✅
+5. ~~Create `BullMonitor.MlWorker` project — ML training endpoints~~ ✅
+6. ~~Declare SQL Server + Redis resources in `AppHost/Program.cs`~~ ✅
+7. ~~Angular UI wired via `AddNpmApp` with proxy routing~~ ✅
+8. Replace in-memory `MemoryCache` for scored results with Redis `IDistributedCache` (pending)
 
 ---
 

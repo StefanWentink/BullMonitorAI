@@ -14,4 +14,10 @@ public sealed class PolygonGroupedDailyResult
     /// <summary>OHLCV bars keyed by uppercase ticker symbol.</summary>
     public IReadOnlyDictionary<string, StockPriceData> Bars { get; init; }
         = new Dictionary<string, StockPriceData>();
+
+    /// <summary>
+    /// True when the Polygon API returned 403 Forbidden — typically because the free tier
+    /// does not yet have data for the requested date. Callers should stop requesting later dates.
+    /// </summary>
+    public bool IsForbidden { get; init; }
 }

@@ -25,4 +25,7 @@ internal sealed class EntityRepositoryService<T>(IEntityRepository<T> Repository
 
     public Task Delete(T value, CancellationToken cancellationToken)
         => Repository.Delete(value, cancellationToken);
+
+    public Task Delete(List<T> value, CancellationToken cancellationToken)
+        => Repository.Delete(value, cancellationToken);
 }

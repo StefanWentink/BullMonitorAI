@@ -17,5 +17,6 @@ namespace BullMonitor.Data.Abstractions.Interfaces;
 public interface IStockDateEntity
     : IStockIdEntity
 {
-    DateOnly Date { get; }
+    long Id { get; }
+    DateOnly Date { get; set; }
 }

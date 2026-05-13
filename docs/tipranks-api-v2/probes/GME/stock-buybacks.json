@@ -1,0 +1,303 @@
+{
+  "_meta": {
+    "take": 37,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T01:31:35.760Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "consumercyclical"
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "GME",
+        "company": {
+          "name": "GameStop",
+          "fullName": "GameStop Corp",
+          "address": "625 Westport Parkway, Grapevine, TX, 76051, US",
+          "ceo": "Ryan Cohen",
+          "tradeOn": "us",
+          "employees": 6000,
+          "isomic": "xnys",
+          "sector": "consumercyclical",
+          "followers": 11968,
+          "industry": "Specialty Retail",
+          "isin": "US36467W1099",
+          "description": "GameStop Corp., a specialty retailer, provides games and entertainment products through its e-commerce properties and various stores in the United States, Canada, Australia, and Europe. The company sells new and pre-owned gaming platforms; accessories, such as controllers, gaming headsets, virtual reality products, and memory cards; new and pre-owned gaming software; and in-game digital currency, digital downloadable content, and full-game downloads. It also sells collectibles comprising licensed merchandise primarily related to the gaming, television, and movie industries, as well as pop culture themes. As of January 29, 2022, the company operated 4,573 stores and ecommerce sites under the GameStop, EB Games, and Micromania brands; and 50 pop culture themed stores that sell collectibles, apparel, gadgets, electronics, toys, and other retail products under the Zing Pop Culture brand, as well as offers Game Informer, a print and digital video game publication featuring reviews of new releases, previews of the big titles on the horizon, and coverage of the latest developments in the gaming industry. The company was formerly known as GSC Holdings Corp. GameStop Corp. was founded in 1996 and is headquartered in Grapevine, Texas.",
+          "website": "https://www.gamestop.com",
+          "websiteCategory": "ec",
+          "isSecondary": false,
+          "incomeSources": "GameStop primarily makes money by selling merchandise, with revenue recognized largely at the point of sale through its retail stores and online channels. Key revenue streams include: (1) Video game hardware and accessories: sales of new and pre-owned consoles, controllers, headsets, peripherals, and related add-ons; (2) Video game software: sales of new and pre-owned physical game titles and, where applicable, digital products and codes sold through its channels; (3) Collectibles: sales of licensed merchandise such as figures, apparel, and other pop-culture/gaming-themed products. A notable contributor to gross profit historically has been the trade-in and resale model for pre-owned products (customers trade in used games/hardware for store credit or cash, which GameStop then resells at a margin). The company also earns revenue from ancillary items tied to retail operations (e.g., certain service offerings, warranties/protection plans, and similar in-store/online attach products), but specific breakdowns or partner terms are null if not publicly detailed in the requested context. Significant factors affecting earnings typically include consumer demand for console cycles, new game release schedules, pricing and promotional intensity, the mix of new vs. pre-owned products, and the ongoing shift of the industry toward digital distribution, which can reduce demand for physical media and related trade-ins.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "GameStop Corp"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-09T00:00:00.000Z",
+            "gain": -0.15867828612926643,
+            "price": 27.54,
+            "range": {
+              "high": 35.81,
+              "low": 19.93,
+              "lossBelowHigh": 0.3529740296006702,
+              "gainAboveLow": 0.1625689914701456
+            }
+          },
+          "5d": {
+            "date": "2026-05-04T00:00:00.000Z",
+            "gain": -0.028104026845637505,
+            "price": 23.84
+          },
+          "daily": {
+            "date": "2026-05-11T00:00:00.000Z",
+            "gain": -0.0457166392092257,
+            "price": 23.17,
+            "volume": 14853040,
+            "dollarVolume": 344144936,
+            "priceUSD": 23.17,
+            "priceChange": -1.1099999999999994
+          },
+          "fiveYears": {
+            "date": "2021-05-11T00:00:00.000Z",
+            "gain": -0.3691805063980397,
+            "price": 36.73
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.0021533161068043568,
+            "price": 23.22
+          },
+          "quarter": {
+            "date": "2026-02-11T00:00:00.000Z",
+            "gain": -0.04295745559686077,
+            "price": 24.21
+          },
+          "sixMonth": {
+            "date": "2025-11-11T00:00:00.000Z",
+            "gain": 0.08018648018648031,
+            "price": 21.45
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 2.814814814814815,
+            "price": 5.67
+          },
+          "threeYears": {
+            "date": "2023-05-11T00:00:00.000Z",
+            "gain": 0.10967432950191584,
+            "price": 20.88
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.005059797608095651,
+            "price": 21.74
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.3552631578947367,
+            "price": 15.96
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.0535801266439356,
+            "price": 20.53
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.15388446215139462,
+            "price": 20.08
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": -0.394999999999996,
+              "percent": -0.011836979322744863
+            },
+            "price": 32.975,
+            "lastTrade": "2025-01-08T14:30:00.000Z",
+            "volume": 414163
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:02.000Z",
+            "change": {
+              "percent": -0.025019857029388363,
+              "amount": -0.629999999999999
+            },
+            "price": 24.55,
+            "ask": 0,
+            "bid": 0,
+            "volume": 8161048
+          },
+          "tradeTime": "close",
+          "after": {
+            "change": {
+              "amount": -0.07000000000000028,
+              "percent": -0.0028513238289205817
+            },
+            "lastTrade": "2026-04-17T23:59:33.000Z",
+            "price": 24.48,
+            "volume": 668147
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "GME",
+        "buyback": [
+          {
+            "date": "2024-01-31T00:00:00.000Z",
+            "value": 801879
+          },
+          {
+            "date": "2022-01-31T00:00:00.000Z",
+            "value": 290806
+          },
+          {
+            "date": "2020-01-31T00:00:00.000Z",
+            "value": 20086695
+          },
+          {
+            "date": "2019-10-31T00:00:00.000Z",
+            "value": 115651516
+          },
+          {
+            "date": "2019-07-31T00:00:00.000Z",
+            "value": 62620924
+          },
+          {
+            "date": "2017-01-31T00:00:00.000Z",
+            "value": 39096419
+          },
+          {
+            "date": "2016-10-31T00:00:00.000Z",
+            "value": 36002527
+          },
+          {
+            "date": "2016-01-31T00:00:00.000Z",
+            "value": 50066113
+          },
+          {
+            "date": "2015-10-31T00:00:00.000Z",
+            "value": 44890476
+          },
+          {
+            "date": "2015-07-31T00:00:00.000Z",
+            "value": 60676171
+          },
+          {
+            "date": "2015-04-30T00:00:00.000Z",
+            "value": 55799201
+          },
+          {
+            "date": "2015-01-31T00:00:00.000Z",
+            "value": 61648261
+          },
+          {
+            "date": "2014-10-31T00:00:00.000Z",
+            "value": 144030664
+          },
+          {
+            "date": "2014-07-31T00:00:00.000Z",
+            "value": 75543442
+          },
+          {
+            "date": "2014-04-30T00:00:00.000Z",
+            "value": 58669214
+          },
+          {
+            "date": "2014-01-31T00:00:00.000Z",
+            "value": 49518395
+          }
+        ]
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "GME"
+}

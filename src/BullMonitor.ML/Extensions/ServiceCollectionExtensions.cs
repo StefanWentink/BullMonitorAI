@@ -1,5 +1,4 @@
-using BullMonitor.Data.Abstractions.Interfaces;
-using BullMonitor.Data.Analysis.Interfaces;
+using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Contributors;
 using BullMonitor.ML.Registry;
@@ -17,37 +16,19 @@ public static class ServiceCollectionExtensions
     {
         services.Configure<MlOptions>(configuration.GetSection(MlOptions.SectionName));
 
-        // Combined forward-momentum leaf: Outperformer (50%) + MarketRelative (20%) + ConsensusMomentum (30%).
-        // 10 underlying models, AUC 0.76–0.84. Replaces three separate contributors.
-        // Requires ≥2 models loaded; returns null gracefully otherwise.
-        services.AddSingleton<MlForwardMomentumContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<MlForwardMomentumContributor>());
+        // Scoring engine — needed by RingOutcomeScoreContributor.
+        // TryAdd so hosts that already register it via AddStockAnalysis() are unaffected.
+        services.AddStockScoringEngineAdapter();
 
-        // Explosive-gains ensemble: 2 models (AUC 0.782–0.798). Price-gated at $50 — returns null
-        // for large-cap stocks; engine re-normalises automatically. Weight 0.08.
-        services.AddSingleton<ExplosiveGainsMlContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<ExplosiveGainsMlContributor>());
+        // ── ML contributors DISABLED (May 2026) ──────────────────────────────────
+        // All IScoreContributor registrations removed: F1 ≈ 0 across all models.
+        // Models predict "negative" for virtually every stock (class imbalance exploitation).
+        // Infrastructure (registry, trainers, session) is preserved for future retraining
+        // once class imbalance, PR-AUC gating, and live validation are addressed.
+        // See BACKLOG.md E-07 for unblock conditions.
 
-        // Penny-cohort ensemble: 3 price-tier models (AUC 0.783–0.826). Each engine fires only
-        // for stocks in its trained price range ($1–$10, $3–$8, $8–$20). Weight 0.08.
-        services.AddSingleton<PennyCohortMlContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<PennyCohortMlContributor>());
-
-        // Legacy single-model contributor kept for backwards-compat until
-        // the outperformer ensemble proves out in production.
+        // Legacy single-model contributor kept for diagnostic endpoint only (not wired as IScoreContributor).
         services.AddSingleton<MlRisePredictionContributor>();
-
-        // Ring-outcome contributor: trained on Factor Ring pillar/bridge scores + EDGAR/Finviz.
-        // Answers: "does the current ring profile predict a higher score in 60 days?"
-        // Inactive until models/ring-outcome.zip is produced by RingOutcomeTrainer.
-        services.AddSingleton<RingOutcomeScoreContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<RingOutcomeScoreContributor>());
-
-        // Score-anomaly contributor: SrCnn on StockScoreHistory time series.
-        // Returns null when fewer than 30 history snapshots exist.
-        // High anomaly + falling trend → watch signal in PortfolioIntelligenceService.
-        services.AddSingleton<ScoreAnomalyContributor>();
-        services.AddSingleton<IScoreContributor>(sp => sp.GetRequiredService<ScoreAnomalyContributor>());
 
         // Trainer: registered as singleton so it can be invoked from a scheduled job
         services.AddSingleton<RisePredictionTrainer>();

@@ -1,4 +1,4 @@
-using BullMonitor.Services.Stock.Interfaces;
+using BullMonitor.Data.Abstractions.Interfaces;
 
 namespace BullMonitor.Api.Endpoints;
 
@@ -14,10 +14,10 @@ internal static class MacroEndpoints
     }
 
     private static async Task<IResult> GetRegimeAsync(
-        IMacroImportService macroService,
+        IMacroRegimeQueryService macroQueryService,
         CancellationToken cancellationToken)
     {
-        var regime = await macroService.GetRegimeAsync(cancellationToken);
+        var regime = await macroQueryService.GetRegimeAsync(cancellationToken);
 
         return regime is null
             ? Results.NoContent()

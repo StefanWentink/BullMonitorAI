@@ -13,6 +13,17 @@ public static class ServiceCollectionExtension
     /// Registers the stock analysis service.
     /// Requires <c>AddBullMonitorDbContext()</c> to already be registered (provides <c>IStockAnalysisQuery</c>).
     /// </summary>
+    public static IServiceCollection AddStockScoringEngineAdapter(
+        this IServiceCollection services)
+    {
+        services.TryAddSingleton<IStockScoringEngine, StockScoringEngineAdapter>();
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the stock analysis service.
+    /// Requires <c>AddBullMonitorDbContext()</c> to already be registered (provides <c>IStockAnalysisQuery</c>).
+    /// </summary>
     public static IServiceCollection AddStockAnalysis(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -20,7 +31,7 @@ public static class ServiceCollectionExtension
         services.Configure<StockAnalysisOptions>(
             configuration.GetSection(StockAnalysisOptions.SectionName));
 
-        services.TryAddSingleton<IStockScoringEngine, StockScoringEngineAdapter>();
+        services.AddStockScoringEngineAdapter();
         services.TryAddSingleton<IStockAnalysisService, StockAnalysisService>();
         services.TryAddSingleton<IStockScoreSnapshotService, StockScoreSnapshotService>();
         services.TryAddSingleton<IPortfolioIntelligenceService, PortfolioIntelligenceService>();

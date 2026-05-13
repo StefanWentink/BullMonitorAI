@@ -73,24 +73,25 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                 var spyPrices = await QueryService.LoadSpyForwardPrices(refDate, cancellationToken);
 
                 // 5. Rank by criterion, pick top N from candidates with valid forward prices
-                //    Take a wider pool (2× topN) first, then filter to those with 30d price data.
+                //    Take a wider pool (2× topN) first, then filter to those with 14d or 30d price data.
                 var candidatePoolSize = topN * 2;
                 var ranked = scored
                     .Where(s => scoringCriterion(s).HasValue)
                     .OrderByDescending(s => scoringCriterion(s)!.Value)
                     .Take(candidatePoolSize)
-                    .Where(s => forwardPrices.TryGetValue(s.StockId, out var fp) && fp.Return30d.HasValue)
+                    .Where(s => forwardPrices.TryGetValue(s.StockId, out var fp)
+                        && (fp.Return14d.HasValue || fp.Return30d.HasValue))
                     .Take(topN)
                     .ToList();
 
                 if (ranked.Count < 5)
-                {
-                    output($"    ⚠ Only {ranked.Count} picks with valid 30d prices, skipping week");
-                    refDate = refDate.AddDays(7);
-                    continue;
-                }
+                    {
+                        output($"    ⚠ Only {ranked.Count} picks with valid forward prices, skipping week");
+                        refDate = refDate.AddDays(7);
+                        continue;
+                    }
 
-                // 6. Compute universe median/avg 30d return
+                // 6. Compute universe median/avg 30d and 14d returns
                 var universeReturns = scored
                     .Where(s => forwardPrices.ContainsKey(s.StockId) && forwardPrices[s.StockId].Return30d.HasValue)
                     .Select(s => forwardPrices[s.StockId].Return30d!.Value)
@@ -102,6 +103,19 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                     : 0.0;
                 var universeAvg = universeReturns.Count > 0
                     ? universeReturns.Average()
+                    : 0.0;
+
+                var universeReturns14d = scored
+                    .Where(s => forwardPrices.ContainsKey(s.StockId) && forwardPrices[s.StockId].Return14d.HasValue)
+                    .Select(s => forwardPrices[s.StockId].Return14d!.Value)
+                    .OrderBy(r => r)
+                    .ToList();
+
+                var universeMedian14d = universeReturns14d.Count > 0
+                    ? universeReturns14d[universeReturns14d.Count / 2]
+                    : 0.0;
+                var universeAvg14d = universeReturns14d.Count > 0
+                    ? universeReturns14d.Average()
                     : 0.0;
 
                 // 7. Build pick results
@@ -121,6 +135,9 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                         Return7d: fwd?.Return7d,
                         Return14d: fwd?.Return14d,
                         Return30d: fwd?.Return30d,
+                        ExcessReturn14d: fwd?.Return14d.HasValue == true
+                            ? fwd.Return14d!.Value - universeMedian14d
+                            : null,
                         ExcessReturn30d: fwd?.Return30d.HasValue == true
                             ? fwd.Return30d!.Value - universeMedian
                             : null));
@@ -136,9 +153,13 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                     UniverseSize: scored.Count,
                     UniverseMedianReturn30d: universeMedian,
                     UniverseAvgReturn30d: universeAvg,
+                    UniverseMedianReturn14d: universeMedian14d,
+                    UniverseAvgReturn14d: universeAvg14d,
                     SpyReturn30d: spyPrices?.Return30d,
+                    SpyReturn14d: spyPrices?.Return14d,
                     Picks: picks,
                     UniverseReturn30dSorted: universeReturns,
+                    UniverseReturn14dSorted: universeReturns14d,
                     StocksWithTipRanks: stocksWithTr,
                     StocksWithTipRanksDeltas: stocksWithTrDeltas,
                     StocksWithZacks: stocksWithZacks);
@@ -146,15 +167,17 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                 weekResults.Add(weekResult);
 
                 // 8. Log this week's results
-                output($"    Universe: {scored.Count} stocks, median 30d return: {universeMedian:+0.00%;-0.00%}");
+                output($"    Universe: {scored.Count} stocks, median 14d={universeMedian14d:+0.00%;-0.00%} 30d={universeMedian:+0.00%;-0.00%}");
                 output($"    Data coverage: TipRanks={stocksWithTr}, TR deltas={stocksWithTrDeltas}, Zacks={stocksWithZacks}");
-                output($"    SPY 30d return: {(spyPrices?.Return30d.HasValue == true ? $"{spyPrices.Return30d:+0.00%;-0.00%}" : "N/A")}");
+                output($"    SPY: 14d={FormatReturn(spyPrices?.Return14d)} 30d={FormatReturn(spyPrices?.Return30d)}");
                 output($"    Top {picks.Count} picks by {criterionName}:");
                 foreach (var pick in picks)
                 {
-                    var ret30 = pick.Return30d.HasValue ? $"{pick.Return30d:+0.00%;-0.00%}" : "N/A";
-                    var excess = pick.ExcessReturn30d.HasValue ? $"{pick.ExcessReturn30d:+0.00%;-0.00%}" : "N/A";
-                    output($"      #{pick.Rank} {pick.Symbol,-8} score={pick.Score:F1}  30d={ret30}  excess={excess}");
+                    var ret14 = FormatReturn(pick.Return14d);
+                    var ret30 = FormatReturn(pick.Return30d);
+                    var excess14 = FormatReturn(pick.ExcessReturn14d);
+                    var excess30 = FormatReturn(pick.ExcessReturn30d);
+                    output($"      #{pick.Rank} {pick.Symbol,-8} score={pick.Score:F1}  14d={ret14} 30d={ret30}  excess14={excess14} excess30={excess30}");
                 }
             }
             catch (Exception ex)
@@ -172,20 +195,32 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         static double Winsorize(double value) => Math.Clamp(value, -ReturnCap, ReturnCap);
 
         var allPicks = weekResults.SelectMany(w => w.Picks).ToList();
-        var picksWithReturn = allPicks.Where(p => p.Return30d.HasValue).ToList();
-        var picksWithExcess = allPicks.Where(p => p.ExcessReturn30d.HasValue).ToList();
+        var picksWithReturn30 = allPicks.Where(p => p.Return30d.HasValue).ToList();
+        var picksWithExcess30 = allPicks.Where(p => p.ExcessReturn30d.HasValue).ToList();
+        var picksWithReturn14 = allPicks.Where(p => p.Return14d.HasValue).ToList();
+        var picksWithExcess14 = allPicks.Where(p => p.ExcessReturn14d.HasValue).ToList();
 
-        var avgPickReturn = picksWithReturn.Count > 0 ? picksWithReturn.Average(p => Winsorize(p.Return30d!.Value)) : 0;
-        var avgUniverseReturn = weekResults.Count > 0 ? weekResults.Average(w => w.UniverseAvgReturn30d) : 0;
-        var avgExcess = picksWithExcess.Count > 0 ? picksWithExcess.Average(p => Winsorize(p.ExcessReturn30d!.Value)) : 0;
-        var avgSpy = weekResults.Where(w => w.SpyReturn30d.HasValue).Select(w => w.SpyReturn30d!.Value).DefaultIfEmpty(0).Average();
+        // 30d aggregates
+        var avgPickReturn30 = picksWithReturn30.Count > 0 ? picksWithReturn30.Average(p => Winsorize(p.Return30d!.Value)) : 0;
+        var avgUniverseReturn30 = weekResults.Count > 0 ? weekResults.Average(w => w.UniverseAvgReturn30d) : 0;
+        var avgExcess30 = picksWithExcess30.Count > 0 ? picksWithExcess30.Average(p => Winsorize(p.ExcessReturn30d!.Value)) : 0;
+        var avgSpy30 = weekResults.Where(w => w.SpyReturn30d.HasValue).Select(w => w.SpyReturn30d!.Value).DefaultIfEmpty(0).Average();
 
-        // Hit rate: % of picks that beat the universe median (unaffected by winsorization)
-        var hitRate = picksWithExcess.Count > 0
-            ? (double)picksWithExcess.Count(p => p.ExcessReturn30d > 0) / picksWithExcess.Count
+        // 14d aggregates
+        var avgPickReturn14 = picksWithReturn14.Count > 0 ? picksWithReturn14.Average(p => Winsorize(p.Return14d!.Value)) : 0;
+        var avgUniverseReturn14 = weekResults.Count > 0 ? weekResults.Average(w => w.UniverseAvgReturn14d) : 0;
+        var avgExcess14 = picksWithExcess14.Count > 0 ? picksWithExcess14.Average(p => Winsorize(p.ExcessReturn14d!.Value)) : 0;
+        var avgSpy14 = weekResults.Where(w => w.SpyReturn14d.HasValue).Select(w => w.SpyReturn14d!.Value).DefaultIfEmpty(0).Average();
+
+        // Hit rates: % of picks that beat the universe median
+        var hitRate30 = picksWithExcess30.Count > 0
+            ? (double)picksWithExcess30.Count(p => p.ExcessReturn30d > 0) / picksWithExcess30.Count
+            : 0;
+        var hitRate14 = picksWithExcess14.Count > 0
+            ? (double)picksWithExcess14.Count(p => p.ExcessReturn14d > 0) / picksWithExcess14.Count
             : 0;
 
-        // Top 10% rate: % of picks in the top 10% of universe returns
+        // Top 10% rate: % of picks in the top 10% of universe returns (30d)
         double top10PctRate = 0;
         {
             int inTop10 = 0, totalEvaluated = 0;
@@ -204,10 +239,14 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
             top10PctRate = totalEvaluated > 0 ? (double)inTop10 / totalEvaluated : 0;
         }
 
-        // Median excess (winsorized) — robust to outliers, compare with mean to detect power-law distributions
-        var excessValues = picksWithExcess.Select(p => Winsorize(p.ExcessReturn30d!.Value)).OrderBy(v => v).ToList();
-        var medianExcess = excessValues.Count > 0
-            ? excessValues[excessValues.Count / 2]
+        // Median excess (winsorized) — robust to outliers
+        var excessValues30 = picksWithExcess30.Select(p => Winsorize(p.ExcessReturn30d!.Value)).OrderBy(v => v).ToList();
+        var medianExcess30 = excessValues30.Count > 0
+            ? excessValues30[excessValues30.Count / 2]
+            : 0.0;
+        var excessValues14 = picksWithExcess14.Select(p => Winsorize(p.ExcessReturn14d!.Value)).OrderBy(v => v).ToList();
+        var medianExcess14 = excessValues14.Count > 0
+            ? excessValues14[excessValues14.Count / 2]
             : 0.0;
 
         // Score tie rate — what fraction of picks share the exact same score (lottery detection)
@@ -222,11 +261,11 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         }
 
         // Best/worst use raw (uncapped) values — you want to see the AGL +8012% in detail
-        var worstExcess = picksWithExcess.Count > 0
-            ? picksWithExcess.Min(p => p.ExcessReturn30d!.Value)
+        var worstExcess = picksWithExcess30.Count > 0
+            ? picksWithExcess30.Min(p => p.ExcessReturn30d!.Value)
             : (double?)null;
-        var bestExcess = picksWithExcess.Count > 0
-            ? picksWithExcess.Max(p => p.ExcessReturn30d!.Value)
+        var bestExcess = picksWithExcess30.Count > 0
+            ? picksWithExcess30.Max(p => p.ExcessReturn30d!.Value)
             : (double?)null;
 
         return new ScenarioSummary(
@@ -235,16 +274,25 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
             TopN: topN,
             WeeksEvaluated: weekIndex,
             WeeksWithData: weekResults.Count,
-            AvgPickReturn30d: avgPickReturn,
-            AvgUniverseReturn30d: avgUniverseReturn,
-            AvgExcessReturn30d: avgExcess,
-            AvgSpyReturn30d: avgSpy,
-            HitRate: hitRate,
+            AvgPickReturn30d: avgPickReturn30,
+            AvgUniverseReturn30d: avgUniverseReturn30,
+            AvgExcessReturn30d: avgExcess30,
+            AvgPickReturn14d: avgPickReturn14,
+            AvgUniverseReturn14d: avgUniverseReturn14,
+            AvgExcessReturn14d: avgExcess14,
+            AvgSpyReturn30d: avgSpy30,
+            AvgSpyReturn14d: avgSpy14,
+            HitRate: hitRate30,
+            HitRate14d: hitRate14,
             Top10PctRate: top10PctRate,
-            MedianExcessReturn30d: medianExcess,
+            MedianExcessReturn30d: medianExcess30,
+            MedianExcessReturn14d: medianExcess14,
             ScoreTieRate: scoreTieRate,
             WorstPickExcess: worstExcess,
             BestPickExcess: bestExcess,
             WeekResults: weekResults);
     }
+
+    private static string FormatReturn(double? value) =>
+        value.HasValue ? $"{value:+0.00%;-0.00%}" : "N/A";
 }

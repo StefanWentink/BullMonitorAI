@@ -1,0 +1,3173 @@
+{
+  "_meta": {
+    "take": 36,
+    "app": "backend",
+    "v": 2,
+    "time": "2026-05-13T06:04:41.899Z"
+  },
+  "models": {
+    "etfs": [],
+    "sectors": [
+      {
+        "_id": "consumercyclical",
+        "news": {
+          "sentiment": {
+            "buzz": {
+              "lastWeek": null,
+              "weeklyAvg": 0,
+              "positive": null
+            },
+            "positive": 0.618,
+            "score": 0.4981
+          },
+          "top": [
+            "KMX",
+            "DOO",
+            "SG:HJDD",
+            "JD"
+          ]
+        }
+      }
+    ],
+    "ratings": [],
+    "experts": [],
+    "stocks_earnings": [
+      {}
+    ],
+    "stocks_dividends": [
+      {}
+    ],
+    "stocks_financials": [
+      {}
+    ],
+    "stocks": [
+      {
+        "_id": "DOO",
+        "company": {
+          "name": "BRP"
+        },
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 71.45520363636363,
+              "upside": 0.25470067842605093
+            }
+          }
+        }
+      },
+      {
+        "_id": "JD",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 35.5,
+              "upside": 0.18175765645805594
+            }
+          }
+        },
+        "company": {
+          "name": "JD"
+        }
+      },
+      {
+        "_id": "KMX",
+        "analystRatings": {
+          "all": {
+            "priceTarget": {
+              "value": 38.5,
+              "upside": -0.014841351074718526
+            }
+          }
+        },
+        "company": {
+          "name": "CarMax"
+        }
+      },
+      {
+        "_id": "SG:HJDD",
+        "company": {
+          "name": "JD.com Inc Shs UnSp Singapore Depositary Receipt Repr 1/10 Sh"
+        },
+        "analystRatings": {}
+      },
+      {
+        "_id": "GME",
+        "company": {
+          "name": "GameStop",
+          "fullName": "GameStop Corp",
+          "address": "625 Westport Parkway, Grapevine, TX, 76051, US",
+          "ceo": "Ryan Cohen",
+          "tradeOn": "us",
+          "employees": 6000,
+          "isomic": "xnys",
+          "sector": "consumercyclical",
+          "followers": 11968,
+          "industry": "Specialty Retail",
+          "isin": "US36467W1099",
+          "description": "GameStop Corp., a specialty retailer, provides games and entertainment products through its e-commerce properties and various stores in the United States, Canada, Australia, and Europe. The company sells new and pre-owned gaming platforms; accessories, such as controllers, gaming headsets, virtual reality products, and memory cards; new and pre-owned gaming software; and in-game digital currency, digital downloadable content, and full-game downloads. It also sells collectibles comprising licensed merchandise primarily related to the gaming, television, and movie industries, as well as pop culture themes. As of January 29, 2022, the company operated 4,573 stores and ecommerce sites under the GameStop, EB Games, and Micromania brands; and 50 pop culture themed stores that sell collectibles, apparel, gadgets, electronics, toys, and other retail products under the Zing Pop Culture brand, as well as offers Game Informer, a print and digital video game publication featuring reviews of new releases, previews of the big titles on the horizon, and coverage of the latest developments in the gaming industry. The company was formerly known as GSC Holdings Corp. GameStop Corp. was founded in 1996 and is headquartered in Grapevine, Texas.",
+          "website": "https://www.gamestop.com",
+          "websiteCategory": "ec",
+          "isSecondary": false,
+          "incomeSources": "GameStop primarily makes money by selling merchandise, with revenue recognized largely at the point of sale through its retail stores and online channels. Key revenue streams include: (1) Video game hardware and accessories: sales of new and pre-owned consoles, controllers, headsets, peripherals, and related add-ons; (2) Video game software: sales of new and pre-owned physical game titles and, where applicable, digital products and codes sold through its channels; (3) Collectibles: sales of licensed merchandise such as figures, apparel, and other pop-culture/gaming-themed products. A notable contributor to gross profit historically has been the trade-in and resale model for pre-owned products (customers trade in used games/hardware for store credit or cash, which GameStop then resells at a margin). The company also earns revenue from ancillary items tied to retail operations (e.g., certain service offerings, warranties/protection plans, and similar in-store/online attach products), but specific breakdowns or partner terms are null if not publicly detailed in the requested context. Significant factors affecting earnings typically include consumer demand for console cycles, new game release schedules, pricing and promotional intensity, the mix of new vs. pre-owned products, and the ongoing shift of the industry toward digital distribution, which can reduce demand for physical media and related trade-ins.",
+          "last3DaysNewFollowers": 5,
+          "isPrimaryMarket": true,
+          "market": "NYSE",
+          "companyName": "GameStop Corp"
+        },
+        "newsSentiment": {
+          "buzz": {
+            "value": 0.59,
+            "lastWeek": 10,
+            "positive": {
+              "articlesInLastWeek": 10,
+              "buzz": 0.8696,
+              "weeklyAverage": 12.25
+            },
+            "weeklyAvg": 12.25
+          },
+          "positive": 1,
+          "negative": 0,
+          "score": 0.7946,
+          "sentiment": "positive"
+        },
+        "prices": {
+          "year": {
+            "date": "2025-05-12T00:00:00.000Z",
+            "gain": -0.20249554367201425,
+            "price": 28.05,
+            "range": {
+              "high": 35.81,
+              "low": 19.93,
+              "lossBelowHigh": 0.37531415805640883,
+              "gainAboveLow": 0.122428499749122
+            }
+          },
+          "5d": {
+            "date": "2026-05-05T00:00:00.000Z",
+            "gain": -0.0767643417251341,
+            "price": 24.23
+          },
+          "daily": {
+            "date": "2026-05-12T00:00:00.000Z",
+            "gain": -0.03452740612861459,
+            "price": 22.37,
+            "volume": 11936650,
+            "dollarVolume": 267022860,
+            "priceUSD": 22.37,
+            "priceChange": -0.8000000000000007
+          },
+          "fiveYears": {
+            "date": "2021-05-12T00:00:00.000Z",
+            "gain": -0.3819929828438821,
+            "price": 36.197
+          },
+          "month": {
+            "date": "2026-04-10T00:00:00.000Z",
+            "gain": -0.03660637381567605,
+            "price": 23.22
+          },
+          "quarter": {
+            "date": "2026-02-12T00:00:00.000Z",
+            "gain": -0.048894557823129195,
+            "price": 23.52
+          },
+          "sixMonth": {
+            "date": "2025-11-12T00:00:00.000Z",
+            "gain": 0.04728464419475663,
+            "price": 21.36
+          },
+          "tenYears": {
+            "date": "2016-01-11T00:00:00.000Z",
+            "gain": 2.814814814814815,
+            "price": 5.67
+          },
+          "threeYears": {
+            "date": "2023-05-12T00:00:00.000Z",
+            "gain": 0.08119864668922183,
+            "price": 20.69
+          },
+          "twoWeeks": {
+            "date": "2025-12-22T00:00:00.000Z",
+            "gain": -0.005059797608095651,
+            "price": 21.74
+          },
+          "twoYears": {
+            "date": "2024-01-05T00:00:00.000Z",
+            "gain": 0.3552631578947367,
+            "price": 15.96
+          },
+          "week": {
+            "date": "2025-12-29T00:00:00.000Z",
+            "gain": 0.0535801266439356,
+            "price": 20.53
+          },
+          "ytd": {
+            "date": "2025-12-31T00:00:00.000Z",
+            "gain": 0.11404382470119537,
+            "price": 20.08
+          }
+        },
+        "quotes": {
+          "pre": {
+            "change": {
+              "amount": -0.394999999999996,
+              "percent": -0.011836979322744863
+            },
+            "price": 32.975,
+            "lastTrade": "2025-01-08T14:30:00.000Z",
+            "volume": 414163
+          },
+          "realTime": true,
+          "currency": "USD",
+          "open": {
+            "lastTrade": "2026-04-17T20:00:02.000Z",
+            "change": {
+              "percent": -0.025019857029388363,
+              "amount": -0.629999999999999
+            },
+            "price": 24.55,
+            "ask": 0,
+            "bid": 0,
+            "volume": 8161048
+          },
+          "tradeTime": "close",
+          "after": {
+            "change": {
+              "amount": -0.07000000000000028,
+              "percent": -0.0028513238289205817
+            },
+            "lastTrade": "2026-04-17T23:59:33.000Z",
+            "price": 24.48,
+            "volume": 668147
+          }
+        }
+      }
+    ],
+    "stocks_extra": [
+      {
+        "_id": "GME",
+        "prices": {
+          "daily": [
+            {
+              "price": 29.05,
+              "date": "2024-11-29T00:00:00.000Z"
+            },
+            {
+              "price": 27.27,
+              "date": "2024-12-02T00:00:00.000Z"
+            },
+            {
+              "price": 27.44,
+              "date": "2024-12-03T00:00:00.000Z"
+            },
+            {
+              "price": 27.03,
+              "date": "2024-12-04T00:00:00.000Z"
+            },
+            {
+              "price": 28.63,
+              "date": "2024-12-05T00:00:00.000Z"
+            },
+            {
+              "price": 29.06,
+              "date": "2024-12-06T00:00:00.000Z"
+            },
+            {
+              "price": 27.93,
+              "date": "2024-12-09T00:00:00.000Z"
+            },
+            {
+              "price": 26.93,
+              "date": "2024-12-10T00:00:00.000Z"
+            },
+            {
+              "price": 28.97,
+              "date": "2024-12-11T00:00:00.000Z"
+            },
+            {
+              "price": 28.75,
+              "date": "2024-12-12T00:00:00.000Z"
+            },
+            {
+              "price": 27.99,
+              "date": "2024-12-13T00:00:00.000Z"
+            },
+            {
+              "price": 29.44,
+              "date": "2024-12-16T00:00:00.000Z"
+            },
+            {
+              "price": 31.26,
+              "date": "2024-12-17T00:00:00.000Z"
+            },
+            {
+              "price": 28.55,
+              "date": "2024-12-18T00:00:00.000Z"
+            },
+            {
+              "price": 29,
+              "date": "2024-12-19T00:00:00.000Z"
+            },
+            {
+              "price": 29.82,
+              "date": "2024-12-20T00:00:00.000Z"
+            },
+            {
+              "price": 30.9,
+              "date": "2024-12-23T00:00:00.000Z"
+            },
+            {
+              "price": 31.14,
+              "date": "2024-12-24T00:00:00.000Z"
+            },
+            {
+              "price": 32.99,
+              "date": "2024-12-26T00:00:00.000Z"
+            },
+            {
+              "price": 32.2,
+              "date": "2024-12-27T00:00:00.000Z"
+            },
+            {
+              "price": 32.01,
+              "date": "2024-12-30T00:00:00.000Z"
+            },
+            {
+              "price": 31.34,
+              "date": "2024-12-31T00:00:00.000Z"
+            },
+            {
+              "price": 30.66,
+              "date": "2025-01-02T00:00:00.000Z"
+            },
+            {
+              "price": 31.65,
+              "date": "2025-01-03T00:00:00.000Z"
+            },
+            {
+              "price": 32.82,
+              "date": "2025-01-06T00:00:00.000Z"
+            },
+            {
+              "price": 33.37,
+              "date": "2025-01-07T00:00:00.000Z"
+            },
+            {
+              "price": 32.96,
+              "date": "2025-01-08T00:00:00.000Z"
+            },
+            {
+              "price": 32.31,
+              "date": "2025-01-10T00:00:00.000Z"
+            },
+            {
+              "price": 31.02,
+              "date": "2025-01-13T00:00:00.000Z"
+            },
+            {
+              "price": 27.88,
+              "date": "2025-01-14T00:00:00.000Z"
+            },
+            {
+              "price": 27.96,
+              "date": "2025-01-15T00:00:00.000Z"
+            },
+            {
+              "price": 27.72,
+              "date": "2025-01-16T00:00:00.000Z"
+            },
+            {
+              "price": 27.51,
+              "date": "2025-01-17T00:00:00.000Z"
+            },
+            {
+              "price": 27.47,
+              "date": "2025-01-21T00:00:00.000Z"
+            },
+            {
+              "price": 27.65,
+              "date": "2025-01-22T00:00:00.000Z"
+            },
+            {
+              "price": 28.33,
+              "date": "2025-01-23T00:00:00.000Z"
+            },
+            {
+              "price": 27.77,
+              "date": "2025-01-24T00:00:00.000Z"
+            },
+            {
+              "price": 26.97,
+              "date": "2025-01-27T00:00:00.000Z"
+            },
+            {
+              "price": 27.46,
+              "date": "2025-01-28T00:00:00.000Z"
+            },
+            {
+              "price": 27.51,
+              "date": "2025-01-29T00:00:00.000Z"
+            },
+            {
+              "price": 27.99,
+              "date": "2025-01-30T00:00:00.000Z"
+            },
+            {
+              "price": 26.9,
+              "date": "2025-01-31T00:00:00.000Z"
+            },
+            {
+              "price": 25.89,
+              "date": "2025-02-03T00:00:00.000Z"
+            },
+            {
+              "price": 25.9,
+              "date": "2025-02-04T00:00:00.000Z"
+            },
+            {
+              "price": 24.93,
+              "date": "2025-02-05T00:00:00.000Z"
+            },
+            {
+              "price": 24.8,
+              "date": "2025-02-06T00:00:00.000Z"
+            },
+            {
+              "price": 24.73,
+              "date": "2025-02-07T00:00:00.000Z"
+            },
+            {
+              "price": 27.12,
+              "date": "2025-02-10T00:00:00.000Z"
+            },
+            {
+              "price": 26.56,
+              "date": "2025-02-11T00:00:00.000Z"
+            },
+            {
+              "price": 25.99,
+              "date": "2025-02-12T00:00:00.000Z"
+            },
+            {
+              "price": 26.34,
+              "date": "2025-02-13T00:00:00.000Z"
+            },
+            {
+              "price": 27,
+              "date": "2025-02-14T00:00:00.000Z"
+            },
+            {
+              "price": 26.97,
+              "date": "2025-02-18T00:00:00.000Z"
+            },
+            {
+              "price": 26,
+              "date": "2025-02-19T00:00:00.000Z"
+            },
+            {
+              "price": 27.04,
+              "date": "2025-02-20T00:00:00.000Z"
+            },
+            {
+              "price": 26.42,
+              "date": "2025-02-21T00:00:00.000Z"
+            },
+            {
+              "price": 25,
+              "date": "2025-02-24T00:00:00.000Z"
+            },
+            {
+              "price": 24.42,
+              "date": "2025-02-25T00:00:00.000Z"
+            },
+            {
+              "price": 24.61,
+              "date": "2025-02-26T00:00:00.000Z"
+            },
+            {
+              "price": 24.48,
+              "date": "2025-02-27T00:00:00.000Z"
+            },
+            {
+              "price": 25.04,
+              "date": "2025-02-28T00:00:00.000Z"
+            },
+            {
+              "price": 24.4,
+              "date": "2025-03-03T00:00:00.000Z"
+            },
+            {
+              "price": 24.3,
+              "date": "2025-03-04T00:00:00.000Z"
+            },
+            {
+              "price": 25.07,
+              "date": "2025-03-05T00:00:00.000Z"
+            },
+            {
+              "price": 24.2,
+              "date": "2025-03-06T00:00:00.000Z"
+            },
+            {
+              "price": 24,
+              "date": "2025-03-07T00:00:00.000Z"
+            },
+            {
+              "price": 22.42,
+              "date": "2025-03-10T00:00:00.000Z"
+            },
+            {
+              "price": 22.61,
+              "date": "2025-03-11T00:00:00.000Z"
+            },
+            {
+              "price": 21.99,
+              "date": "2025-03-12T00:00:00.000Z"
+            },
+            {
+              "price": 21.95,
+              "date": "2025-03-13T00:00:00.000Z"
+            },
+            {
+              "price": 23.05,
+              "date": "2025-03-14T00:00:00.000Z"
+            },
+            {
+              "price": 23.5,
+              "date": "2025-03-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.3,
+              "date": "2025-03-18T00:00:00.000Z"
+            },
+            {
+              "price": 23.71,
+              "date": "2025-03-19T00:00:00.000Z"
+            },
+            {
+              "price": 23.51,
+              "date": "2025-03-20T00:00:00.000Z"
+            },
+            {
+              "price": 24.75,
+              "date": "2025-03-21T00:00:00.000Z"
+            },
+            {
+              "price": 25.61,
+              "date": "2025-03-24T00:00:00.000Z"
+            },
+            {
+              "price": 25.4,
+              "date": "2025-03-25T00:00:00.000Z"
+            },
+            {
+              "price": 28.36,
+              "date": "2025-03-26T00:00:00.000Z"
+            },
+            {
+              "price": 22.09,
+              "date": "2025-03-27T00:00:00.000Z"
+            },
+            {
+              "price": 21.73,
+              "date": "2025-03-28T00:00:00.000Z"
+            },
+            {
+              "price": 22.32,
+              "date": "2025-03-31T00:00:00.000Z"
+            },
+            {
+              "price": 22.61,
+              "date": "2025-04-01T00:00:00.000Z"
+            },
+            {
+              "price": 22.69,
+              "date": "2025-04-02T00:00:00.000Z"
+            },
+            {
+              "price": 21.1,
+              "date": "2025-04-03T00:00:00.000Z"
+            },
+            {
+              "price": 23.49,
+              "date": "2025-04-04T00:00:00.000Z"
+            },
+            {
+              "price": 24.29,
+              "date": "2025-04-07T00:00:00.000Z"
+            },
+            {
+              "price": 23.39,
+              "date": "2025-04-08T00:00:00.000Z"
+            },
+            {
+              "price": 25.4,
+              "date": "2025-04-09T00:00:00.000Z"
+            },
+            {
+              "price": 25.02,
+              "date": "2025-04-10T00:00:00.000Z"
+            },
+            {
+              "price": 26.4,
+              "date": "2025-04-11T00:00:00.000Z"
+            },
+            {
+              "price": 26.98,
+              "date": "2025-04-14T00:00:00.000Z"
+            },
+            {
+              "price": 26.7,
+              "date": "2025-04-15T00:00:00.000Z"
+            },
+            {
+              "price": 26.25,
+              "date": "2025-04-16T00:00:00.000Z"
+            },
+            {
+              "price": 26.78,
+              "date": "2025-04-17T00:00:00.000Z"
+            },
+            {
+              "price": 26.77,
+              "date": "2025-04-21T00:00:00.000Z"
+            },
+            {
+              "price": 27.8,
+              "date": "2025-04-22T00:00:00.000Z"
+            },
+            {
+              "price": 27.12,
+              "date": "2025-04-23T00:00:00.000Z"
+            },
+            {
+              "price": 27.08,
+              "date": "2025-04-24T00:00:00.000Z"
+            },
+            {
+              "price": 27.46,
+              "date": "2025-04-25T00:00:00.000Z"
+            },
+            {
+              "price": 27.59,
+              "date": "2025-04-28T00:00:00.000Z"
+            },
+            {
+              "price": 27.26,
+              "date": "2025-04-29T00:00:00.000Z"
+            },
+            {
+              "price": 27.86,
+              "date": "2025-04-30T00:00:00.000Z"
+            },
+            {
+              "price": 27.43,
+              "date": "2025-05-01T00:00:00.000Z"
+            },
+            {
+              "price": 27.48,
+              "date": "2025-05-02T00:00:00.000Z"
+            },
+            {
+              "price": 26.6,
+              "date": "2025-05-05T00:00:00.000Z"
+            },
+            {
+              "price": 26.04,
+              "date": "2025-05-06T00:00:00.000Z"
+            },
+            {
+              "price": 26.01,
+              "date": "2025-05-07T00:00:00.000Z"
+            },
+            {
+              "price": 26.78,
+              "date": "2025-05-08T00:00:00.000Z"
+            },
+            {
+              "price": 27.54,
+              "date": "2025-05-09T00:00:00.000Z"
+            },
+            {
+              "price": 28.05,
+              "date": "2025-05-12T00:00:00.000Z"
+            },
+            {
+              "price": 28.39,
+              "date": "2025-05-13T00:00:00.000Z"
+            },
+            {
+              "price": 28.73,
+              "date": "2025-05-14T00:00:00.000Z"
+            },
+            {
+              "price": 28.63,
+              "date": "2025-05-15T00:00:00.000Z"
+            },
+            {
+              "price": 28.45,
+              "date": "2025-05-16T00:00:00.000Z"
+            },
+            {
+              "price": 27.89,
+              "date": "2025-05-19T00:00:00.000Z"
+            },
+            {
+              "price": 28.51,
+              "date": "2025-05-20T00:00:00.000Z"
+            },
+            {
+              "price": 28.05,
+              "date": "2025-05-21T00:00:00.000Z"
+            },
+            {
+              "price": 30.86,
+              "date": "2025-05-22T00:00:00.000Z"
+            },
+            {
+              "price": 33.03,
+              "date": "2025-05-23T00:00:00.000Z"
+            },
+            {
+              "price": 35.01,
+              "date": "2025-05-27T00:00:00.000Z"
+            },
+            {
+              "price": 31.21,
+              "date": "2025-05-28T00:00:00.000Z"
+            },
+            {
+              "price": 29.57,
+              "date": "2025-05-29T00:00:00.000Z"
+            },
+            {
+              "price": 29.8,
+              "date": "2025-05-30T00:00:00.000Z"
+            },
+            {
+              "price": 30.64,
+              "date": "2025-06-02T00:00:00.000Z"
+            },
+            {
+              "price": 30.1,
+              "date": "2025-06-03T00:00:00.000Z"
+            },
+            {
+              "price": 29.95,
+              "date": "2025-06-04T00:00:00.000Z"
+            },
+            {
+              "price": 29.45,
+              "date": "2025-06-05T00:00:00.000Z"
+            },
+            {
+              "price": 29.58,
+              "date": "2025-06-06T00:00:00.000Z"
+            },
+            {
+              "price": 30.34,
+              "date": "2025-06-09T00:00:00.000Z"
+            },
+            {
+              "price": 30.15,
+              "date": "2025-06-10T00:00:00.000Z"
+            },
+            {
+              "price": 28.55,
+              "date": "2025-06-11T00:00:00.000Z"
+            },
+            {
+              "price": 22.14,
+              "date": "2025-06-12T00:00:00.000Z"
+            },
+            {
+              "price": 22.14,
+              "date": "2025-06-13T00:00:00.000Z"
+            },
+            {
+              "price": 23.32,
+              "date": "2025-06-16T00:00:00.000Z"
+            },
+            {
+              "price": 22.99,
+              "date": "2025-06-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.44,
+              "date": "2025-06-18T00:00:00.000Z"
+            },
+            {
+              "price": 23.46,
+              "date": "2025-06-20T00:00:00.000Z"
+            },
+            {
+              "price": 22.82,
+              "date": "2025-06-23T00:00:00.000Z"
+            },
+            {
+              "price": 23.29,
+              "date": "2025-06-24T00:00:00.000Z"
+            },
+            {
+              "price": 23.55,
+              "date": "2025-06-25T00:00:00.000Z"
+            },
+            {
+              "price": 23.88,
+              "date": "2025-06-26T00:00:00.000Z"
+            },
+            {
+              "price": 23.59,
+              "date": "2025-06-27T00:00:00.000Z"
+            },
+            {
+              "price": 24.39,
+              "date": "2025-06-30T00:00:00.000Z"
+            },
+            {
+              "price": 23.68,
+              "date": "2025-07-01T00:00:00.000Z"
+            },
+            {
+              "price": 23.95,
+              "date": "2025-07-02T00:00:00.000Z"
+            },
+            {
+              "price": 23.59,
+              "date": "2025-07-03T00:00:00.000Z"
+            },
+            {
+              "price": 22.62,
+              "date": "2025-07-07T00:00:00.000Z"
+            },
+            {
+              "price": 22.75,
+              "date": "2025-07-08T00:00:00.000Z"
+            },
+            {
+              "price": 23.19,
+              "date": "2025-07-09T00:00:00.000Z"
+            },
+            {
+              "price": 23.1,
+              "date": "2025-07-10T00:00:00.000Z"
+            },
+            {
+              "price": 23.33,
+              "date": "2025-07-11T00:00:00.000Z"
+            },
+            {
+              "price": 23.7,
+              "date": "2025-07-14T00:00:00.000Z"
+            },
+            {
+              "price": 23.22,
+              "date": "2025-07-15T00:00:00.000Z"
+            },
+            {
+              "price": 23.68,
+              "date": "2025-07-16T00:00:00.000Z"
+            },
+            {
+              "price": 23.4,
+              "date": "2025-07-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.28,
+              "date": "2025-07-18T00:00:00.000Z"
+            },
+            {
+              "price": 24.2,
+              "date": "2025-07-21T00:00:00.000Z"
+            },
+            {
+              "price": 24.26,
+              "date": "2025-07-22T00:00:00.000Z"
+            },
+            {
+              "price": 23.96,
+              "date": "2025-07-23T00:00:00.000Z"
+            },
+            {
+              "price": 23.53,
+              "date": "2025-07-24T00:00:00.000Z"
+            },
+            {
+              "price": 23.33,
+              "date": "2025-07-25T00:00:00.000Z"
+            },
+            {
+              "price": 22.98,
+              "date": "2025-07-28T00:00:00.000Z"
+            },
+            {
+              "price": 22.55,
+              "date": "2025-07-29T00:00:00.000Z"
+            },
+            {
+              "price": 22.45,
+              "date": "2025-07-30T00:00:00.000Z"
+            },
+            {
+              "price": 22.45,
+              "date": "2025-07-31T00:00:00.000Z"
+            },
+            {
+              "price": 22.1,
+              "date": "2025-08-01T00:00:00.000Z"
+            },
+            {
+              "price": 22.63,
+              "date": "2025-08-04T00:00:00.000Z"
+            },
+            {
+              "price": 22.81,
+              "date": "2025-08-05T00:00:00.000Z"
+            },
+            {
+              "price": 22.81,
+              "date": "2025-08-06T00:00:00.000Z"
+            },
+            {
+              "price": 22.65,
+              "date": "2025-08-07T00:00:00.000Z"
+            },
+            {
+              "price": 22.27,
+              "date": "2025-08-08T00:00:00.000Z"
+            },
+            {
+              "price": 22.41,
+              "date": "2025-08-11T00:00:00.000Z"
+            },
+            {
+              "price": 22.93,
+              "date": "2025-08-12T00:00:00.000Z"
+            },
+            {
+              "price": 23.02,
+              "date": "2025-08-13T00:00:00.000Z"
+            },
+            {
+              "price": 22.89,
+              "date": "2025-08-14T00:00:00.000Z"
+            },
+            {
+              "price": 22.94,
+              "date": "2025-08-15T00:00:00.000Z"
+            },
+            {
+              "price": 23.11,
+              "date": "2025-08-18T00:00:00.000Z"
+            },
+            {
+              "price": 22.82,
+              "date": "2025-08-19T00:00:00.000Z"
+            },
+            {
+              "price": 22.63,
+              "date": "2025-08-20T00:00:00.000Z"
+            },
+            {
+              "price": 22.56,
+              "date": "2025-08-21T00:00:00.000Z"
+            },
+            {
+              "price": 22.89,
+              "date": "2025-08-22T00:00:00.000Z"
+            },
+            {
+              "price": 22.68,
+              "date": "2025-08-25T00:00:00.000Z"
+            },
+            {
+              "price": 22.3,
+              "date": "2025-08-26T00:00:00.000Z"
+            },
+            {
+              "price": 22.5,
+              "date": "2025-08-27T00:00:00.000Z"
+            },
+            {
+              "price": 22.79,
+              "date": "2025-08-28T00:00:00.000Z"
+            },
+            {
+              "price": 22.41,
+              "date": "2025-08-29T00:00:00.000Z"
+            },
+            {
+              "price": 23.41,
+              "date": "2025-09-02T00:00:00.000Z"
+            },
+            {
+              "price": 22.88,
+              "date": "2025-09-03T00:00:00.000Z"
+            },
+            {
+              "price": 22.37,
+              "date": "2025-09-04T00:00:00.000Z"
+            },
+            {
+              "price": 22.61,
+              "date": "2025-09-05T00:00:00.000Z"
+            },
+            {
+              "price": 23.22,
+              "date": "2025-09-08T00:00:00.000Z"
+            },
+            {
+              "price": 23.59,
+              "date": "2025-09-09T00:00:00.000Z"
+            },
+            {
+              "price": 24.37,
+              "date": "2025-09-10T00:00:00.000Z"
+            },
+            {
+              "price": 24.85,
+              "date": "2025-09-11T00:00:00.000Z"
+            },
+            {
+              "price": 24.93,
+              "date": "2025-09-12T00:00:00.000Z"
+            },
+            {
+              "price": 25.53,
+              "date": "2025-09-15T00:00:00.000Z"
+            },
+            {
+              "price": 26.34,
+              "date": "2025-09-16T00:00:00.000Z"
+            },
+            {
+              "price": 26.1,
+              "date": "2025-09-17T00:00:00.000Z"
+            },
+            {
+              "price": 25.88,
+              "date": "2025-09-18T00:00:00.000Z"
+            },
+            {
+              "price": 26.08,
+              "date": "2025-09-19T00:00:00.000Z"
+            },
+            {
+              "price": 26.78,
+              "date": "2025-09-22T00:00:00.000Z"
+            },
+            {
+              "price": 26.8,
+              "date": "2025-09-23T00:00:00.000Z"
+            },
+            {
+              "price": 26.25,
+              "date": "2025-09-24T00:00:00.000Z"
+            },
+            {
+              "price": 25.27,
+              "date": "2025-09-25T00:00:00.000Z"
+            },
+            {
+              "price": 26.42,
+              "date": "2025-09-26T00:00:00.000Z"
+            },
+            {
+              "price": 27.21,
+              "date": "2025-09-29T00:00:00.000Z"
+            },
+            {
+              "price": 27.28,
+              "date": "2025-09-30T00:00:00.000Z"
+            },
+            {
+              "price": 27.69,
+              "date": "2025-10-01T00:00:00.000Z"
+            },
+            {
+              "price": 27.22,
+              "date": "2025-10-02T00:00:00.000Z"
+            },
+            {
+              "price": 25.38,
+              "date": "2025-10-03T00:00:00.000Z"
+            },
+            {
+              "price": 25.05,
+              "date": "2025-10-06T00:00:00.000Z"
+            },
+            {
+              "price": 24.35,
+              "date": "2025-10-07T00:00:00.000Z"
+            },
+            {
+              "price": 24.41,
+              "date": "2025-10-08T00:00:00.000Z"
+            },
+            {
+              "price": 24.07,
+              "date": "2025-10-09T00:00:00.000Z"
+            },
+            {
+              "price": 23.3,
+              "date": "2025-10-10T00:00:00.000Z"
+            },
+            {
+              "price": 23.59,
+              "date": "2025-10-13T00:00:00.000Z"
+            },
+            {
+              "price": 23.21,
+              "date": "2025-10-14T00:00:00.000Z"
+            },
+            {
+              "price": 23.38,
+              "date": "2025-10-15T00:00:00.000Z"
+            },
+            {
+              "price": 22.95,
+              "date": "2025-10-16T00:00:00.000Z"
+            },
+            {
+              "price": 23.07,
+              "date": "2025-10-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.37,
+              "date": "2025-10-20T00:00:00.000Z"
+            },
+            {
+              "price": 22.8,
+              "date": "2025-10-21T00:00:00.000Z"
+            },
+            {
+              "price": 22.49,
+              "date": "2025-10-22T00:00:00.000Z"
+            },
+            {
+              "price": 23.63,
+              "date": "2025-10-23T00:00:00.000Z"
+            },
+            {
+              "price": 23.3,
+              "date": "2025-10-24T00:00:00.000Z"
+            },
+            {
+              "price": 23.53,
+              "date": "2025-10-27T00:00:00.000Z"
+            },
+            {
+              "price": 23.3,
+              "date": "2025-10-28T00:00:00.000Z"
+            },
+            {
+              "price": 23.38,
+              "date": "2025-10-29T00:00:00.000Z"
+            },
+            {
+              "price": 22.58,
+              "date": "2025-10-30T00:00:00.000Z"
+            },
+            {
+              "price": 22.29,
+              "date": "2025-10-31T00:00:00.000Z"
+            },
+            {
+              "price": 22.11,
+              "date": "2025-11-03T00:00:00.000Z"
+            },
+            {
+              "price": 21.98,
+              "date": "2025-11-04T00:00:00.000Z"
+            },
+            {
+              "price": 22.01,
+              "date": "2025-11-05T00:00:00.000Z"
+            },
+            {
+              "price": 21.35,
+              "date": "2025-11-06T00:00:00.000Z"
+            },
+            {
+              "price": 21.5,
+              "date": "2025-11-07T00:00:00.000Z"
+            },
+            {
+              "price": 21.49,
+              "date": "2025-11-10T00:00:00.000Z"
+            },
+            {
+              "price": 21.45,
+              "date": "2025-11-11T00:00:00.000Z"
+            },
+            {
+              "price": 21.36,
+              "date": "2025-11-12T00:00:00.000Z"
+            },
+            {
+              "price": 20.96,
+              "date": "2025-11-13T00:00:00.000Z"
+            },
+            {
+              "price": 20.66,
+              "date": "2025-11-14T00:00:00.000Z"
+            },
+            {
+              "price": 20.5,
+              "date": "2025-11-17T00:00:00.000Z"
+            },
+            {
+              "price": 20.5,
+              "date": "2025-11-18T00:00:00.000Z"
+            },
+            {
+              "price": 20.42,
+              "date": "2025-11-19T00:00:00.000Z"
+            },
+            {
+              "price": 19.94,
+              "date": "2025-11-20T00:00:00.000Z"
+            },
+            {
+              "price": 20.14,
+              "date": "2025-11-21T00:00:00.000Z"
+            },
+            {
+              "price": 20.49,
+              "date": "2025-11-24T00:00:00.000Z"
+            },
+            {
+              "price": 21.06,
+              "date": "2025-11-25T00:00:00.000Z"
+            },
+            {
+              "price": 21.63,
+              "date": "2025-11-26T00:00:00.000Z"
+            },
+            {
+              "price": 22.53,
+              "date": "2025-11-28T00:00:00.000Z"
+            },
+            {
+              "price": 22.79,
+              "date": "2025-12-01T00:00:00.000Z"
+            },
+            {
+              "price": 22.81,
+              "date": "2025-12-02T00:00:00.000Z"
+            },
+            {
+              "price": 23.21,
+              "date": "2025-12-03T00:00:00.000Z"
+            },
+            {
+              "price": 22.95,
+              "date": "2025-12-04T00:00:00.000Z"
+            },
+            {
+              "price": 23,
+              "date": "2025-12-05T00:00:00.000Z"
+            },
+            {
+              "price": 23.35,
+              "date": "2025-12-08T00:00:00.000Z"
+            },
+            {
+              "price": 23.11,
+              "date": "2025-12-09T00:00:00.000Z"
+            },
+            {
+              "price": 22.12,
+              "date": "2025-12-10T00:00:00.000Z"
+            },
+            {
+              "price": 21.86,
+              "date": "2025-12-11T00:00:00.000Z"
+            },
+            {
+              "price": 21.23,
+              "date": "2025-12-12T00:00:00.000Z"
+            },
+            {
+              "price": 22.09,
+              "date": "2025-12-15T00:00:00.000Z"
+            },
+            {
+              "price": 22.28,
+              "date": "2025-12-16T00:00:00.000Z"
+            },
+            {
+              "price": 23.03,
+              "date": "2025-12-17T00:00:00.000Z"
+            },
+            {
+              "price": 22.56,
+              "date": "2025-12-18T00:00:00.000Z"
+            },
+            {
+              "price": 22.51,
+              "date": "2025-12-19T00:00:00.000Z"
+            },
+            {
+              "price": 21.74,
+              "date": "2025-12-22T00:00:00.000Z"
+            },
+            {
+              "price": 21.38,
+              "date": "2025-12-23T00:00:00.000Z"
+            },
+            {
+              "price": 21.53,
+              "date": "2025-12-24T00:00:00.000Z"
+            },
+            {
+              "price": 21.09,
+              "date": "2025-12-26T00:00:00.000Z"
+            },
+            {
+              "price": 20.53,
+              "date": "2025-12-29T00:00:00.000Z"
+            },
+            {
+              "price": 20.5,
+              "date": "2025-12-30T00:00:00.000Z"
+            },
+            {
+              "price": 20.08,
+              "date": "2025-12-31T00:00:00.000Z"
+            },
+            {
+              "price": 20.62,
+              "date": "2026-01-02T00:00:00.000Z"
+            },
+            {
+              "price": 20.72,
+              "date": "2026-01-05T00:00:00.000Z"
+            },
+            {
+              "price": 20.66,
+              "date": "2026-01-06T00:00:00.000Z"
+            },
+            {
+              "price": 21.29,
+              "date": "2026-01-07T00:00:00.000Z"
+            },
+            {
+              "price": 21.42,
+              "date": "2026-01-08T00:00:00.000Z"
+            },
+            {
+              "price": 21.23,
+              "date": "2026-01-09T00:00:00.000Z"
+            },
+            {
+              "price": 20.98,
+              "date": "2026-01-12T00:00:00.000Z"
+            },
+            {
+              "price": 21.02,
+              "date": "2026-01-13T00:00:00.000Z"
+            },
+            {
+              "price": 21.02,
+              "date": "2026-01-14T00:00:00.000Z"
+            },
+            {
+              "price": 21.36,
+              "date": "2026-01-15T00:00:00.000Z"
+            },
+            {
+              "price": 21.1,
+              "date": "2026-01-16T00:00:00.000Z"
+            },
+            {
+              "price": 21.1,
+              "date": "2026-01-19T00:00:00.000Z"
+            },
+            {
+              "price": 21.1,
+              "date": "2026-01-20T00:00:00.000Z"
+            },
+            {
+              "price": 21.69,
+              "date": "2026-01-21T00:00:00.000Z"
+            },
+            {
+              "price": 23.14,
+              "date": "2026-01-22T00:00:00.000Z"
+            },
+            {
+              "price": 22.99,
+              "date": "2026-01-23T00:00:00.000Z"
+            },
+            {
+              "price": 24.01,
+              "date": "2026-01-26T00:00:00.000Z"
+            },
+            {
+              "price": 24.21,
+              "date": "2026-01-27T00:00:00.000Z"
+            },
+            {
+              "price": 23.64,
+              "date": "2026-01-28T00:00:00.000Z"
+            },
+            {
+              "price": 22.81,
+              "date": "2026-01-29T00:00:00.000Z"
+            },
+            {
+              "price": 23.88,
+              "date": "2026-01-30T00:00:00.000Z"
+            },
+            {
+              "price": 25.85,
+              "date": "2026-02-02T00:00:00.000Z"
+            },
+            {
+              "price": 24.52,
+              "date": "2026-02-03T00:00:00.000Z"
+            },
+            {
+              "price": 24.98,
+              "date": "2026-02-04T00:00:00.000Z"
+            },
+            {
+              "price": 24.69,
+              "date": "2026-02-05T00:00:00.000Z"
+            },
+            {
+              "price": 24.98,
+              "date": "2026-02-06T00:00:00.000Z"
+            },
+            {
+              "price": 24.64,
+              "date": "2026-02-09T00:00:00.000Z"
+            },
+            {
+              "price": 24.82,
+              "date": "2026-02-10T00:00:00.000Z"
+            },
+            {
+              "price": 24.21,
+              "date": "2026-02-11T00:00:00.000Z"
+            },
+            {
+              "price": 23.52,
+              "date": "2026-02-12T00:00:00.000Z"
+            },
+            {
+              "price": 23.57,
+              "date": "2026-02-13T00:00:00.000Z"
+            },
+            {
+              "price": 23.57,
+              "date": "2026-02-16T00:00:00.000Z"
+            },
+            {
+              "price": 23.26,
+              "date": "2026-02-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.87,
+              "date": "2026-02-18T00:00:00.000Z"
+            },
+            {
+              "price": 23.9,
+              "date": "2026-02-19T00:00:00.000Z"
+            },
+            {
+              "price": 23.43,
+              "date": "2026-02-20T00:00:00.000Z"
+            },
+            {
+              "price": 23.64,
+              "date": "2026-02-23T00:00:00.000Z"
+            },
+            {
+              "price": 23.77,
+              "date": "2026-02-24T00:00:00.000Z"
+            },
+            {
+              "price": 24.22,
+              "date": "2026-02-25T00:00:00.000Z"
+            },
+            {
+              "price": 24.1,
+              "date": "2026-02-26T00:00:00.000Z"
+            },
+            {
+              "price": 24.03,
+              "date": "2026-02-27T00:00:00.000Z"
+            },
+            {
+              "price": 24.2,
+              "date": "2026-03-02T00:00:00.000Z"
+            },
+            {
+              "price": 23.82,
+              "date": "2026-03-03T00:00:00.000Z"
+            },
+            {
+              "price": 23.87,
+              "date": "2026-03-04T00:00:00.000Z"
+            },
+            {
+              "price": 23.88,
+              "date": "2026-03-05T00:00:00.000Z"
+            },
+            {
+              "price": 24.37,
+              "date": "2026-03-06T00:00:00.000Z"
+            },
+            {
+              "price": 24.8,
+              "date": "2026-03-09T00:00:00.000Z"
+            },
+            {
+              "price": 24.37,
+              "date": "2026-03-10T00:00:00.000Z"
+            },
+            {
+              "price": 24.46,
+              "date": "2026-03-11T00:00:00.000Z"
+            },
+            {
+              "price": 24.43,
+              "date": "2026-03-12T00:00:00.000Z"
+            },
+            {
+              "price": 23.53,
+              "date": "2026-03-13T00:00:00.000Z"
+            },
+            {
+              "price": 23.28,
+              "date": "2026-03-16T00:00:00.000Z"
+            },
+            {
+              "price": 23.59,
+              "date": "2026-03-17T00:00:00.000Z"
+            },
+            {
+              "price": 23.36,
+              "date": "2026-03-18T00:00:00.000Z"
+            },
+            {
+              "price": 23.23,
+              "date": "2026-03-19T00:00:00.000Z"
+            },
+            {
+              "price": 22.57,
+              "date": "2026-03-20T00:00:00.000Z"
+            },
+            {
+              "price": 23.03,
+              "date": "2026-03-23T00:00:00.000Z"
+            },
+            {
+              "price": 22.81,
+              "date": "2026-03-24T00:00:00.000Z"
+            },
+            {
+              "price": 23.08,
+              "date": "2026-03-25T00:00:00.000Z"
+            },
+            {
+              "price": 22.56,
+              "date": "2026-03-26T00:00:00.000Z"
+            },
+            {
+              "price": 22.1,
+              "date": "2026-03-27T00:00:00.000Z"
+            },
+            {
+              "price": 22.27,
+              "date": "2026-03-30T00:00:00.000Z"
+            },
+            {
+              "price": 23.04,
+              "date": "2026-03-31T00:00:00.000Z"
+            },
+            {
+              "price": 22.76,
+              "date": "2026-04-01T00:00:00.000Z"
+            },
+            {
+              "price": 23.36,
+              "date": "2026-04-02T00:00:00.000Z"
+            },
+            {
+              "price": 23.36,
+              "date": "2026-04-03T00:00:00.000Z"
+            },
+            {
+              "price": 23.08,
+              "date": "2026-04-06T00:00:00.000Z"
+            },
+            {
+              "price": 23.43,
+              "date": "2026-04-07T00:00:00.000Z"
+            },
+            {
+              "price": 22.91,
+              "date": "2026-04-08T00:00:00.000Z"
+            },
+            {
+              "price": 22.87,
+              "date": "2026-04-09T00:00:00.000Z"
+            },
+            {
+              "price": 23.22,
+              "date": "2026-04-10T00:00:00.000Z"
+            },
+            {
+              "price": 23.4,
+              "date": "2026-04-13T00:00:00.000Z"
+            },
+            {
+              "price": 24.03,
+              "date": "2026-04-14T00:00:00.000Z"
+            },
+            {
+              "price": 24.79,
+              "date": "2026-04-15T00:00:00.000Z"
+            },
+            {
+              "price": 25.18,
+              "date": "2026-04-16T00:00:00.000Z"
+            },
+            {
+              "price": 24.55,
+              "date": "2026-04-17T00:00:00.000Z"
+            },
+            {
+              "price": 24.92,
+              "date": "2026-04-20T00:00:00.000Z"
+            },
+            {
+              "price": 24.46,
+              "date": "2026-04-21T00:00:00.000Z"
+            },
+            {
+              "price": 25.66,
+              "date": "2026-04-22T00:00:00.000Z"
+            },
+            {
+              "price": 25.01,
+              "date": "2026-04-23T00:00:00.000Z"
+            },
+            {
+              "price": 24.95,
+              "date": "2026-04-24T00:00:00.000Z"
+            },
+            {
+              "price": 25.41,
+              "date": "2026-04-27T00:00:00.000Z"
+            },
+            {
+              "price": 25.09,
+              "date": "2026-04-28T00:00:00.000Z"
+            },
+            {
+              "price": 24.52,
+              "date": "2026-04-29T00:00:00.000Z"
+            },
+            {
+              "price": 24.95,
+              "date": "2026-04-30T00:00:00.000Z"
+            },
+            {
+              "price": 26.53,
+              "date": "2026-05-01T00:00:00.000Z"
+            },
+            {
+              "price": 23.84,
+              "date": "2026-05-04T00:00:00.000Z"
+            },
+            {
+              "price": 24.23,
+              "date": "2026-05-05T00:00:00.000Z"
+            },
+            {
+              "price": 25.17,
+              "date": "2026-05-06T00:00:00.000Z"
+            },
+            {
+              "price": 23.97,
+              "date": "2026-05-07T00:00:00.000Z"
+            },
+            {
+              "price": 24.28,
+              "date": "2026-05-08T00:00:00.000Z"
+            },
+            {
+              "price": 23.17,
+              "date": "2026-05-11T00:00:00.000Z"
+            },
+            {
+              "price": 22.37,
+              "date": "2026-05-12T00:00:00.000Z"
+            }
+          ]
+        },
+        "news": {
+          "keywords": [
+            {
+              "weight": 9,
+              "text": "bought more Bitcoin"
+            },
+            {
+              "weight": 24,
+              "text": "fell short of Wall Street expectations"
+            },
+            {
+              "weight": 12,
+              "text": "jumped to $972 million"
+            },
+            {
+              "weight": 9,
+              "text": "posted its third-quarter results"
+            },
+            {
+              "weight": 4,
+              "text": "posted otherworldly gains in 2021"
+            },
+            {
+              "weight": 9,
+              "text": "trailing 12 months"
+            }
+          ],
+          "mediaCoverage": [
+            {
+              "buy": 2,
+              "sell": 1,
+              "neutral": 9,
+              "date": "2026-04-12T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 1,
+              "date": "2026-04-05T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-03-29T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 7,
+              "neutral": 19,
+              "date": "2026-03-22T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 8,
+              "date": "2026-03-15T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 1,
+              "neutral": 3,
+              "date": "2026-03-08T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2026-03-01T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-02-22T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2026-02-15T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 3,
+              "date": "2026-02-08T00:00:00.000Z"
+            },
+            {
+              "buy": 2,
+              "sell": 2,
+              "neutral": 2,
+              "date": "2026-02-01T00:00:00.000Z"
+            },
+            {
+              "buy": 21,
+              "sell": 2,
+              "neutral": 5,
+              "date": "2026-01-25T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 1,
+              "neutral": 6,
+              "date": "2026-01-18T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 1,
+              "neutral": 2,
+              "date": "2026-01-11T00:00:00.000Z"
+            },
+            {
+              "buy": 6,
+              "sell": 7,
+              "neutral": 5,
+              "date": "2026-01-04T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2025-12-28T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 2,
+              "date": "2025-12-21T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 4,
+              "date": "2025-12-14T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 18,
+              "date": "2025-12-07T00:00:00.000Z"
+            },
+            {
+              "buy": 1,
+              "sell": 0,
+              "neutral": 8,
+              "date": "2025-11-30T00:00:00.000Z"
+            },
+            {
+              "buy": 0,
+              "sell": 0,
+              "neutral": 1,
+              "date": "2025-11-23T00:00:00.000Z"
+            }
+          ],
+          "news": [
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-85-thefly-news",
+              "date": "2026-04-17T14:35:24.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.85%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8798810/allbirds-surges-582-then-drops-31-after-ai-rebrand-pivot",
+              "date": "2026-04-16T19:56:00.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Allbirds Surges 582% Then Drops 31% After AI Rebrand Pivot",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/bullish-flow-in-gamestop-with-shares-up-2-04-thefly-news",
+              "date": "2026-04-16T18:05:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Bullish flow in GameStop with shares up 2.04%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/04/16/retail-traders-pile-into-allbirds-after-odd-ai-pivot-history-shows-it-wont-end-well.html",
+              "date": "2026-04-16T15:47:09.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Retail traders pile into Allbirds after odd AI pivot. History shows it won\u0027t end well",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8796341/insider-sell-mark-robinson-sells-shares-of-gamestop-corp-gme",
+              "date": "2026-04-16T01:01:49.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Insider Sell: Mark Robinson Sells Shares of GameStop Corp (GME)",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/ais-most-dangerous-moment",
+              "date": "2026-04-16T00:34:42.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "AI\u2019s Most Dangerous Moment",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-call-volume-above-normal-and-directionally-bullish-thefly-news",
+              "date": "2026-04-15T14:25:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.thestreet.com/investing/stocks/gamestops-latest-launch-caught-everyone-by-surprise",
+              "date": "2026-04-15T11:37:00.000Z",
+              "siteName": "TheStreet.com",
+              "sentiment": "neutral",
+              "title": "GameStop\u2019s latest launch caught everyone by surprise",
+              "site": "https://www.thestreet.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8792501/gamestop-gme-launches-digital-trading-card-platform-power-packs",
+              "date": "2026-04-14T15:57:41.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Launches Digital Trading Card Platform Power Packs",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-launches-power-packs-for-digital-trading-cards-thefly-news",
+              "date": "2026-04-14T12:20:13.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop launches Power Packs for digital trading cards",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/spacex-could-be-ultimate-meme-stock-investors-should-avoid-unprecedented-ipo",
+              "date": "2026-04-12T11:26:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "SpaceX Could Be the Ultimate Meme Stock. Investors Should Avoid This Unprecedented IPO.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestops-cash-reserves-hit-9-billion-wall-street-analysts-are-skeptical-about-its",
+              "date": "2026-04-12T06:50:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "GameStop\u0027s Cash Reserves Hit $9 Billion, but Wall Street Analysts Are Skeptical About Its Potential",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-13-thefly-news",
+              "date": "2026-04-08T20:10:44.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.13%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-stockpiling-cash-here-are-3-big-moves-company-could-make-2026",
+              "date": "2026-04-08T07:35:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Is Stockpiling Cash. Here Are 3 Big Moves the Company Could Make in 2026.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-reportedly-considering-acquisition-could-be-transformational-business-heres-what",
+              "date": "2026-04-06T11:37:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Is Reportedly Considering an Acquisition That Could be \u0022Transformational\u0022 for the Business. Here\u0027s What We Know.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/carnival-gamestop-c3-ai-arista-lululemon-insider-shake-up",
+              "date": "2026-04-04T13:00:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Carnival, GameStop, C3.ai, Arista, Lululemon Insider Shake-Up",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-insiders-quietly-cash-out-in-twin-stock-moves-insider-trading-news",
+              "date": "2026-04-04T02:03:46.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Insiders Quietly Cash Out in Twin Stock Moves",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-up-0-2-thefly-news",
+              "date": "2026-04-01T16:14:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares up 0.2%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-revenue-down-should-investors-consider-buying-famous-meme-stock-dip",
+              "date": "2026-03-31T18:25:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "positive",
+              "title": "GameStop Revenue Is Down. Should Investors Consider Buying the Famous Meme Stock on the Dip?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-11-thefly-news",
+              "date": "2026-03-27T20:31:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.11%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/27/sony-playstation-5-ps5-price-rise.html",
+              "date": "2026-03-27T14:08:46.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Sony hikes PS5 prices by up to $150 citing \u0027pressures\u0027 in global economy",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/26/stocks-making-the-biggest-moves-midday-meta-bby-app-smg.html",
+              "date": "2026-03-26T16:51:26.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: Meta, Best Buy, AppLovin, Scotts Miracle-Gro and more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/crypto-currents-mara-sells-1-1b-in-bitcoin-to-retire-debt-thefly-news",
+              "date": "2026-03-26T15:45:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Crypto Currents: MARA sells $1.1B in Bitcoin to retire debt",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-swap-position-signals-deal-prep-in-motion-says-gordon-haskett-thefly-news",
+              "date": "2026-03-26T13:55:50.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop swap position signals deal prep \u2018in motion,\u2019 says Gordon Haskett",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-revenue-fell-14-fourth-quarter-here-are-3-more-reasons-investors-should-steer",
+              "date": "2026-03-25T22:26:29.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "GameStop Revenue Fell 14% in the Fourth Quarter. Here Are 3 More Reasons Investors Should Steer Clear of This Meme Stock.",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestops-q4-earnings-prove-the-rise-of-pc-gaming-is-bad-for-gme-stock",
+              "date": "2026-03-25T14:14:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop\u2019s Q4 Earnings Prove the Rise of PC Gaming Is Bad for GME Stock",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1089498/gamestop-posts-mixed-results-for-fiscal-fourth-quarter-1089498.html",
+              "date": "2026-03-25T13:47:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "neutral",
+              "title": "GameStop posts mixed results for fiscal fourth quarter",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8741116/gamestop-revenue-slides-as-digital-shift-deepens",
+              "date": "2026-03-25T12:52:58.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "negative",
+              "title": "GameStop Revenue Slides as Digital Shift Deepens",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740890/decoding-gamestop-corp-gme-a-strategic-swot-insight",
+              "date": "2026-03-25T05:01:01.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "Decoding GameStop Corp (GME): A Strategic SWOT Insight",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/closing-bell-movers-kb-home-slips-on-earnings-miss-thefly-news",
+              "date": "2026-03-24T23:30:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Closing Bell Movers: KB Home slips on earnings miss",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740627/gamestop-gme-reports-earnings-beat-despite-revenue-decline",
+              "date": "2026-03-24T22:55:26.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Earnings Beat Despite Revenue Decline",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740592/gamestop-gme-reports-strong-earnings-with-11b-revenue",
+              "date": "2026-03-24T22:00:20.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Strong Earnings with $1.1B Revenue",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740444/gamestop-gme-reports-strong-q4-earnings-despite-revenue-decline",
+              "date": "2026-03-24T21:59:33.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Strong Q4 Earnings Despite Revenue Decline",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8740434/gamestop-gme-reports-q4-earnings-with-improved-profitability",
+              "date": "2026-03-24T21:56:18.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Reports Q4 Earnings with Improved Profitability",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-posts-higher-profitability-despite-lower-quarterly-sales",
+              "date": "2026-03-24T20:36:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Posts Higher Profitability Despite Lower Quarterly Sales",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-corp-bottom-line-declines-q4",
+              "date": "2026-03-24T20:31:43.000Z",
+              "siteName": "rttnews",
+              "sentiment": "negative",
+              "title": "GameStop Corp. Bottom Line Declines In Q4",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-reports-adjusted-q4-eps-49c-vs-30c-last-year-thefly-news",
+              "date": "2026-03-24T20:14:23.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop reports adjusted Q4 EPS 49c vs. 30c last year",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gme-earnings-gamestop-stock-gains-after-topping-q4-profit-expectations",
+              "date": "2026-03-24T20:09:03.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GME Earnings: GameStop Stock Gains after Topping Q4 Profit Expectations",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-reports-q4-eps-22c-vs-29c-last-year-thefly-news",
+              "date": "2026-03-24T20:06:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop reports Q4 EPS 22c vs. 29c last year",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-down-5-at-21-70-after-q4-results-thefly-news",
+              "date": "2026-03-24T20:05:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop down 5% at $21.70 after Q4 results",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/24/home-depot-makes-another-pro-deal-plus-whats-behind-cornings-big-rally.html",
+              "date": "2026-03-24T18:55:17.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Home Depot makes another pro deal \u2014 plus, what\u0027s behind Corning\u0027s big rally",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-options-imply-6-7-move-in-share-price-post-earnings-thefly-news",
+              "date": "2026-03-24T17:05:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop options imply 6.7% move in share price post-earnings",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8739716/gamestop-gme-options-activity-suggests-bullish-sentiment-ahead-of-q4-report",
+              "date": "2026-03-24T15:58:10.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Options Activity Suggests Bullish Sentiment Ahead of Q4 Report",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/options-volatility-and-implied-earnings-moves-today-march-24-2026",
+              "date": "2026-03-24T12:05:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Options Volatility and Implied Earnings Moves Today, March 24, 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/23/tuesdays-big-stock-stories-whats-likely-to-move-the-market.html",
+              "date": "2026-03-23T23:21:24.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Tuesday\u0027s big stock stories: What\u2019s likely to move the market in the next trading session",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8736730/gamestop-gme-awaits-q4-earnings-amid-ma-speculation",
+              "date": "2026-03-23T21:56:19.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Awaits Q4 Earnings Amid M\u0026A Speculation",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/options-volatility-and-implied-earnings-moves-this-week-march-23-march-27-2026",
+              "date": "2026-03-23T12:00:57.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Options Volatility and Implied Earnings Moves This Week, March 23 \u2013 March 27, 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-will-report-q4-earnings-tomorrow-what-to-expect-from-the-meme-stock",
+              "date": "2026-03-23T05:11:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Will Report Q4 Earnings Tomorrow: What to Expect from the Meme Stock?",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/22/here-are-4-big-things-were-watching-in-the-stock-market-this-week.html",
+              "date": "2026-03-22T22:29:26.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Here are 4 big things we\u0027re watching in the stock market this week",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8734154/gamestop-gme-eyes-major-acquisition-amid-earnings-anticipation",
+              "date": "2026-03-22T15:55:20.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Eyes Major Acquisition Amid Earnings Anticipation",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/pre-earnings/gamestop-corp-gme-q4-earnings-cheat-sheet-pre-earnings-news",
+              "date": "2026-03-22T09:00:18.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Corp (GME) Q4 Earnings Cheat Sheet",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/is-gamestop-stock-gme-a-buy-ahead-of-q4-earnings",
+              "date": "2026-03-20T18:01:29.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Is GameStop Stock (GME) a Buy Ahead of Q4 Earnings?",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-heads-into-q4-earnings-with-strong-cash-and-big-questions",
+              "date": "2026-03-20T08:18:22.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Heads into Q4 Earnings With Strong Cash and Big Questions",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-down-1-99-thefly-news",
+              "date": "2026-03-19T18:06:11.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares down 1.99%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/19/openclaw-demand-in-china-is-driving-up-the-price-of-secondhand-macbooks.html",
+              "date": "2026-03-19T11:02:11.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "OpenClaw demand in China is driving up the price of used MacBooks",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-74-thefly-news",
+              "date": "2026-03-18T18:07:39.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.74%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/opendoor-technologies-stock-down-50-it-finally-time-buy",
+              "date": "2026-03-18T16:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "Opendoor Technologies Stock Is Down 50%. Is It Finally Time to Buy?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/03/18/has-gme-been-a-good-buy-before-earnings",
+              "date": "2026-03-18T10:15:48.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "Has GME been a good buy before earnings?",
+              "site": "https://marketchameleon.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-25-thefly-news",
+              "date": "2026-03-17T17:15:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.25%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-0-11-thefly-news",
+              "date": "2026-03-16T16:10:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 0.11%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/16/oil-crude-iran-war-retailers-meme.html",
+              "date": "2026-03-16T08:02:05.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Oil\u2019s war-driven volatility pulls in record retail money, fueling \u0027meme-style\u0027 trading",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/how-much-lower-can-opendoor-technologies-stock-go",
+              "date": "2026-03-14T12:01:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "How Much Lower Can Opendoor Technologies Stock Go?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.zacks.com/commentary/2883354/gamestop-s-second-act-a-stroke-of-luck-a-hoard-of-cash",
+              "date": "2026-03-12T20:55:00.000Z",
+              "siteName": "Zacks",
+              "sentiment": "positive",
+              "title": "GameStop\u0027s Second Act: A Stroke of Luck \u0026 a Hoard of Cash",
+              "site": "https://www.zacks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/03/11/microsoft-plans-to-ship-prototype-of-next-xbox-to-developers-in-2027.html",
+              "date": "2026-03-11T18:30:41.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Microsoft plans to ship prototype of next Xbox console to developers in 2027",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-up-0-9-thefly-news",
+              "date": "2026-03-11T14:15:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares up 0.9%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-01-thefly-news",
+              "date": "2026-03-09T17:30:37.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.01%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/insiders-bullish-certain-holdings-buzz-1",
+              "date": "2026-03-09T13:38:35.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Insiders Bullish on Certain Holdings of BUZZ",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/notable-tuesday-option-activity-corz-gme-hrow",
+              "date": "2026-03-03T20:20:35.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Notable Tuesday Option Activity: CORZ, GME, HROW",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.economies.com/stocks/united-states-analysis/gamestop-price-surrounded-with-positive-pressures---forecast-today---03-03-2026-125262",
+              "date": "2026-03-03T12:32:12.000Z",
+              "siteName": "Economies.com",
+              "sentiment": "positive",
+              "title": "Gamestop price surrounded with positive pressures - Forecast today - 03-03-2026",
+              "site": "https://www.economies.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shareslittle-changed-thefly-news",
+              "date": "2026-03-02T19:20:32.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shareslittle changed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/berkshire-hathaways-last-buys-warren-buffett-ceo",
+              "date": "2026-03-02T15:41:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "neutral",
+              "title": "Berkshire Hathaway\u0027s Last Buys With Warren Buffett as CEO",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/american-bitcoin-bleeds-59-million-as-the-trump-familys-crypto-bet-hits-a-wall",
+              "date": "2026-02-26T14:32:45.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "American Bitcoin Bleeds $59 Million as the Trump Family\u2019s Crypto Bet Hits a Wall",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/you-wont-believe-what-most-searched-stocks-are",
+              "date": "2026-02-26T04:29:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "You Won\u0027t Believe What the Most Searched Stocks Are",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-1-59-thefly-news",
+              "date": "2026-02-24T19:20:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 1.59%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/notable-monday-option-activity-gme-okta-asth",
+              "date": "2026-02-23T20:32:11.000Z",
+              "siteName": "BNK Invest",
+              "sentiment": "neutral",
+              "title": "Notable Monday Option Activity: GME, OKTA, ASTH",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/21/hasbro-vs-mattel-toy-industry-pressures-make-digital-the-star.html",
+              "date": "2026-02-21T13:00:01.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Under mounting toy pressures, Hasbro has a secret sauce that Mattel hasn\u0027t matched",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-1-53-thefly-news",
+              "date": "2026-02-20T19:35:20.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 1.53%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8607958/gamestops-gme-options-activity-highlights-mixed-sentiment",
+              "date": "2026-02-11T22:07:10.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "neutral",
+              "title": "GameStop\u0027s (GME) Options Activity Highlights Mixed Sentiment",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/mixed-options-sentiment-in-gamestop-with-shares-down-2-52-thefly",
+              "date": "2026-02-11T21:31:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Mixed options sentiment in GameStop with shares down 2.52%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/circana-projects-u-s-video-game-industry-spending-to-rise-3-to-62-8b-in-2026-thefly",
+              "date": "2026-02-11T17:55:42.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Circana projects U.S. video game industry spending to rise 3% to $62.8B in 2026",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-down-1-74-thefly",
+              "date": "2026-02-09T19:35:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares down 1.74%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/05/silver-resumes-its-slide-plunging-12percent-after-short-lived-rebound.html",
+              "date": "2026-02-05T04:53:31.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Silver resumes its slide, plunging 13%, after short-lived rebound",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8582320/gamestop-gme-faces-impact-from-bitcoin-valuation-drop",
+              "date": "2026-02-04T17:56:54.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "negative",
+              "title": "GameStop (GME) Faces Impact from Bitcoin Valuation Drop",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/03/gamestop-in-2026-how-silver-market-has-morphed-into-meme-trading-.html",
+              "date": "2026-02-03T04:36:02.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Is silver a meme trade? How the metal became \u0027GameStop in 2026\u0027",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/02/02/store-openings-and-closures-2026-dollar-general-aldi-gamestop.html",
+              "date": "2026-02-02T22:32:20.000Z",
+              "siteName": "CNBC",
+              "sentiment": "negative",
+              "title": "Here are the retailers with the most store openings and closures planned for 2026",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8574741/gamestop-gme-eyes-major-ma-moves-under-ceo-cohen",
+              "date": "2026-02-02T19:55:46.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Eyes Major M\u0026A Moves Under CEO Cohen",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8574146/gamestop-gme-surges-amid-speculation-on-ryan-cohens-ma-strategy",
+              "date": "2026-02-02T15:58:15.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Surges Amid Speculation on Ryan Cohen\u0027s M\u0026A Strategy",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8570627/gamestop-gme-eyes-major-acquisition-to-transform-future",
+              "date": "2026-01-31T14:55:49.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Eyes Major Acquisition to Transform Future",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/ibm-pg-gamestop-crispr-agnc-insider-moves-exposed",
+              "date": "2026-01-31T13:00:41.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "IBM, P\u0026G, GameStop, Crispr, AGNC: Insider Moves Exposed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-ceo-tells-cnbc-company-seeking-very-big-acquisition-thefly",
+              "date": "2026-01-30T19:55:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop CEO tells CNBC company seeking \u2018very big\u2019 acquisition",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/30/gamestop-ceo-ryan-cohen-targets-consumer-mega-deal.html",
+              "date": "2026-01-30T19:36:21.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "GameStop\u0027s Ryan Cohen eyes \u0027very big\u0027 consumer megadeal that could increase company\u0027s value tenfold",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/morning-news-wrap-up-fridays-biggest-stock-market-stories-jan-30th",
+              "date": "2026-01-30T18:00:43.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning News Wrap-Up: Friday\u2019s Biggest Stock Market Stories!",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/30/retail-investors-meme-stocks-gamestop-wall-street.html",
+              "date": "2026-01-30T17:53:24.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "The hottest retail investor picks since the meme stock craze shook up Wall Street",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/midday-fly-by-warsh-nominated-for-fed-chair-apple-reports-q1-beat-thefly",
+              "date": "2026-01-30T17:01:13.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Midday Fly By: Warsh nominated for Fed chair, Apple reports Q1 beat",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-jumps-as-ryan-cohen-eyes-massive-deal-to-escape-meme-stock-past",
+              "date": "2026-01-30T16:14:45.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Jumps as Ryan Cohen Eyes Massive Deal to Escape Meme-Stock Past",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-call-volume-above-normal-and-directionally-bullish-thefly-4",
+              "date": "2026-01-30T15:05:18.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop call volume above normal and directionally bullish",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-ceo-looking-at-major-acquisition-of-publicly-traded-company-wsj-says-thefly",
+              "date": "2026-01-30T11:26:15.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop CEO looking at major acquisition of publicly traded company, WSJ says",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/crypto-currents-tech-giants-and-regulators-shape-digital-asset-infrastructure-thefly",
+              "date": "2026-01-29T18:21:34.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Crypto Currents: Tech giants and regulators shape digital asset infrastructure",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/29/gamestop-meme-stocks-retail-investors-wall-street-young-investors.html",
+              "date": "2026-01-29T14:54:30.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "GameStop mania fed off investor angst \u2014 unease that continues to fuel \u0027gamblifying\u0027 of investing",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.businessinsider.com/gamestop-stock-business-michael-burry-investment-bull-case-ryan-cohen-2026-1",
+              "date": "2026-01-28T10:40:01.000Z",
+              "siteName": "Markets Insider",
+              "sentiment": "positive",
+              "title": "Now that Michael Burry is buying in, is it finally time to start taking GameStop seriously?",
+              "site": "https://www.businessinsider.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/27/5-things-to-know-before-the-stock-market-opens.html",
+              "date": "2026-01-27T13:30:31.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "Uncle Sam\u0027s rare earth stake, Nike layoffs, five years of meme stocks and more in Morning Squawk",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/27/gamestop-meme-stocks-retail-investors-wall-street.html",
+              "date": "2026-01-27T11:21:36.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Five years after the GameStop mania, retail investors have become a force Wall Street can\u2019t ignore",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-insider-just-made-a-bold-move-on-wall-street-insider-trading-2",
+              "date": "2026-01-27T02:01:27.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Insider Just Made a Bold Move on Wall Street",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.businessinsider.com/gamestop-stock-michael-burry-big-short-meme-stocks-gme-amc-2026-1",
+              "date": "2026-01-26T20:34:49.000Z",
+              "siteName": "Markets Insider",
+              "sentiment": "positive",
+              "title": "Michael Burry says he\u0027s been buying GameStop shares, and it\u0027s not a bet on more meme-stock mania",
+              "site": "https://www.businessinsider.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/michael-burry-goes-all-in-on-gamestop-gme-heres-what-it-means-for-investors",
+              "date": "2026-01-26T18:47:16.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Michael Burry Goes All In on GameStop (GME). Here\u2019s What It Means for Investors",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/26/gamestop-shares-move-higher-after-michael-burry-says-hes-been-buying-the-stock.html",
+              "date": "2026-01-26T17:51:36.000Z",
+              "siteName": "CNBC",
+              "sentiment": "positive",
+              "title": "GameStop shares move higher after Michael Burry says he\u0027s been buying the stock",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/26/stocks-making-the-biggest-moves-midday-gme-bah-cvi-crwv-.html",
+              "date": "2026-01-26T17:45:06.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: GameStop, Booz Allen, CVR Energy, CoreWeave \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552188/gamestop-gme-rises-7-following-michael-burrys-endorsement",
+              "date": "2026-01-26T17:30:08.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Rises 7% Following Michael Burry\u0027s Endorsement",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552182/gamestop-gme-shares-climb-following-michael-burrys-investment",
+              "date": "2026-01-26T17:27:55.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Shares Climb Following Michael Burry\u0027s Investment",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.gurufocus.com/news/8552180/gamestop-gme-sees-stock-surge-following-investor-support",
+              "date": "2026-01-26T17:27:03.000Z",
+              "siteName": "GuruFocus News",
+              "sentiment": "positive",
+              "title": "GameStop (GME) Sees Stock Surge Following Investor Support",
+              "site": "https://www.gurufocus.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/catalyst/why-gamestop-stock-is-suddenly-surging-again",
+              "date": "2026-01-26T17:20:40.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Why GameStop Stock Is Suddenly Surging Again",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-jumps-after-michael-burry-announces-long-term-position-thefly",
+              "date": "2026-01-26T17:15:23.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop jumps after Michael Burry announces \u2018long-term\u2019 position",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-surges-after-michael-burry-reveals-hes-buying-shares",
+              "date": "2026-01-26T17:14:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Surges after Michael Burry Reveals He\u2019s Been Buying Shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-rallies-after-michael-burry-announces-long-position-thefly",
+              "date": "2026-01-26T17:10:30.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop rallies after Michael Burry announces long position",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-jumps-7-to-24-66-after-michael-burry-says-buying-shares-thefly",
+              "date": "2026-01-26T17:05:31.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop jumps 7% to $24.66 after Michael Burry says buying shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/ceo-ryan-cohen-just-bought-10-million-gamestop-stock-it-time-give-meme-stock-another-look",
+              "date": "2026-01-25T01:20:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "CEO Ryan Cohen Just Bought $10 Million of GameStop Stock. Is it Time to Give This Meme Stock Another Look?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/gamestop-soars-as-ryan-cohen-doubles-down",
+              "date": "2026-01-24T14:02:42.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Soars as Ryan Cohen Doubles Down",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/costco-strategy-snap-delta-gamestop-insider-moves-exposed",
+              "date": "2026-01-24T13:00:22.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Costco, Strategy, Snap, Delta, GameStop: Insider Moves Exposed",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/top-gamestop-executive-makes-bold-multimillion-dollar-move-insider-trading",
+              "date": "2026-01-23T02:02:02.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "Top GameStop Executive Makes Bold Multimillion-Dollar Move",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/22/stocks-making-the-biggest-moves-midday-ge-pg-ntrs-meta.html",
+              "date": "2026-01-22T17:57:42.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: GE Aerospace, Procter \u0026 Gamble, Northern Trust, Meta \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/u-s-video-game-spending-rose-3-y-y-in-december-says-circana-thefly",
+              "date": "2026-01-22T17:01:17.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "U.S. video game spending rose 3% y/y in December, says Circana",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/morning-movers-abbott-and-mccormick-sink-following-fourth-quarter-results-thefly",
+              "date": "2026-01-22T13:55:34.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning Movers: Abbott and McCormick sink following fourth quarter results",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/22/stocks-making-the-biggest-moves-premarke-.html",
+              "date": "2026-01-22T12:40:23.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves premarket: Procter \u0026 Gamble, Mobileye, McCormick, GameStop \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/insider-trading/gamestop-director-makes-bold-new-bet-on-the-companys-future-insider-trading",
+              "date": "2026-01-22T02:01:59.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Director Makes Bold New Bet on the Company\u2019s Future",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-chairman-ryan-cohen-buys-additional-500k-shares-thefly",
+              "date": "2026-01-21T21:30:54.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop chairman Ryan Cohen buys additional 500K shares",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/morning-news-wrap-up-wednesdays-biggest-stock-market-stories-jan-21st",
+              "date": "2026-01-21T17:18:55.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning News Wrap-Up: Wednesday\u2019s Biggest Stock Market Stories!",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-is-expected-to-close-470-stores-by-end-of-january",
+              "date": "2026-01-21T17:07:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop (GME) Is Expected to Close 470 Stores by End of January",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-surges-on-ceo-ryan-cohens-massive-share-purchase",
+              "date": "2026-01-21T13:59:57.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Surges on CEO Ryan Cohen\u2019s Massive Share Purchase",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/mcdonalds-delta-rocket-lab-gamestop-applied-digital-insider-shock",
+              "date": "2026-01-17T13:01:19.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "McDonald\u2019s, Delta, Rocket Lab, GameStop, Applied Digital Insider Shock",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/game-on-gta-vi-delay-rumors-spread-despite-no-reporting-thefly",
+              "date": "2026-01-13T17:31:08.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Game On: \u2018GTA VI\u2019 delay rumors spread despite no reporting",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-0-31-thefly",
+              "date": "2026-01-13T17:25:24.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 0.31%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-stuck-in-neutral-as-sluggish-execution-takes-its-toll",
+              "date": "2026-01-13T00:50:00.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Stock (GME) \u2018Stuck in Neutral\u2019 as Sluggish Execution Takes Its Toll",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/weekend-updates/snowflake-caterpillar-gamestop-viking-sunrun-insider-shake-up",
+              "date": "2026-01-10T13:00:39.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "Snowflake, Caterpillar, GameStop, Viking, Sunrun Insider Shake-Up",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-closes-hundreds-of-stores-polygon-reports-thefly",
+              "date": "2026-01-09T17:35:09.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop closes hundreds of stores, Polygon reports",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/will-latest-ceo-pay-package-rescue-gamestop-stock",
+              "date": "2026-01-09T08:05:00.000Z",
+              "siteName": "The Motley Fool",
+              "sentiment": "negative",
+              "title": "Will the Latest CEO Pay Package Rescue GameStop Stock?",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-seeks-shareholder-approval-for-ryan-cohen-award",
+              "date": "2026-01-08T22:49:21.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Seeks Shareholder Approval for Ryan Cohen Award",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-stock-gme-rallies-ceo-pay-news-isnt-the-only-trigger",
+              "date": "2026-01-08T03:59:06.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop Stock (GME) Rallies \u2014 CEO Pay News Isn\u2019t the Only Trigger",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.nasdaq.com/articles/gamestop-ties-ryan-cohens-pay-100-bln-market-cap-bet",
+              "date": "2026-01-07T22:30:36.000Z",
+              "siteName": "rttnews",
+              "sentiment": "negative",
+              "title": "GameStop Ties Ryan Cohen\u0027s Pay To A $100 Bln Market Cap Bet",
+              "site": "https://www.nasdaq.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1085275/dow-falls-s-p-holds-steady-as-adp-payrolls-fall-short-of-estimates-1085275.html",
+              "date": "2026-01-07T19:42:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "positive",
+              "title": "Dow falls, S\u0026P holds steady as ADP payrolls fall short of estimates",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.economies.com/stocks/united-states-analysis/gamestop-price-tries-to-vent-off-oversold-saturation---forecast-today---07-01-2026-123917",
+              "date": "2026-01-07T18:29:32.000Z",
+              "siteName": "Economies.com",
+              "sentiment": "negative",
+              "title": "Gamestop price tries to vent off oversold saturation - Forecast today - 07-01-2026",
+              "site": "https://www.economies.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/moderately-bullish-activity-in-gamestop-with-shares-up-3-85-thefly",
+              "date": "2026-01-07T18:15:48.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Moderately bullish activity in GameStop with shares up 3.85%",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/stocks-making-the-biggest-moves-midday-deck-amgn-wdc.html",
+              "date": "2026-01-07T17:20:08.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves midday: Deckers Outdoor, Amgen, Western Digital, Ventyx Biosciences \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.proactiveinvestors.com/companies/news/1085290/gamestop-shares-jump-as-35b-ceo-pay-plan-unveiled-1085290.html",
+              "date": "2026-01-07T16:50:00.000Z",
+              "siteName": "Proactive Investors",
+              "sentiment": "positive",
+              "title": "GameStop shares jump as $35B CEO pay plan unveiled",
+              "site": "https://www.proactiveinvestors.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/ryan-cohen-could-be-in-for-a-big-payday-but-he-has-to-grow-meme-darling-gamestop-to-100-billion.html",
+              "date": "2026-01-07T14:12:57.000Z",
+              "siteName": "CNBC",
+              "sentiment": "negative",
+              "title": "Ryan Cohen could be in for a big payday, but he has to grow meme darling GameStop to $100 billion",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/morning-movers-gamestop-up-after-granting-stock-option-award-to-cohen-thefly",
+              "date": "2026-01-07T14:00:25.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "Morning Movers: GameStop up after granting stock option award to Cohen",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.cnbc.com/2026/01/07/stocks-making-the-biggest-moves-premarket-mbly-gme-cvx.html",
+              "date": "2026-01-07T12:22:50.000Z",
+              "siteName": "CNBC",
+              "sentiment": "neutral",
+              "title": "Stocks making the biggest moves premarket: Mobileye, GameStop, Chevron \u0026 more",
+              "site": "https://www.cnbc.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/company-announcements/gamestop-grants-ryan-cohen-performance-based-stock-option-package",
+              "date": "2026-01-07T11:47:33.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "neutral",
+              "title": "GameStop Grants Ryan Cohen Performance-Based Stock Option Package",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/gamestop-gme-turns-ceo-pay-into-a-long-term-bet-on-a-100-billion-future",
+              "date": "2026-01-07T11:38:21.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "negative",
+              "title": "GameStop (GME) Turns CEO Pay Into a Long-Term Bet on a $100 Billion Future",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://www.tipranks.com/news/the-fly/gamestop-announces-long-term-performance-award-for-chairman-ceo-ryan-cohen-thefly",
+              "date": "2026-01-07T11:26:28.000Z",
+              "siteName": "TipRanks News",
+              "sentiment": "positive",
+              "title": "GameStop announces long-term performance award for chairman, CEO Ryan Cohen",
+              "site": "https://www.tipranks.com"
+            },
+            {
+              "link": "https://marketchameleon.com/Blogpost/2026/01/07/gamestop-ceo-pay-aligned-100-billion-growth-performance-milestones",
+              "date": "2026-01-07T07:07:00.000Z",
+              "siteName": "Market Chameleon",
+              "sentiment": "neutral",
+              "title": "GameStop Aligns CEO Pay with $100 Billion Growth Target: Performance Milestones Laid Out in Bold New Award",
+              "site": "https://marketchameleon.com"
+            }
+          ],
+          "keyPoints": [
+            {
+              "sentiment": "bullish",
+              "title": "Business Ventures",
+              "description": "GameStop\u0027s entry into the trading card business seems to be the only recent business venture to see modest success."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Category Growth",
+              "description": "The \u0027collectibles\u0027 category grew by 15% in Q4, despite an overall sales decline of 28% year-over-year."
+            },
+            {
+              "sentiment": "bullish",
+              "title": "Profitability",
+              "description": "GameStop impressed with a rare operating profit for its holiday quarter, despite sharply lower revenue."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Market Strategy",
+              "description": "In contrast, its NFT marketplace strategy has struggled to gain traction."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Revenue Decline",
+              "description": "Revenue continues to fall dramatically year-over-year as GameStop closes stores and more games are sold digitally."
+            },
+            {
+              "sentiment": "bearish",
+              "title": "Stock Valuation",
+              "description": "The company\u2019s shares trade at 2.4x cash while its operations continue to lose money."
+            }
+          ]
+        }
+      }
+    ],
+    "experts_aggregate": [
+      {
+        "_id": "analyst",
+        "_u": {
+          "i": "2025-01-08T16:18:35.311Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 12243
+      },
+      {
+        "_id": "blogger",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 16229
+      },
+      {
+        "_id": "hedgeFund",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.245Z"
+        },
+        "total": 487
+      },
+      {
+        "_id": "insider",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-11T00:31:04.244Z"
+        },
+        "total": 107104
+      },
+      {
+        "_id": "user",
+        "_u": {
+          "i": "2025-01-08T16:18:35.312Z",
+          "u": "2026-05-12T15:00:29.324Z"
+        },
+        "bestTotal": 172377,
+        "total": 861888,
+        "expertAgeStats": {
+          "old": {
+            "performance": {
+              "averagePeRatio": 16.222353,
+              "beta": 2.1215434736371916,
+              "dividendYield": 0.040170651711990524
+            }
+          },
+          "middleAged": {
+            "performance": {
+              "averagePeRatio": 18.99162,
+              "beta": 5.092467757792563,
+              "dividendYield": 0.0492727040513552
+            }
+          },
+          "young": {
+            "performance": {
+              "averagePeRatio": 28.504598,
+              "beta": -3.8047311979119356,
+              "dividendYield": 0.04746159271222699
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ticker": "GME"
+}

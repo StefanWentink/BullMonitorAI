@@ -25,6 +25,7 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
     protected readonly IHttpClientFactory _httpClientFactory;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
     private readonly Queue<DateTime> _requestTimestamps = new();
+    private DateTime _lastRequestTime;
 
     protected readonly TOptions Options;
     protected readonly ILogger Logger;
@@ -62,7 +63,20 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
                 if (delay > TimeSpan.Zero)
                     waitTime = delay;
             }
+            else if (Options.MaxRequestsPerMinute < 60 && _lastRequestTime != default)
+            {
+                // Even-spacing: distribute requests evenly across the minute window
+                // instead of bursting all MaxRequestsPerMinute at once.
+                // Only applied when rate limit is under 60/min — at higher rates the
+                // sliding-window check above is sufficient and spacing adds latency.
+                // e.g. MaxRequestsPerMinute=4 → min 15s between requests.
+                var minInterval = TimeSpan.FromMinutes(1.0 / Options.MaxRequestsPerMinute);
+                var sinceLast = now - _lastRequestTime;
+                if (sinceLast < minInterval)
+                    waitTime = minInterval - sinceLast;
+            }
 
+            _lastRequestTime = now;
             _requestTimestamps.Enqueue(now);
         }
         finally
@@ -73,8 +87,8 @@ public abstract class ExternalDataProviderBase<TOptions> : IExternalDataProvider
 
         if (waitTime.HasValue)
         {
-            Logger.LogWarning(
-                "{Provider} rate limit reached — waiting {WaitMs:F0} ms before next request",
+            Logger.LogDebug(
+                "{Provider} rate limiting — waiting {WaitMs:F0} ms before next request",
                 ProviderName, waitTime.Value.TotalMilliseconds);
             await Task.Delay(waitTime.Value, cancellationToken);
         }

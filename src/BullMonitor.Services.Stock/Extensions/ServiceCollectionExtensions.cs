@@ -12,7 +12,8 @@ namespace BullMonitor.Services.Stock.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers stock import services following Dependency Inversion Principle
+    /// Registers all stock import services — requires mining providers to be registered first.
+    /// Used by SyncWorker.
     /// </summary>
     public static IServiceCollection AddStockServices(
         this IServiceCollection services,
@@ -39,6 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISectorIndustrySyncService, SectorIndustrySyncService>();
         services.AddSingleton<IEdgarFundamentalsImportService, EdgarFundamentalsImportService>();
         services.AddSingleton<IFinvizSnapshotImportService, FinvizSnapshotImportService>();
+        services.AddSingleton<ISnapshotCompactionService, SnapshotCompactionService>();
 
         services.AddHttpClient();
 

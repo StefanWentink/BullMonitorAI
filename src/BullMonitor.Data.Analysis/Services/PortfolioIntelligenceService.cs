@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using BullMonitor.Data.Abstractions.Commands;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Enums;
@@ -26,7 +25,6 @@ internal sealed class PortfolioIntelligenceService(
     IEntityQueryService<Stock> StockQuery,
     IStockAnalysisService AnalysisService,
     IStockScoreHistoryQueryService ScoreHistoryQuery,
-    IEnumerable<IScoreContributor> Contributors,
     IOptions<StockAnalysisOptions> Options)
     : IPortfolioIntelligenceService
 {
@@ -374,34 +372,14 @@ internal sealed class PortfolioIntelligenceService(
     }
 
     /// <summary>
-    /// Runs the ScoreAnomaly contributor (if registered) for each stock in <paramref name="stockIds"/>.
-    /// Returns a map of StockId → anomaly score (0–100). Missing entries = contributor absent or
-    /// insufficient history.
+    /// Anomaly detection disabled (May 2026) — ML contributors removed due to F1 ≈ 0.
+    /// Returns empty map; callers handle missing entries gracefully.
+    /// See BACKLOG.md E-07 for unblock conditions.
     /// </summary>
-    private async Task<Dictionary<int, double>> GetAnomalyScoresAsync(
+    private static Task<Dictionary<int, double>> GetAnomalyScoresAsync(
         IReadOnlyList<int> stockIds,
-        CancellationToken cancellationToken)
-    {
-        var anomalyContributor = Contributors.FirstOrDefault(c => c.Name == "ScoreAnomaly");
-        if (anomalyContributor is null) return [];
-
-        var results = new ConcurrentDictionary<int, double>();
-
-        // Run anomaly detection per position — each call hits the DB for that stock's history.
-        // For small portfolios (typical: ≤30 positions) this is acceptable.
-        var tasks = stockIds.Select(async stockId =>
-        {
-            // Build a minimal StockAnalysisData stub — ScoreAnomalyContributor only reads
-            // history via IStockScoreHistoryQueryService; it does not use other StockAnalysisData fields.
-            var stub = new StockAnalysisData { Stock = new() { Id = stockId, Symbol = "", Name = "" } };
-            var result = await anomalyContributor.ComputeAsync(stub, cancellationToken);
-            if (result is not null)
-                results[stockId] = result.Score;
-        });
-
-        await Task.WhenAll(tasks);
-        return new Dictionary<int, double>(results);
-    }
+        CancellationToken cancellationToken) =>
+        Task.FromResult<Dictionary<int, double>>([]);
 
     private static (List<string> ExitSignals, List<string> WatchSignals) EvaluateThesis(
         Models.StockSummaryResult? summary,

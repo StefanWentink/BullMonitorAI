@@ -13,7 +13,7 @@
 | **E-03** | PT development — single source of truth | SCR | 🟡 Med | M | Low | ✅ Done | — |
 | **E-04** | Better alternatives — multi-factor comparison | SCR | 🟡 Med | M | Low | New | E-01, E-02 |
 | **E-06** | Historical backtesting framework | VAL | 🔴 High | L | Med | New | ≥6mo history | → [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md) |
-| **E-07** | ML model training & validation | VAL | 🔴 High | XL | High | New | E-06 | → [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md) |
+| **E-07** | ML model training & validation | VAL | 🔴 High | XL | High | Blocked (F1 ≈ 0) | E-06 | → [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md) |
 | **E-09** | Watchlist with entry targets | FUN | 🟡 Med | S | Low | New | — |
 | **E-10** | Price alert / notification integration | FUN | 🟡 Med | M | Med | New | — |
 | **E-11** | Stop-loss / profit protection reminders | FUN | 🟡 Med | S | Low | New | — |
@@ -28,6 +28,7 @@
 | **E-21** | Orleans / actor-based architecture | ARC | 🟢 Low | XL | High | New | E-18 |
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | Low | New | — |
 | **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | Low | New | — |
+| **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | Low | New | — |
 
 ### Parked
 
@@ -194,21 +195,26 @@ All three become the single source of truth for scoring, detail panels, and char
 ---
 
 ### E-07. ML Model Training & Validation
-**Type**: VAL | **Impact**: High | **Effort**: XL | **Risk**: High | **Status**: New
+**Type**: VAL | **Impact**: High | **Effort**: XL | **Risk**: High | **Status**: Blocked (F1 ≈ 0 — models unusable)
 
 > **Full detail**: [docs/ML/ML_BACKLOG.md](docs/ML/ML_BACKLOG.md)
 
-**Key stories**:
-1. **ML-01**: Scenario enable/disable in config (skip stale strategies without deleting code/models).
-2. **ML-02a/b/c**: Breakout detectors — single-week explosive rise (25%+), two-week sustained rise (35%+), consecutive-up-day streak (8+). All exclude stocks < $10.
-3. **ML-03**: Pre-breakout signal analysis — feature importance + statistical profile of what precedes breakouts.
-4. **ML-04–06**: Suggested extensions — reversal detector, sector-relative breakout, volume-confirmed breakout.
+**Blocker — May 2026 Retrain Analysis**:
+All models were retrained (except explosive gains). The conclusion is that **ML currently provides near-zero practical value**:
 
-**Acceptance criteria**:
-- [ ] Per-scenario enable/disable via config (ML-01)
-- [ ] At least one breakout model trained with walk-forward AUC > 0.55
-- [ ] Pre-breakout feature importance report generated
-- [ ] Backtest proves positive contribution before weight > 0.10
+1. **F1 scores are catastrophically low** — the best outperformer model (AUC 0.771) has F1 = 0.0025, meaning it predicts "negative" for virtually every stock. The models exploit class imbalance (pos% 0.2–3.8%) rather than learning signal. A model that never predicts a positive outcome is useless for stock picking.
+2. **AUC is misleading** — with 96–99% negatives, AUC inflates from the massive true-negative pool. PR-AUC (precision-recall) would be the honest metric and is likely very low.
+3. **The few models that fire are marginal** — drawdown_risk (F1 0.099), conviction_decay (F1 0.052), streaks (F1 0.04) at least produce some positives but with likely very low precision.
+4. **No live validation loop** exists to prove whether positive predictions translate into actual returns.
+
+**ML was removed from the scoring engine** to stop injecting noise. The infrastructure (pipeline, features, registry, contributors) is preserved for when the blockers are resolved.
+
+**Unblock conditions**:
+- [ ] Fix class imbalance (SMOTE, upweighting, lower thresholds to 10–20% pos%, or switch to ranking objective)
+- [ ] Add PR-AUC to sidecar metrics as primary quality gate instead of ROC-AUC
+- [ ] Add live validation loop: track predictions vs outcomes over rolling 28d windows
+- [ ] E-06 backtesting framework in place to validate ML contribution empirically
+- [ ] At least one model achieves F1 ≥ 0.10 AND PR-AUC ≥ 0.15 before re-integration
 
 ---
 
@@ -412,6 +418,98 @@ On hold. EOD is the current decision horizon. Revisit if sell-signal automation 
 - [ ] Insider buy intensity scored
 - [ ] Cluster buy detection implemented
 - [ ] Distinct from existing InsiderSellPressure (not double-counted)
+
+---
+
+### E-24. Weekly Compaction of Snapshot Tables
+**Type**: TEC | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
+
+**Problem**: `TipRanksRating` and `ZacksRating` snapshots are stored daily (when synced), but within a single week the values barely change. For historical weeks this creates 5–7 near-identical rows per stock per week with no analytical value. It clutters the database and makes weekly-granularity queries more complex than necessary.
+
+**Proposal**: For each completed week (Monday–Sunday), keep only the first record of that week and set its date to the Monday. Drop the rest. The current (running) week is never compacted — all daily records are preserved until the week completes.
+
+**Tradeoff acknowledged**: Setting the date to Monday when the actual first record was e.g. Wednesday is a small temporal lie (max 4 days). This is negligible for weekly analysis and the query cleanliness benefit outweighs it.
+
+**Scope sketch**:
+- Compaction job: runs once per week (e.g. Monday morning) for the *previous* week only.
+- For each stock in the previous week: find the earliest snapshot, update its date to Monday, delete the rest.
+- Never touches the current week.
+- Run as a one-time migration for all historical weeks, then scheduled weekly going forward.
+- Consider adding a `IsCompacted` flag or audit log so the operation is idempotent.
+
+**Tables affected**:
+- `TipRanksRating` (daily snapshots)
+- `ZacksRating` (daily snapshots, when synced)
+
+**Implementation approach**:
+
+The approach follows the existing QueryService pattern — no raw SQL, no EF bulk hacks. Both `TipRanksRating` and `ZacksRating` get the same treatment.
+
+**Step 1 — QueryService: discover weeks with work**
+
+Add to `TipRanksQueryService` and `ZacksQueryService`:
+
+```csharp
+Task<List<DateOnly>> GetNonMondayDatesExcludingCurrentWeek(CancellationToken cancellationToken);
+```
+
+Returns `SELECT DISTINCT Date FROM [Table] WHERE DATEPART(dw, Date) != 2 AND Date < @thisMonday`.
+Lightweight call — just dates, no joins. The result tells us which weeks have rows to compact.
+Group the dates by ISO week to get the set of mondays that need processing.
+
+**Step 2 — QueryService: get compactable records for a week**
+
+```csharp
+Task<List<CompactionCandidate>> GetCompactionCandidates(
+    DateOnly weekMonday, CancellationToken cancellationToken);
+```
+
+Where `CompactionCandidate` is:
+```csharp
+record CompactionCandidate(int StockId, List<(Guid Id, DateOnly Date)> Records);
+```
+
+Query: all records in `[monday, monday+7)`, grouped by StockId, **but only groups that have at least one non-Monday date**. Return the Id + Date pairs per stock.
+
+**Step 3 — CompactionService: simple decision tree**
+
+For each `CompactionCandidate` (per stock per week):
+1. If any record is already on Monday → **keep that one**, delete all others.
+2. If none is on Monday → **update the earliest record's Date to Monday**, delete all others.
+
+This is a straightforward EF operation per week: load the Ids, call `Remove` on the extras, `Update` the keeper if needed, `SaveChanges` once per week batch.
+
+**Step 4 — Orchestration**
+
+`SnapshotCompactionService` in `BullMonitor.Services.Stock`:
+- `CompactAll(CancellationToken)` — calls Step 1 to discover weeks, then loops Step 2 + Step 3 per week.
+- `CompactPreviousWeek(CancellationToken)` — shortcut: only processes last week's Monday.
+
+Endpoints in SyncWorker:
+- `POST /sync/compact-snapshots` — fires `CompactPreviousWeek`.
+- `POST /sync/compact-snapshots/all` — fires `CompactAll` (one-time historical cleanup).
+
+**Design notes**:
+- No auto-schedule initially. Trigger manually or via GitHub Actions cron.
+- Idempotent: Step 1 returns nothing when all dates are already Monday → no-op.
+- Logs rows deleted/updated per table per week for audit.
+- Current week is excluded at the query level (Step 1 filter: `Date < @thisMonday`).
+- We continue syncing daily — compaction is a retroactive storage optimization only.
+
+**Why this approach over raw SQL**:
+- Stays within QueryService conventions (testable, consistent with codebase).
+- Step 1 is cheap (distinct dates only), Step 2 loads only the compactable subset.
+- EF delete/update for a single week is a small batch (~stocks × ~5 rows = manageable).
+- No raw SQL maintenance burden, no bypassing change tracking for a non-performance-critical job.
+
+**Acceptance criteria**:
+- [ ] Compaction job implemented for completed weeks only
+- [ ] Historical one-time compaction runs successfully
+- [ ] Current week is never touched
+- [ ] Weekly granularity queries become simpler (GROUP BY week → direct Monday lookup)
+- [ ] No data loss for the running week
+- [ ] Dry-run mode available for initial validation
+- [ ] Rows-deleted logged per table per week
 
 ---
 

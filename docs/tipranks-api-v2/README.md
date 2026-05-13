@@ -1,5 +1,14 @@
 # Tipranks.com API
 
+## Related Documents
+
+- [**CATALOG.md**](CATALOG.md) — Full endpoint field catalog with BullMonitor usage status
+- [**PROBE-ASSESSMENT.md**](PROBE-ASSESSMENT.md) — Complete verified inventory of all 27 tabs (81 probes, 3 symbols)
+- [**TIMESERIES-EXPANSION-BACKLOG.md**](TIMESERIES-EXPANSION-BACKLOG.md) — 🟢 Active backlog: fixes on existing pipeline + new tabs to fetch
+- [**SCORING-IMPROVEMENTS.md**](SCORING-IMPROVEMENTS.md) — How time-series data improves scoring (replacements, new leaves, backtest depth)
+
+---
+
 For any company (e.g. Tesla) the API returns
 
 - price targets calculated from analyst estimates: mean, median, highest, lowest, number of estimates

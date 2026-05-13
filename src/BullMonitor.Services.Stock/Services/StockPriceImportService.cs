@@ -136,10 +136,20 @@ internal sealed class StockPriceImportService(
             .DefaultIfEmpty(lastTradingDay.AddDays(-7))
             .Min();
 
+        // Polygon free tier has a ~1-day delay on grouped daily data.
+        // Before ~12:00 UTC the previous trading day's data may not be available yet.
+        var now = dateTimeProvider.UtcNow;
+        var today = dateTimeProvider.Today;
+        var polygonCutoff = lastTradingDay < today
+            ? lastTradingDay                              // last trading day is in the past — always safe
+            : now.Hour >= 12
+                ? lastTradingDay                          // after noon UTC — yesterday's data is available
+                : lastTradingDay.AddDays(-1);             // before noon — exclude yesterday to be safe
+
         // Build the list of trading days we need to fill
         var datesToFill = new List<DateOnly>();
         var current = oldestLatest.AddDays(1);
-        while (current <= lastTradingDay)
+        while (current <= polygonCutoff)
         {
             if (current.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
                 datesToFill.Add(current);
@@ -181,6 +191,15 @@ internal sealed class StockPriceImportService(
                 logger.LogDebug("Polygon returned no data for {Date} — skipping", date);
                 syncProgress.Tick("polygon-prices");
                 continue;
+            }
+
+            if (result.IsForbidden)
+            {
+                logger.LogInformation(
+                    "Polygon returned 403 for {Date} — free-tier data not yet available, stopping bulk fill",
+                    date);
+                syncProgress.Tick("polygon-prices");
+                break;
             }
 
             var toInsert = new List<StockPrice>();

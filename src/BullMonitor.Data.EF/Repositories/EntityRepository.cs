@@ -98,4 +98,25 @@ internal sealed class EntityRepository<T>(
         dbContext.Set<T>().Remove(value);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task Delete(List<T> value, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (value.Count == 0)
+            return;
+
+        await using var dbContext = await DbContextFactory.Create(cancellationToken);
+        dbContext.Set<T>().RemoveRange(value);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            Logger.LogError(ex, "Delete<{Entity}> ({Count} rows) failed — {Inner}",
+                typeof(T).Name, value.Count, ex.InnerException?.Message ?? ex.Message);
+            throw;
+        }
+    }
 }

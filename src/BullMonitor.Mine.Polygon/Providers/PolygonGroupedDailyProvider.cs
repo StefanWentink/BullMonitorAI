@@ -58,12 +58,22 @@ internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<Pol
             var result = await FetchJsonAsync<PolygonGroupedDailyResponse>(client, url, dateStr, cancellationToken);
 
             if (!result.IsSuccess)
-            {
-                Logger.LogWarning(
-                    "Polygon grouped daily failed for {Date}: {Error}",
-                    dateStr, result.ErrorMessage ?? "unknown error");
-                return null;
-            }
+                {
+                    // 403 = free-tier data not available yet for this date.
+                    // Return a typed result so the caller can stop requesting later dates.
+                    if (result.ErrorMessage is "HTTP 403")
+                    {
+                        Logger.LogInformation(
+                            "Polygon returned 403 for {Date} — free-tier data not yet available",
+                            dateStr);
+                        return new PolygonGroupedDailyResult { Date = date, IsForbidden = true };
+                    }
+
+                    Logger.LogWarning(
+                        "Polygon grouped daily failed for {Date}: {Error}",
+                        dateStr, result.ErrorMessage ?? "unknown error");
+                    return null;
+                }
 
             if (result.Result?.Results is null || result.Result.Results.Count == 0)
             {
