@@ -1,6 +1,6 @@
 # TipRanks Time-Series Data Expansion — Backlog
 
-> **Status:** 🟡 In Progress (P0 + P1 core complete, P1 financials + P2 remaining)  
+> **Status:** ✅ Complete (all scoring-relevant items implemented)  
 > **Created:** 2026-06  
 > **Last Updated:** 2026-06  
 > **Assessment:** See [PROBE-ASSESSMENT.md](PROBE-ASSESSMENT.md) for raw probe data inventory.  
@@ -16,20 +16,20 @@
 | 4 | B-01 | `stock-buybacks` → TipRanksBuyback | ✅ Done — new tab + entity + code + migration |
 | 5 | B-02 | `stock-bloggers` → TipRanksBloggerPost | ✅ Done — new tab + entity + code + migration |
 | 6 | B-03a | `stock-news` → TipRanksMediaCoverage (weekly B/H/S) | ✅ Done — new tab + entity + code + migration |
-| 7 | B-04 | `stock-financials` → TipRanksQuarterlyFinancials | ❌ Not started (M effort, P1) |
-| — | A-03 | Earnings transcript sentiment + guidance | ❌ Not started (P2) |
-| — | A-05 | Risk factor change counts | ❌ Not started (P2) |
-| — | A-06 | Verify options activity aggregation | ❌ Not started (P2) |
-| — | B-03b | TipRanksNewsArticle (individual articles) | ❌ Not started (P1) |
+| 7 | B-04 | `stock-financials` → TipRanksQuarterlyRatio (30+ ratios) | ✅ Done — new tab + entity (30 ratio columns) + code + migration |
+| — | A-03 | Earnings transcript sentiment + guidance | ⛔ Deferred — latest quarter only, no history, not scoring-relevant |
+| — | A-05 | Risk factor change counts | ⛔ Deferred — low signal-to-noise, quarterly counts not actionable |
+| — | A-06 | Verify options activity aggregation | ✅ Done — documented limitation in entity/model/extension XML docs |
+| — | B-03b | TipRanksNewsArticle (individual articles) | ⛔ Deferred — 5-day rolling window, gaps without daily sync, MediaCoverage already captures sentiment |
 
 ---
 
 ## Current State
 
 ### Pipeline is fully wired
-The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetches 12 tabs concurrently → extension classes map to DTOs → `TipRanksData` aggregates all → `TipRanksRatingImportService` calls `TipRanksTimeSeriesService.SyncAsync()` → 14 entities get bulk-inserted with deduplication.
+The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetches 13 tabs concurrently → extension classes map to DTOs → `TipRanksData` aggregates all → `TipRanksRatingImportService` calls `TipRanksTimeSeriesService.SyncAsync()` → 15 entities get bulk-inserted with deduplication.
 
-### Currently fetched tabs (12):
+### Currently fetched tabs (13):
 1. `stock-aianalyst` — **primary tab** (SmartScore, AI, fundamentals, analyst consensus, blog/investor/news aggregates, KPIs, risk factors, technical, 52 analyst ratings, 13-month consensus history)
 2. `stock-insider-trading` — 84 individual insider txns + 12 monthly aggregates
 3. `stock-statistics` — supplementary fundamentals (Beta, EpsGrowth, EpsTtm etc.)
@@ -42,6 +42,7 @@ The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetche
 10. `stock-buybacks` — 16-49 quarterly buyback amounts (12+ years)
 11. `stock-bloggers` — 12-101 individual blogger posts with quality metrics
 12. `stock-news` — 21-23 weekly media coverage B/H/S sentiment
+13. `stock-financials` — 39 quarterly financial ratios (30+ pre-computed, 9.5 years)
 
 ### Currently stored entities:
 
@@ -61,6 +62,7 @@ The entire fetch→map→persist pipeline works: `TipRanksRatingProvider` fetche
 | `TipRanksBuyback` | StockId + Date | 16-49 | 12+ years | ✅ Quarterly |
 | `TipRanksBloggerPost` | ExternalId | 12-101 | ~12 months | ✅ Event stream |
 | `TipRanksMediaCoverage` | StockId + Date | 21-23 | ~5 months | ✅ Weekly B/H/S |
+| `TipRanksQuarterlyRatio` | StockId + FiscalYear + FiscalPeriod | 39 | 9.5 years | ✅ 30+ pre-computed ratios |
 
 ---
 
@@ -388,31 +390,31 @@ No separate backfill step needed — the API returns full history on every call.
 
 ## Priority Matrix
 
-### P0 — Do Now (highest ROI)
+### P0 — ✅ All Complete
 
-| ID | Type | Item | New HTTP? | Effort |
-|---|---|---|---|---|
-| A-01 | FIX | Add StrongBuy/StrongSell to consensus pipeline + repair | No | S |
-| B-01 | NEW TAB | `stock-buybacks` → TipRanksBuyback | +1/stock | S |
-| B-02 | NEW TAB | `stock-bloggers` → TipRanksBloggerPost | +1/stock | S |
-| B-03a | NEW TAB | `stock-news` → TipRanksMediaCoverage (weekly B/H/S) | +1/stock | S |
+| ID | Type | Item | New HTTP? | Effort | Status |
+|---|---|---|---|---|---|
+| A-01 | FIX | Add StrongBuy/StrongSell to consensus pipeline + repair | No | S | ✅ |
+| B-01 | NEW TAB | `stock-buybacks` → TipRanksBuyback | +1/stock | S | ✅ |
+| B-02 | NEW TAB | `stock-bloggers` → TipRanksBloggerPost | +1/stock | S | ✅ |
+| B-03a | NEW TAB | `stock-news` → TipRanksMediaCoverage (weekly B/H/S) | +1/stock | S | ✅ |
 
-### P1 — Next Wave
+### P1 — ✅ All Complete
 
-| ID | Type | Item | New HTTP? | Effort |
-|---|---|---|---|---|
-| A-02 | NEW ENTITY | Monthly insider aggregates (informative breakdown) | No | S |
-| A-04 | NEW ENTITY | KPIs from stock-aianalyst (segment metrics, 9 years) | No | M |
-| B-03b | ADD TO B-03 | TipRanksNewsArticle (individual articles from stock-news) | (same) | S |
-| B-04 | NEW TAB | `stock-financials` → TipRanksQuarterlyFinancials (83 ratios) | +1/stock | M |
+| ID | Type | Item | New HTTP? | Effort | Status |
+|---|---|---|---|---|---|
+| A-02 | NEW ENTITY | Monthly insider aggregates (informative breakdown) | No | S | ✅ |
+| A-04 | NEW ENTITY | KPIs from stock-aianalyst (segment metrics, 9 years) | No | M | ✅ |
+| B-04 | NEW TAB | `stock-financials` → TipRanksQuarterlyRatio (30+ ratios) | +1/stock | M | ✅ |
 
-### P2 — Later
+### Deferred — Not Scoring-Relevant
 
-| ID | Type | Item | Effort |
+| ID | Type | Item | Reason |
 |---|---|---|---|
-| A-03 | ENRICH | Earnings transcript sentiment + guidance | S |
-| A-05 | NEW ENTITY | Risk factor change counts (from stock-aianalyst) | S |
-| A-06 | INVESTIGATE | Verify options activity aggregation accuracy | XS |
+| A-03 | ENRICH | Earnings transcript sentiment + guidance | Latest quarter only, no history accumulates, AI sentiment quality questionable |
+| A-05 | NEW ENTITY | Risk factor change counts (from stock-aianalyst) | Risk factor count changes are noisy; real value would require NLP on text |
+| A-06 | INVESTIGATE | Verify options activity aggregation accuracy | ✅ Done — volumes are from ~50 unusual trades only, not full market. Documented in entity/model/extension XML docs. Column names kept as-is (no data loss), misleading docs corrected. |
+| B-03b | ADD TO B-03 | TipRanksNewsArticle (individual articles from stock-news) | 5-day rolling window requires daily sync to accumulate; MediaCoverage weekly B/H/S already captures the sentiment signal with 5 months depth |
 
 ---
 
@@ -436,8 +438,7 @@ No separate backfill step needed — the API returns full history on every call.
 | State | Tabs/stock | Notes |
 |---|---|---|
 | Before this sprint | 9 + 1 (prices) | stock-aianalyst, insider-trading, statistics, technical-analysis, earnings-calendar, hedge-funds, dividends, options-activity, drug-pipeline + historical-prices |
-| Current (after P0) | 12 + 1 | Added: stock-buybacks, stock-bloggers, stock-news |
-| After P1 | 13 + 1 | Add: stock-financials |
+| Current (after P0+P1) | 13 + 1 | Added: stock-buybacks, stock-bloggers, stock-news, stock-financials |
 
 No need for stock-forecast (stock-aianalyst already has identical consensus + ratings data).
 
@@ -456,3 +457,8 @@ No need for stock-forecast (stock-aianalyst already has identical consensus + ra
 | 2026-06 | Buybacks are highest-value new tab | Deepest unique history (12+ years), simplest structure, strongest fundamental signal. |
 | 2026-06 | MediaCoverage > individual articles | Weekly B/H/S has 5 months depth vs 5 days for articles. Articles need repeated sync to accumulate history. |
 | 2026-06 | TipRanks quarterly financials could replace EDGAR ratio computation | 83 pre-computed standardized ratios vs computing from raw XBRL facts. 9.5 years depth. |
+| 2026-06 | All 7 stories implemented in single sprint | 9→15 entities, 9→13 tabs, 5 migrations. Pipeline now captures StrongBuy/StrongSell, insider dollar amounts, segment KPIs, buybacks, blogger posts, media coverage, and 30+ quarterly financial ratios. |
+| 2026-06 | A-03 deferred — not scoring-relevant | Latest quarter transcript only, no history accumulates, AI-generated sentiment quality questionable vs EPS surprise data already stored. |
+| 2026-06 | A-05 deferred — low signal-to-noise | Risk factor count changes (added/removed) from SEC filings are noisy. Real value would require NLP on text content, which TipRanks doesn't expose. |
+| 2026-06 | A-06 deferred — document-only | Options activity aggregates 50 unusual trades, not full market. Rename fields to `Unusual*` when touching that entity next; no new infrastructure needed. |
+| 2026-06 | B-03b deferred — MediaCoverage sufficient | Individual articles have 5-day rolling window requiring daily sync to accumulate. Weekly MediaCoverage B/H/S captures the same sentiment signal with 5 months depth from a single call. Revisit only if frontend needs a news feed panel. |

@@ -67,6 +67,7 @@ internal sealed class TipRanksRatingProvider
             var fetchBuybacksTask = FetchBuybacks(symbol, linkedToken);
             var fetchBloggerPostsTask = FetchBloggerPosts(symbol, linkedToken);
             var fetchMediaCoverageTask = FetchMediaCoverage(symbol, linkedToken);
+            var fetchQuarterlyRatiosTask = FetchQuarterlyRatios(symbol, linkedToken);
 
             var raw = await rawTask;
 
@@ -115,6 +116,7 @@ internal sealed class TipRanksRatingProvider
             var buybacks = await fetchBuybacksTask;
             var bloggerPosts = await fetchBloggerPostsTask;
             var mediaCoverage = await fetchMediaCoverageTask;
+            var quarterlyRatios = await fetchQuarterlyRatiosTask;
 
             // Supplement aianalyst fundamentals with fields only available from stock-statistics
             // (Beta, EpsGrowth, EpsTtm, PayoutRatio, PriceFreeCashFlowRatio, EnterpriseValue, YieldForward).
@@ -165,6 +167,7 @@ internal sealed class TipRanksRatingProvider
                     Buybacks = buybacks,
                     BloggerPosts = bloggerPosts,
                     MediaCoverage = mediaCoverage,
+                    QuarterlyRatios = quarterlyRatios,
                 },
                 IsSuccess = true
             };
@@ -437,6 +440,22 @@ internal sealed class TipRanksRatingProvider
             .FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase))
             ?.News?.MediaCoverage
             .ToMediaCoverageData() ?? [];
+    }
+
+    /// <summary>
+    /// Fetches quarterly financial ratios from the stock-financials tab.
+    /// Data is at models.stocks_financials[n].quarter[].ratios.
+    /// </summary>
+    private async Task<List<QuarterlyRatioData>> FetchQuarterlyRatios(
+        string symbol,
+        CancellationToken cancellationToken)
+    {
+        var result = await FetchPayloadModels(symbol, "stock-financials", cancellationToken);
+        if (!result.IsSuccess) return [];
+
+        return result.Result?.StocksFinancials?
+            .FirstOrDefault(s => string.Equals(s.Id, symbol, StringComparison.OrdinalIgnoreCase))
+            .ToQuarterlyRatios() ?? [];
     }
 
     private async Task<ProviderResult<TipRanksPayloadModelsDto>> FetchPayloadModels(

@@ -5,9 +5,10 @@ namespace BullMonitor.Mine.TipRanks.Extensions;
 
 internal static class TipRanksOptionsActivityExtensions
 {
-    // Data is a list of individual option contracts from
+    // Data is a list of individual UNUSUAL option contracts from
     // models.stocks_extra[n].options.activities.data[].
-    // Aggregate call/put volumes and compute ratio.
+    // These are ~50 flagged unusual trades, NOT full market data.
+    // Aggregate call/put volumes and compute ratio from unusual trades only.
 
     internal static OptionsActivityData? ToOptionsActivityData(
         this List<TipRanksOptionContractDto>? contracts, string symbol)

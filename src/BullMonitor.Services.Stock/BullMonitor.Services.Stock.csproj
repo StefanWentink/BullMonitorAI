@@ -20,4 +20,8 @@
     <ProjectReference Include="..\BullMonitor.Mine.Polygon\BullMonitor.Mine.Polygon.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Queries\" />
+  </ItemGroup>
+
 </Project>

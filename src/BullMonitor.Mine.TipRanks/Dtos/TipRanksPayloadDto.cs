@@ -38,6 +38,10 @@ internal sealed class TipRanksPayloadModelsDto
     /// <summary>Dividend history per ticker from stock-dividends/payload.json.</summary>
     [JsonPropertyName("stocks_dividends")]
     public List<TipRanksStocksDividendsDto>? StocksDividends { get; set; }
+
+    /// <summary>Quarterly financial statements + ratios from stock-financials/payload.json.</summary>
+    [JsonPropertyName("stocks_financials")]
+    public List<TipRanksStocksFinancialsDto>? StocksFinancials { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -1114,6 +1118,152 @@ internal sealed class TipRanksInsiderMonthlyInformativeDto
 
     [JsonPropertyName("sellAmount")]
     public long SellAmount { get; set; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Quarterly financials — stock-financials/payload.json
+// Data is at models.stocks_financials[n].quarter[].ratios.
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal sealed class TipRanksStocksFinancialsDto
+{
+    [JsonPropertyName("_id")]
+    public string? Id { get; set; }
+
+    [JsonPropertyName("quarter")]
+    public List<TipRanksFinancialPeriodDto>? Quarter { get; set; }
+}
+
+internal sealed class TipRanksFinancialPeriodDto
+{
+    [JsonPropertyName("fiscalYear")]
+    public int? FiscalYear { get; set; }
+
+    [JsonPropertyName("fiscalPeriod")]
+    public int? FiscalPeriod { get; set; }
+
+    [JsonPropertyName("fiscalPeriodEndDate")]
+    public string? FiscalPeriodEndDate { get; set; }
+
+    [JsonPropertyName("ratios")]
+    public TipRanksFinancialRatiosDto? Ratios { get; set; }
+}
+
+internal sealed class TipRanksFinancialRatiosDto
+{
+    [JsonPropertyName("grossProfitMargin")]
+    public double? GrossProfitMargin { get; set; }
+
+    [JsonPropertyName("operatingProfitMargin")]
+    public double? OperatingProfitMargin { get; set; }
+
+    [JsonPropertyName("netProfitMargin")]
+    public double? NetProfitMargin { get; set; }
+
+    [JsonPropertyName("ebitdaMargin")]
+    public double? EbitdaMargin { get; set; }
+
+    [JsonPropertyName("ebitMargin")]
+    public double? EbitMargin { get; set; }
+
+    [JsonPropertyName("returnOnEquity")]
+    public double? ReturnOnEquity { get; set; }
+
+    [JsonPropertyName("returnOnAssets")]
+    public double? ReturnOnAssets { get; set; }
+
+    [JsonPropertyName("returnOnInvestedCapital")]
+    public double? ReturnOnInvestedCapital { get; set; }
+
+    [JsonPropertyName("returnOnCapitalEmployed")]
+    public double? ReturnOnCapitalEmployed { get; set; }
+
+    [JsonPropertyName("returnOnTangibleAssets")]
+    public double? ReturnOnTangibleAssets { get; set; }
+
+    [JsonPropertyName("freeCashFlowPerShare")]
+    public double? FreeCashFlowPerShare { get; set; }
+
+    [JsonPropertyName("operatingCashFlowPerShare")]
+    public double? OperatingCashFlowPerShare { get; set; }
+
+    [JsonPropertyName("freeCashFlowYield")]
+    public double? FreeCashFlowYield { get; set; }
+
+    [JsonPropertyName("incomeQuality")]
+    public double? IncomeQuality { get; set; }
+
+    [JsonPropertyName("freeCashFlowOperatingCashFlowRatio")]
+    public double? FreeCashFlowOperatingCashFlowRatio { get; set; }
+
+    [JsonPropertyName("debtToEquityRatio")]
+    public double? DebtToEquityRatio { get; set; }
+
+    [JsonPropertyName("debtToAssetsRatio")]
+    public double? DebtToAssetsRatio { get; set; }
+
+    [JsonPropertyName("currentRatio")]
+    public double? CurrentRatio { get; set; }
+
+    [JsonPropertyName("quickRatio")]
+    public double? QuickRatio { get; set; }
+
+    [JsonPropertyName("interestCoverageRatio")]
+    public double? InterestCoverageRatio { get; set; }
+
+    [JsonPropertyName("netDebtToEBITDA")]
+    public double? NetDebtToEbitda { get; set; }
+
+    [JsonPropertyName("assetTurnover")]
+    public double? AssetTurnover { get; set; }
+
+    [JsonPropertyName("receivablesTurnover")]
+    public double? ReceivablesTurnover { get; set; }
+
+    [JsonPropertyName("inventoryTurnover")]
+    public double? InventoryTurnover { get; set; }
+
+    [JsonPropertyName("cashConversionCycle")]
+    public double? CashConversionCycle { get; set; }
+
+    [JsonPropertyName("priceToEarningsRatio")]
+    public double? PriceToEarningsRatio { get; set; }
+
+    [JsonPropertyName("priceToSalesRatio")]
+    public double? PriceToSalesRatio { get; set; }
+
+    [JsonPropertyName("priceToBookRatio")]
+    public double? PriceToBookRatio { get; set; }
+
+    [JsonPropertyName("priceToFreeCashFlowRatio")]
+    public double? PriceToFreeCashFlowRatio { get; set; }
+
+    [JsonPropertyName("evToEBITDA")]
+    public double? EvToEbitda { get; set; }
+
+    [JsonPropertyName("evToSales")]
+    public double? EvToSales { get; set; }
+
+    [JsonPropertyName("earningsYield")]
+    public double? EarningsYield { get; set; }
+
+    [JsonPropertyName("revenuePerShare")]
+    public double? RevenuePerShare { get; set; }
+
+    [JsonPropertyName("netIncomePerShare")]
+    public double? NetIncomePerShare { get; set; }
+
+    [JsonPropertyName("shareholdersEquityPerShare")]
+    public double? ShareholdersEquityPerShare { get; set; }
+
+    [JsonPropertyName("tangibleBookValuePerShare")]
+    public double? TangibleBookValuePerShare { get; set; }
+
+    [JsonPropertyName("researchAndDevelopementToRevenue")]
+    public double? ResearchAndDevelopmentToRevenue { get; set; }
+
+    [JsonPropertyName("stockBasedCompensationToRevenue")]
+    public double? StockBasedCompensationToRevenue { get; set; }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

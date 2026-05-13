@@ -43,6 +43,7 @@ public static class ServiceCollectionExtension
         services.TryAddSingleton<IStockScoreHistoryRepository, StockScoreHistoryRepository>();
         services.TryAddSingleton<IProviderBaselineCache, ProviderBaselineCache>();
         services.TryAddSingleton<IMlTrainingDataQuery, MlTrainingDataQuery>();
+        services.TryAddSingleton<ITipRanksTimeSeriesWatermarkQuery, TipRanksTimeSeriesWatermarkQuery>();
 
         return services;
     }

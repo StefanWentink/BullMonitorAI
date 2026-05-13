@@ -86,4 +86,7 @@ public sealed class TipRanksData : IProviderData<TipRanksSnapshotData>
 
     /// <summary>Weekly media coverage sentiment — stock-news.</summary>
     public IReadOnlyList<MediaCoverageData> MediaCoverage { get; init; } = [];
+
+    /// <summary>Quarterly financial ratios (30+ pre-computed) — stock-financials.</summary>
+    public IReadOnlyList<QuarterlyRatioData> QuarterlyRatios { get; init; } = [];
 }

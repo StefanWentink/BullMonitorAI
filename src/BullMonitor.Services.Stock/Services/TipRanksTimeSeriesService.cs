@@ -10,37 +10,33 @@ using Microsoft.Extensions.Logging;
 namespace BullMonitor.Services.Stock.Services;
 
 /// <summary>
-/// Appends new rows to the seven TipRanks time-series tables.
-/// Each method queries existing natural keys once, then bulk-inserts only the rows
-/// that are not yet persisted — existing historical rows are never touched.
+/// Appends new rows to the TipRanks time-series tables.
+/// Uses a single upfront watermark query (1 DB round-trip) to determine the latest
+/// stored date per table, then pre-filters incoming data and skips tables entirely
+/// when no new data exists. Only ExternalId-based tables and DrugPipeline still
+/// need per-table dedup queries, narrowed to recent dates only.
 /// </summary>
 internal sealed class TipRanksTimeSeriesService(
+    ITipRanksTimeSeriesWatermarkQuery WatermarkQuery,
     IEntityQuery<TipRanksAnalystRating> AnalystRatingQuery,
     IEntityRepositoryService<TipRanksAnalystRating> AnalystRatingRepo,
     IEntityQuery<TipRanksConsensusSnapshot> ConsensusQuery,
     IEntityRepositoryService<TipRanksConsensusSnapshot> ConsensusRepo,
-    IEntityQuery<TipRanksEarningsRecord> EarningsQuery,
     IEntityRepositoryService<TipRanksEarningsRecord> EarningsRepo,
     IEntityQuery<TipRanksInsiderTransaction> InsiderQuery,
     IEntityRepositoryService<TipRanksInsiderTransaction> InsiderRepo,
-    IEntityQuery<TipRanksInsiderMonthlySummary> InsiderMonthlyQuery,
     IEntityRepositoryService<TipRanksInsiderMonthlySummary> InsiderMonthlyRepo,
-    IEntityQuery<TipRanksHedgeFundActivity> HedgeFundQuery,
     IEntityRepositoryService<TipRanksHedgeFundActivity> HedgeFundRepo,
-    IEntityQuery<TipRanksDividend> DividendQuery,
     IEntityRepositoryService<TipRanksDividend> DividendRepo,
-    IEntityQuery<TipRanksOptionsActivity> OptionsQuery,
     IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
     IEntityQuery<TipRanksDrugPipelineEntry> DrugPipelineQuery,
     IEntityRepositoryService<TipRanksDrugPipelineEntry> DrugPipelineRepo,
-    IEntityQuery<TipRanksKpi> KpiQuery,
     IEntityRepositoryService<TipRanksKpi> KpiRepo,
-    IEntityQuery<TipRanksBuyback> BuybackQuery,
     IEntityRepositoryService<TipRanksBuyback> BuybackRepo,
     IEntityQuery<TipRanksBloggerPost> BloggerPostQuery,
     IEntityRepositoryService<TipRanksBloggerPost> BloggerPostRepo,
-    IEntityQuery<TipRanksMediaCoverage> MediaCoverageQuery,
     IEntityRepositoryService<TipRanksMediaCoverage> MediaCoverageRepo,
+    IEntityRepositoryService<TipRanksQuarterlyRatio> QuarterlyRatioRepo,
     ILogger<TipRanksTimeSeriesService> Logger)
     : ITipRanksTimeSeriesService
 {
@@ -49,19 +45,22 @@ internal sealed class TipRanksTimeSeriesService(
         int stockId,
         CancellationToken cancellationToken)
     {
-        await RunStep("analyst-ratings", stockId, () => SyncAnalystRatings(data.RatingEvents, stockId, cancellationToken));
-        await RunStep("consensus", stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, cancellationToken));
-        await RunStep("earnings", stockId, () => SyncEarnings(data.EarningsCalendar, stockId, cancellationToken));
-        await RunStep("insider-tx", stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, cancellationToken));
-        await RunStep("insider-monthly", stockId, () => SyncInsiderMonthlySummaries(data.InsiderMonthlySummaries, stockId, cancellationToken));
-        await RunStep("hedge-fund", stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, cancellationToken));
-        await RunStep("dividends", stockId, () => SyncDividends(data.Dividends, stockId, cancellationToken));
-        await RunStep("options", stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, cancellationToken));
+        var watermarks = await WatermarkQuery.GetWatermarks(stockId, cancellationToken);
+
+        await RunStep("analyst-ratings", stockId, () => SyncAnalystRatings(data.RatingEvents, stockId, watermarks.AnalystRatingMaxDate, cancellationToken));
+        await RunStep("consensus", stockId, () => SyncConsensusSnapshots(data.ConsensusHistory, stockId, watermarks.ConsensusMaxDate, cancellationToken));
+        await RunStep("earnings", stockId, () => SyncEarnings(data.EarningsCalendar, stockId, watermarks.EarningsMaxDate, cancellationToken));
+        await RunStep("insider-tx", stockId, () => SyncInsiderTransactions(data.InsiderTransactions, stockId, watermarks.InsiderTransactionMaxDate, cancellationToken));
+        await RunStep("insider-monthly", stockId, () => SyncInsiderMonthlySummaries(data.InsiderMonthlySummaries, stockId, watermarks.InsiderMonthlyMaxDate, cancellationToken));
+        await RunStep("hedge-fund", stockId, () => SyncHedgeFundActivity(data.HedgeFundActivity, stockId, watermarks.HedgeFundMaxDate, cancellationToken));
+        await RunStep("dividends", stockId, () => SyncDividends(data.Dividends, stockId, watermarks.DividendMaxDate, cancellationToken));
+        await RunStep("options", stockId, () => SyncOptionsActivity(data.OptionsActivity, stockId, watermarks.OptionsMaxDate, cancellationToken));
         await RunStep("drug-pipeline", stockId, () => SyncDrugPipeline(data.DrugPipeline, stockId, cancellationToken));
-        await RunStep("kpis", stockId, () => SyncKpis(data.Kpis, stockId, cancellationToken));
-        await RunStep("buybacks", stockId, () => SyncBuybacks(data.Buybacks, stockId, cancellationToken));
-        await RunStep("blogger-posts", stockId, () => SyncBloggerPosts(data.BloggerPosts, stockId, cancellationToken));
-        await RunStep("media-coverage", stockId, () => SyncMediaCoverage(data.MediaCoverage, stockId, cancellationToken));
+        await RunStep("kpis", stockId, () => SyncKpis(data.Kpis, stockId, watermarks.KpiMaxDate, cancellationToken));
+        await RunStep("buybacks", stockId, () => SyncBuybacks(data.Buybacks, stockId, watermarks.BuybackMaxDate, cancellationToken));
+        await RunStep("blogger-posts", stockId, () => SyncBloggerPosts(data.BloggerPosts, stockId, watermarks.BloggerPostMaxDate, cancellationToken));
+        await RunStep("media-coverage", stockId, () => SyncMediaCoverage(data.MediaCoverage, stockId, watermarks.MediaCoverageMaxDate, cancellationToken));
+        await RunStep("quarterly-ratios", stockId, () => SyncQuarterlyRatios(data.QuarterlyRatios, stockId, watermarks.QuarterlyRatioMaxDate, cancellationToken));
     }
 
     private async Task RunStep(string name, int stockId, Func<Task> step)
@@ -83,20 +82,22 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncAnalystRatings(
         IReadOnlyList<RatingEvent> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        // Rows with a known ExternalId are deduplicated by that id.
-        // Rows without an ExternalId are not inserted (no reliable natural key).
         var withId = incoming.Where(r => r.ExternalId is not null).ToList();
         if (withId.Count == 0) return;
 
+        // Narrow the ExternalId query to only rows after the watermark
         var existingCommand = new QueryCommand<TipRanksAnalystRating, string>
         {
             Projection = x => x.ExternalId!
         };
         existingCommand.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
+        if (watermark.HasValue)
+            existingCommand.AddCondition(x => x.Date >= watermark.Value);
         var existingIds = (await AnalystRatingQuery.Get(existingCommand, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
@@ -139,19 +140,36 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncConsensusSnapshots(
         IReadOnlyList<ConsensusSnapshot> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var consensusCommand = new QueryCommand<TipRanksConsensusSnapshot>();
-        consensusCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await ConsensusQuery.Get(consensusCommand, cancellationToken))
-            .Select(x => (x.Date, x.IsTopAnalysts))
-            .ToHashSet();
+        // Pre-filter: skip rows at or before the watermark. Consensus has a composite
+        // key (Date+IsTopAnalysts) so rows ON the watermark date may be partially stored.
+        // Include watermark date itself to catch the missing series.
+        var candidates = watermark.HasValue
+            ? incoming.Where(s => s.Date >= watermark.Value).ToList()
+            : incoming.ToList();
 
-        var toInsert = incoming
-            .DistinctBy(s => (s.Date, s.IsTopAnalysts))
-            .Where(s => !existing.Contains((s.Date, s.IsTopAnalysts)))
+        if (candidates.Count == 0) return;
+
+        // Fine-grained dedup only for the boundary — query only rows at the watermark date
+        var toInsert = candidates
+            .DistinctBy(s => (s.Date, s.IsTopAnalysts));
+
+        if (watermark.HasValue)
+        {
+            var consensusCommand = new QueryCommand<TipRanksConsensusSnapshot>();
+            consensusCommand.AddCondition(x => x.StockId == stockId && x.Date == watermark.Value);
+            var existingAtBoundary = (await ConsensusQuery.Get(consensusCommand, cancellationToken))
+                .Select(x => (x.Date, x.IsTopAnalysts))
+                .ToHashSet();
+
+            toInsert = toInsert.Where(s => !existingAtBoundary.Contains((s.Date, s.IsTopAnalysts)));
+        }
+
+        var insertList = toInsert
             .Select(s => new TipRanksConsensusSnapshot
             {
                 StockId = stockId,
@@ -166,37 +184,36 @@ internal sealed class TipRanksTimeSeriesService(
             })
             .ToList();
 
-        if (toInsert.Count == 0) return;
+        if (insertList.Count == 0) return;
 
         try
         {
-            await ConsensusRepo.Insert(toInsert, cancellationToken);
+            await ConsensusRepo.Insert(insertList, cancellationToken);
         }
         catch (Exception exception)
         {
             Logger.LogError(exception, exception.Message);
             throw;
         }
-        Logger.LogDebug("Inserted {Count} consensus snapshots for stockId={StockId}", toInsert.Count, stockId);
+        Logger.LogDebug("Inserted {Count} consensus snapshots for stockId={StockId}", insertList.Count, stockId);
     }
 
     private async Task SyncEarnings(
         IReadOnlyList<EarningsRecordData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var earningsCommand = new QueryCommand<TipRanksEarningsRecord>();
-        earningsCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await EarningsQuery.Get(earningsCommand, cancellationToken))
-            .Select(x => (x.FiscalYear, x.FiscalQuarter))
-            .ToHashSet();
+        var candidates = incoming
+            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue);
 
-        var toInsert = incoming
-            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue)
+        if (watermark.HasValue)
+            candidates = candidates.Where(r => r.ReportedDate is null || r.ReportedDate.Value >= watermark.Value);
+
+        var toInsert = candidates
             .DistinctBy(r => (r.FiscalYear, r.FiscalQuarter))
-            .Where(r => !existing.Contains((r.FiscalYear!.Value, r.FiscalQuarter!.Value)))
             .Select(r => new TipRanksEarningsRecord
             {
                 StockId = stockId,
@@ -230,20 +247,22 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncInsiderTransactions(
         IReadOnlyList<InsiderTransactionRecord> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
+        // Narrow the ExternalId query to only rows after the watermark
         var insiderCommand = new QueryCommand<TipRanksInsiderTransaction, string>
         {
             Projection = x => x.ExternalId!
         };
         insiderCommand.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
-        var existingIds = (await InsiderQuery
-                .Get(insiderCommand, cancellationToken))
+        if (watermark.HasValue)
+            insiderCommand.AddCondition(x => x.Date >= watermark.Value);
+        var existingIds = (await InsiderQuery.Get(insiderCommand, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
-        // Rows without an ExternalId are skipped — they lack a reliable natural key for idempotent inserts.
         var toInsert = incoming
             .Where(r => r.ExternalId is not null && !existingIds.Contains(r.ExternalId))
             .DistinctBy(r => r.ExternalId!)
@@ -278,21 +297,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncHedgeFundActivity(
         IReadOnlyList<HedgeFundActivityData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var hedgeFundCommand = new QueryCommand<TipRanksHedgeFundActivity, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        hedgeFundCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await HedgeFundQuery.Get(hedgeFundCommand, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(r => r.Date)
-            .Where(r => !existing.Contains(r.Date))
+            .Where(r => !watermark.HasValue || r.Date > watermark.Value)
             .Select(r => new TipRanksHedgeFundActivity
             {
                 StockId = stockId,
@@ -322,21 +334,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncDividends(
         IReadOnlyList<DividendData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var dividendCommand = new QueryCommand<TipRanksDividend, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        dividendCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await DividendQuery.Get(dividendCommand, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(r => r.ExDate)
-            .Where(r => !existing.Contains(r.ExDate))
+            .Where(r => !watermark.HasValue || r.ExDate > watermark.Value)
             .Select(r => new TipRanksDividend
             {
                 StockId = stockId,
@@ -366,21 +371,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncOptionsActivity(
         IReadOnlyList<OptionsActivityData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var optionsCommand = new QueryCommand<TipRanksOptionsActivity, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        optionsCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await OptionsQuery.Get(optionsCommand, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(r => r.Date)
-            .Where(r => !existing.Contains(r.Date))
+            .Where(r => !watermark.HasValue || r.Date > watermark.Value)
             .Select(r => new TipRanksOptionsActivity
             {
                 StockId = stockId,
@@ -454,21 +452,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncInsiderMonthlySummaries(
         IReadOnlyList<InsiderMonthlySummary> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var command = new QueryCommand<TipRanksInsiderMonthlySummary, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        command.AddCondition(x => x.StockId == stockId);
-        var existing = (await InsiderMonthlyQuery.Get(command, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(s => s.Date)
-            .Where(s => !existing.Contains(s.Date))
+            .Where(s => !watermark.HasValue || s.Date > watermark.Value)
             .Select(s => new TipRanksInsiderMonthlySummary
             {
                 StockId = stockId,
@@ -502,19 +493,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncKpis(
         IReadOnlyList<KpiDataPoint> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var kpiCommand = new QueryCommand<TipRanksKpi>();
-        kpiCommand.AddCondition(x => x.StockId == stockId);
-        var existing = (await KpiQuery.Get(kpiCommand, cancellationToken))
-            .Select(x => (x.KpiGroup, x.MetricName, x.Date))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(k => (k.KpiGroup, k.MetricName, k.Date))
-            .Where(k => !existing.Contains((k.KpiGroup, k.MetricName, k.Date)))
+            .Where(k => !watermark.HasValue || k.Date > watermark.Value)
             .Select(k => new TipRanksKpi
             {
                 StockId = stockId,
@@ -544,21 +530,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncBuybacks(
         IReadOnlyList<BuybackData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var command = new QueryCommand<TipRanksBuyback, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        command.AddCondition(x => x.StockId == stockId);
-        var existing = (await BuybackQuery.Get(command, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(b => b.Date)
-            .Where(b => !existing.Contains(b.Date))
+            .Where(b => !watermark.HasValue || b.Date > watermark.Value)
             .Select(b => new TipRanksBuyback
             {
                 StockId = stockId,
@@ -585,6 +564,7 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncBloggerPosts(
         IReadOnlyList<BloggerPostRecord> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
@@ -592,11 +572,14 @@ internal sealed class TipRanksTimeSeriesService(
         var withId = incoming.Where(r => r.ExternalId is not null).ToList();
         if (withId.Count == 0) return;
 
+        // Narrow the ExternalId query to only rows after the watermark
         var command = new QueryCommand<TipRanksBloggerPost, string>
         {
             Projection = x => x.ExternalId!
         };
         command.AddCondition(x => x.StockId == stockId && x.ExternalId != null);
+        if (watermark.HasValue)
+            command.AddCondition(x => x.Date >= watermark.Value);
         var existingIds = (await BloggerPostQuery.Get(command, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
@@ -638,21 +621,14 @@ internal sealed class TipRanksTimeSeriesService(
     private async Task SyncMediaCoverage(
         IReadOnlyList<MediaCoverageData> incoming,
         int stockId,
+        DateOnly? watermark,
         CancellationToken cancellationToken)
     {
         if (incoming.Count == 0) return;
 
-        var command = new QueryCommand<TipRanksMediaCoverage, DateOnly>
-        {
-            Projection = x => x.Date
-        };
-        command.AddCondition(x => x.StockId == stockId);
-        var existing = (await MediaCoverageQuery.Get(command, cancellationToken))
-            .ToHashSet();
-
         var toInsert = incoming
             .DistinctBy(c => c.Date)
-            .Where(c => !existing.Contains(c.Date))
+            .Where(c => !watermark.HasValue || c.Date > watermark.Value)
             .Select(c => new TipRanksMediaCoverage
             {
                 StockId = stockId,
@@ -676,6 +652,80 @@ internal sealed class TipRanksTimeSeriesService(
         }
 
         Logger.LogDebug("Inserted {Count} media coverage entries for stockId={StockId}", toInsert.Count, stockId);
+    }
+
+    private async Task SyncQuarterlyRatios(
+        IReadOnlyList<QuarterlyRatioData> incoming,
+        int stockId,
+        DateOnly? watermark,
+        CancellationToken cancellationToken)
+    {
+        if (incoming.Count == 0) return;
+
+        var toInsert = incoming
+            .Where(r => r.FiscalYear > 0 && r.FiscalPeriod > 0)
+            .DistinctBy(r => (r.FiscalYear, r.FiscalPeriod))
+            .Where(r => !watermark.HasValue || r.Date > watermark.Value)
+            .Select(r => new TipRanksQuarterlyRatio
+            {
+                StockId = stockId,
+                FiscalYear = r.FiscalYear,
+                FiscalPeriod = r.FiscalPeriod,
+                Date = r.Date,
+                GrossProfitMargin = r.GrossProfitMargin,
+                OperatingProfitMargin = r.OperatingProfitMargin,
+                NetProfitMargin = r.NetProfitMargin,
+                EbitdaMargin = r.EbitdaMargin,
+                EbitMargin = r.EbitMargin,
+                ReturnOnEquity = r.ReturnOnEquity,
+                ReturnOnAssets = r.ReturnOnAssets,
+                ReturnOnInvestedCapital = r.ReturnOnInvestedCapital,
+                ReturnOnCapitalEmployed = r.ReturnOnCapitalEmployed,
+                ReturnOnTangibleAssets = r.ReturnOnTangibleAssets,
+                FreeCashFlowPerShare = r.FreeCashFlowPerShare,
+                OperatingCashFlowPerShare = r.OperatingCashFlowPerShare,
+                FreeCashFlowYield = r.FreeCashFlowYield,
+                IncomeQuality = r.IncomeQuality,
+                FreeCashFlowOperatingCashFlowRatio = r.FreeCashFlowOperatingCashFlowRatio,
+                DebtToEquityRatio = r.DebtToEquityRatio,
+                DebtToAssetsRatio = r.DebtToAssetsRatio,
+                CurrentRatio = r.CurrentRatio,
+                QuickRatio = r.QuickRatio,
+                InterestCoverageRatio = r.InterestCoverageRatio,
+                NetDebtToEbitda = r.NetDebtToEbitda,
+                AssetTurnover = r.AssetTurnover,
+                ReceivablesTurnover = r.ReceivablesTurnover,
+                InventoryTurnover = r.InventoryTurnover,
+                CashConversionCycle = r.CashConversionCycle,
+                PriceToEarningsRatio = r.PriceToEarningsRatio,
+                PriceToSalesRatio = r.PriceToSalesRatio,
+                PriceToBookRatio = r.PriceToBookRatio,
+                PriceToFreeCashFlowRatio = r.PriceToFreeCashFlowRatio,
+                EvToEbitda = r.EvToEbitda,
+                EvToSales = r.EvToSales,
+                EarningsYield = r.EarningsYield,
+                RevenuePerShare = r.RevenuePerShare,
+                NetIncomePerShare = r.NetIncomePerShare,
+                ShareholdersEquityPerShare = r.ShareholdersEquityPerShare,
+                TangibleBookValuePerShare = r.TangibleBookValuePerShare,
+                ResearchAndDevelopmentToRevenue = r.ResearchAndDevelopmentToRevenue,
+                StockBasedCompensationToRevenue = r.StockBasedCompensationToRevenue,
+            })
+            .ToList();
+
+        if (toInsert.Count == 0) return;
+
+        try
+        {
+            await QuarterlyRatioRepo.Insert(toInsert, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, exception.Message);
+            throw;
+        }
+
+        Logger.LogDebug("Inserted {Count} quarterly ratio entries for stockId={StockId}", toInsert.Count, stockId);
     }
 
     private static double? Surprise(double? actual, double? estimate)

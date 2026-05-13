@@ -1589,6 +1589,152 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("TipRanksOptionsActivity", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksQuarterlyRatio", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<double?>("AssetTurnover")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("CashConversionCycle")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("CurrentRatio")
+                        .HasColumnType("float");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<double?>("DebtToAssetsRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("DebtToEquityRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EarningsYield")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EbitMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EbitdaMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EvToEbitda")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("EvToSales")
+                        .HasColumnType("float");
+
+                    b.Property<int>("FiscalPeriod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("FreeCashFlowOperatingCashFlowRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FreeCashFlowPerShare")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FreeCashFlowYield")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("GrossProfitMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("IncomeQuality")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("InterestCoverageRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("InventoryTurnover")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("NetDebtToEbitda")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("NetIncomePerShare")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("NetProfitMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("OperatingCashFlowPerShare")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("OperatingProfitMargin")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToBookRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToEarningsRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToFreeCashFlowRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PriceToSalesRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("QuickRatio")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReceivablesTurnover")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ResearchAndDevelopmentToRevenue")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnAssets")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnCapitalEmployed")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnEquity")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnInvestedCapital")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ReturnOnTangibleAssets")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RevenuePerShare")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ShareholdersEquityPerShare")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("StockBasedCompensationToRevenue")
+                        .HasColumnType("float");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("TangibleBookValuePerShare")
+                        .HasColumnType("float");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId", "FiscalYear", "FiscalPeriod")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksQuarterlyRatios_StockId_FY_FP");
+
+                    b.ToTable("TipRanksQuarterlyRatios", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksRating", b =>
                 {
                     b.Property<long>("Id")
@@ -2262,6 +2408,17 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("OptionsActivities")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksQuarterlyRatio", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
