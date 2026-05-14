@@ -22,7 +22,11 @@ internal static class SyncEndpointHelper
         _ = Task.Run(async () =>
         {
             await using var scope = scopeFactory.CreateAsyncScope();
-            try { await work(scope.ServiceProvider, lifetime.ApplicationStopping); }
+            try
+            {
+                await work(scope.ServiceProvider, lifetime.ApplicationStopping);
+                progressService.Finish(progressKey, "Completed");
+            }
             catch (Exception ex) { progressService.Finish(progressKey, $"Error: {ex.Message}"); }
         });
         return Results.Accepted("/api/sync/progress");

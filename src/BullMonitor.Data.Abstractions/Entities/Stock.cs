@@ -37,6 +37,12 @@ public class Stock
     public ICollection<TipRanksInsiderTransaction> InsiderTransactions { get; set; } = [];
     public ICollection<TipRanksConsensusSnapshot> ConsensusSnapshots { get; set; } = [];
     public ICollection<TipRanksDrugPipelineEntry> DrugPipelineEntries { get; set; } = [];
+    public ICollection<TipRanksInsiderMonthlySummary> InsiderMonthlySummaries { get; set; } = [];
+    public ICollection<TipRanksKpi> Kpis { get; set; } = [];
+    public ICollection<TipRanksBuyback> Buybacks { get; set; } = [];
+    public ICollection<TipRanksBloggerPost> BloggerPosts { get; set; } = [];
+    public ICollection<TipRanksMediaCoverage> MediaCoverages { get; set; } = [];
+    public ICollection<TipRanksQuarterlyRatio> QuarterlyRatios { get; set; } = [];
     public ICollection<EdgarFundamental> EdgarFundamentals { get; set; } = [];
     public ICollection<FinvizSnapshot> FinvizSnapshots { get; set; } = [];
 }
