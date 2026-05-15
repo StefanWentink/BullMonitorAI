@@ -60,6 +60,10 @@ internal static class AnalysisEndpoints
             .WithName("BackfillScores")
             .WithSummary("Walks the date range in weekly steps and scores all active stocks. Insert-only by default (overwrite=false) — existing snapshots are preserved. Set overwrite=true only after a deliberate scoring-algorithm change.");
 
+        group.MapGet("/progress", GetScoringProgressAsync)
+            .WithName("GetScoringProgress")
+            .WithSummary("Returns the current scoring/backfill progress state. Polled by the frontend after triggering a recalculation.");
+
         group.MapGet("/diamond", GetDiamondStocksAsync)
             .WithName("GetDiamondStocks")
             .WithSummary("Returns all active stocks currently qualifying as Diamond (QuickWin + at least one long/medium-term horizon). Ordered by OverallScore descending.");
@@ -95,7 +99,10 @@ internal static class AnalysisEndpoints
         var pageNum = Math.Max(1, page == 0 ? 1 : page);
         var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 2000);
         var results = await sender.Send(new GetRankedStocksQuery(referenceDate), cancellationToken);
-        var items = results.Skip((pageNum - 1) * size).Take(size).ToList();
+        var items = results.Skip((pageNum - 1) * size).Take(size)
+            .Select(r => r.WithSlimFourPillar())
+            .ToList();
+
         return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items));
     }
 
@@ -185,8 +192,8 @@ internal static class AnalysisEndpoints
         var points = history
             .Select(h => new ScoreHistoryPoint(
                 h.SnapshotDate,
-                h.FoundationScore, h.TrajectoryScore, h.TimingScore,
-                h.EnvironmentScore, h.ConvictionScore))
+                h.FinalScore,
+                ToPillarEntries(h)))
             .ToList();
         return Results.Ok(points);
     }
@@ -201,18 +208,19 @@ internal static class AnalysisEndpoints
         var points = history
             .Select(h => new PillarHistoryPoint(
                 h.SnapshotDate,
-                h.FoundationScore,
-                h.TrajectoryScore,
-                h.TimingScore,
-                h.EnvironmentScore,
-                h.ConvictionScore,
-                h.FoundationVelocity,
-                h.TrajectoryVelocity,
-                h.TimingVelocity,
-                h.EnvironmentVelocity))
+                h.FinalScore,
+                ToPillarEntries(h)))
             .ToList();
         return Results.Ok(points);
     }
+
+    private static IReadOnlyList<PillarScoreEntry> ToPillarEntries(StockScoreHistory h) =>
+    [
+        new("Foundation", "Foundation", h.FoundationScore, h.FoundationVelocity),
+        new("CurrentSignal", "Current Signal", h.CurrentSignalScore, h.CurrentSignalVelocity),
+        new("SignalMomentum", "Signal Momentum", h.SignalMomentumScore, h.SignalMomentumVelocity),
+        new("RelativePositioning", "Relative Positioning", h.RelativePositioningScore, h.RelativePositioningVelocity),
+    ];
 
     private static IResult SnapshotScoresAsync(
         IServiceScopeFactory scopeFactory,
@@ -260,7 +268,8 @@ internal static class AnalysisEndpoints
         bool overwrite = false)
     {
         const string key = "scoring";
-        var minimumDate = new DateOnly(2025, 1, 1);
+        //var minimumDate = new DateOnly(2024, 12, 30);
+        var minimumDate = new DateOnly(2026, 04, 06);
         var startDate = from is null || from < minimumDate ? minimumDate : from.Value;
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -283,6 +292,9 @@ internal static class AnalysisEndpoints
             },
             key, scopeFactory, progressService, lifetime);
     }
+
+    private static IResult GetScoringProgressAsync(SyncProgressService progressService) =>
+        Results.Ok(progressService.GetAll());
 
     private static async Task<IResult> GetAnalystLeaderboardAsync(
         ISender sender,

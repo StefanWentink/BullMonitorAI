@@ -40,14 +40,14 @@ public record ProactiveSwitchOpportunity
     /// <summary>Four-pillar Foundation score of the candidate. Null when unavailable.</summary>
     public double? FoundationScore { get; init; }
 
-    /// <summary>Four-pillar Trajectory score of the candidate. Null when unavailable.</summary>
-    public double? TrajectoryScore { get; init; }
+    /// <summary>Current Signal score of the candidate. Null when unavailable.</summary>
+    public double? CurrentSignalScore { get; init; }
 
-    /// <summary>Four-pillar Timing score of the candidate. Null when unavailable.</summary>
-    public double? TimingScore { get; init; }
+    /// <summary>Signal Momentum score of the candidate. Null when unavailable.</summary>
+    public double? SignalMomentumScore { get; init; }
 
-    /// <summary>Four-pillar Environment score of the candidate. Null when unavailable.</summary>
-    public double? EnvironmentScore { get; init; }
+    /// <summary>Relative Positioning score of the candidate. Null when unavailable.</summary>
+    public double? RelativePositioningScore { get; init; }
 
     /// <summary>
     /// Net benefit after transaction cost penalty.

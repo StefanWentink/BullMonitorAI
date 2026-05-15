@@ -25,7 +25,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, StockRiser, AnalystLeaderboardEntry, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult } from '../../core/models/stock-summary.model';
+import { StockSummary, AnalystLeaderboardEntry, MlLeaderboardEntry, ConvictionPickResult } from '../../core/models/stock-summary.model';
 import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -73,6 +73,10 @@ export interface MatrixAxis {
   formatTick: (v: number) => string;
 }
 
+function pillarScoreByName(s: StockSummary, name: string): number | null {
+  return s.scores.fourPillar?.pillars?.find(p => p.name === name)?.score ?? null;
+}
+
 const MATRIX_AXES: MatrixAxis[] = [
   {
     key: 'analystUpside',
@@ -87,7 +91,7 @@ const MATRIX_AXES: MatrixAxis[] = [
     key: 'trajectoryScore',
     label: 'Trajectory Score',
     shortLabel: 'Trajectory',
-    getValue: s => s.scores.fourPillar?.trajectoryScore ?? null,
+    getValue: s => pillarScoreByName(s, 'CurrentSignal') ?? null,
     range: [0, 100],
     ticks: [0, 25, 50, 75, 100],
     formatTick: v => `${v}`,
@@ -96,7 +100,7 @@ const MATRIX_AXES: MatrixAxis[] = [
     key: 'timingScore',
     label: 'Timing Score',
     shortLabel: 'Timing',
-    getValue: s => s.scores.fourPillar?.timingScore ?? null,
+    getValue: s => pillarScoreByName(s, 'SignalMomentum') ?? null,
     range: [0, 100],
     ticks: [0, 25, 50, 75, 100],
     formatTick: v => `${v}`,
@@ -105,7 +109,7 @@ const MATRIX_AXES: MatrixAxis[] = [
     key: 'environmentScore',
     label: 'Environment Score',
     shortLabel: 'Environment',
-    getValue: s => s.scores.fourPillar?.environmentScore ?? null,
+    getValue: s => pillarScoreByName(s, 'RelativePositioning') ?? null,
     range: [0, 100],
     ticks: [0, 25, 50, 75, 100],
     formatTick: v => `${v}`,
@@ -135,7 +139,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
     key: 'foundationScore',
     label: 'Foundation Score',
     shortLabel: 'Foundation',
-    getValue: s => s.scores.fourPillar?.foundationScore ?? s.scores.foundationScore ?? null,
+    getValue: s => pillarScoreByName(s, 'Foundation') ?? s.scores.foundationScore ?? null,
     range: [0, 100],
     ticks: [0, 25, 50, 75, 100],
     formatTick: v => `${v}`,
@@ -144,7 +148,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
     key: 'trajectoryScore',
     label: 'Trajectory Score',
     shortLabel: 'Trajectory',
-    getValue: s => s.scores.fourPillar?.trajectoryScore ?? null,
+    getValue: s => pillarScoreByName(s, 'CurrentSignal') ?? null,
     range: [0, 100],
     ticks: [0, 25, 50, 75, 100],
     formatTick: v => `${v}`,
@@ -218,19 +222,11 @@ export class DashboardComponent implements OnInit {
   readonly statsScoredCount        = computed(() => this.stats()?.scoredCount ?? 0);
   readonly statsHighConvictionPct  = computed(() => this.stats()?.highConvictionPercent ?? 0);
 
-  readonly risers        = signal<StockRiser[]>([]);
-  readonly risersLoading = signal(false);
-  readonly risersLoaded  = signal(false);
-
   readonly leaderboard        = signal<AnalystLeaderboardEntry[]>([]);
   readonly leaderboardLoading = signal(false);
   readonly leaderboardLoaded  = signal(false);
   readonly expandedAnalysts   = signal<Set<string>>(new Set());
   readonly stockMap           = computed(() => new Map(this.allStocks().map(s => [s.symbol, s])));
-
-  readonly momentumWatch        = signal<MomentumWatchEntry[]>([]);
-  readonly momentumWatchLoading = signal(false);
-  readonly momentumWatchLoaded  = signal(false);
 
   readonly mlLeaderboard        = signal<MlLeaderboardEntry[]>([]);
   readonly mlLeaderboardLoading = signal(false);
@@ -325,90 +321,20 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
-  readonly squeezeSetups = computed(() =>
-    this.allStocks()
-      .filter(r => r.scores.investmentProfile.isSqueezeSetup)
-      .sort((a, b) => (b.scores.momentumScore ?? b.scores.overallScore ?? -1)
-                    - (a.scores.momentumScore ?? a.scores.overallScore ?? -1))
-      .slice(0, 25)
-  );
-
-  readonly insiderBuys = computed(() =>
-    this.allStocks()
-      .filter(r => (r.scores.insiderActivityScore ?? 0) > 50)
-      .sort((a, b) => (b.scores.insiderActivityScore ?? -1) - (a.scores.insiderActivityScore ?? -1))
-      .slice(0, 25)
-  );
-
-  // Feature 1: stocks flagged by a top-rated analyst with a PT raise (or new PT) in last 90 days.
-  // Source: leaderboard recentPicks (quality ≥ 60) × allStocks for current price / score.
-  // Rules: quality ≥ 60, buy-equivalent rating, PT not lower than previous, upside ≥ 5 %.
-  readonly topAnalystPicks = computed(() => {
-    const TOP_QUALITY = 60;
-    const stockMap = this.stockMap();
-
-    type Pick = {
-      symbol: string; name: string;
-      analystName: string; analystFirm: string | null;
-      priceTarget: number | null; ratingDate: string; newRating: string;
-      isPtRaise: boolean;
-      upsidePercent: number | null; overallScore: number | null; qualityScore: number;
-    };
-
-    const seen = new Set<string>();
-    const result: Pick[] = [];
-
-    for (const analyst of this.leaderboard()) {
-      if (analyst.qualityScore < TOP_QUALITY) continue;
-      for (const pick of analyst.recentPicks) {
-        if (pick.previousPriceTarget != null && pick.priceTarget != null
-            && pick.priceTarget < pick.previousPriceTarget) continue;
-
-        const key = `${pick.symbol}|${analyst.analystName}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-
-        const stock = stockMap.get(pick.symbol);
-        const currentPrice = stock?.currentPrice ?? null;
-        const upsidePercent =
-          pick.priceTarget != null && currentPrice != null && currentPrice > 0
-            ? (pick.priceTarget - currentPrice) / currentPrice
-            : (stock?.analystUpsidePercent ?? null);
-
-        result.push({
-          symbol: pick.symbol, name: pick.name,
-          analystName: analyst.analystName, analystFirm: analyst.analystFirm,
-          priceTarget: pick.priceTarget, ratingDate: pick.ratingDate, newRating: pick.newRating,
-          isPtRaise: pick.previousPriceTarget == null || pick.priceTarget == null
-                     || pick.priceTarget >= pick.previousPriceTarget,
-          upsidePercent,
-          overallScore: stock?.scores.overallScore ?? null,
-          qualityScore: analyst.qualityScore,
-        });
-      }
-    }
-
-    return result
-      .filter(p => (p.upsidePercent ?? 0) >= 0.05)
-      .sort((a, b) => (b.upsidePercent ?? 0) - (a.upsidePercent ?? 0))
-      .slice(0, 25);
-  });
-
-  /** Risers are pre-ranked by the backend (scoreDelta × currentScore/50). */
-  readonly sortedRisers = computed(() => this.risers());
-
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
   readonly commandCards = computed<CommandCard[]>(() =>
     this.allStocks().slice(0, 24).map(s => {
       const fp = s.scores.fourPillar;
+      const pillarBars = (fp?.pillars ?? []).map((p, i) => ({
+        label: p.label.substring(0, 2).toUpperCase(),
+        color: ['#69f0ae', '#ffd740', '#ce93d8', '#ff8a65'][i % 4],
+        value: p.score,
+      }));
       return {
         stock: s,
         scoreBars: [
-          { label: 'F',   color: '#69f0ae', value: fp?.foundationScore  ?? s.scores.foundationScore  ?? s.scores.fundamentalScore },
-          { label: 'T',   color: '#ffd740', value: fp?.trajectoryScore  ?? null },
-          { label: 'Tm',  color: '#ce93d8', value: fp?.timingScore      ?? null },
-          { label: 'E',   color: '#ff8a65', value: fp?.environmentScore ?? null },
+          ...pillarBars,
           { label: 'CV',  color: '#80deea', value: fp?.convictionScore  ?? null, maxValue: 120 },
         ],
       };
@@ -466,8 +392,8 @@ export class DashboardComponent implements OnInit {
 
         // Suggestion 5: enriched tooltip
         const fp = s.scores.fourPillar;
-        const pillarLine = fp
-          ? `Foundation: ${fp.foundationScore?.toFixed(0) ?? '–'}  Trajectory: ${fp.trajectoryScore?.toFixed(0) ?? '–'}  Timing: ${fp.timingScore?.toFixed(0) ?? '–'}  Environment: ${fp.environmentScore?.toFixed(0) ?? '–'}`
+        const pillarLine = fp?.pillars?.length
+          ? fp.pillars.map(p => `${p.label}: ${p.score?.toFixed(0) ?? '–'}`).join('  ')
           : null;
         const velLine = s.scoreVelocity28d != null
           ? `Score Δ28d: ${s.scoreVelocity28d > 0 ? '+' : ''}${s.scoreVelocity28d.toFixed(1)}${s.isAccelerating ? ' 🔥' : ''}`
@@ -690,8 +616,8 @@ export class DashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          // 202 Accepted — backend is running in background; start polling the "scoring" key
-          this.syncStateSvc.poll();
+          // 202 Accepted — backend is running in background; start polling the API's scoring progress
+          this.syncStateSvc.pollApi();
         },
         error: () => {
           this.recalcLoading.set(false);
@@ -787,15 +713,7 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 2 && !this.momentumWatchLoaded()) {
-      this.momentumWatchLoaded.set(true);
-      this.loadMomentumWatch();
-    }
-    if (index === 3 && !this.risersLoaded()) {
-      this.risersLoaded.set(true);
-      this.loadRisers();
-    }
-    if (index === 5 && !this.mlLeaderboardLoaded()) {
+    if (index === 3 && !this.mlLeaderboardLoaded()) {
       this.mlLeaderboardLoaded.set(true);
       this.loadMlLeaderboard();
     }
@@ -803,28 +721,6 @@ export class DashboardComponent implements OnInit {
 
   onDotEnter(dot: MatrixDot): void { this.hoveredDot.set(dot); }
   onDotLeave(): void { this.hoveredDot.set(null); }
-
-  signalIcon(type: string): string {
-    switch (type) {
-      case 'SmartScoreLift':      return '⭐';
-      case 'ZacksRankImproved':   return '📈';
-      case 'PtVelocity':          return '🎯';
-      case 'ConsensusShift':      return '📊';
-      case 'EpsSetup':            return '💰';
-      case 'ShortSqueeze':        return '🔥';
-      default:                    return '📌';
-    }
-  }
-
-  private loadMomentumWatch(): void {
-    this.momentumWatchLoading.set(true);
-    this.svc.getMomentumWatch(50)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: data => { this.momentumWatch.set(data); this.momentumWatchLoading.set(false); },
-        error: ()   => { this.momentumWatchLoading.set(false); },
-      });
-  }
 
   private loadMlLeaderboard(): void {
     this.mlLeaderboardLoading.set(true);
@@ -834,22 +730,6 @@ export class DashboardComponent implements OnInit {
         next: data => { this.mlLeaderboard.set(data); this.mlLeaderboardLoading.set(false); },
         error: ()  => { this.mlLeaderboardLoading.set(false); },
       });
-  }
-
-  private loadRisers(): void {
-    this.risersLoading.set(true);
-    this.svc.getRisers(14, 20)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: data => { this.risers.set(data); this.risersLoading.set(false); },
-        error: ()   => { this.risersLoading.set(false); },
-      });
-  }
-
-  adviceChange(row: StockRiser): string {
-    return row.pastAdvice === row.currentAdvice
-      ? row.currentAdvice
-      : `${row.pastAdvice} → ${row.currentAdvice}`;
   }
 
   navigate(symbol: string): void {

@@ -62,7 +62,7 @@ public class StockScoreHistoryQueryServiceTests(IntegrationDbFixture fixture)
         foreach (var id in topIds)
         {
             var latest = await service.GetLatestForStockAsync(id, maxAgeDays: 14);
-            if (latest?.ConvictionScore is double score)
+            if (latest?.FinalScore is double score)
                 scores.Add(score);
         }
 
@@ -82,7 +82,7 @@ public class StockScoreHistoryQueryServiceTests(IntegrationDbFixture fixture)
 
         result.Should().NotBeNull();
         result!.StockId.Should().Be(topIds[0]);
-        result.ConvictionScore.Should().NotBeNull();
+        result.FinalScore.Should().NotBeNull();
     }
 
     [Fact]

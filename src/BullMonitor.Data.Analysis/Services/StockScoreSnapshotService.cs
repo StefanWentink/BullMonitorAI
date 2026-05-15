@@ -40,7 +40,6 @@ internal sealed class StockScoreSnapshotService(
         IProgress<(int Completed, int Total)>? progress = null)
     {
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        from = new DateOnly(2025, 3, 24);
         var current = from.ToDayOfWeek(DayOfWeek.Monday);
         var rows = new List<int>();
 
@@ -92,7 +91,9 @@ internal sealed class StockScoreSnapshotService(
         // Without this, a previous run with missing data (e.g., before EDGAR import) would
         // persist its stale results indefinitely via the Redis cache.
         var cacheKey = $"ranked-stocks:{date:yyyy-MM-dd}";
+        var fastCacheKey = $"ranked-stocks-fast:{date:yyyy-MM-dd}";
         await Cache.RemoveAsync(cacheKey, cancellationToken);
+        await Cache.RemoveAsync(fastCacheKey, cancellationToken);
 
         var ranked = await AnalysisService.GetRankedStocks(date, cancellationToken);
 
@@ -105,31 +106,31 @@ internal sealed class StockScoreSnapshotService(
             .Select(r =>
             {
                 // Compute velocities from prior snapshots
-                var (foundationVel, trajectoryVel, timingVel, environmentVel) = ComputeVelocitiesForStock(r.StockId, date, velocityWindow);
+                var (foundationVel, currentSignalVel, signalMomentumVel, relativePositioningVel) = ComputeVelocitiesForStock(r.StockId, date, velocityWindow);
 
                 return new StockScoreHistory
                 {
                     StockId = r.StockId,
                     SnapshotDate = date,
 
-                    // Four-pillar architecture (Phase 2+)
+                    // V2 pillar scores
                     FoundationScore = r.Scores.FourPillar?.FoundationScore,
-                    TrajectoryScore = r.Scores.FourPillar?.TrajectoryScore,
-                    TimingScore = r.Scores.FourPillar?.TimingScore,
-                    EnvironmentScore = r.Scores.FourPillar?.EnvironmentScore,
-                    ConvictionScore = r.Scores.FourPillar?.ConvictionScore,
+                    CurrentSignalScore = r.Scores.FourPillar?.CurrentSignalScore,
+                    SignalMomentumScore = r.Scores.FourPillar?.SignalMomentumScore,
+                    RelativePositioningScore = r.Scores.FourPillar?.RelativePositioningScore,
+                    FinalScore = r.Scores.FourPillar?.ConvictionScore,
 
                     // Per-pillar breakdown as JSON dimension trees
-                    FoundationBreakdown = SerializeDimension(r.Scores.FourPillar?.FoundationDimension),
-                    TrajectoryBreakdown = SerializeDimension(r.Scores.FourPillar?.TrajectoryDimension),
-                    TimingBreakdown = SerializeDimension(r.Scores.FourPillar?.TimingDimension),
-                    EnvironmentBreakdown = SerializeDimension(r.Scores.FourPillar?.EnvironmentDimension),
+                    FoundationBreakdown = SerializeDimension(r.Scores.FourPillar?.Pillars.ElementAtOrDefault(0)),
+                    CurrentSignalBreakdown = SerializeDimension(r.Scores.FourPillar?.Pillars.ElementAtOrDefault(1)),
+                    SignalMomentumBreakdown = SerializeDimension(r.Scores.FourPillar?.Pillars.ElementAtOrDefault(2)),
+                    RelativePositioningBreakdown = SerializeDimension(r.Scores.FourPillar?.Pillars.ElementAtOrDefault(3)),
 
-                    // Velocities (Phase 3 — computed from prior snapshots)
+                    // Velocities
                     FoundationVelocity = foundationVel,
-                    TrajectoryVelocity = trajectoryVel,
-                    TimingVelocity = timingVel,
-                    EnvironmentVelocity = environmentVel,
+                    CurrentSignalVelocity = currentSignalVel,
+                    SignalMomentumVelocity = signalMomentumVel,
+                    RelativePositioningVelocity = relativePositioningVel,
                 };
             })
             .ToList();
@@ -149,7 +150,7 @@ internal sealed class StockScoreSnapshotService(
     /// Computes velocity slopes for a single stock from its historical snapshots.
     /// Uses different lookback windows per pillar as specified in four-pillar design.
     /// </summary>
-    private static (double? Foundation, double? Trajectory, double? Timing, double? Environment)
+    private static (double? Foundation, double? CurrentSignal, double? SignalMomentum, double? RelativePositioning)
         ComputeVelocitiesForStock(
             int stockId,
             DateOnly targetDate,
@@ -158,21 +159,17 @@ internal sealed class StockScoreSnapshotService(
         if (!velocityWindow.TryGetValue(stockId, out var history) || history.Count == 0)
             return (null, null, null, null);
 
-        // Filter to per-pillar windows. Window sizes must contain enough data points
-        // at weekly backfill cadence (7-day steps) to meet VelocityComputer.minPoints.
-        // Timing needs minPoints=2 → ≥21d (3 weekly points). Environment needs minPoints=3 → ≥28d (4 weekly points).
-        var foundation93d = history; // Full 93-day window (~1 quarter)
-        var trajectory28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
-        var timing21d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-21)).ToList();
-        var environment28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
+        var foundation93d = history;
+        var currentSignal28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
+        var signalMomentum21d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-21)).ToList();
+        var relativePositioning28d = history.Where(h => h.SnapshotDate >= targetDate.AddDays(-28)).ToList();
 
-        // Compute slopes using VelocityComputer (OLS per pillar)
         var foundationVel = VelocityComputer.ComputeVelocities(foundation93d).Foundation;
-        var trajectoryVel = VelocityComputer.ComputeVelocities(trajectory28d).Trajectory;
-        var timingVel = VelocityComputer.ComputeVelocities(timing21d).Timing;
-        var environmentVel = VelocityComputer.ComputeVelocities(environment28d).Environment;
+        var currentSignalVel = VelocityComputer.ComputeVelocities(currentSignal28d).CurrentSignal;
+        var signalMomentumVel = VelocityComputer.ComputeVelocities(signalMomentum21d).SignalMomentum;
+        var relativePositioningVel = VelocityComputer.ComputeVelocities(relativePositioning28d).RelativePositioning;
 
-        return (foundationVel, trajectoryVel, timingVel, environmentVel);
+        return (foundationVel, currentSignalVel, signalMomentumVel, relativePositioningVel);
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()

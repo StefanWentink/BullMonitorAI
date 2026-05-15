@@ -57,30 +57,30 @@ public static class RingFeatureBuilder
 
             // ── P: Four-pillar scores ─────────────────────────────────────────
             FourPillarFoundation  = ScaleScore(fp?.FoundationScore),
-            FourPillarTrajectory  = ScaleScore(fp?.TrajectoryScore),
-            FourPillarTiming      = ScaleScore(fp?.TimingScore),
-            FourPillarEnvironment = ScaleScore(fp?.EnvironmentScore),
+            FourPillarTrajectory  = ScaleScore(fp?.CurrentSignalScore),
+            FourPillarTiming      = ScaleScore(fp?.SignalMomentumScore),
+            FourPillarEnvironment = ScaleScore(fp?.RelativePositioningScore),
             FourPillarConviction  = fp?.ConvictionScore.HasValue == true
                 ? Math.Clamp((float)(fp.ConvictionScore!.Value / 120.0), 0f, 1f)
                 : MlMissing.Value,
-            // Foundation sub-pillars
-            Profitability         = ScaleScore(fp?.ProfitabilityScore),
-            FinancialHealth       = ScaleScore(fp?.FinancialHealthScore),
-            CompetitivePosition   = ScaleScore(fp?.CompetitivePositionScore),
-            QuarterlyMomentum     = ScaleScore(fp?.QuarterlyMomentumScore),
+            // Foundation sub-pillars (look up by name in dimension tree)
+            Profitability         = ScaleScore(FindSubScore(fp, "Foundation", "Profitability")),
+            FinancialHealth       = ScaleScore(FindSubScore(fp, "Foundation", "FinancialHealth")),
+            CompetitivePosition   = ScaleScore(FindSubScore(fp, "Foundation", "CompetitivePosition")),
+            QuarterlyMomentum     = ScaleScore(FindSubScore(fp, "Foundation", "QuarterlyMomentum")),
             // Trajectory sub-pillars
-            EstimateRevisions     = ScaleScore(fp?.EstimateRevisionsScore),
-            EarningsProof         = ScaleScore(fp?.EarningsProofScore),
-            InstitutionalRecognition = ScaleScore(fp?.InstitutionalRecognitionScore),
-            SmartMoneyPositioning = ScaleScore(fp?.SmartMoneyPositioningScore),
+            EstimateRevisions     = ScaleScore(FindSubScore(fp, "CurrentSignal", "EstimateRevisions")),
+            EarningsProof         = ScaleScore(FindSubScore(fp, "CurrentSignal", "EarningsProof")),
+            InstitutionalRecognition = ScaleScore(FindSubScore(fp, "CurrentSignal", "InstitutionalRecognition")),
+            SmartMoneyPositioning = ScaleScore(FindSubScore(fp, "CurrentSignal", "SmartMoney")),
             // Timing sub-pillars
-            FreshCatalysts        = ScaleScore(fp?.FreshCatalystsScore),
-            SentimentShift        = ScaleScore(fp?.SentimentShiftScore),
-            PriceLagDetection     = ScaleScore(fp?.PriceLagDetectionScore),
+            FreshCatalysts        = ScaleScore(FindSubScore(fp, "SignalMomentum", "FreshCatalysts")),
+            SentimentShift        = ScaleScore(FindSubScore(fp, "SignalMomentum", "SentimentShift")),
+            PriceLagDetection     = ScaleScore(FindSubScore(fp, "SignalMomentum", "PriceLag")),
             // Environment sub-pillars
-            TrendHealth           = ScaleScore(fp?.TrendHealthScore),
-            VolumeDynamics        = ScaleScore(fp?.VolumeDynamicsScore),
-            RiskLevel             = ScaleScore(fp?.RiskLevelScore),
+            TrendHealth           = ScaleScore(FindSubScore(fp, "RelativePositioning", "TrendHealth")),
+            VolumeDynamics        = ScaleScore(FindSubScore(fp, "RelativePositioning", "VolumeDynamics")),
+            RiskLevel             = ScaleScore(FindSubScore(fp, "RelativePositioning", "RiskLevel")),
         };
     }
 
@@ -114,5 +114,12 @@ public static class RingFeatureBuilder
         var all = ring.RingDimensions;
         if (all.Count == 0) return MlMissing.Value;
         return (float)all.Count(d => d.Score.HasValue) / all.Count;
+    }
+
+    private static double? FindSubScore(FourPillarResult? fp, string pillarName, string subName)
+    {
+        if (fp is null) return null;
+        var pillar = fp.Pillars.FirstOrDefault(d => d.Name.Equals(pillarName, StringComparison.OrdinalIgnoreCase));
+        return pillar?.SubScores.FirstOrDefault(s => s.Name.Equals(subName, StringComparison.OrdinalIgnoreCase))?.Score;
     }
 }

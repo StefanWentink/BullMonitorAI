@@ -21,6 +21,7 @@ export class SyncStateService {
   readonly state = signal<Record<string, SyncProviderStatus>>({});
 
   private pollSub?: Subscription;
+  private apiPollSub?: Subscription;
 
   /** Fire a sync POST and start polling progress. Safe to call from any component. */
   trigger(id: string): void {
@@ -33,6 +34,11 @@ export class SyncStateService {
   /** Start polling without firing a POST — use when the POST is done externally. */
   poll(): void {
     this.startPolling();
+  }
+
+  /** Start polling the API's analysis progress endpoint (for scoring/backfill). */
+  pollApi(): void {
+    this.startApiPolling();
   }
 
   private urlFor(id: string): string {
@@ -67,5 +73,29 @@ export class SyncStateService {
   private stopPolling(): void {
     this.pollSub?.unsubscribe();
     this.pollSub = undefined;
+  }
+
+  private startApiPolling(): void {
+    if (this.apiPollSub) return;
+    this.fetchApiProgress();
+    this.apiPollSub = interval(2000)
+      .pipe(switchMap(() => this.http.get<Record<string, SyncProviderStatus>>(`${this.base}/analysis/progress`)))
+      .subscribe({
+        next: state => {
+          this.state.update(current => ({ ...current, ...state }));
+          if (!Object.values(state).some(s => s.isRunning)) this.stopApiPolling();
+        },
+        error: () => this.stopApiPolling(),
+      });
+  }
+
+  private fetchApiProgress(): void {
+    this.http.get<Record<string, SyncProviderStatus>>(`${this.base}/analysis/progress`)
+      .subscribe({ next: s => this.state.update(current => ({ ...current, ...s })), error: () => {} });
+  }
+
+  private stopApiPolling(): void {
+    this.apiPollSub?.unsubscribe();
+    this.apiPollSub = undefined;
   }
 }

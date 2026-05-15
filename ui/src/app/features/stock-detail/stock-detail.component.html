@@ -188,26 +188,13 @@
         <!-- Pillar mini-bars (four-pillar mode) or legacy profile scores -->
         @if (fourPillar(); as fp) {
           <div class="pillar-mini-bars">
-            <div class="pillar-mini" matTooltip="Foundation: business quality floor" matTooltipPosition="left">
-              <span class="pillar-mini-label">Foundation</span>
-              <div class="pillar-mini-track"><div class="pillar-mini-fill" [class]="pillarBarClass(fp.foundationScore)" [style.width.%]="fp.foundationScore ?? 0"></div></div>
-              <span class="pillar-mini-val">{{ fp.foundationScore != null ? (fp.foundationScore | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="pillar-mini" matTooltip="Trajectory: recognition engine" matTooltipPosition="left">
-              <span class="pillar-mini-label">Trajectory</span>
-              <div class="pillar-mini-track"><div class="pillar-mini-fill" [class]="pillarBarClass(fp.trajectoryScore)" [style.width.%]="fp.trajectoryScore ?? 0"></div></div>
-              <span class="pillar-mini-val">{{ fp.trajectoryScore != null ? (fp.trajectoryScore | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="pillar-mini" matTooltip="Timing: fresh catalyst window" matTooltipPosition="left">
-              <span class="pillar-mini-label">Timing</span>
-              <div class="pillar-mini-track"><div class="pillar-mini-fill" [class]="pillarBarClass(fp.timingScore)" [style.width.%]="fp.timingScore ?? 0"></div></div>
-              <span class="pillar-mini-val">{{ fp.timingScore != null ? (fp.timingScore | number:'1.0-0') : '–' }}</span>
-            </div>
-            <div class="pillar-mini" matTooltip="Environment: market structure support" matTooltipPosition="left">
-              <span class="pillar-mini-label">Environment</span>
-              <div class="pillar-mini-track"><div class="pillar-mini-fill" [class]="pillarBarClass(fp.environmentScore)" [style.width.%]="fp.environmentScore ?? 0"></div></div>
-              <span class="pillar-mini-val">{{ fp.environmentScore != null ? (fp.environmentScore | number:'1.0-0') : '–' }}</span>
-            </div>
+            @for (pillar of fp.pillars; track pillar.name) {
+              <div class="pillar-mini" [matTooltip]="pillar.description || pillar.label" matTooltipPosition="left">
+                <span class="pillar-mini-label">{{ pillar.label }}</span>
+                <div class="pillar-mini-track"><div class="pillar-mini-fill" [class]="pillarBarClass(pillar.score)" [style.width.%]="pillar.score ?? 0"></div></div>
+                <span class="pillar-mini-val">{{ pillar.score != null ? (pillar.score | number:'1.0-0') : '–' }}</span>
+              </div>
+            }
           </div>
         } @else {
           <div class="profile-scores">
@@ -592,7 +579,7 @@
     <mat-card class="chart-card score-history-card">
       <div class="score-history-card-header">
         <span class="score-history-card-title">Score History — Last 90 Days</span>
-        <span class="score-history-card-legend">Overall &middot; Foundation &middot; Trajectory &middot; Timing &middot; Environment</span>
+        <span class="score-history-card-legend">Final Score &middot; Foundation &middot; Current Signal &middot; Signal Momentum &middot; Relative Positioning</span>
       </div>
       <bm-score-history-chart [points]="scoreHistory()" />
     </mat-card>
@@ -1403,7 +1390,7 @@
             <bm-detail-row label="Volatility" [value]="z.volatility"
               tooltip="Price volatility proxy. High volatility lowers the Income score stability component." />
           }
-          @if (s.meta?.rsRating != null) {
+          @if (s.meta.rsRating != null) {
             <bm-detail-row label="RS Rating" [value]="s.meta.rsRating"
               tooltip="Relative Strength percentile rank (0–100) vs all tracked stocks over 12 months. 80+ = top-quintile outperformer." />
           }

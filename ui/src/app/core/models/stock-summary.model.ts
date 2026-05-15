@@ -1,9 +1,8 @@
-/** Four-pillar scores available on summary views. */
+import { PillarScoreEntry } from './stock-detail.model';
+
+/** Four-pillar scores available on summary views — dynamic pillar array. */
 export interface FourPillarSummary {
-  foundationScore: number | null;
-  trajectoryScore: number | null;
-  timingScore: number | null;
-  environmentScore: number | null;
+  pillars: PillarScoreEntry[];
   convictionScore: number | null;
 }
 

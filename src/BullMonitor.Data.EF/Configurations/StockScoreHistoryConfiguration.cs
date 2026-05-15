@@ -16,12 +16,12 @@ internal class StockScoreHistoryConfiguration : IEntityTypeConfiguration<StockSc
             .IsUnique();
 
         builder.HasIndex(x => x.SnapshotDate);
-        builder.HasIndex(x => x.ConvictionScore);
+        builder.HasIndex(x => x.FinalScore);
 
         builder.Property(x => x.FoundationBreakdown).HasColumnType("nvarchar(max)");
-        builder.Property(x => x.TrajectoryBreakdown).HasColumnType("nvarchar(max)");
-        builder.Property(x => x.TimingBreakdown).HasColumnType("nvarchar(max)");
-        builder.Property(x => x.EnvironmentBreakdown).HasColumnType("nvarchar(max)");
+        builder.Property(x => x.CurrentSignalBreakdown).HasColumnType("nvarchar(max)");
+        builder.Property(x => x.SignalMomentumBreakdown).HasColumnType("nvarchar(max)");
+        builder.Property(x => x.RelativePositioningBreakdown).HasColumnType("nvarchar(max)");
 
         builder
             .HasOne(x => x.Stock)

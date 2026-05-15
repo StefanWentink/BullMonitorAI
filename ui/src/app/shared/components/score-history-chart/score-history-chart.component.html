@@ -39,7 +39,7 @@
   }
 
   <!-- Gradient area fill under Overall (behind lines) -->
-  @if (data.series[0]?.areaD) {
+  @if (data.series[0].areaD) {
     <path [attr.d]="data.series[0].areaD" class="area-fill" />
   }
 
@@ -128,7 +128,7 @@
 
 <!-- Legend + delta badge (clickable toggles) -->
 <div class="legend">
-  @for (s of allSeries; track s.key) {
+  @for (s of allSeries(); track s.key) {
     <span class="legend-item" [class.legend-item--hidden]="!isSeriesVisible(s.key)"
           (click)="toggleSeries(s.key)" matTooltip="Click to toggle">
       <svg width="22" height="6" class="legend-swatch">

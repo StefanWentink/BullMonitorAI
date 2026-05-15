@@ -1,5 +1,5 @@
 import { Component, input, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RatingHistoryPoint } from '../../../core/models/stock-detail.model';
 
@@ -12,7 +12,7 @@ const CH = H - PT - PB;
 @Component({
   selector: 'bm-rating-trend-chart',
   standalone: true,
-  imports: [CommonModule, DatePipe, MatTooltipModule],
+  imports: [CommonModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="rtc-wrap">

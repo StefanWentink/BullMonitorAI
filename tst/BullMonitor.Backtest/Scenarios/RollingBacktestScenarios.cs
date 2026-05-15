@@ -1,45 +1,32 @@
 using System.Collections.Concurrent;
 using BullMonitor.Backtest.Infrastructure;
+using BullMonitor.Data.Analysis.Models;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace BullMonitor.Backtest.Scenarios;
 
 /// <summary>
-/// Rolling weekly backtest scenarios.
-/// Each test ranks stocks by a different criterion and measures if top-N picks
-/// outperform the universe median and SPY over the following 30 days.
+/// Rolling weekly backtest scenarios — v2 scoring engine.
+/// Each test ranks stocks by a different criterion (pillar or leaf) and measures
+/// if top-N picks outperform the universe median over the following 14/30 days.
 ///
 /// <para><b>Interpretation guide:</b></para>
 /// <list type="bullet">
-///   <item><b>Avg Pick Return 30d</b>: absolute average return of the top-N picks</item>
-///   <item><b>Avg Universe Return 30d</b>: average return of all scored stocks (baseline)</item>
-///   <item><b>Avg Excess Return 30d</b>: picks minus universe median (alpha)</item>
-///   <item><b>Hit Rate</b>: % of picks that beat the universe median (>50% = better than random)</item>
-///   <item><b>Top 10% Rate</b>: % of picks in the top decile of the universe (>10% = significant)</item>
-///   <item><b>Avg SPY Return 30d</b>: market benchmark for the same period</item>
+///   <item><b>Avg Excess Return</b>: picks minus universe median (alpha)</item>
+///   <item><b>Hit Rate</b>: % of picks that beat the universe median (&gt;50% = better than random)</item>
+///   <item><b>Top 10% Rate</b>: % of picks in the top decile (&gt;10% = significant)</item>
 /// </list>
 /// </summary>
 [Collection("Backtest")]
 public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelper Output)
     : IClassFixture<BacktestDbFixture>
 {
-    // ── Configuration ────────────────────────────────────────────────────────────
-    // EndDate must leave 30+ days for forward returns to be measurable.
-    // StartDate is computed per-scenario based on data source dependencies.
-    // As data accumulates over time, each scenario's window automatically grows.
-
     private static readonly DateOnly EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-16);
     private const int TopN = 20;
-
-    /// <summary>Thread-safe collection of all scenario summaries for consolidated output.</summary>
     private static readonly ConcurrentBag<Models.ScenarioSummary> AllSummaries = [];
 
-    // ── Scenarios ────────────────────────────────────────────────────────────────
-    // Each scenario declares its DataDependency so the backtest window
-    // automatically starts from the earliest date where all required data exists.
-
-    // Shorthand constants for readability
+    // Data dependency shorthands
     private const DataDependency Core = DataDependency.CoreData;
     private const DataDependency TR = DataDependency.TipRanks;
     private const DataDependency TRΔ = DataDependency.TipRanksDeltas;
@@ -47,320 +34,418 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
     private const DataDependency FV = DataDependency.Finviz;
     private const DataDependency AllSources = Core | TR | TRΔ | ZK | FV;
 
-    [Fact(DisplayName = "Scenario 1: Top 20 by ConvictionScore")]
+    private static double? PillarScore(FourPillarResult? fp, string pillar) =>
+        fp?.Pillars.FirstOrDefault(d => d.Name.Equals(pillar, StringComparison.OrdinalIgnoreCase))?.Score;
+
+    private static double? LeafScore(FourPillarResult? fp, string pillar, string leaf) =>
+        fp?.Pillars.FirstOrDefault(d => d.Name.Equals(pillar, StringComparison.OrdinalIgnoreCase))
+            ?.SubScores.FirstOrDefault(s => s.Name.Equals(leaf, StringComparison.OrdinalIgnoreCase))?.Score;
+
+    private static double? SignalScore(FourPillarResult? fp, string pillar, string leaf, string signal) =>
+        fp?.Pillars.FirstOrDefault(d => d.Name.Equals(pillar, StringComparison.OrdinalIgnoreCase))
+            ?.SubScores.FirstOrDefault(s => s.Name.Equals(leaf, StringComparison.OrdinalIgnoreCase))
+            ?.SubScores.FirstOrDefault(s => s.Name.Equals(signal, StringComparison.OrdinalIgnoreCase))?.Score;
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // COMPOSITE SCORES
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Composite: ConvictionScore (final gate-adjusted)")]
     public async Task TopN_ByConvictionScore()
     {
-        var summary = await RunScenario(
-            s => s.ConvictionScore,
-            "ConvictionScore",
-            AllSources); // Composite of ring scores — uses everything
-
-        PrintSummary(summary);
+        PrintSummary(await RunScenario(s => s.ConvictionScore, "ConvictionScore", AllSources));
     }
 
-    [Fact(DisplayName = "Scenario 2: Top 20 by AdjustedConvictionScore")]
-    public async Task TopN_ByAdjustedConvictionScore()
-    {
-        var summary = await RunScenario(
-            s => s.AdjustedConvictionScore,
-            "AdjustedConvictionScore",
-            AllSources);
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 3: Top 20 by FoundationScore")]
-    public async Task TopN_ByFoundationScore()
-    {
-        var summary = await RunScenario(
-            s => s.FoundationScore,
-            "FoundationScore",
-            Core); // Foundation uses EDGAR, earnings, prices — no TipRanks/Zacks/Finviz required
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 4: Top 20 by OpportunityScore")]
-    public async Task TopN_ByOpportunityScore()
-    {
-        var summary = await RunScenario(
-            s => s.OpportunityScore,
-            "OpportunityScore",
-            AllSources);
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 5: Top 20 by Foundation × Opportunity product")]
-    public async Task TopN_ByFoundationTimesOpportunity()
-    {
-        var summary = await RunScenario(
-            s => s.FoundationScore.HasValue && s.OpportunityScore.HasValue
-                ? s.FoundationScore.Value * s.OpportunityScore.Value / 100.0
-                : null,
-            "Foundation × Opportunity",
-            AllSources);
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 6: Top 20 by Trajectory only (FourPillar)")]
-    public async Task TopN_ByTrajectoryOnly()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.TrajectoryScore,
-            "FourPillar.TrajectoryScore",
-            Core | TR | TRΔ | ZK); // Trajectory: estimate revisions (Zacks), institutional (TipRanks), smart money (TipRanks deltas)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 7: Top 20 by ForwardMomentumScore")]
-    public async Task TopN_ByForwardMomentumScore()
-    {
-        var summary = await RunScenario(
-            s => s.ForwardMomentumScore,
-            "ForwardMomentumScore",
-            AllSources);
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 8: Top 20 by OverallRingScore")]
-    public async Task TopN_ByOverallRingScore()
-    {
-        var summary = await RunScenario(
-            s => s.OverallRingScore,
-            "OverallRingScore",
-            AllSources);
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 9: Top 20 by FourPillar ConvictionScore")]
+    [Fact(DisplayName = "Composite: FourPillar.ConvictionScore")]
     public async Task TopN_ByFourPillarConvictionScore()
     {
-        var summary = await RunScenario(
-            s => s.FourPillar?.ConvictionScore,
-            "FourPillar.ConvictionScore",
-            AllSources); // Uses all four pillars
-
-        PrintSummary(summary);
+        PrintSummary(await RunScenario(s => s.FourPillar?.ConvictionScore, "FourPillar.ConvictionScore", AllSources));
     }
 
-    [Fact(DisplayName = "Scenario 10: Top 20 by Foundation + Trajectory avg")]
-    public async Task TopN_ByFoundationPlusTrajectory()
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // PILLAR-LEVEL SCORES (4 pillars)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Pillar: Foundation (15%)")]
+    public async Task TopN_ByFoundation()
     {
-        var summary = await RunScenario(
-            s => s.FourPillar is { } fp
-                ? (fp.FoundationScore + fp.TrajectoryScore) / 2.0
+        PrintSummary(await RunScenario(s => s.FoundationScore, "Foundation", Core));
+    }
+
+    [Fact(DisplayName = "Pillar: CurrentSignal (25%)")]
+    public async Task TopN_ByCurrentSignal()
+    {
+        PrintSummary(await RunScenario(s => s.CurrentSignalScore, "CurrentSignal", AllSources));
+    }
+
+    [Fact(DisplayName = "Pillar: SignalMomentum (35%)")]
+    public async Task TopN_BySignalMomentum()
+    {
+        PrintSummary(await RunScenario(s => s.SignalMomentumScore, "SignalMomentum", AllSources));
+    }
+
+    [Fact(DisplayName = "Pillar: RelativePositioning (25%)")]
+    public async Task TopN_ByRelativePositioning()
+    {
+        PrintSummary(await RunScenario(s => s.RelativePositioningScore, "RelativePositioning", Core | FV));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // FOUNDATION LEAVES (6 sub-pillars)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Foundation.EarningsPower")]
+    public async Task Leaf_Foundation_EarningsPower()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "EarningsPower"), "Foundation.EarningsPower", Core));
+    }
+
+    [Fact(DisplayName = "Foundation.Profitability")]
+    public async Task Leaf_Foundation_Profitability()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "Profitability"), "Foundation.Profitability", Core));
+    }
+
+    [Fact(DisplayName = "Foundation.RevenueStability")]
+    public async Task Leaf_Foundation_RevenueStability()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "RevenueStability"), "Foundation.RevenueStability", Core));
+    }
+
+    [Fact(DisplayName = "Foundation.BalanceSheet")]
+    public async Task Leaf_Foundation_BalanceSheet()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "BalanceSheet"), "Foundation.BalanceSheet", Core));
+    }
+
+    [Fact(DisplayName = "Foundation.CapitalEfficiency")]
+    public async Task Leaf_Foundation_CapitalEfficiency()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "CapitalEfficiency"), "Foundation.CapitalEfficiency", Core));
+    }
+
+    [Fact(DisplayName = "Foundation.ShareholderReturns")]
+    public async Task Leaf_Foundation_ShareholderReturns()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "Foundation", "ShareholderReturns"), "Foundation.ShareholderReturns", Core));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // CURRENT SIGNAL LEAVES (11 sub-pillars)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "CurrentSignal.AnalystConsensus")]
+    public async Task Leaf_CurrentSignal_AnalystConsensus()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "AnalystConsensus"), "CurrentSignal.AnalystConsensus", Core | TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.PriceTarget")]
+    public async Task Leaf_CurrentSignal_PriceTarget()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "PriceTarget"), "CurrentSignal.PriceTarget", Core | TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.CompositeScores")]
+    public async Task Leaf_CurrentSignal_CompositeScores()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "CompositeScores"), "CurrentSignal.CompositeScores", TR | ZK));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.InsiderPosition")]
+    public async Task Leaf_CurrentSignal_InsiderPosition()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "InsiderPosition"), "CurrentSignal.InsiderPosition", Core | TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.InstitutionalPositioning")]
+    public async Task Leaf_CurrentSignal_InstitutionalPositioning()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "InstitutionalPositioning"), "CurrentSignal.InstitutionalPositioning", TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.OptionsFlow")]
+    public async Task Leaf_CurrentSignal_OptionsFlow()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "OptionsFlow"), "CurrentSignal.OptionsFlow", TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.InvestorCrowd")]
+    public async Task Leaf_CurrentSignal_InvestorCrowd()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "InvestorCrowd"), "CurrentSignal.InvestorCrowd", TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.NewsSentiment")]
+    public async Task Leaf_CurrentSignal_NewsSentiment()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "NewsSentiment"), "CurrentSignal.NewsSentiment", TR));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.ShortInterest")]
+    public async Task Leaf_CurrentSignal_ShortInterest()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "ShortInterest"), "CurrentSignal.ShortInterest", Core | FV));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.Valuation")]
+    public async Task Leaf_CurrentSignal_Valuation()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "Valuation"), "CurrentSignal.Valuation", Core | FV));
+    }
+
+    [Fact(DisplayName = "CurrentSignal.TechnicalPosition")]
+    public async Task Leaf_CurrentSignal_TechnicalPosition()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "CurrentSignal", "TechnicalPosition"), "CurrentSignal.TechnicalPosition", Core | FV));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // SIGNAL MOMENTUM LEAVES (11 sub-pillars)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "SignalMomentum.ConsensusMomentum")]
+    public async Task Leaf_SignalMomentum_ConsensusMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "ConsensusMomentum"), "SignalMomentum.ConsensusMomentum", Core | TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.PriceTargetMomentum")]
+    public async Task Leaf_SignalMomentum_PriceTargetMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "PriceTargetMomentum"), "SignalMomentum.PriceTargetMomentum", Core | TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.ScoreMomentum")]
+    public async Task Leaf_SignalMomentum_ScoreMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "ScoreMomentum"), "SignalMomentum.ScoreMomentum", TR | TRΔ | ZK));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.InsiderMomentum")]
+    public async Task Leaf_SignalMomentum_InsiderMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "InsiderMomentum"), "SignalMomentum.InsiderMomentum", Core | TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.InstitutionalMomentum")]
+    public async Task Leaf_SignalMomentum_InstitutionalMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "InstitutionalMomentum"), "SignalMomentum.InstitutionalMomentum", TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.OptionsMomentum")]
+    public async Task Leaf_SignalMomentum_OptionsMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "OptionsMomentum"), "SignalMomentum.OptionsMomentum", TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.SentimentMomentum")]
+    public async Task Leaf_SignalMomentum_SentimentMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "SentimentMomentum"), "SignalMomentum.SentimentMomentum", TR | TRΔ));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.ShortMomentum")]
+    public async Task Leaf_SignalMomentum_ShortMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "ShortMomentum"), "SignalMomentum.ShortMomentum", Core | FV));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.PriceMomentum")]
+    public async Task Leaf_SignalMomentum_PriceMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "PriceMomentum"), "SignalMomentum.PriceMomentum", Core | FV));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.EarningsMomentum")]
+    public async Task Leaf_SignalMomentum_EarningsMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "EarningsMomentum"), "SignalMomentum.EarningsMomentum", Core | ZK));
+    }
+
+    [Fact(DisplayName = "SignalMomentum.ValuationMomentum")]
+    public async Task Leaf_SignalMomentum_ValuationMomentum()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "SignalMomentum", "ValuationMomentum"), "SignalMomentum.ValuationMomentum", Core | FV));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // RELATIVE POSITIONING LEAVES (4 sub-pillars)
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "RelativePositioning.MarketPosition")]
+    public async Task Leaf_RelativePositioning_MarketPosition()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "RelativePositioning", "MarketPosition"), "RelativePositioning.MarketPosition", Core | FV));
+    }
+
+    [Fact(DisplayName = "RelativePositioning.QualityRanking")]
+    public async Task Leaf_RelativePositioning_QualityRanking()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "RelativePositioning", "QualityRanking"), "RelativePositioning.QualityRanking", Core | FV));
+    }
+
+    [Fact(DisplayName = "RelativePositioning.MomentumRanking")]
+    public async Task Leaf_RelativePositioning_MomentumRanking()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "RelativePositioning", "MomentumRanking"), "RelativePositioning.MomentumRanking", Core | FV));
+    }
+
+    [Fact(DisplayName = "RelativePositioning.RiskPosition")]
+    public async Task Leaf_RelativePositioning_RiskPosition()
+    {
+        PrintSummary(await RunScenario(s => LeafScore(s.FourPillar, "RelativePositioning", "RiskPosition"), "RelativePositioning.RiskPosition", Core | FV));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // CONTRARIAN / COMBINATION SCENARIOS
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Combo: Foundation + CurrentSignal average")]
+    public async Task TopN_ByFoundationPlusCurrentSignal()
+    {
+        PrintSummary(await RunScenario(
+            s => s.FoundationScore.HasValue && s.CurrentSignalScore.HasValue
+                ? (s.FoundationScore.Value + s.CurrentSignalScore.Value) / 2.0
                 : null,
-            "Foundation + Trajectory avg",
-            Core | TR | TRΔ | ZK);
-
-        PrintSummary(summary);
+            "Foundation + CurrentSignal avg",
+            AllSources));
     }
 
-    [Fact(DisplayName = "Scenario 11: Top 20 by LOWEST Environment (contrarian)")]
-    public async Task TopN_ByLowestEnvironment()
+    [Fact(DisplayName = "Combo: SignalMomentum × RelativePositioning product")]
+    public async Task TopN_ByMomentumTimesPositioning()
     {
-        var summary = await RunScenario(
-            s => s.FourPillar is { } fp
-                ? 100.0 - fp.EnvironmentScore
+        PrintSummary(await RunScenario(
+            s => s.SignalMomentumScore.HasValue && s.RelativePositioningScore.HasValue
+                ? s.SignalMomentumScore.Value * s.RelativePositioningScore.Value / 100.0
                 : null,
-            "Inverted Environment (contrarian)",
-            Core | FV); // Environment uses prices + Finviz
-
-        PrintSummary(summary);
+            "SignalMomentum × RelativePositioning",
+            AllSources));
     }
 
-    // ── Pillar Baselines (measure progress over time) ────────────────────────────
-
-    [Fact(DisplayName = "Scenario 12: Top 20 by Environment only")]
-    public async Task TopN_ByEnvironmentOnly()
+    [Fact(DisplayName = "Contrarian: LOWEST RelativePositioning (oversold)")]
+    public async Task TopN_ByLowestRelativePositioning()
     {
-        var summary = await RunScenario(
-            s => s.FourPillar?.EnvironmentScore,
-            "FourPillar.EnvironmentScore",
-            Core | FV); // Environment: TrendHealth (Finviz SMA/RSI), VolumeDynamics (prices+Finviz), RiskLevel (Finviz)
-
-        PrintSummary(summary);
+        PrintSummary(await RunScenario(
+            s => s.RelativePositioningScore.HasValue ? 100.0 - s.RelativePositioningScore.Value : null,
+            "Inverted RelativePositioning (contrarian)",
+            Core | FV));
     }
 
-    [Fact(DisplayName = "Scenario 13: Top 20 by Timing only")]
-    public async Task TopN_ByTimingOnly()
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // DYNAMIC SIGNAL-LEVEL DISCOVERY
+    // Tests every individual signal (innermost scoring atom) by discovering the
+    // dimension tree from the first scored universe. Writes a consolidated report.
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Discovery: All signals — per-signal alpha report")]
+    public async Task AllSignals_DiscoveryReport()
     {
-        var summary = await RunScenario(
-            s => s.FourPillar?.TimingScore,
-            "FourPillar.TimingScore",
-            Core | TR | TRΔ | ZK); // Timing: FreshCatalysts (analyst ratings + TipRanks deltas), SentimentShift (TipRanks + Zacks deltas)
+        var queryService = new BacktestQueryService(Fixture.Factory);
+        var engine = new BacktestEngine(queryService);
+        var startDate = DataAvailability.EarliestStartDate(AllSources);
 
-        PrintSummary(summary);
+        // Discover all signal paths from a single scored universe snapshot
+        var sampleUniverse = await queryService.GetScoredUniverse(EndDate, CancellationToken.None);
+        var signalPaths = DiscoverSignalPaths(sampleUniverse);
+
+        Output.WriteLine($"Discovered {signalPaths.Count} unique signal paths from {sampleUniverse.Count} stocks.\n");
+
+        var signalResults = new List<(string Path, Models.ScenarioSummary Summary)>();
+
+        foreach (var (pillar, leaf, signal) in signalPaths)
+        {
+            var path = $"{pillar}.{leaf}.{signal}";
+            try
+            {
+                var summary = await engine.RunWeeklyBacktest(
+                    startDate, EndDate, TopN,
+                    s => SignalScore(s.FourPillar, pillar, leaf, signal),
+                    path,
+                    _ => { }, // suppress per-week output for signal-level
+                    CancellationToken.None);
+
+                signalResults.Add((path, summary));
+            }
+            catch
+            {
+                Output.WriteLine($"  ⚠ SKIPPED: {path} (insufficient data)");
+            }
+        }
+
+        // Sort by alpha (best to worst) and print consolidated report
+        var ranked = signalResults
+            .OrderByDescending(r => r.Summary.MedianExcessReturn30d)
+            .ToList();
+
+        Output.WriteLine("\n╔══════════════════════════════════════════════════════════════════════════════════╗");
+        Output.WriteLine("║  SIGNAL-LEVEL ALPHA REPORT — sorted by Median Excess 30d                       ║");
+        Output.WriteLine("╠═══════════════════════════════════════════════════════════════╤═════════╤════════╣");
+        Output.WriteLine("║  Signal Path                                                 │ Excess  │ Hit %  ║");
+        Output.WriteLine("╠═══════════════════════════════════════════════════════════════╪═════════╪════════╣");
+
+        foreach (var (path, summary) in ranked)
+        {
+            var excess = summary.MedianExcessReturn30d;
+            var hit = summary.HitRate;
+            var indicator = excess > 0.005 ? "✓" : excess < -0.005 ? "✗" : "─";
+            Output.WriteLine($"║  {indicator} {path,-57}│ {excess,6:+0.0%;-0.0%} │ {hit,5:P0} ║");
+        }
+
+        Output.WriteLine("╚═══════════════════════════════════════════════════════════════╧═════════╧════════╝");
+
+        // Write machine-readable report
+        var reportLines = new List<string> { "Signal,MedianExcess30d,HitRate30d,MeanExcess30d,MeanExcess14d,HitRate14d,WeeksWithData,Grade" };
+        foreach (var (path, summary) in ranked)
+        {
+            reportLines.Add($"{path},{summary.MedianExcessReturn30d:F4},{summary.HitRate:F3},{summary.AvgExcessReturn30d:F4},{summary.AvgExcessReturn14d:F4},{summary.HitRate14d:F3},{summary.WeeksWithData},{BacktestResultWriter.Grade(summary)}");
+        }
+        var reportPath = Path.Combine(AppContext.BaseDirectory, "signal-alpha-report.csv");
+        await File.WriteAllLinesAsync(reportPath, reportLines);
+        Output.WriteLine($"\n  Report written to: {reportPath}");
+
+        // Summary stats
+        var positive = ranked.Count(r => r.Summary.MedianExcessReturn30d > 0.005);
+        var negative = ranked.Count(r => r.Summary.MedianExcessReturn30d < -0.005);
+        var neutral = ranked.Count - positive - negative;
+        Output.WriteLine($"\n  Signals with positive alpha: {positive}");
+        Output.WriteLine($"  Signals with negative alpha: {negative}");
+        Output.WriteLine($"  Signals neutral (±0.5%):     {neutral}");
+        Output.WriteLine($"  Total signals tested:        {ranked.Count}");
     }
 
-    // ── Environment Sub-Leaf Drill-Down ──────────────────────────────────────────
-
-    [Fact(DisplayName = "Scenario 14: Environment leaf — TrendHealth")]
-    public async Task TopN_ByTrendHealth()
+    /// <summary>
+    /// Discovers all (Pillar, Leaf, Signal) paths from scored stocks.
+    /// Scans the FourPillar dimension tree of all stocks and collects unique signal paths.
+    /// </summary>
+    private static List<(string Pillar, string Leaf, string Signal)> DiscoverSignalPaths(
+        IReadOnlyList<ScoredStock> universe)
     {
-        var summary = await RunScenario(
-            s => s.FourPillar?.TrendHealthScore,
-            "Environment.TrendHealth",
-            Core | FV); // RS Rating (prices), SMA alignment (Finviz), MultiFrameReturn (Finviz)
+        var paths = new HashSet<(string, string, string)>();
 
-        PrintSummary(summary);
+        foreach (var stock in universe)
+        {
+            if (stock.FourPillar?.Pillars is not { } pillars) continue;
+
+            foreach (var pillar in pillars)
+            {
+                foreach (var leaf in pillar.SubScores)
+                {
+                    foreach (var signal in leaf.SubScores)
+                    {
+                        paths.Add((pillar.Name, leaf.Name, signal.Name));
+                    }
+                }
+            }
+        }
+
+        return paths.OrderBy(p => p.Item1).ThenBy(p => p.Item2).ThenBy(p => p.Item3).ToList();
     }
 
-    [Fact(DisplayName = "Scenario 15: Environment leaf — VolumeDynamics")]
-    public async Task TopN_ByVolumeDynamics()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.VolumeDynamicsScore,
-            "Environment.VolumeDynamics",
-            Core | FV); // RelativeVolume (Finviz), DistributionDays (prices), ShortVolumeTrend (FINRA), A/D line (prices)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 16: Environment leaf — RiskLevel")]
-    public async Task TopN_ByRiskLevel()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.RiskLevelScore,
-            "Environment.RiskLevel",
-            Core | FV); // RSI (Finviz), Breakdown (Finviz SMA), PostRunExhaustion (Finviz), Drawdown (Finviz)
-
-        PrintSummary(summary);
-    }
-
-    // ── Timing Sub-Leaf Drill-Down ───────────────────────────────────────────────
-
-    [Fact(DisplayName = "Scenario 17: Timing leaf — FreshCatalysts")]
-    public async Task TopN_ByFreshCatalysts()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.FreshCatalystsScore,
-            "Timing.FreshCatalysts",
-            Core | TR | TRΔ); // PT burst (analyst ratings), insider recency (core), consensus drift (TipRanks deltas)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 18: Timing leaf — SentimentShift")]
-    public async Task TopN_BySentimentShift()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.SentimentShiftScore,
-            "Timing.SentimentShift",
-            Core | TR | TRΔ | ZK); // SmartScore trajectory (TipRanks deltas), Zacks rank delta, news sentiment (TipRanks)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 19: Timing leaf — PriceLagDetection")]
-    public async Task TopN_ByPriceLagDetection()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.PriceLagDetectionScore,
-            "Timing.PriceLagDetection",
-            Core | TR); // PT gap (analyst ratings), analyst upside (ring leaf), inst buying (TipRanks), higher-low (prices)
-
-        PrintSummary(summary);
-    }
-
-    // ── Trajectory Sub-Leaf Drill-Down ───────────────────────────────────────────
-
-    [Fact(DisplayName = "Scenario 20: Trajectory leaf — EstimateRevisions")]
-    public async Task TopN_ByEstimateRevisions()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.EstimateRevisionsScore,
-            "Trajectory.EstimateRevisions",
-            Core | ZK | TR); // Zacks rank, EPS revision, PT velocity (analyst ratings), analyst upside, revision breadth
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 21: Trajectory leaf — EarningsProof")]
-    public async Task TopN_ByEarningsProof()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.EarningsProofScore,
-            "Trajectory.EarningsProof",
-            Core); // EPS/revenue beat streak (earnings history), surprise magnitude — all core data
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 22: Trajectory leaf — InstitutionalRecognition")]
-    public async Task TopN_ByInstitutionalRecognition()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.InstitutionalRecognitionScore,
-            "Trajectory.InstitutionalRecognition",
-            Core | TR); // Hedge fund (13F core), institutional ownership (ring), investor flow (TipRanks), SmartScore (TipRanks)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 23: Trajectory leaf — SmartMoneyPositioning")]
-    public async Task TopN_BySmartMoneyPositioning()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.SmartMoneyPositioningScore,
-            "Trajectory.SmartMoneyPositioning",
-            Core | TR); // Best analyst ratio (ring), insider cluster (core), options flow (TipRanks), short interest (ring)
-
-        PrintSummary(summary);
-    }
-
-    // ── Foundation Sub-Leaf Drill-Down ────────────────────────────────────────────
-
-    [Fact(DisplayName = "Scenario 24: Foundation leaf — Profitability")]
-    public async Task TopN_ByProfitability()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.ProfitabilityScore,
-            "Foundation.Profitability",
-            Core | FV); // Gross/net/operating margin (EDGAR/ring), ROE (EDGAR), operating margin (Finviz)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 25: Foundation leaf — FinancialHealth")]
-    public async Task TopN_ByFinancialHealth()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.FinancialHealthScore,
-            "Foundation.FinancialHealth",
-            Core | FV); // Piotroski (EDGAR), debt trend (EDGAR), current ratio (Finviz), earnings quality (EDGAR)
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 26: Foundation leaf — CompetitivePosition")]
-    public async Task TopN_ByCompetitivePosition()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.CompetitivePositionScore,
-            "Foundation.CompetitivePosition",
-            Core); // All EDGAR-based: gross margin trend, R&D intensity, SGA leverage, dilution, SBC-adjusted FCF
-
-        PrintSummary(summary);
-    }
-
-    [Fact(DisplayName = "Scenario 27: Foundation leaf — QuarterlyMomentum")]
-    public async Task TopN_ByQuarterlyMomentum()
-    {
-        var summary = await RunScenario(
-            s => s.FourPillar?.QuarterlyMomentumScore,
-            "Foundation.QuarterlyMomentum",
-            Core); // All EDGAR/ring-based: net margin trend, FCF trend, ROE trend, revenue acceleration
-
-        PrintSummary(summary);
-    }
-
-    // ── Infrastructure ───────────────────────────────────────────────────────────
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // INFRASTRUCTURE
+    // ═══════════════════════════════════════════════════════════════════════════════
 
     private async Task<Models.ScenarioSummary> RunScenario(
         Func<ScoredStock, double?> criterion,
@@ -407,7 +492,6 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
 
         Output.WriteLine($"\n  GRADE: {BacktestResultWriter.Grade(summary)}\n");
 
-        // Write to file for persistent analysis
         BacktestResultWriter.WriteScenarioResult(summary);
         AllSummaries.Add(summary);
         BacktestResultWriter.WriteConsolidatedSummary([.. AllSummaries]);

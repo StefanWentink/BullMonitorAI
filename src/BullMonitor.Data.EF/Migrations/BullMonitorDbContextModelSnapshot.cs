@@ -841,19 +841,19 @@ namespace BullMonitor.Data.EF.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<double?>("ConvictionScore")
-                        .HasColumnType("float");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("EnvironmentBreakdown")
+                    b.Property<string>("CurrentSignalBreakdown")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<double?>("EnvironmentScore")
+                    b.Property<double?>("CurrentSignalScore")
                         .HasColumnType("float");
 
-                    b.Property<double?>("EnvironmentVelocity")
+                    b.Property<double?>("CurrentSignalVelocity")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("FinalScore")
                         .HasColumnType("float");
 
                     b.Property<string>("FoundationBreakdown")
@@ -865,33 +865,33 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("FoundationVelocity")
                         .HasColumnType("float");
 
+                    b.Property<string>("RelativePositioningBreakdown")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("RelativePositioningScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("RelativePositioningVelocity")
+                        .HasColumnType("float");
+
+                    b.Property<string>("SignalMomentumBreakdown")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("SignalMomentumScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SignalMomentumVelocity")
+                        .HasColumnType("float");
+
                     b.Property<DateOnly>("SnapshotDate")
                         .HasColumnType("date");
 
                     b.Property<int>("StockId")
                         .HasColumnType("int");
 
-                    b.Property<string>("TimingBreakdown")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double?>("TimingScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("TimingVelocity")
-                        .HasColumnType("float");
-
-                    b.Property<string>("TrajectoryBreakdown")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<double?>("TrajectoryScore")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("TrajectoryVelocity")
-                        .HasColumnType("float");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("ConvictionScore");
+                    b.HasIndex("FinalScore");
 
                     b.HasIndex("SnapshotDate");
 
@@ -2286,7 +2286,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBloggerPost", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("BloggerPosts")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2297,7 +2297,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksBuyback", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("Buybacks")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2363,7 +2363,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksInsiderMonthlySummary", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("InsiderMonthlySummaries")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2385,7 +2385,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksKpi", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("Kpis")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2396,7 +2396,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksMediaCoverage", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("MediaCoverages")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2418,7 +2418,7 @@ namespace BullMonitor.Data.EF.Migrations
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksQuarterlyRatio", b =>
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
-                        .WithMany()
+                        .WithMany("QuarterlyRatios")
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2469,6 +2469,10 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.Navigation("AnalystRatings");
 
+                    b.Navigation("BloggerPosts");
+
+                    b.Navigation("Buybacks");
+
                     b.Navigation("ConsensusSnapshots");
 
                     b.Navigation("Dividends");
@@ -2483,13 +2487,21 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.Navigation("HedgeFundActivities");
 
+                    b.Navigation("InsiderMonthlySummaries");
+
                     b.Navigation("InsiderTransactions");
+
+                    b.Navigation("Kpis");
+
+                    b.Navigation("MediaCoverages");
 
                     b.Navigation("OptionsActivities");
 
                     b.Navigation("Prices");
 
                     b.Navigation("ProviderAvailabilities");
+
+                    b.Navigation("QuarterlyRatios");
 
                     b.Navigation("ShortInterests");
 

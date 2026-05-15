@@ -1,5 +1,4 @@
 import { Component, computed, input } from '@angular/core';
-import { DecimalPipe, PercentPipe } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { EarningsQuarter } from '../../../core/models/stock-detail.model';
 
@@ -17,7 +16,7 @@ interface ChartData { bars: Bar[]; gridLines: YGridLine[]; xLabels: XLabel[]; ze
 @Component({
   selector: 'bm-eps-chart',
   standalone: true,
-  imports: [DecimalPipe, PercentPipe, MatTooltipModule],
+  imports: [MatTooltipModule],
   templateUrl: './eps-chart.component.html',
   styleUrl: './eps-chart.component.scss',
 })

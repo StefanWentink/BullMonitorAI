@@ -90,16 +90,17 @@ function dimensionToAxes(dimension: ScoreDimension | null): RadarAxis[] {
 export class PillarRadarComponent {
   readonly fourPillar = input.required<FourPillarResult | null>();
 
-  // ── Main radar: 4 pillars ──────────────────────────────────────────────────
+  // ── Main radar: dynamic pillars ─────────────────────────────────────────────
 
   readonly mainAxes = computed<RadarAxis[]>(() => {
     const fp = this.fourPillar();
-    return [
-      { label: 'Foundation', shortLabel: 'FND', value: fp?.foundationScore ?? null, tooltip: 'Business quality floor — profitability, financial health, competitive position, quarterly momentum' },
-      { label: 'Trajectory', shortLabel: 'TRJ', value: fp?.trajectoryScore ?? null, tooltip: 'Recognition engine — estimate revisions, earnings proof, institutional recognition, smart money' },
-      { label: 'Timing', shortLabel: 'TMG', value: fp?.timingScore ?? null, tooltip: 'Fresh catalyst window — fresh catalysts, sentiment shift, price lag detection' },
-      { label: 'Environment', shortLabel: 'ENV', value: fp?.environmentScore ?? null, tooltip: 'Market structure support — trend health, volume dynamics, risk level' },
-    ];
+    if (!fp?.pillars?.length) return [];
+    return fp.pillars.map(p => ({
+      label: p.label,
+      shortLabel: toShortLabel(p.label),
+      value: p.score,
+      tooltip: p.description || p.label,
+    }));
   });
 
   readonly mainPoints = computed(() => this.computePoints(this.mainAxes()));
@@ -110,22 +111,15 @@ export class PillarRadarComponent {
 
   readonly breakdowns = computed<PillarBreakdown[]>(() => {
     const fp = this.fourPillar();
-    if (!fp) return [];
+    if (!fp?.pillars?.length) return [];
 
-    const panels: { title: string; score: number | null; dimension: ScoreDimension | null }[] = [
-      { title: 'Foundation',  score: fp.foundationScore,  dimension: fp.foundationDimension },
-      { title: 'Trajectory',  score: fp.trajectoryScore,  dimension: fp.trajectoryDimension },
-      { title: 'Timing',      score: fp.timingScore,      dimension: fp.timingDimension },
-      { title: 'Environment', score: fp.environmentScore, dimension: fp.environmentDimension },
-    ];
-
-    return panels.map(p => {
-      const axes = dimensionToAxes(p.dimension);
+    return fp.pillars.map(pillar => {
+      const axes = dimensionToAxes(pillar);
       const points = this.computePoints(axes);
       return {
-        title: p.title,
-        score: p.score,
-        color: fillColor(p.score),
+        title: pillar.label,
+        score: pillar.score,
+        color: fillColor(pillar.score),
         axes,
         points,
         polygon: this.polygonString(points),

@@ -12,7 +12,7 @@ internal sealed class StockScoreHistoryQueryService(
     IEntityQuery<StockScoreHistory> Query) : IStockScoreHistoryQueryService
 {
     /// <summary>Lightweight projection for the ranking query — avoids loading full entities.</summary>
-    private record ScoreRankProjection(int StockId, DateOnly SnapshotDate, double? ConvictionScore);
+    private record ScoreRankProjection(int StockId, DateOnly SnapshotDate, double? FinalScore);
 
     /// <summary>Lightweight projection for GetLatestPerStockAsync / GetClosestPastPerStockAsync GroupBy queries.</summary>
     private record LatestDateProjection(int StockId, DateOnly MaxDate);
@@ -27,17 +27,17 @@ internal sealed class StockScoreHistoryQueryService(
 
         var command = new QueryCommand<StockScoreHistory, ScoreRankProjection>
         {
-            Projection = h => new ScoreRankProjection(h.StockId, h.SnapshotDate, h.ConvictionScore)
+            Projection = h => new ScoreRankProjection(h.StockId, h.SnapshotDate, h.FinalScore)
         };
         command.AddCondition(h => h.SnapshotDate >= cutoff);
-        command.AddCondition(h => h.ConvictionScore != null);
+        command.AddCondition(h => h.FinalScore != null);
 
         var projections = await Query.Get(command, cancellationToken);
 
         return projections
             .GroupBy(p => p.StockId)
             .Select(g => g.OrderByDescending(p => p.SnapshotDate).First())
-            .OrderByDescending(p => p.ConvictionScore)
+            .OrderByDescending(p => p.FinalScore)
             .Skip(skip)
             .Take(take)
             .Select(p => p.StockId)
@@ -81,7 +81,7 @@ internal sealed class StockScoreHistoryQueryService(
             Projection = h => h.StockId
         };
         command.AddCondition(h => h.SnapshotDate >= cutoff);
-        command.AddCondition(h => h.ConvictionScore != null);
+        command.AddCondition(h => h.FinalScore != null);
 
         var stockIds = await Query.Get(command, cancellationToken);
         return stockIds.Distinct().Count();

@@ -98,4 +98,42 @@ public class StockSummaryResult
     /// 95 means the stock ranks in the top 5% of its sector. Null when sector has fewer than 5 stocks.
     /// </summary>
     public double? SectorPercentile { get; set; }
+
+    /// <summary>
+    /// Returns a copy with FourPillar.SubScores stripped for slim API serialization.
+    /// </summary>
+    public StockSummaryResult WithSlimFourPillar() =>
+        Scores.FourPillar is null ? this : new StockSummaryResult
+        {
+            StockId = StockId,
+            Symbol = Symbol,
+            Name = Name,
+            IndustryId = IndustryId,
+            Sector = Sector,
+            Industry = Industry,
+            Exchange = Exchange,
+            CurrentPrice = CurrentPrice,
+            ZacksRank = ZacksRank,
+            SmartScore = SmartScore,
+            DividendYield = DividendYield,
+            AnalystUpsidePercent = AnalystUpsidePercent,
+            AnalystPriceTarget = AnalystPriceTarget,
+            AnalystCount = AnalystCount,
+            ZacksDataDate = ZacksDataDate,
+            TipRanksDataDate = TipRanksDataDate,
+            PriceDataDate = PriceDataDate,
+            EdgarDataDate = EdgarDataDate,
+            FinvizDataDate = FinvizDataDate,
+            Scores = Scores with { FourPillar = Scores.FourPillar!.ToSummary() },
+            Rank = Rank,
+            ScoreVelocity = ScoreVelocity,
+            ScoreVelocity7d = ScoreVelocity7d,
+            ScoreVelocity28d = ScoreVelocity28d,
+            IsAccelerating = IsAccelerating,
+            ScoreStability = ScoreStability,
+            IsTopAnalystPick = IsTopAnalystPick,
+            DaysUntilEarnings = DaysUntilEarnings,
+            EpsBeatStreak = EpsBeatStreak,
+            SectorPercentile = SectorPercentile,
+        };
 }

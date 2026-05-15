@@ -30,15 +30,15 @@ internal static class VelocityComputer
     /// Computes all four velocity slopes from historical snapshots.
     /// Returns null for each velocity if insufficient data (need at least 3 snapshots per window).
     /// </summary>
-    public static (double? Foundation, double? Trajectory, double? Timing, double? Environment)
+    public static (double? Foundation, double? CurrentSignal, double? SignalMomentum, double? RelativePositioning)
         ComputeVelocities(List<StockScoreHistory> history)
     {
         var foundationVelocity = ComputeSlopeForPillar(history, h => h.FoundationScore, minPoints: 3);
-        var trajectoryVelocity = ComputeSlopeForPillar(history, h => h.TrajectoryScore, minPoints: 3);
-        var timingVelocity = ComputeSlopeForPillar(history, h => h.TimingScore, minPoints: 2); // 5d window is short, allow 2 points
-        var environmentVelocity = ComputeSlopeForPillar(history, h => h.EnvironmentScore, minPoints: 3);
+        var currentSignalVelocity = ComputeSlopeForPillar(history, h => h.CurrentSignalScore, minPoints: 3);
+        var signalMomentumVelocity = ComputeSlopeForPillar(history, h => h.SignalMomentumScore, minPoints: 2);
+        var relativePositioningVelocity = ComputeSlopeForPillar(history, h => h.RelativePositioningScore, minPoints: 3);
 
-        return (foundationVelocity, trajectoryVelocity, timingVelocity, environmentVelocity);
+        return (foundationVelocity, currentSignalVelocity, signalMomentumVelocity, relativePositioningVelocity);
     }
 
     /// <summary>

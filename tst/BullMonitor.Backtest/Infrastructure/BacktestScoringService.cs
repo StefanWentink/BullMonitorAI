@@ -1,7 +1,8 @@
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
-using BullMonitor.Data.Analysis.Services;
+using BullMonitor.Data.Analysis.Services.V2;
+using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Backtest.Infrastructure;
 
@@ -12,30 +13,31 @@ namespace BullMonitor.Backtest.Infrastructure;
 internal static class BacktestScoringService
 {
     /// <summary>
-    /// Scores all stocks in the universe using the Factor Ring engine and returns ranked results.
+    /// Scores all stocks in the universe using the v2 scoring engine and returns ranked results.
     /// RS ratings must be pre-computed and injected into each <see cref="StockAnalysisData.RsRating"/>.
     /// </summary>
     internal static List<ScoredStock> ScoreUniverse(
         IReadOnlyList<StockAnalysisData> universe,
         StockAnalysisOptions options)
     {
+        var engine = new ScoringEngineV2(Options.Create(options));
         var results = new List<ScoredStock>(universe.Count);
 
         foreach (var data in universe)
         {
-            var ring = FactorRingEngine.Compute(data, options);
+            var result = engine.Score(data);
+            var fourPillar = FourPillarResult.FromScoringResult(result);
 
             results.Add(new ScoredStock(
                 StockId: data.Stock.Id,
                 Symbol: data.Stock.Symbol,
                 Name: data.Stock.Name,
-                ConvictionScore: ring.ConvictionScore,
-                AdjustedConvictionScore: ring.AdjustedConvictionScore,
-                FoundationScore: ring.FoundationScore,
-                OpportunityScore: ring.OpportunityScore,
-                FourPillar: ring.FourPillar,
-                OverallRingScore: ring.OverallRingScore?.Score,
-                ForwardMomentumScore: ring.ForwardMomentumScore?.Score));
+                ConvictionScore: result.FinalScore,
+                FoundationScore: result.FoundationScore,
+                CurrentSignalScore: result.CurrentSignalScore,
+                SignalMomentumScore: result.SignalMomentumScore,
+                RelativePositioningScore: result.RelativePositioningScore,
+                FourPillar: fourPillar));
         }
 
         return results;
@@ -50,9 +52,8 @@ internal sealed record ScoredStock(
     string Symbol,
     string Name,
     double? ConvictionScore,
-    double? AdjustedConvictionScore,
     double? FoundationScore,
-    double? OpportunityScore,
-    FourPillarResult? FourPillar,
-    double? OverallRingScore,
-    double? ForwardMomentumScore);
+    double? CurrentSignalScore,
+    double? SignalMomentumScore,
+    double? RelativePositioningScore,
+    FourPillarResult? FourPillar);

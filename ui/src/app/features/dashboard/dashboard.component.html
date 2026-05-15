@@ -251,7 +251,9 @@
                   [class.positive]="(row.gainUsd ?? 0) > 0"
                   [class.negative]="(row.gainUsd ?? 0) < 0">
                 {{ row.gainUsd != null ? (row.gainUsd > 0 ? '+$' : '-$') + (row.gainUsd | number:'1.2-2') : '–' }}
-                <small *ngIf="row.gainUsdPct != null">({{ row.gainUsdPct | number:'1.1-1' }}%)</small>
+                @if (row.gainUsdPct != null) {
+                  <small>({{ row.gainUsdPct | number:'1.1-1' }}%)</small>
+                }
               </td>
             </ng-container>
 
@@ -261,7 +263,9 @@
                   [class.positive]="(row.gainEur ?? toEur(row.gainUsd) ?? 0) > 0"
                   [class.negative]="(row.gainEur ?? toEur(row.gainUsd) ?? 0) < 0">
                 {{ row.gainEur != null ? '€' + (row.gainEur | number:'1.2-2') : (toEur(row.gainUsd) != null ? '€' + (toEur(row.gainUsd)! | number:'1.2-2') : '–') }}
-                <small *ngIf="row.gainEurPct != null">({{ row.gainEurPct | number:'1.1-1' }}%)</small>
+                @if (row.gainEurPct != null) {
+                  <small>({{ row.gainEurPct | number:'1.1-1' }}%)</small>
+                }
               </td>
             </ng-container>
 
@@ -379,27 +383,10 @@
                   </div>
 
                   <div class="cmd-footer">
-                    <!-- Foundation / Opportunity mini-badges -->
-                    @if (card.stock.scores.foundationScore != null || card.stock.scores.opportunityScore != null) {
-                      <div class="cmd-ring-scores">
-                        @if (card.stock.scores.foundationScore != null) {
-                          <span class="cmd-ring-badge cmd-ring-badge--foundation"
-                                matTooltip="Foundation: business quality (profitability, growth, balance sheet)">
-                            🏛 {{ card.stock.scores.foundationScore | number:'1.0-0' }}
-                          </span>
-                        }
-                        @if (card.stock.scores.opportunityScore != null) {
-                          <span class="cmd-ring-badge cmd-ring-badge--opportunity"
-                                matTooltip="Opportunity: is now the right moment? (momentum, analysts, estimates, flow)">
-                            ⚡ {{ card.stock.scores.opportunityScore | number:'1.0-0' }}
-                          </span>
-                        }
-                      </div>
-                    }
                     <!-- Conviction modifier chips -->
-                    @if ((card.stock.scores.convictionModifiers?.length ?? 0) > 0) {
+                    @if ((card.stock.scores.convictionModifiers.length) > 0) {
                       <div class="cmd-modifiers">
-                        @for (mod of card.stock.scores.convictionModifiers ?? []; track mod.key) {
+                        @for (mod of card.stock.scores.convictionModifiers; track mod.key) {
                           <span class="cmd-modifier"
                                 [class.cmd-modifier--bonus]="mod.isBonus"
                                 [class.cmd-modifier--malus]="mod.isMalus"
@@ -571,293 +558,7 @@
           }
         </mat-tab>
 
-        <!-- ── Tab 3: Must Watch ───────────────────────────────────────────── -->
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">local_fire_department</mat-icon>
-            Must Watch
-          </ng-template>
-
-          @if (momentumWatchLoading()) {
-            <div class="centered"><mat-spinner diameter="40" /></div>
-          } @else if (!momentumWatchLoaded()) {
-            <div class="signal-empty">Open this tab to detect live momentum signals.</div>
-          } @else if (momentumWatch().length === 0) {
-            <div class="signal-empty">No stocks currently meet the Must Watch criteria.</div>
-          } @else {
-
-            <!-- Signal legend -->
-            <div class="mw-legend">
-              <span class="mw-legend-title">Signal types</span>
-              <span class="mw-legend-chip signal--smart-score"
-                    matTooltip="TipRanks algorithmic Smart Score rose within the last 7 days — the model's overall conviction is increasing.">
-                ⭐ SmartScore Lift
-              </span>
-              <span class="mw-legend-chip signal--zacks"
-                    matTooltip="Zacks quantitative rank improved within the last 7 days. Rank 1 = Strong Buy, 5 = Strong Sell — lower is better.">
-                📈 Zacks Rank ↑
-              </span>
-              <span class="mw-legend-chip signal--pt-velocity"
-                    matTooltip="High-quality analysts (success rate × avg return ≥ 60) raised price targets faster in the last 30 days than in the prior 30–90 day period.">
-                🎯 PT Velocity
-              </span>
-              <span class="mw-legend-chip signal--consensus"
-                    matTooltip="The analyst buy-ratio in the latest consensus snapshots is meaningfully higher than in earlier snapshots — sentiment is shifting bullish.">
-                📊 Consensus Shift
-              </span>
-              <span class="mw-legend-chip signal--eps"
-                    matTooltip="The most recent reported quarter beat the analyst consensus EPS estimate. Stronger beats and improving trends score higher.">
-                💰 EPS Beat
-              </span>
-              <span class="mw-legend-chip signal--squeeze"
-                    matTooltip="Short interest is declining (shorts covering) while float short % or days-to-cover remain elevated — a short squeeze may be building.">
-                🔥 Short Squeeze
-              </span>
-            </div>
-
-            <div class="mw-feed">
-              @for (entry of momentumWatch(); track entry.stockId) {
-                <div class="mw-card" (click)="navigate(entry.symbol)">
-
-                  <!-- Row 1: Identity -->
-                  <div class="mw-row--identity">
-                    <div class="mw-identity-left">
-                      <span class="mw-symbol">{{ entry.symbol }}</span>
-                      @if (entry.isTopAnalystPick) {
-                        <span class="mw-star" matTooltip="A top-rated analyst issued a Buy in the last 90 days">⭐</span>
-                      }
-                      <span class="mw-name">{{ entry.name }}</span>
-                    </div>
-                    <div class="mw-identity-right">
-                      <span class="mw-sector-tag">{{ entry.sector }}</span>
-                      <span class="mw-exchange-tag">{{ entry.exchange }}</span>
-                      @if (entry.currentPrice) {
-                        <span class="mw-price">${{ entry.currentPrice | number:'1.2-2' }}</span>
-                      }
-                      <span class="mw-advice" [class]="'advice-' + adviceClass(entry.buyAdvice)">
-                        {{ entry.buyAdvice }}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div class="mw-divider"></div>
-
-                  <!-- Row 2: Score bars + alert badge -->
-                  <div class="mw-row--scores">
-                    <div class="mw-bars">
-
-                      <div class="mw-bar-group"
-                           matTooltip="Overall quality score (0–100) — weighted average of all scoring dimensions">
-                        <span class="mw-bar-label">Overall</span>
-                        <div class="mw-bar-track">
-                          <div class="mw-bar-fill mw-bar--overall"
-                               [style.width.%]="entry.overallScore ?? 0"></div>
-                        </div>
-                        <span class="mw-bar-value">{{ entry.overallScore | number:'1.0-0' }}</span>
-                      </div>
-
-                      @if (entry.analystConvictionScore != null) {
-                        <div class="mw-bar-group"
-                             matTooltip="Analyst conviction (0–100): buy%, 12-month PT upside, top-analyst coverage count">
-                          <span class="mw-bar-label">Analyst</span>
-                          <div class="mw-bar-track">
-                            <div class="mw-bar-fill mw-bar--analyst"
-                                 [style.width.%]="entry.analystConvictionScore"></div>
-                          </div>
-                          <span class="mw-bar-value">{{ entry.analystConvictionScore | number:'1.0-0' }}</span>
-                        </div>
-                      }
-
-                      @if (entry.momentumDimensionScore != null) {
-                        <div class="mw-bar-group"
-                             matTooltip="Momentum (0–100): price trend, Relative Strength rank vs. universe, short-term technical signals">
-                          <span class="mw-bar-label">Momentum</span>
-                          <div class="mw-bar-track">
-                            <div class="mw-bar-fill mw-bar--momentum"
-                                 [style.width.%]="entry.momentumDimensionScore"></div>
-                          </div>
-                          <span class="mw-bar-value">{{ entry.momentumDimensionScore | number:'1.0-0' }}</span>
-                        </div>
-                      }
-
-                      @if (entry.fundamentalScore != null) {
-                        <div class="mw-bar-group"
-                             matTooltip="Fundamental quality (0–100): earnings quality, profit margins, balance-sheet strength">
-                          <span class="mw-bar-label">Fundamental</span>
-                          <div class="mw-bar-track">
-                            <div class="mw-bar-fill mw-bar--fundamental"
-                                 [style.width.%]="entry.fundamentalScore"></div>
-                          </div>
-                          <span class="mw-bar-value">{{ entry.fundamentalScore | number:'1.0-0' }}</span>
-                        </div>
-                      }
-
-                      @if (entry.growthScore != null) {
-                        <div class="mw-bar-group"
-                             matTooltip="Growth trajectory (0–100): EPS growth rate, revenue growth, forward estimate revisions">
-                          <span class="mw-bar-label">Growth</span>
-                          <div class="mw-bar-track">
-                            <div class="mw-bar-fill mw-bar--growth"
-                                 [style.width.%]="entry.growthScore"></div>
-                          </div>
-                          <span class="mw-bar-value">{{ entry.growthScore | number:'1.0-0' }}</span>
-                        </div>
-                      }
-
-                    </div>
-
-                    <div class="mw-right-badges">
-                      <div class="mw-alert-badge"
-                           [matTooltip]="'Composite momentum alert score ' + (entry.momentumScore | number:'1.0-0') + '/100 — combines individual signal strengths; bonus applied when multiple signals fire together'">
-                        🔥 {{ entry.momentumScore | number:'1.0-0' }}
-                      </div>
-                      @if (entry.scoreVelocity != null) {
-                        <div class="mw-velocity"
-                             [class.mw-velocity--up]="entry.scoreVelocity > 0"
-                             [class.mw-velocity--down]="entry.scoreVelocity < 0"
-                             [matTooltip]="'Overall score changed ' + (entry.scoreVelocity > 0 ? '+' : '') + entry.scoreVelocity + ' pts since last snapshot'">
-                          {{ entry.scoreVelocity > 0 ? '▲' : '▼' }}{{ entry.scoreVelocity | number:'1.1-1' }}
-                        </div>
-                      }
-                    </div>
-                  </div>
-
-                  <div class="mw-divider"></div>
-
-                  <!-- Row 3: Signal chips -->
-                  <div class="mw-row--signals">
-                    @for (sig of entry.signals; track sig.type) {
-                      <span class="mw-signal-chip {{ sig.cssClass }}" [matTooltip]="sig.detail">
-                        {{ signalIcon(sig.type) }} {{ sig.label }}
-                      </span>
-                    }
-                  </div>
-
-                </div>
-              }
-            </div>
-          }
-        </mat-tab>
-
-        <!-- ── Tab 4: Signals ──────────────────────────────────────────────── -->
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">notifications_active</mat-icon>
-            Signals
-          </ng-template>
-
-          @if (loading() || risersLoading()) {
-            <div class="centered"><mat-spinner diameter="40" /></div>
-          } @else {
-            <div class="signals-feed">
-
-              <!-- Rising Scores -->
-              <div class="signal-group">
-                <div class="signal-group-header signal-group-header--riser">
-                  <mat-icon>trending_up</mat-icon>
-                  <span>Rising Scores</span>
-                  <span class="signal-group-count">{{ risers().length }}</span>
-                </div>
-                @if (risers().length === 0 && risersLoaded()) {
-                  <div class="signal-empty">No significant score rises in the last 14 days.</div>
-                } @else if (!risersLoaded()) {
-                  <div class="signal-empty">Loading — open this tab to fetch risers.</div>
-                }
-                @for (r of sortedRisers(); track r.symbol) {
-                  <div class="signal-row" (click)="navigate(r.symbol)">
-                    <span class="signal-icon signal-icon--riser">▲</span>
-                    <span class="signal-symbol">{{ r.symbol }}</span>
-                    <span class="signal-name">{{ r.name }}</span>
-                    <span class="signal-detail signal-detail--riser"
-                          [matTooltip]="'Score was ' + (r.pastScore | number:'1.0-1') + ' on ' + (r.pastDate | date:'dd MMM')">
-                      +{{ r.scoreDelta | number:'1.1-1' }} pts ({{ r.pastDate | date:'dd MMM' }})
-                    </span>
-                    <bm-score-badge [value]="r.currentScore" tooltip="Current Overall Score" />
-                  </div>
-                }
-              </div>
-
-              <!-- Insider Buying -->
-              <div class="signal-group">
-                <div class="signal-group-header signal-group-header--insider">
-                  <mat-icon>person</mat-icon>
-                  <span>Insider Buying</span>
-                  <span class="signal-group-count">{{ insiderBuys().length }}</span>
-                </div>
-                @if (insiderBuys().length === 0) {
-                  <div class="signal-empty">No strong insider buy signals right now.</div>
-                }
-                @for (s of insiderBuys(); track s.symbol) {
-                  <div class="signal-row" (click)="navigate(s.symbol)">
-                    <span class="signal-icon signal-icon--insider">👤</span>
-                    <span class="signal-symbol">{{ s.symbol }}</span>
-                    <span class="signal-name">{{ s.name }}</span>
-                    <span class="signal-detail signal-detail--insider">
-                      {{ s.scores.insiderBuyCount3M ?? 0 }} buys / {{ s.scores.insiderSellCount3M ?? 0 }} sells
-                    </span>
-                    <bm-score-badge [value]="s.scores.insiderActivityScore" tooltip="Insider Activity Score" />
-                  </div>
-                }
-              </div>
-
-              <!-- Short Squeeze Setups -->
-              <div class="signal-group">
-                <div class="signal-group-header signal-group-header--squeeze">
-                  <mat-icon>local_fire_department</mat-icon>
-                  <span>Short Squeeze Setups</span>
-                  <span class="signal-group-count">{{ squeezeSetups().length }}</span>
-                </div>
-                @if (squeezeSetups().length === 0) {
-                  <div class="signal-empty">No squeeze setups — requires FINRA sync.</div>
-                }
-                @for (s of squeezeSetups(); track s.symbol) {
-                  <div class="signal-row" (click)="navigate(s.symbol)">
-                    <span class="signal-icon signal-icon--squeeze">🔥</span>
-                    <span class="signal-symbol">{{ s.symbol }}</span>
-                    <span class="signal-name">{{ s.name }}</span>
-                    <span class="signal-detail signal-detail--squeeze">
-                      {{ s.scores.shortRatioDays != null ? (s.scores.shortRatioDays | number:'1.1-1') + 'd cover' : 'SI elevated' }}
-                    </span>
-                    <bm-score-badge [value]="s.scores.momentumScore" tooltip="Momentum Score" />
-                  </div>
-                }
-              </div>
-
-              <!-- Top Analyst Picks (Feature 1) -->
-              <div class="signal-group">
-                <div class="signal-group-header signal-group-header--top-analyst">
-                  <mat-icon>workspace_premium</mat-icon>
-                  <span>Top Analyst Picks</span>
-                  <span class="signal-group-count">{{ topAnalystPicks().length }}</span>
-                </div>
-                @if (topAnalystPicks().length === 0) {
-                  <div class="signal-empty">No qualifying top analyst picks — sync TipRanks &amp; load the leaderboard first.</div>
-                }
-                @for (p of topAnalystPicks(); track p.symbol + p.analystName) {
-                  <div class="signal-row" (click)="navigate(p.symbol)"
-                       [matTooltip]="p.analystName + (p.analystFirm ? ' · ' + p.analystFirm : '') + ' — ' + p.newRating + (p.priceTarget != null ? ' · PT $' + (p.priceTarget | number:'1.2-2') : '')"
-                       matTooltipPosition="left">
-                    <span class="signal-icon signal-icon--top-analyst">⭐</span>
-                    <span class="signal-symbol">{{ p.symbol }}</span>
-                    <span class="signal-name">
-                      {{ p.name }}
-                      @if (p.isPtRaise && p.priceTarget != null) {
-                        <span class="pt-raise-badge">▲ PT</span>
-                      }
-                    </span>
-                    <span class="signal-detail signal-detail--top-analyst">
-                      {{ (p.upsidePercent ?? 0) | percent:'1.0-0' }} upside
-                    </span>
-                    <bm-score-badge [value]="p.overallScore" tooltip="Overall Score" />
-                  </div>
-                }
-              </div>
-
-            </div>
-          }
-        </mat-tab>
-
-        <!-- Feature 2: Analyst Leaderboard tab -->
+        <!-- ── Tab 3: Analyst Leaderboard ─────────────────────────────────── -->
         <mat-tab label="Analyst Leaderboard">          @if (leaderboardLoading()) {
             <div class="signals-loading"><mat-spinner diameter="32" /></div>
           } @else {

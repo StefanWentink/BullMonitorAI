@@ -26,7 +26,6 @@ public static class StockEntityExtensions
             InsiderTransactions = stock.InsiderTransactions.ToList(),
             ShortVolumeDaily = stock.ShortVolumeDaily.ToList(),
             ConsensusHistory = stock.ConsensusSnapshots
-                .Where(s => !s.IsTopAnalysts)
                 .OrderBy(s => s.Date)
                 .ToList(),
             DrugPipeline = stock.DrugPipelineEntries.ToList(),
@@ -34,5 +33,12 @@ public static class StockEntityExtensions
             FinvizHistory = stock.FinvizSnapshots
                 .OrderByDescending(f => f.Date)
                 .ToList(),
+            InsiderMonthlySummaries = stock.InsiderMonthlySummaries.ToList(),
+            QuarterlyRatios = stock.QuarterlyRatios.ToList(),
+            Kpis = stock.Kpis.ToList(),
+            Dividends = stock.Dividends.ToList(),
+            Buybacks = stock.Buybacks.ToList(),
+            MediaCoverages = stock.MediaCoverages.ToList(),
+            BloggerPosts = stock.BloggerPosts.ToList(),
         };
 }

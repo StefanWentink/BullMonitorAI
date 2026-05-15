@@ -308,7 +308,7 @@ internal sealed class StockAnalysisService(
             .Select(c =>
             {
                 if (!pastLookup.TryGetValue(c.StockId, out var p)) return null;
-                var pastScore = p.ConvictionScore;
+                var pastScore = p.FinalScore;
                 if (pastScore is null) return null;
                 var delta = c.Scores.EffectiveScore!.Value - pastScore.Value;
                 if (delta < 3.0) return null;
@@ -988,9 +988,9 @@ internal sealed class StockAnalysisService(
             : null;
 
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
-        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.ConvictionScore);
+        var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays, s => s.FinalScore);
         var foundationVelocity = ComputeVelocity(stock.Id, foundationScore, history, velocityWindowDays, s => s.FoundationScore);
-        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.TrajectoryScore);
+        var opportunityVelocity = ComputeVelocity(stock.Id, opportunityScore, history, velocityWindowDays, s => s.CurrentSignalScore);
         var accelerating = velocity is double v && v >= velocityThreshold;
 
         // Apply velocity-based early exit — mirrors the override in ToStockScores.
@@ -1185,7 +1185,7 @@ internal sealed class StockAnalysisService(
         double? currentScore,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         int maxAgeDays) =>
-        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.ConvictionScore);
+        ComputeVelocity(stockId, currentScore, history, maxAgeDays, s => s.FinalScore);
 
     private static double? ComputeVelocity(
         int stockId,

@@ -1,0 +1,1716 @@
+using BullMonitor.Common.Utilities;
+using BullMonitor.Data.Abstractions.Entities;
+using BullMonitor.Data.Abstractions.Models;
+using BullMonitor.Data.Analysis.Configuration;
+using BullMonitor.Data.Analysis.Models;
+using Microsoft.Extensions.Options;
+using static BullMonitor.Data.Analysis.Services.V2.ScoringPrimitives;
+
+namespace BullMonitor.Data.Analysis.Services.V2;
+
+/// <summary>
+/// Scoring Engine v2 — 4 pillars + Conviction Gate.
+/// <para>
+/// Architecture:
+/// <list type="bullet">
+///   <item><b>Pillar 1 — Foundation</b> (15%): Quarterly fundamentals — earnings, profitability, balance sheet, capital efficiency, shareholder returns</item>
+///   <item><b>Pillar 2 — Current Signal</b> (25%): Point-in-time snapshot — analysts, insiders, sentiment, technicals, valuation</item>
+///   <item><b>Pillar 3 — Signal Momentum</b> (35%): Change over time — deltas, velocity, acceleration, streaks, bursts, reversals</item>
+///   <item><b>Pillar 4 — Relative Positioning</b> (25%): Context — sector strength, stock vs sector, stock vs market, peer rank</item>
+/// </list>
+/// </para>
+/// <para>
+/// Injectable singleton. Pure computation — no I/O, no DbContext.
+/// All data arrives via <see cref="StockAnalysisData"/>.
+/// </para>
+/// </summary>
+internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
+{
+    private StockAnalysisOptions Options => OptionsAccessor.Value;
+    // ── Pillar weights (from EPIC.md) ────────────────────────────────────────
+
+    private const double FoundationWeight = 0.15;
+    private const double CurrentSignalWeight = 0.25;
+    private const double SignalMomentumWeight = 0.35;
+    private const double RelativePositioningWeight = 0.25;
+
+    // ── Main entry point ─────────────────────────────────────────────────────
+
+    public ScoringResult Score(StockAnalysisData data)
+    {
+        var foundation = ComputeFoundation(data);
+        var currentSignal = ComputeCurrentSignal(data);
+        var signalMomentum = ComputeSignalMomentum(data);
+        var relativePositioning = ComputeRelativePositioning(data);
+
+        var rawScore = ComputeRawScore(foundation, currentSignal, signalMomentum, relativePositioning);
+        var (finalScore, gateDetails) = ApplyConvictionGate(rawScore, foundation, currentSignal, signalMomentum, relativePositioning, data);
+
+        var allDimensions = new List<ScoreDimension>();
+        allDimensions.Add(foundation ?? new ScoreDimension("Foundation", "Foundation", "", 0, null, 0.15, []));
+        allDimensions.Add(currentSignal ?? new ScoreDimension("CurrentSignal", "Current Signal", "", 1, null, 0.25, []));
+        allDimensions.Add(signalMomentum ?? new ScoreDimension("SignalMomentum", "Signal Momentum", "", 2, null, 0.35, []));
+        allDimensions.Add(relativePositioning ?? new ScoreDimension("RelativePositioning", "Relative Positioning", "", 3, null, 0.25, []));
+
+        return new ScoringResult
+        {
+            FoundationScore = foundation?.Score,
+            CurrentSignalScore = currentSignal?.Score,
+            SignalMomentumScore = signalMomentum?.Score,
+            RelativePositioningScore = relativePositioning?.Score,
+            RawScore = rawScore,
+            FinalScore = finalScore,
+            FoundationDimension = foundation,
+            CurrentSignalDimension = currentSignal,
+            SignalMomentumDimension = signalMomentum,
+            RelativePositioningDimension = relativePositioning,
+            FoundationGateMultiplier = gateDetails.FoundationGate,
+            ConfluenceMultiplier = gateDetails.Confluence,
+            RiskDampeningMultiplier = gateDetails.RiskDampening,
+            CoherenceMultiplier = gateDetails.Coherence,
+            EarningsProximityMultiplier = gateDetails.EarningsProximity,
+            PtPurityMultiplier = gateDetails.PtPurity,
+            ConflictFlagged = gateDetails.ConflictFlagged,
+            AllDimensions = allDimensions,
+        };
+    }
+
+    // ── Raw score computation ────────────────────────────────────────────────
+
+    private static double? ComputeRawScore(
+        ScoreDimension? foundation,
+        ScoreDimension? currentSignal,
+        ScoreDimension? signalMomentum,
+        ScoreDimension? relativePositioning)
+    {
+        var items = new List<(double? Value, double Weight)>
+        {
+            (foundation?.Score, FoundationWeight),
+            (currentSignal?.Score, CurrentSignalWeight),
+            (signalMomentum?.Score, SignalMomentumWeight),
+            (relativePositioning?.Score, RelativePositioningWeight),
+        };
+
+        return WeightedAverage(items) is double raw ? Math.Round(raw, 1) : null;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PILLAR 1 — FOUNDATION
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private ScoreDimension? ComputeFoundation(StockAnalysisData data)
+    {
+        var profitability = ComputeProfitability(data);
+        var revenueStability = ComputeRevenueStability(data);
+        var balanceSheet = ComputeBalanceSheet(data);
+        var capitalEfficiency = ComputeCapitalEfficiency(data);
+        var shareholderReturns = ComputeShareholderReturns(data);
+
+        return AggregateSubpillars("Foundation", "Foundation", 0, [
+            (profitability, 0.30),
+            (balanceSheet, 0.25),
+            (capitalEfficiency, 0.15),
+            (revenueStability, 0.15),
+            (shareholderReturns, 0.15),
+        ]);
+    }
+
+    // ── 1.1 Earnings Power ───────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeEarningsPower(StockAnalysisData data)
+    {
+        var earnings = data.EarningsHistory;
+        var z = data.LatestZacks;
+
+        // Beat rates
+        var last4 = GetLastNQuarters(earnings, 4);
+        var last8 = GetLastNQuarters(earnings, 8);
+
+        double? epsBeatRate4 = last4.Count >= 2 ? BeatRate(last4, e => e.EpsActual, e => e.EpsEstimate) : null;
+        double? epsBeatRate8 = last8.Count >= 2 ? BeatRate(last8, e => e.EpsActual, e => e.EpsEstimate) : null;
+        double? epsSurpriseMag4 = last4.Count >= 2 ? AvgSurprise(last4, e => e.EpsSurprisePercent) : null;
+        double? revBeatRate4 = last4.Count >= 2 ? BeatRate(last4, e => e.RevenueActual, e => e.RevenueEstimate) : null;
+        double? revBeatRate8 = last8.Count >= 2 ? BeatRate(last8, e => e.RevenueActual, e => e.RevenueEstimate) : null;
+        double? revSurpriseMag4 = last4.Count >= 2 ? AvgSurprise(last4, e => e.RevenueSurprisePercent) : null;
+
+        // Growth
+        var growth = ComputeYoYGrowth(earnings);
+        double? epsGrowthLatest = growth.EpsGrowthLatest.HasValue ? Sigmoid(growth.EpsGrowthLatest.Value, 0.15, 5) : null;
+        double? epsGrowthPrior = growth.EpsGrowthPrior.HasValue ? Sigmoid(growth.EpsGrowthPrior.Value, 0.15, 5) : null;
+        double? revGrowthLatest = growth.RevenueGrowthLatest.HasValue ? Sigmoid(growth.RevenueGrowthLatest.Value, 0.10, 5) : null;
+        double? epsGrowthAccel = growth.EpsGrowthAcceleration.HasValue ? Sigmoid(growth.EpsGrowthAcceleration.Value, 0.0, 10) : null;
+        double? revGrowthAccel = growth.RevenueGrowthAcceleration.HasValue ? Sigmoid(growth.RevenueGrowthAcceleration.Value, 0.0, 10) : null;
+        // Forward growth proxy: next year EPS estimate vs current year
+        double? zacksForwardGrowth = z?.EpsNextYearEstimate is decimal next && z?.EpsCurrentYearEstimate is decimal curr && curr != 0
+            ? Sigmoid((double)((next - curr) / Math.Abs(curr)), 0.15, 5)
+            : null;
+
+        // EPS estimate confidence (dispersion multiplier)
+        double? epsConfidence = ComputeEpsEstimateConfidence(earnings);
+
+        // Surprise acceleration (OLS slope of surprise % over last 6Q)
+        double? epsSurpriseAccel = ComputeSurpriseAcceleration(earnings, e => e.EpsSurprisePercent);
+        double? revSurpriseAccel = ComputeSurpriseAcceleration(earnings, e => e.RevenueSurprisePercent);
+
+        return BuildSubpillar("EarningsPower", "Earnings Power", 0, [
+            ("EpsBeatRate4Q", epsBeatRate4, 0.08),
+            ("EpsBeatRate8Q", epsBeatRate8, 0.06),
+            ("EpsSurpriseMagnitude4Q", epsSurpriseMag4.HasValue ? Sigmoid(epsSurpriseMag4.Value, 0.05, 20) : null, 0.07),
+            ("RevenueBeatRate4Q", revBeatRate4, 0.06),
+            ("RevenueBeatRate8Q", revBeatRate8, 0.04),
+            ("RevenueSurpriseMagnitude4Q", revSurpriseMag4.HasValue ? Sigmoid(revSurpriseMag4.Value, 0.03, 30) : null, 0.05),
+            ("EpsGrowthYoYLatest", epsGrowthLatest, 0.08),
+            ("EpsGrowthYoYPrior", epsGrowthPrior, 0.05),
+            ("RevenueGrowthYoYLatest", revGrowthLatest, 0.07),
+            ("EpsGrowthAcceleration", epsGrowthAccel, 0.08),
+            ("RevenueGrowthAcceleration", revGrowthAccel, 0.06),
+            ("ZacksForwardEpsGrowth5Y", zacksForwardGrowth, 0.07),
+            ("EpsEstimateConfidence", epsConfidence, 0.06),
+            ("EpsSurpriseAcceleration", epsSurpriseAccel.HasValue ? Sigmoid(epsSurpriseAccel.Value, 0.0, 15) : null, 0.09),
+            ("RevenueSurpriseAcceleration", revSurpriseAccel.HasValue ? Sigmoid(revSurpriseAccel.Value, 0.0, 15) : null, 0.08),
+        ]);
+    }
+
+    // ── 1.2 Profitability ────────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeProfitability(StockAnalysisData data)
+    {
+        var qr = GetLatestQuarterlyRatio(data);
+        if (qr is null) return null;
+
+        return BuildSubpillar("Profitability", "Profitability", 1, [
+            ("GrossProfitMargin", NullSigmoid(qr.GrossProfitMargin, 0.40, 5), 0.10),
+            ("OperatingProfitMargin", NullSigmoid(qr.OperatingProfitMargin, 0.15, 8), 0.10),
+            ("NetProfitMargin", NullSigmoid(qr.NetProfitMargin, 0.10, 8), 0.08),
+            ("EbitdaMargin", NullSigmoid(qr.EbitdaMargin, 0.20, 6), 0.08),
+            ("EbitMargin", NullSigmoid(qr.EbitMargin, 0.12, 8), 0.06),
+            ("ReturnOnEquity", NullSigmoid(qr.ReturnOnEquity, 0.15, 6), 0.10),
+            ("ReturnOnAssets", NullSigmoid(qr.ReturnOnAssets, 0.08, 10), 0.06),
+            ("ReturnOnInvestedCapital", NullSigmoid(qr.ReturnOnInvestedCapital, 0.12, 6), 0.10),
+            ("ReturnOnCapitalEmployed", NullSigmoid(qr.ReturnOnCapitalEmployed, 0.12, 6), 0.08),
+            ("ReturnOnTangibleAssets", NullSigmoid(qr.ReturnOnTangibleAssets, 0.10, 6), 0.06),
+            ("FreeCashFlowYield", NullSigmoid(qr.FreeCashFlowYield, 0.05, 15), 0.10),
+            ("IncomeQuality", NullSigmoid(qr.IncomeQuality, 1.0, 3), 0.08),
+        ]);
+    }
+
+    // ── 1.3 Revenue Stability & Diversification ──────────────────────────────
+
+    private static ScoreDimension? ComputeRevenueStability(StockAnalysisData data)
+    {
+        var qr = GetLatestQuarterlyRatio(data);
+        var kpis = data.Kpis;
+
+        double? revenuePerShare = NullSigmoid(qr?.RevenuePerShare, 20, 0.05);
+
+        // Revenue per share growth (latest vs 4Q ago)
+        double? rpsGrowth = null;
+        var qrSorted = data.QuarterlyRatios
+            .Where(q => q.RevenuePerShare.HasValue)
+            .OrderByDescending(q => q.FiscalYear)
+            .ThenByDescending(q => q.FiscalPeriod)
+            .ToList();
+        if (qrSorted.Count >= 5 && qrSorted[0].RevenuePerShare.HasValue && qrSorted[4].RevenuePerShare.HasValue)
+        {
+            var growth = ScoringPrimitives.Growth(qrSorted[0].RevenuePerShare, qrSorted[4].RevenuePerShare);
+            rpsGrowth = growth.HasValue ? Sigmoid(growth.Value, 0.08, 8) : null;
+        }
+
+        // Segment diversification from KPIs
+        var (segmentCount, hhi, topDependency, segmentConsistency) = ComputeSegmentMetrics(kpis);
+
+        return BuildSubpillar("RevenueStability", "Revenue Stability", 2, [
+            ("RevenuePerShare", revenuePerShare, 0.15),
+            ("RevenuePerShareGrowth4Q", rpsGrowth, 0.20),
+            ("SegmentCount", segmentCount.HasValue ? LinearCurve(segmentCount.Value, 1, 6) : null, 0.15),
+            ("SegmentConcentrationHHI", hhi, 0.20),
+            ("TopSegmentDependency", topDependency, 0.20),
+            ("SegmentRevenueConsistency", segmentConsistency, 0.10),
+        ]);
+    }
+
+    // ── 1.4 Balance Sheet Health ─────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeBalanceSheet(StockAnalysisData data)
+    {
+        var qr = GetLatestQuarterlyRatio(data);
+        if (qr is null) return null;
+
+        return BuildSubpillar("BalanceSheet", "Balance Sheet Health", 3, [
+            ("CurrentRatio", NullSigmoid(qr.CurrentRatio, 1.5, 3), 0.18),
+            ("QuickRatio", NullSigmoid(qr.QuickRatio, 1.0, 4), 0.12),
+            ("DebtToEquity", NullInverseSigmoid(qr.DebtToEquityRatio, 1.0, 2), 0.18),
+            ("DebtToAssets", NullInverseSigmoid(qr.DebtToAssetsRatio, 0.5, 4), 0.12),
+            ("InterestCoverage", NullSigmoid(qr.InterestCoverageRatio, 5.0, 0.5), 0.15),
+            ("NetDebtToEbitda", NullInverseSigmoid(qr.NetDebtToEbitda, 2.0, 1.5), 0.15),
+            ("CashConversionCycle", NullInverseSigmoid(qr.CashConversionCycle, 45, 0.03), 0.10),
+        ]);
+    }
+
+    // ── 1.5 Capital Efficiency ───────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeCapitalEfficiency(StockAnalysisData data)
+    {
+        var qr = GetLatestQuarterlyRatio(data);
+        if (qr is null) return null;
+
+        return BuildSubpillar("CapitalEfficiency", "Capital Efficiency", 4, [
+            ("AssetTurnover", NullSigmoid(qr.AssetTurnover, 0.7, 3), 0.15),
+            ("ReceivablesTurnover", NullSigmoid(qr.ReceivablesTurnover, 8, 0.2), 0.12),
+            ("InventoryTurnover", NullSigmoid(qr.InventoryTurnover, 6, 0.3), 0.10),
+            ("FcfOcfRatio", NullSigmoid(qr.FreeCashFlowOperatingCashFlowRatio, 0.7, 5), 0.15),
+            ("OperatingCfPerShare", NullSigmoid(qr.OperatingCashFlowPerShare, 3, 0.3), 0.12),
+            ("FreeCashFlowPerShare", NullSigmoid(qr.FreeCashFlowPerShare, 2, 0.4), 0.12),
+            ("RdToRevenue", qr.ResearchAndDevelopmentToRevenue.HasValue ? LinearCurve(qr.ResearchAndDevelopmentToRevenue.Value, 0, 0.25) : null, 0.08),
+            ("SbcToRevenue", NullInverseSigmoid(qr.StockBasedCompensationToRevenue, 0.10, 15), 0.16),
+        ]);
+    }
+
+    // ── 1.6 Shareholder Returns ──────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeShareholderReturns(StockAnalysisData data)
+    {
+        var dividends = data.Dividends;
+        var buybacks = data.Buybacks;
+        var qr = GetLatestQuarterlyRatio(data);
+
+        // Dividend yield
+        var latestDiv = dividends.OrderByDescending(d => d.Date).FirstOrDefault();
+        double? divYield = latestDiv?.Yield is double y ? Sigmoid(y, 0.02, 40) : null;
+
+        // Dividend consistency (how many of last 8 quarters had dividends)
+        var divDates = dividends.Select(d => d.Date).ToHashSet();
+        var last8Quarters = Enumerable.Range(0, 8)
+            .Select(i => DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(-3 * i)))
+            .ToList();
+        int divQuarters = last8Quarters.Count(q => divDates.Any(d => Math.Abs(d.DayNumber - q.DayNumber) < 100));
+        double? divConsistency = dividends.Count > 0 ? (double)divQuarters / 8.0 : null;
+
+        // Dividend growth
+        var sortedDivs = dividends.OrderByDescending(d => d.Date).ToList();
+        double? divGrowth = null;
+        if (sortedDivs.Count >= 5 && sortedDivs[0].Amount > 0 && sortedDivs[4].Amount > 0)
+        {
+            var g = ScoringPrimitives.Growth((double?)sortedDivs[0].Amount, (double?)sortedDivs[4].Amount);
+            divGrowth = g.HasValue ? Sigmoid(g.Value, 0.05, 15) : null;
+        }
+
+        // Buyback presence and magnitude
+        var recent4Q = buybacks
+            .OrderByDescending(b => b.Date)
+            .Take(4)
+            .ToList();
+        double? buybackPresence = buybacks.Count > 0 ? (recent4Q.Any(b => b.Value > 0) ? 1.0 : 0.0) : null;
+        double? buybackMagnitude = null;
+        if (recent4Q.Count > 0)
+        {
+            var totalBuyback = recent4Q.Sum(b => (double)b.Value);
+            // Normalize relative to a rough market cap estimate — use sigmoid
+            buybackMagnitude = totalBuyback > 0 ? Sigmoid(totalBuyback / 1e9, 0.02, 30) : 0.0;
+        }
+
+        // Equity/book metrics
+        double? equityPerShare = NullSigmoid(qr?.ShareholdersEquityPerShare, 15, 0.05);
+        double? tangibleBookPerShare = NullSigmoid(qr?.TangibleBookValuePerShare, 10, 0.07);
+        double? netIncomePerShare = NullSigmoid(qr?.NetIncomePerShare, 3, 0.3);
+
+        return BuildSubpillar("ShareholderReturns", "Shareholder Returns", 5, [
+            ("DividendYield", divYield, 0.15),
+            ("DividendConsistency", divConsistency, 0.12),
+            ("DividendGrowth", divGrowth, 0.10),
+            ("BuybackPresence", buybackPresence, 0.08),
+            ("BuybackMagnitude", buybackMagnitude, 0.10),
+            ("ShareholdersEquityPerShare", equityPerShare, 0.15),
+            ("TangibleBookPerShare", tangibleBookPerShare, 0.12),
+            ("NetIncomePerShare", netIncomePerShare, 0.18),
+        ]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PILLAR 2 — CURRENT SIGNAL
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private ScoreDimension? ComputeCurrentSignal(StockAnalysisData data)
+    {
+        var earningsPower = ComputeEarningsPower(data);
+        var analystConsensus = ComputeAnalystConsensus(data);
+        var priceTarget = ComputePriceTarget(data);
+        var compositeScores = ComputeCompositeScores(data);
+        var insiderPosition = ComputeInsiderPosition(data);
+        var institutional = ComputeInstitutionalPositioning(data);
+        var optionsFlow = ComputeOptionsFlow(data);
+        var investorCrowd = ComputeInvestorCrowd(data);
+        var newsSentiment = ComputeNewsSentiment(data);
+        var shortInterest = ComputeShortInterest(data);
+        var valuation = ComputeValuation(data);
+        var technicalPosition = ComputeTechnicalPosition(data);
+
+        return AggregateSubpillars("CurrentSignal", "Current Signal", 1, [
+            (earningsPower, 0.15),
+            (analystConsensus, 0.12),
+            (priceTarget, 0.10),
+            (compositeScores, 0.08),
+            (insiderPosition, 0.09),
+            (institutional, 0.07),
+            (optionsFlow, 0.04),
+            (investorCrowd, 0.04),
+            (newsSentiment, 0.07),
+            (shortInterest, 0.07),
+            (valuation, 0.09),
+            (technicalPosition, 0.08),
+        ]);
+    }
+
+    // ── 2.1 Analyst Consensus ────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeAnalystConsensus(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        if (tr is null) return null;
+
+        int allTotal = (tr.AnalystBuyCount ?? 0) + (tr.AnalystHoldCount ?? 0) + (tr.AnalystSellCount ?? 0);
+        int bestTotal = (tr.BestAnalystBuyCount ?? 0) + (tr.BestAnalystHoldCount ?? 0) + (tr.BestAnalystSellCount ?? 0);
+
+        double? allBuyDominance = allTotal > 0 ? (double)(tr.AnalystBuyCount ?? 0) / allTotal : null;
+        double? bestBuyDominance = bestTotal > 0 ? (double)(tr.BestAnalystBuyCount ?? 0) / bestTotal : null;
+        double? sellAbsence = allTotal > 0 ? 1.0 - (double)(tr.AnalystSellCount ?? 0) / allTotal : null;
+        double? bestSellAbsence = bestTotal > 0 ? 1.0 - (double)(tr.BestAnalystSellCount ?? 0) / bestTotal : null;
+
+        // Quality-weighted consensus from individual analyst ratings
+        double? qualityWeighted = ComputeQualityWeightedConsensus(data.AnalystRatings);
+
+        // Consensus from snapshot history (latest all-analysts)
+        var latestAll = data.ConsensusHistory
+            .Where(c => !c.IsTopAnalysts)
+            .OrderByDescending(c => c.Date)
+            .FirstOrDefault();
+        double? consensusRating = latestAll is not null ? MapConsensusRating(latestAll) : null;
+
+        // Top analysts consensus
+        var latestTop = data.ConsensusHistory
+            .Where(c => c.IsTopAnalysts)
+            .OrderByDescending(c => c.Date)
+            .FirstOrDefault();
+        double? topConsensusRating = latestTop is not null ? MapConsensusRating(latestTop) : null;
+
+        return BuildSubpillar("AnalystConsensus", "Analyst Consensus", 0, [
+            ("AllAnalystConsensus", consensusRating, 0.12),
+            ("TopAnalystConsensus", topConsensusRating, 0.14),
+            ("QualityWeightedConsensus", qualityWeighted, 0.16),
+            ("AllBuyDominance", allBuyDominance, 0.14),
+            ("BestBuyDominance", bestBuyDominance, 0.16),
+            ("AllSellAbsence", sellAbsence, 0.14),
+            ("BestSellAbsence", bestSellAbsence, 0.14),
+        ]);
+    }
+
+    // ── 2.2 Price Target ─────────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputePriceTarget(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        if (tr is null) return null;
+
+        double? allUpside = tr.AnalystUpsidePercent.HasValue ? Sigmoid(tr.AnalystUpsidePercent.Value / 100.0, 0.15, 5) : null;
+        double? bestUpside = tr.BestAnalystUpsidePercent.HasValue ? Sigmoid(tr.BestAnalystUpsidePercent.Value / 100.0, 0.15, 5) : null;
+
+        // Highest PT upside
+        double? highUpside = null;
+        if (tr.AnalystHighPriceTarget.HasValue && data.LatestPrice?.Close > 0)
+        {
+            var upside = ((double)tr.AnalystHighPriceTarget.Value - (double)data.LatestPrice.Close) / (double)data.LatestPrice.Close;
+            highUpside = Sigmoid(upside, 0.30, 3);
+        }
+
+        // PT coverage: analysts with PT vs total covering
+        var recentPts = data.AnalystRatings
+            .Where(a => a.PriceTarget.HasValue && a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)))
+            .ToList();
+        double? ptCoverage = data.AnalystRatings.Count > 0
+            ? LinearCurve((double)recentPts.Count / Math.Max(1, data.AnalystRatings.Count(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)))), 0.3, 1.0)
+            : null;
+
+        // PT convergence (1 - CoV of recent PTs)
+        double? ptConvergence = null;
+        if (recentPts.Count >= 3)
+        {
+            var pts = recentPts.Select(a => (double)a.PriceTarget!.Value).ToList();
+            var avg = pts.Average();
+            if (avg > 0)
+            {
+                var stdDev = Math.Sqrt(pts.Average(p => (p - avg) * (p - avg)));
+                ptConvergence = 1.0 - Math.Clamp(stdDev / avg, 0, 0.5) / 0.5;
+            }
+        }
+
+        return BuildSubpillar("PriceTarget", "Price Target", 1, [
+            ("AvgPriceTargetUpside", allUpside, 0.25),
+            ("TopAnalystPTUpside", bestUpside, 0.25),
+            ("HighestPTUpside", highUpside, 0.15),
+            ("PTCoverage", ptCoverage, 0.15),
+            ("PTConvergence", ptConvergence, 0.20),
+        ]);
+    }
+
+    // ── 2.3 Composite Scores ─────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeCompositeScores(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        var z = data.LatestZacks;
+
+        double? smartScore = tr?.SmartScore.HasValue == true ? Math.Clamp((tr.SmartScore.Value - 1) / 9.0, 0, 1) : null;
+        double? aiScore = tr?.AiScore.HasValue == true ? Math.Clamp((tr.AiScore.Value - 1) / 9.0, 0, 1) : null;
+        double? zacksRank = z?.ZacksRank is byte rank and > 0 and <= 5 ? (5.0 - rank) / 4.0 : null;
+        double? aiFin = tr?.AiFinancialScore.HasValue == true ? Math.Clamp((tr.AiFinancialScore.Value - 1) / 9.0, 0, 1) : null;
+        double? aiTech = tr?.AiTechnicalScore.HasValue == true ? Math.Clamp((tr.AiTechnicalScore.Value - 1) / 9.0, 0, 1) : null;
+        double? aiVal = tr?.AiValuationScore.HasValue == true ? Math.Clamp((tr.AiValuationScore.Value - 1) / 9.0, 0, 1) : null;
+
+        return BuildSubpillar("CompositeScores", "Composite Scores", 2, [
+            ("SmartScore", smartScore, 0.22),
+            ("AiScore", aiScore, 0.18),
+            ("ZacksRank", zacksRank, 0.24),
+            ("AiFinancialScore", aiFin, 0.12),
+            ("AiTechnicalScore", aiTech, 0.12),
+            ("AiValuationScore", aiVal, 0.12),
+        ]);
+    }
+
+    // ── 2.4 Insider Position ─────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeInsiderPosition(StockAnalysisData data)
+    {
+        var monthlies = data.InsiderMonthlySummaries
+            .OrderByDescending(m => m.Date)
+            .Take(3)
+            .ToList();
+
+        if (monthlies.Count == 0 && data.LatestTipRanks is null) return null;
+
+        var tr = data.LatestTipRanks;
+
+        // Net buy/sell ratio from monthly summaries
+        int totalBuy = monthlies.Sum(m => m.BuyCount);
+        int totalSell = monthlies.Sum(m => m.SellCount);
+        double? netBuySellRatio = totalBuy + totalSell > 0 ? (double)totalBuy / (totalBuy + totalSell) : null;
+
+        // Informative insider ratio
+        int infBuy = monthlies.Sum(m => m.InformativeBuyCount);
+        int infSell = monthlies.Sum(m => m.InformativeSellCount);
+        double? informativeRatio = infBuy + infSell > 0 ? (double)infBuy / (infBuy + infSell) : null;
+
+        // Dollar magnitude
+        long buyAmt = monthlies.Sum(m => m.BuyAmount);
+        long sellAmt = monthlies.Sum(m => m.SellAmount);
+        double? dollarMagnitude = buyAmt + sellAmt > 0 ? (double)buyAmt / (buyAmt + sellAmt) : null;
+
+        // Recent action (any buy in last 30 days)
+        var recent30 = data.InsiderTransactions
+            .Where(t => t.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30)))
+            .ToList();
+        double? recentBuy = data.InsiderTransactions.Count > 0
+            ? (recent30.Any(t => t.TransactionType.Contains("Buy", StringComparison.OrdinalIgnoreCase)) ? 1.0 : 0.0)
+            : null;
+
+        // Insider consensus (distinct insiders buying vs selling in 90d)
+        var last90 = data.InsiderTransactions
+            .Where(t => t.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)))
+            .ToList();
+        var buyers = last90.Where(t => t.TransactionType.Contains("Buy", StringComparison.OrdinalIgnoreCase)).Select(t => t.InsiderName).Distinct().Count();
+        var sellers = last90.Where(t => t.TransactionType.Contains("Sell", StringComparison.OrdinalIgnoreCase)).Select(t => t.InsiderName).Distinct().Count();
+        double? insiderConsensus = buyers + sellers > 0 ? (double)buyers / (buyers + sellers) : null;
+
+        // Fallback from TipRanksRating if no monthly data
+        double? trBuyRatio = null;
+        if (tr?.InsiderBuyCount3M is int b3 && tr?.InsiderSellCount3M is int s3 && b3 + s3 > 0)
+            trBuyRatio = (double)b3 / (b3 + s3);
+
+        return BuildSubpillar("InsiderPosition", "Insider Position", 3, [
+            ("NetBuySellRatio3M", netBuySellRatio ?? trBuyRatio, 0.20),
+            ("InformativeBuyRatio", informativeRatio, 0.18),
+            ("BuyDollarMagnitude", dollarMagnitude, 0.18),
+            ("RecentInsiderBuy30D", recentBuy, 0.15),
+            ("InsiderConsensus90D", insiderConsensus, 0.15),
+            ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.14),
+        ]);
+    }
+
+    // ── 2.5 Institutional Positioning ────────────────────────────────────────
+
+    private static ScoreDimension? ComputeInstitutionalPositioning(StockAnalysisData data)
+    {
+        var hf = data.HedgeFundTrend.OrderByDescending(h => h.Date).ToList();
+        if (hf.Count == 0) return null;
+
+        var latest = hf[0];
+        double? holderCount = latest.TotalHolders.HasValue ? Sigmoid(latest.TotalHolders.Value, 50, 0.03) : null;
+        double? holdersChange = latest.HoldersChange.HasValue ? Sigmoid(latest.HoldersChange.Value, 0, 0.1) : null;
+        double? sharesChange = latest.TotalShares > 0 && latest.SharesChange.HasValue
+            ? Sigmoid((double)latest.SharesChange.Value / latest.TotalShares.Value, 0, 5)
+            : null;
+
+        // Buyback support
+        var recentBuybacks = data.Buybacks.OrderByDescending(b => b.Date).Take(4).ToList();
+        double? buybackSupport = data.Buybacks.Count > 0
+            ? (recentBuybacks.Any(b => b.Value > 0) ? 1.0 : 0.0)
+            : null;
+
+        return BuildSubpillar("InstitutionalPositioning", "Institutional Positioning", 4, [
+            ("HedgeFundHolderCount", holderCount, 0.25),
+            ("HedgeFundNetAccumulation", holdersChange, 0.30),
+            ("HedgeFundSharesChange", sharesChange, 0.25),
+            ("BuybackSupport", buybackSupport, 0.20),
+        ]);
+    }
+
+    // ── 2.5b Options Flow ────────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeOptionsFlow(StockAnalysisData data)
+    {
+        var options = data.OptionsFlow.OrderByDescending(o => o.Date).ToList();
+        if (options.Count == 0) return null;
+
+        var latest = options[0];
+        double? pcr = latest.PutCallRatio.HasValue ? InverseSigmoid(latest.PutCallRatio.Value, 0.7, 5) : null;
+
+        // IV level (lower = less fear)
+        double? ivLevel = latest.ImpliedVolatility.HasValue ? InverseSigmoid(latest.ImpliedVolatility.Value, 0.30, 8) : null;
+
+        // Call dominance
+        double? callDominance = null;
+        if (latest.CallVolume > 0 || latest.PutVolume > 0)
+        {
+            var total = (latest.CallVolume ?? 0) + (latest.PutVolume ?? 0);
+            callDominance = total > 0 ? (double)(latest.CallVolume ?? 0) / total : null;
+        }
+
+        return BuildSubpillar("OptionsFlow", "Options Flow", 5, [
+            ("PutCallRatio", pcr, 0.40),
+            ("ImpliedVolatility", ivLevel, 0.30),
+            ("CallDominance", callDominance, 0.30),
+        ]);
+    }
+
+    // ── 2.5c Investor Crowd ──────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeInvestorCrowd(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        if (tr is null) return null;
+
+        double? investorScore = tr.InvestorScore.HasValue ? LinearCurve(tr.InvestorScore.Value, 0, 100) : null;
+        double? change7d = tr.InvestorChange7Days.HasValue ? Sigmoid(tr.InvestorChange7Days.Value, 0, 2) : null;
+        double? change30d = tr.InvestorChange30Days.HasValue ? Sigmoid(tr.InvestorChange30Days.Value, 0, 1) : null;
+        double? holding = tr.InvestorHolding.HasValue ? Sigmoid(tr.InvestorHolding.Value, 50000, 0.00002) : null;
+
+        return BuildSubpillar("InvestorCrowd", "Investor Crowd", 6, [
+            ("InvestorScore", investorScore, 0.30),
+            ("InvestorChange7D", change7d, 0.25),
+            ("InvestorChange30D", change30d, 0.25),
+            ("InvestorHolding", holding, 0.20),
+        ]);
+    }
+
+    // ── 2.6 News & Media Sentiment ───────────────────────────────────────────
+
+    private static ScoreDimension? ComputeNewsSentiment(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        var media = data.MediaCoverages.OrderByDescending(m => m.Date).ToList();
+        var bloggers = data.BloggerPosts;
+
+        // TipRanks news sentiment
+        double? newsSentiment = tr?.NewsSentimentScore.HasValue == true ? Sigmoid(tr.NewsSentimentScore.Value, 0.5, 5) : null;
+        double? newsBuzz = tr?.NewsBuzzRatio.HasValue == true ? Sigmoid(tr.NewsBuzzRatio.Value, 1.0, 2) : null;
+
+        // Media coverage bullish ratio
+        double? mediaBullish = null;
+        double? mediaBearishAbsence = null;
+        if (media.Count > 0)
+        {
+            var recent = media.Take(5).ToList();
+            int totalMedia = recent.Sum(m => m.BuyCount + m.NeutralCount + m.SellCount);
+            if (totalMedia > 0)
+            {
+                mediaBullish = (double)recent.Sum(m => m.BuyCount) / totalMedia;
+                mediaBearishAbsence = 1.0 - (double)recent.Sum(m => m.SellCount) / totalMedia;
+            }
+        }
+
+        // Blogger metrics
+        double? bloggerBullish = tr?.BloggerRatioPositive;
+        var recentBloggers = bloggers.Where(b => b.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30))).ToList();
+        double? bloggerQualityWeighted = ComputeBloggerQualityWeighted(recentBloggers);
+        double? bloggerConviction = ComputeBloggerConviction(recentBloggers);
+
+        return BuildSubpillar("NewsSentiment", "News & Media Sentiment", 7, [
+            ("NewsSentimentScore", newsSentiment, 0.16),
+            ("NewsBuzzRatio", newsBuzz, 0.10),
+            ("MediaBullishRatio", mediaBullish, 0.16),
+            ("MediaBearishAbsence", mediaBearishAbsence, 0.12),
+            ("BloggerBullishRatio", bloggerBullish, 0.16),
+            ("BloggerQualityWeighted", bloggerQualityWeighted, 0.16),
+            ("BloggerConviction", bloggerConviction, 0.14),
+        ]);
+    }
+
+    // ── 2.7 Short Interest (Risk — inverse) ──────────────────────────────────
+
+    private static ScoreDimension? ComputeShortInterest(StockAnalysisData data)
+    {
+        var finra = data.LatestFinraShortInterest;
+        var finviz = data.LatestFinviz;
+        var svd = data.ShortVolumeDaily.OrderByDescending(s => s.Date).ToList();
+
+        double? shortFloat = null;
+        if (finviz?.ShortFloat.HasValue == true)
+            shortFloat = InverseSigmoid(finviz.ShortFloat.Value, 10, 0.3);
+        else if (data.LatestTipRanks?.ShortInterestPercent is decimal sip)
+            shortFloat = InverseSigmoid((double)sip, 10, 0.3);
+
+        double? daysToCover = finra?.DaysToCoverQuantity is decimal dtc ? InverseSigmoid((double)dtc, 3, 1.0) : null;
+
+        double? shortVolumeRatio = null;
+        if (svd.Count >= 5)
+        {
+            var avg5 = svd.Take(5).Average(s => (double)s.ShortVolumeRatio);
+            shortVolumeRatio = InverseSigmoid(avg5, 0.40, 8);
+        }
+
+        return BuildSubpillar("ShortInterest", "Short Interest", 8, [
+            ("ShortFloat", shortFloat, 0.40),
+            ("DaysToCover", daysToCover, 0.30),
+            ("ShortVolumeRatio5D", shortVolumeRatio, 0.30),
+        ]);
+    }
+
+    // ── 2.8 Valuation Attractiveness ─────────────────────────────────────────
+
+    private static ScoreDimension? ComputeValuation(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var tr = data.LatestTipRanks;
+        var qr = GetLatestQuarterlyRatio(data);
+
+        // Lower P/E = more attractive
+        double? pe = null;
+        if (finviz?.PeRatio.HasValue == true && finviz.PeRatio > 0)
+            pe = InverseSigmoid((double)finviz.PeRatio.Value, 20, 0.1);
+        else if (tr?.Pe.HasValue == true && tr.Pe > 0)
+            pe = InverseSigmoid(tr.Pe.Value, 20, 0.1);
+
+        double? forwardPe = finviz?.ForwardPeRatio.HasValue == true && finviz.ForwardPeRatio > 0
+            ? InverseSigmoid((double)finviz.ForwardPeRatio.Value, 18, 0.12)
+            : null;
+
+        double? peg = null;
+        if (finviz?.PegRatio.HasValue == true && finviz.PegRatio > 0)
+            peg = InverseSigmoid((double)finviz.PegRatio.Value, 1.0, 2);
+        else if (data.CoalescedPegRatio.HasValue && data.CoalescedPegRatio > 0)
+            peg = InverseSigmoid(data.CoalescedPegRatio.Value, 1.0, 2);
+
+        double? priceToSales = finviz?.PriceToSales.HasValue == true
+            ? InverseSigmoid((double)finviz.PriceToSales.Value, 5, 0.4)
+            : (tr?.PriceToSales.HasValue == true ? InverseSigmoid(tr.PriceToSales.Value, 5, 0.4) : null);
+
+        double? priceToBook = finviz?.PriceToBook.HasValue == true
+            ? InverseSigmoid((double)finviz.PriceToBook.Value, 3, 0.5)
+            : (tr?.PriceToBook.HasValue == true ? InverseSigmoid(tr.PriceToBook.Value, 3, 0.5) : null);
+
+        double? priceToFcf = tr?.PriceFreeCashFlowRatio.HasValue == true
+            ? InverseSigmoid(tr.PriceFreeCashFlowRatio.Value, 20, 0.08)
+            : (qr?.PriceToFreeCashFlowRatio.HasValue == true ? InverseSigmoid(qr.PriceToFreeCashFlowRatio.Value, 20, 0.08) : null);
+
+        double? evToEbitda = qr?.EvToEbitda.HasValue == true
+            ? InverseSigmoid(qr.EvToEbitda.Value, 12, 0.15)
+            : null;
+
+        double? earningsYield = qr?.EarningsYield.HasValue == true
+            ? Sigmoid(qr.EarningsYield.Value, 0.05, 15)
+            : null;
+
+        return BuildSubpillar("Valuation", "Valuation Attractiveness", 9, [
+            ("PeAttractiveness", pe, 0.14),
+            ("ForwardPeAttractiveness", forwardPe, 0.14),
+            ("PegRatio", peg, 0.16),
+            ("PriceToSales", priceToSales, 0.10),
+            ("PriceToBook", priceToBook, 0.10),
+            ("PriceToFcf", priceToFcf, 0.12),
+            ("EvToEbitda", evToEbitda, 0.12),
+            ("EarningsYield", earningsYield, 0.12),
+        ]);
+    }
+
+    // ── 2.9 Technical Position ───────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeTechnicalPosition(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var tr = data.LatestTipRanks;
+
+        // SMA distances (Finviz stores as %, e.g., 5.0 = 5% above SMA)
+        double? sma20 = finviz?.Sma20Distance.HasValue == true ? Sigmoid(finviz.Sma20Distance.Value, 0, 0.3) : null;
+        double? sma50 = finviz?.Sma50Distance.HasValue == true ? Sigmoid(finviz.Sma50Distance.Value, 0, 0.2) : null;
+        double? sma200 = finviz?.Sma200Distance.HasValue == true ? Sigmoid(finviz.Sma200Distance.Value, 0, 0.1) : null;
+
+        // RSI: sweet spot around 50-70
+        double? rsi = finviz?.Rsi14.HasValue == true ? RsiCurve(finviz.Rsi14.Value) : (tr?.TechnicalRsi14.HasValue == true ? RsiCurve(tr.TechnicalRsi14.Value) : null);
+
+        // 52-week range position
+        double? range52w = null;
+        if (finviz?.FiftyTwoWeekHigh.HasValue == true && finviz?.FiftyTwoWeekLow.HasValue == true && finviz.Price.HasValue)
+        {
+            var high = (double)finviz.FiftyTwoWeekHigh.Value;
+            var low = (double)finviz.FiftyTwoWeekLow.Value;
+            if (high > low)
+                range52w = ((double)finviz.Price.Value - low) / (high - low);
+        }
+
+        // Volume vs average
+        double? relVol = finviz?.RelativeVolume.HasValue == true ? Sigmoid(finviz.RelativeVolume.Value, 1.0, 2) : null;
+
+        return BuildSubpillar("TechnicalPosition", "Technical Position", 10, [
+            ("PriceVsSma20", sma20, 0.15),
+            ("PriceVsSma50", sma50, 0.18),
+            ("PriceVsSma200", sma200, 0.18),
+            ("RsiPosition", rsi, 0.18),
+            ("FiftyTwoWeekRangePosition", range52w, 0.16),
+            ("VolumeVsAverage", relVol, 0.15),
+        ]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PILLAR 3 — SIGNAL MOMENTUM
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private ScoreDimension? ComputeSignalMomentum(StockAnalysisData data)
+    {
+        var consensusMomentum = ComputeConsensusMomentum(data);
+        var ptMomentum = ComputePriceTargetMomentum(data);
+        var scoreMomentum = ComputeScoreMomentum(data);
+        var insiderMomentum = ComputeInsiderMomentum(data);
+        var institutionalMomentum = ComputeInstitutionalMomentum(data);
+        var optionsMomentum = ComputeOptionsMomentum(data);
+        var sentimentMomentum = ComputeSentimentMomentum(data);
+        var shortMomentum = ComputeShortMomentum(data);
+        var priceMomentum = ComputePriceMomentum(data);
+        var earningsMomentum = ComputeEarningsMomentum(data);
+        var valuationMomentum = ComputeValuationMomentum(data);
+
+        return AggregateSubpillars("SignalMomentum", "Signal Momentum", 2, [
+            (consensusMomentum, 0.12),
+            (ptMomentum, 0.10),
+            (scoreMomentum, 0.10),
+            (insiderMomentum, 0.08),
+            (institutionalMomentum, 0.08),
+            (optionsMomentum, 0.05),
+            (sentimentMomentum, 0.07),
+            (shortMomentum, 0.08),
+            (priceMomentum, 0.14),
+            (earningsMomentum, 0.10),
+            (valuationMomentum, 0.08),
+        ]);
+    }
+
+    // ── 3.1 Consensus Momentum ───────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeConsensusMomentum(StockAnalysisData data)
+    {
+        var allConsensus = data.ConsensusHistory
+            .Where(c => !c.IsTopAnalysts)
+            .OrderByDescending(c => c.Date)
+            .Take(10)
+            .ToList();
+        var topConsensus = data.ConsensusHistory
+            .Where(c => c.IsTopAnalysts)
+            .OrderByDescending(c => c.Date)
+            .Take(10)
+            .ToList();
+
+        if (allConsensus.Count < 2) return null;
+
+        double? allBuyTrend = ComputeRatioTrend(allConsensus, c => (double)c.BuyCount / Math.Max(1, c.BuyCount + c.HoldCount + c.SellCount));
+        double? topBuyTrend = topConsensus.Count >= 2 ? ComputeRatioTrend(topConsensus, c => (double)c.BuyCount / Math.Max(1, c.BuyCount + c.HoldCount + c.SellCount)) : null;
+        double? sellDecline = ComputeRatioTrend(allConsensus, c => 1.0 - (double)c.SellCount / Math.Max(1, c.BuyCount + c.HoldCount + c.SellCount));
+
+        // Upgrade/downgrade momentum from analyst ratings
+        var recent90 = data.AnalystRatings.Where(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90))).ToList();
+        int upgrades = recent90.Count(a => a.Action?.Contains("Upgrade", StringComparison.OrdinalIgnoreCase) == true);
+        int downgrades = recent90.Count(a => a.Action?.Contains("Downgrade", StringComparison.OrdinalIgnoreCase) == true);
+        double? upgradeRatio = upgrades + downgrades > 0 ? (double)upgrades / (upgrades + downgrades) : null;
+
+        return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", 0, [
+            ("AllBuyTrend", allBuyTrend, 0.25),
+            ("TopBuyTrend", topBuyTrend, 0.25),
+            ("SellDeclineTrend", sellDecline, 0.20),
+            ("UpgradeRatio90D", upgradeRatio, 0.30),
+        ]);
+    }
+
+    // ── 3.2 Price Target Momentum ────────────────────────────────────────────
+
+    private static ScoreDimension? ComputePriceTargetMomentum(StockAnalysisData data)
+    {
+        var trHistory = data.TipRanksRatingHistory;
+        if (trHistory.Count < 2) return null;
+
+        var latest = trHistory[0];
+        var prior = trHistory[^1];
+
+        // PT delta
+        double? ptDelta = null;
+        if (latest.AnalystPriceTarget.HasValue && prior.AnalystPriceTarget.HasValue && prior.AnalystPriceTarget > 0)
+        {
+            var change = (double)(latest.AnalystPriceTarget.Value - prior.AnalystPriceTarget.Value) / (double)prior.AnalystPriceTarget.Value;
+            ptDelta = Sigmoid(change, 0, 5);
+        }
+
+        // Best analyst PT delta
+        double? bestPtDelta = null;
+        if (latest.BestAnalystPriceTarget.HasValue && prior.BestAnalystPriceTarget.HasValue && prior.BestAnalystPriceTarget > 0)
+        {
+            var change = (double)(latest.BestAnalystPriceTarget.Value - prior.BestAnalystPriceTarget.Value) / (double)prior.BestAnalystPriceTarget.Value;
+            bestPtDelta = Sigmoid(change, 0, 5);
+        }
+
+        // Upside improvement
+        double? upsideDelta = null;
+        if (latest.AnalystUpsidePercent.HasValue && prior.AnalystUpsidePercent.HasValue)
+        {
+            var change = latest.AnalystUpsidePercent.Value - prior.AnalystUpsidePercent.Value;
+            upsideDelta = Sigmoid(change / 100.0, 0, 5);
+        }
+
+        // Recent PT raises count
+        var recentRatings = data.AnalystRatings
+            .Where(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30)) && a.PriceTarget.HasValue && a.PreviousPriceTarget.HasValue)
+            .ToList();
+        int raises = recentRatings.Count(a => a.PriceTarget > a.PreviousPriceTarget);
+        int cuts = recentRatings.Count(a => a.PriceTarget < a.PreviousPriceTarget);
+        double? raiseRatio = raises + cuts > 0 ? (double)raises / (raises + cuts) : null;
+
+        return BuildSubpillar("PriceTargetMomentum", "Price Target Momentum", 1, [
+            ("PTDelta", ptDelta, 0.25),
+            ("BestPTDelta", bestPtDelta, 0.25),
+            ("UpsideImprovement", upsideDelta, 0.25),
+            ("PTRaiseRatio30D", raiseRatio, 0.25),
+        ]);
+    }
+
+    // ── 3.3 Score Momentum ───────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeScoreMomentum(StockAnalysisData data)
+    {
+        var trHistory = data.TipRanksRatingHistory;
+        if (trHistory.Count < 2) return null;
+
+        var latest = trHistory[0];
+        var prior = trHistory[^1];
+
+        double? smartDelta = latest.SmartScore.HasValue && prior.SmartScore.HasValue
+            ? Sigmoid((latest.SmartScore.Value - prior.SmartScore.Value) / 9.0, 0, 10) : null;
+        double? aiDelta = latest.AiScore.HasValue && prior.AiScore.HasValue
+            ? Sigmoid((latest.AiScore.Value - prior.AiScore.Value) / 9.0, 0, 10) : null;
+
+        // Zacks rank shift
+        var zHistory = data.ZacksRatingHistory;
+        double? zacksDelta = null;
+        if (zHistory.Count >= 2 && zHistory[0].ZacksRank.HasValue && zHistory[^1].ZacksRank.HasValue)
+        {
+            // Lower Zacks = better, so inversion: (old - new) / 4
+            zacksDelta = Sigmoid((zHistory[^1].ZacksRank!.Value - zHistory[0].ZacksRank!.Value) / 4.0, 0, 5);
+        }
+
+        // Technical score delta
+        double? techDelta = latest.TechnicalScore.HasValue && prior.TechnicalScore.HasValue
+            ? Sigmoid((latest.TechnicalScore.Value - prior.TechnicalScore.Value) / 10.0, 0, 5) : null;
+
+        return BuildSubpillar("ScoreMomentum", "Score Momentum", 2, [
+            ("SmartScoreDelta", smartDelta, 0.30),
+            ("AiScoreDelta", aiDelta, 0.25),
+            ("ZacksRankDelta", zacksDelta, 0.25),
+            ("TechnicalScoreDelta", techDelta, 0.20),
+        ]);
+    }
+
+    // ── 3.4 Insider Momentum ─────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeInsiderMomentum(StockAnalysisData data)
+    {
+        var monthlies = data.InsiderMonthlySummaries.OrderByDescending(m => m.Date).Take(6).ToList();
+        if (monthlies.Count < 2) return null;
+
+        // Buy count acceleration
+        var buyCounts = monthlies.Select(m => (double?)m.BuyCount).ToList();
+        double? buyAccel = VelocityRaw(buyCounts) is double bv ? Sigmoid(bv, 0, 3) : null;
+
+        // Sell count deceleration (fewer sells = positive)
+        var sellCounts = monthlies.Select(m => (double?)m.SellCount).ToList();
+        double? sellDecel = VelocityRaw(sellCounts) is double sv ? InverseSigmoid(sv, 0, 3) : null;
+
+        // Dollar flow trend
+        var netFlow = monthlies.Select(m => (double?)(m.BuyAmount - m.SellAmount)).ToList();
+        double? flowTrend = VelocityRaw(netFlow) is double fv ? Sigmoid(fv, 0, 0.001) : null;
+
+        return BuildSubpillar("InsiderMomentum", "Insider Momentum", 3, [
+            ("BuyCountAcceleration", buyAccel, 0.35),
+            ("SellDeceleration", sellDecel, 0.30),
+            ("DollarFlowTrend", flowTrend, 0.35),
+        ]);
+    }
+
+    // ── 3.5 Institutional Momentum ───────────────────────────────────────────
+
+    private static ScoreDimension? ComputeInstitutionalMomentum(StockAnalysisData data)
+    {
+        var hf = data.HedgeFundTrend.OrderByDescending(h => h.Date).Take(4).ToList();
+        if (hf.Count < 2) return null;
+
+        var holderChanges = hf.Where(h => h.HoldersChange.HasValue).Select(h => (double?)h.HoldersChange!.Value).ToList();
+        double? holderAccel = VelocityRaw(holderChanges) is double hv ? Sigmoid(hv, 0, 0.5) : null;
+
+        var shareChanges = hf.Where(h => h.SharesChange.HasValue).Select(h => (double?)h.SharesChange!.Value).ToList();
+        double? shareAccel = VelocityRaw(shareChanges) is double shv ? Sigmoid(shv, 0, 0.0001) : null;
+
+        return BuildSubpillar("InstitutionalMomentum", "Institutional Momentum", 4, [
+            ("HolderAccumAcceleration", holderAccel, 0.50),
+            ("ShareAccumAcceleration", shareAccel, 0.50),
+        ]);
+    }
+
+    // ── 3.6 Options Momentum ─────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeOptionsMomentum(StockAnalysisData data)
+    {
+        var options = data.OptionsFlow.OrderByDescending(o => o.Date).Take(5).ToList();
+        if (options.Count < 2) return null;
+
+        // Put/Call ratio declining = bullish
+        var pcrValues = options.Where(o => o.PutCallRatio.HasValue).Select(o => (double?)o.PutCallRatio!.Value).ToList();
+        double? pcrDecline = VelocityRaw(pcrValues) is double pv ? InverseSigmoid(pv, 0, 5) : null;
+
+        // IV declining (bullish calm)
+        var ivValues = options.Where(o => o.ImpliedVolatility.HasValue).Select(o => (double?)o.ImpliedVolatility!.Value).ToList();
+        double? ivDecline = VelocityRaw(ivValues) is double iv ? InverseSigmoid(iv, 0, 5) : null;
+
+        return BuildSubpillar("OptionsMomentum", "Options Momentum", 5, [
+            ("PutCallRatioDecline", pcrDecline, 0.55),
+            ("IVDecline", ivDecline, 0.45),
+        ]);
+    }
+
+    // ── 3.7 Sentiment Momentum ───────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeSentimentMomentum(StockAnalysisData data)
+    {
+        var trHistory = data.TipRanksRatingHistory;
+        if (trHistory.Count < 2) return null;
+
+        var latest = trHistory[0];
+        var prior = trHistory[^1];
+
+        double? newsSentDelta = latest.NewsSentimentScore.HasValue && prior.NewsSentimentScore.HasValue
+            ? Sigmoid(latest.NewsSentimentScore.Value - prior.NewsSentimentScore.Value, 0, 5) : null;
+
+        double? buzzDelta = latest.NewsBuzzRatio.HasValue && prior.NewsBuzzRatio.HasValue
+            ? Sigmoid(latest.NewsBuzzRatio.Value - prior.NewsBuzzRatio.Value, 0, 3) : null;
+
+        double? investorDelta = latest.InvestorChange7Days.HasValue
+            ? Sigmoid(latest.InvestorChange7Days.Value, 0, 2) : null;
+
+        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", 6, [
+            ("NewsSentimentDelta", newsSentDelta, 0.35),
+            ("BuzzDelta", buzzDelta, 0.25),
+            ("InvestorFlowDelta", investorDelta, 0.40),
+        ]);
+    }
+
+    // ── 3.8 Short Interest Momentum ──────────────────────────────────────────
+
+    private static ScoreDimension? ComputeShortMomentum(StockAnalysisData data)
+    {
+        var svd = data.ShortVolumeDaily.OrderByDescending(s => s.Date).Take(20).ToList();
+
+        // Short volume declining (positive)
+        double? svTrend = null;
+        if (svd.Count >= 5)
+        {
+            var recent5 = svd.Take(5).Average(s => (double)s.ShortVolumeRatio);
+            var prior5 = svd.Skip(5).Take(5).ToList();
+            if (prior5.Count >= 5)
+            {
+                var priorAvg = prior5.Average(s => (double)s.ShortVolumeRatio);
+                svTrend = priorAvg > 0 ? InverseSigmoid((recent5 - priorAvg) / priorAvg, 0, 8) : null;
+            }
+        }
+
+        // FINRA change percent (negative change = short declining = bullish)
+        double? finraChange = data.LatestFinraShortInterest?.ChangePercent is decimal cp
+            ? InverseSigmoid((double)cp / 100.0, 0, 5) : null;
+
+        return BuildSubpillar("ShortMomentum", "Short Interest Momentum", 7, [
+            ("ShortVolumeRatioTrend", svTrend, 0.50),
+            ("FinraShortChange", finraChange, 0.50),
+        ]);
+    }
+
+    // ── 3.9 Price Momentum ───────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputePriceMomentum(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        if (finviz is null) return null;
+
+        double? perfWeek = finviz.PerfWeek.HasValue ? Sigmoid(finviz.PerfWeek.Value, 0, 10) : null;
+        double? perfMonth = finviz.PerfMonth.HasValue ? Sigmoid(finviz.PerfMonth.Value, 0, 5) : null;
+        double? perfQuarter = finviz.PerfQuarter.HasValue ? Sigmoid(finviz.PerfQuarter.Value, 0, 3) : null;
+        double? perfHalfYear = finviz.PerfHalfYear.HasValue ? Sigmoid(finviz.PerfHalfYear.Value, 0, 2) : null;
+        double? perfYear = finviz.PerfYear.HasValue ? Sigmoid(finviz.PerfYear.Value, 0, 1.5) : null;
+
+        // Momentum acceleration: short-term > long-term
+        double? momentumAccel = perfWeek.HasValue && perfQuarter.HasValue ? Sigmoid(perfWeek.Value - perfQuarter.Value, 0, 3) : null;
+
+        // RS Rating (IBD-style relative strength vs universe)
+        double? rsRating = data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null;
+
+        return BuildSubpillar("PriceMomentum", "Price Momentum", 8, [
+            ("PerfWeek", perfWeek, 0.10),
+            ("PerfMonth", perfMonth, 0.15),
+            ("PerfQuarter", perfQuarter, 0.18),
+            ("PerfHalfYear", perfHalfYear, 0.15),
+            ("PerfYear", perfYear, 0.12),
+            ("MomentumAcceleration", momentumAccel, 0.15),
+            ("RsRating", rsRating, 0.15),
+        ]);
+    }
+
+    // ── 3.10 Earnings Momentum ───────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeEarningsMomentum(StockAnalysisData data)
+    {
+        var earnings = data.EarningsHistory;
+        if (earnings.Count < 4) return null;
+
+        var sorted = earnings.OrderByDescending(e => e.FiscalYear).ThenByDescending(e => e.FiscalQuarter).ToList();
+
+        // EPS surprise trend (slope of last 4 surprises)
+        var surprises = sorted.Take(6).Where(e => e.EpsSurprisePercent.HasValue).Select(e => e.EpsSurprisePercent!.Value).ToList();
+        double? surpriseTrend = surprises.Count >= 3 ? (CalculationUtilities.OlsSlope(surprises) is double slope ? Sigmoid(slope, 0, 10) : null) : null;
+
+        // Revenue acceleration
+        var revGrowths = new List<double>();
+        for (int i = 0; i + 4 < sorted.Count && revGrowths.Count < 4; i++)
+        {
+            if (sorted[i].RevenueActual is double curr && sorted[i + 4].RevenueActual is double prior && prior > 0)
+                revGrowths.Add((curr - prior) / prior);
+        }
+        double? revAccel = revGrowths.Count >= 2 ? Sigmoid(revGrowths[0] - revGrowths[^1], 0, 5) : null;
+
+        // Beat streak
+        int streak = 0;
+        foreach (var e in sorted)
+        {
+            if (e.EpsActual is double a && e.EpsEstimate is double est && a > est) streak++;
+            else break;
+        }
+        double? beatStreak = LinearCurve(streak, 0, 8);
+
+        return BuildSubpillar("EarningsMomentum", "Earnings Momentum", 9, [
+            ("EpsSurpriseTrend", surpriseTrend, 0.35),
+            ("RevenueAcceleration", revAccel, 0.30),
+            ("BeatStreak", beatStreak, 0.35),
+        ]);
+    }
+
+    // ── 3.11 Valuation Momentum ──────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeValuationMomentum(StockAnalysisData data)
+    {
+        var finvizHistory = data.FinvizHistory.OrderByDescending(f => f.Date).ToList();
+        if (finvizHistory.Count < 2) return null;
+
+        var latest = finvizHistory[0];
+        var prior = finvizHistory[^1];
+
+        // P/E compression (declining = improving)
+        double? peCompression = null;
+        if (latest.PeRatio.HasValue && prior.PeRatio.HasValue && prior.PeRatio > 0)
+        {
+            var change = (double)(latest.PeRatio.Value - prior.PeRatio.Value) / (double)prior.PeRatio.Value;
+            peCompression = InverseSigmoid(change, 0, 5);
+        }
+
+        // Forward P/E compression
+        double? fwdPeComp = null;
+        if (latest.ForwardPeRatio.HasValue && prior.ForwardPeRatio.HasValue && prior.ForwardPeRatio > 0)
+        {
+            var change = (double)(latest.ForwardPeRatio.Value - prior.ForwardPeRatio.Value) / (double)prior.ForwardPeRatio.Value;
+            fwdPeComp = InverseSigmoid(change, 0, 5);
+        }
+
+        return BuildSubpillar("ValuationMomentum", "Valuation Momentum", 10, [
+            ("PeCompression", peCompression, 0.50),
+            ("ForwardPeCompression", fwdPeComp, 0.50),
+        ]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PILLAR 4 — RELATIVE POSITIONING
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private ScoreDimension? ComputeRelativePositioning(StockAnalysisData data)
+    {
+        var marketPosition = ComputeMarketPosition(data);
+        var qualityRanking = ComputeQualityRanking(data);
+        var momentumRanking = ComputeMomentumRanking(data);
+        var riskPosition = ComputeRiskPosition(data);
+
+        return AggregateSubpillars("RelativePositioning", "Relative Positioning", 3, [
+            (marketPosition, 0.25),
+            (qualityRanking, 0.30),
+            (momentumRanking, 0.25),
+            (riskPosition, 0.20),
+        ]);
+    }
+
+    // ── 4.1 Market Position ──────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeMarketPosition(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var tr = data.LatestTipRanks;
+
+        // Market cap (larger = more institutional coverage = generally safer)
+        double? marketCapScore = null;
+        if (finviz?.MarketCap.HasValue == true)
+            marketCapScore = Sigmoid((double)finviz.MarketCap.Value / 1_000_000_000, 10, 0.05);
+        else if (tr?.MarketCap.HasValue == true)
+            marketCapScore = Sigmoid(tr.MarketCap.Value / 1_000_000_000.0, 10, 0.05);
+
+        // Institutional ownership
+        double? instOwnership = finviz?.InstitutionalOwnership.HasValue == true
+            ? LinearCurve(finviz.InstitutionalOwnership.Value, 20, 90) : null;
+
+        // Analyst coverage breadth
+        int analystCount = data.AnalystRatings
+            .Where(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-180)))
+            .Select(a => a.AnalystName)
+            .Distinct()
+            .Count();
+        double? coverageBreadth = LinearCurve(analystCount, 3, 25);
+
+        // 52w range position relative to sector median (using absolute as proxy)
+        double? range52w = null;
+        if (finviz?.FiftyTwoWeekHighDistance.HasValue == true)
+            range52w = Sigmoid(finviz.FiftyTwoWeekHighDistance.Value, -10, 0.15);
+
+        return BuildSubpillar("MarketPosition", "Market Position", 0, [
+            ("MarketCap", marketCapScore, 0.20),
+            ("InstitutionalOwnership", instOwnership, 0.25),
+            ("CoverageBreadth", coverageBreadth, 0.30),
+            ("RangePosition52W", range52w, 0.25),
+        ]);
+    }
+
+    // ── 4.2 Quality Ranking ──────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeQualityRanking(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        var qr = GetLatestQuarterlyRatio(data);
+
+        // Fundamental score relative
+        double? fundamentalRel = data.CoalescedFundamentalScore.HasValue
+            ? LinearCurve(data.CoalescedFundamentalScore.Value, 0, 10) : null;
+
+        // ROE relative quality
+        double? roeQuality = qr?.ReturnOnEquity.HasValue == true
+            ? Sigmoid(qr.ReturnOnEquity.Value, 15, 0.1) : null;
+
+        // Margin ranking (operating margin as proxy)
+        double? marginRanking = qr?.OperatingProfitMargin.HasValue == true
+            ? Sigmoid(qr.OperatingProfitMargin.Value, 15, 0.08) : null;
+
+        // Income quality
+        double? incomeQuality = qr?.IncomeQuality.HasValue == true
+            ? Sigmoid(qr.IncomeQuality.Value, 1.0, 3) : null;
+
+        // Earnings consistency (beat rate over 8Q)
+        var last8 = GetLastNQuarters(data.EarningsHistory, 8);
+        double? earningsConsistency = last8.Count >= 4
+            ? BeatRate(last8, e => e.EpsActual, e => e.EpsEstimate) : null;
+
+        return BuildSubpillar("QualityRanking", "Quality Ranking", 1, [
+            ("FundamentalScore", fundamentalRel, 0.20),
+            ("RoeQuality", roeQuality, 0.20),
+            ("MarginRanking", marginRanking, 0.20),
+            ("IncomeQuality", incomeQuality, 0.20),
+            ("EarningsConsistency", earningsConsistency, 0.20),
+        ]);
+    }
+
+    // ── 4.3 Momentum Ranking ─────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeMomentumRanking(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var tr = data.LatestTipRanks;
+
+        // RS rating (IBD-style percentile)
+        double? rsRank = data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null;
+
+        // 12-month momentum from TipRanks
+        double? momentum12m = tr?.TechnicalMomentum12M.HasValue == true
+            ? Sigmoid(tr.TechnicalMomentum12M.Value, 0, 1.5) : null;
+
+        // Multi-timeframe performance ranking
+        double? perfRanking = null;
+        if (finviz?.PerfQuarter.HasValue == true && finviz?.PerfYear.HasValue == true)
+            perfRanking = Sigmoid((finviz.PerfQuarter.Value + finviz.PerfYear.Value) / 2, 0, 2);
+
+        // EPS growth ranking
+        double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 10, 0.1) : null;
+
+        return BuildSubpillar("MomentumRanking", "Momentum Ranking", 2, [
+            ("RsRating", rsRank, 0.30),
+            ("Momentum12M", momentum12m, 0.25),
+            ("PerfRanking", perfRanking, 0.25),
+            ("EpsGrowthRanking", epsGrowthRank, 0.20),
+        ]);
+    }
+
+    // ── 4.4 Risk Position ────────────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeRiskPosition(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var tr = data.LatestTipRanks;
+
+        // Beta — moderate beta preferred (lower risk)
+        double? betaRisk = null;
+        if (finviz?.Beta.HasValue == true)
+            betaRisk = InverseSigmoid(Math.Abs(finviz.Beta.Value - 1.0), 0.3, 5);
+        else if (tr?.Beta.HasValue == true)
+            betaRisk = InverseSigmoid(Math.Abs(tr.Beta.Value - 1.0), 0.3, 5);
+
+        // Debt/Equity (lower = less risk)
+        double? debtRisk = null;
+        var qr = GetLatestQuarterlyRatio(data);
+        if (qr?.DebtToEquityRatio.HasValue == true)
+            debtRisk = InverseSigmoid(qr.DebtToEquityRatio.Value, 1.0, 1.5);
+        else if (finviz?.DebtToEquity.HasValue == true)
+            debtRisk = InverseSigmoid((double)finviz.DebtToEquity.Value, 1.0, 1.5);
+
+        // Short interest as risk
+        double? shortRisk = null;
+        if (finviz?.ShortFloat.HasValue == true)
+            shortRisk = InverseSigmoid(finviz.ShortFloat.Value, 5, 0.4);
+        else if (tr?.ShortInterestPercent is decimal sip)
+            shortRisk = InverseSigmoid((double)sip, 5, 0.4);
+
+        // Volatility (lower ATR/Price = less risky)
+        double? volRisk = null;
+        if (finviz?.Atr14.HasValue == true && finviz.Price.HasValue && finviz.Price > 0)
+            volRisk = InverseSigmoid((double)(finviz.Atr14.Value / finviz.Price.Value), 0.02, 50);
+
+        return BuildSubpillar("RiskPosition", "Risk Position", 3, [
+            ("BetaRisk", betaRisk, 0.25),
+            ("DebtRisk", debtRisk, 0.25),
+            ("ShortRisk", shortRisk, 0.25),
+            ("VolatilityRisk", volRisk, 0.25),
+        ]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // CONVICTION GATE
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private (double? FinalScore, GateDetails Details) ApplyConvictionGate(
+        double? rawScore,
+        ScoreDimension? foundation,
+        ScoreDimension? currentSignal,
+        ScoreDimension? signalMomentum,
+        ScoreDimension? relativePositioning,
+        StockAnalysisData data)
+    {
+        if (!rawScore.HasValue) return (null, new GateDetails());
+
+        // Gate 0 — Foundation Floor: if foundation < 30, cap final score at 60
+        double foundationGate = 1.0;
+        if (foundation?.Score is double fs && fs < 30)
+            foundationGate = Math.Min(1.0, 60.0 / Math.Max(rawScore.Value, 1));
+
+        // Gate 1 — Confluence: consensus + momentum + price all positive
+        double confluence = 1.0;
+        int positiveSignals = 0;
+        if (currentSignal?.Score is double cs && cs > 55) positiveSignals++;
+        if (signalMomentum?.Score is double sm && sm > 55) positiveSignals++;
+        if (relativePositioning?.Score is double rp && rp > 55) positiveSignals++;
+        if (positiveSignals >= 3) confluence = 1.05; // 5% bonus for triple convergence
+        else if (positiveSignals == 0) confluence = 0.90; // 10% penalty for zero convergence
+
+        // Gate 2 — Risk Dampening: if short interest high + insider selling + declining momentum
+        double riskDampening = 1.0;
+        var tr = data.LatestTipRanks;
+        bool highShort = data.LatestFinviz?.ShortFloat > 15 || (tr?.ShortInterestPercent is decimal si && si > 15);
+        bool insiderSelling = tr?.InsiderSellCount3M > tr?.InsiderBuyCount3M * 3;
+        bool decliningMomentum = signalMomentum?.Score is double smScore && smScore < 35;
+        int riskFlags = (highShort ? 1 : 0) + (insiderSelling ? 1 : 0) + (decliningMomentum ? 1 : 0);
+        if (riskFlags >= 2) riskDampening = 0.85;
+        else if (riskFlags == 3) riskDampening = 0.75;
+
+        // Gate 3 — Coherence: flag if current signal and momentum disagree strongly
+        double coherence = 1.0;
+        bool conflictFlagged = false;
+        if (currentSignal?.Score is double csScore && signalMomentum?.Score is double smVal)
+        {
+            double divergence = Math.Abs(csScore - smVal);
+            if (divergence > 30)
+            {
+                coherence = 0.92;
+                conflictFlagged = true;
+            }
+        }
+
+        // Gate 4 — Earnings Proximity: if next earnings within 14 days, reduce certainty slightly
+        double earningsProximity = 1.0;
+        var nextEarnings = data.LatestZacks?.NextEarningsDate;
+        if (nextEarnings.HasValue)
+        {
+            int daysToEarnings = nextEarnings.Value.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
+            if (daysToEarnings is >= 0 and <= 14) earningsProximity = 0.95;
+        }
+
+        // Gate 5 — Price Target Purity: if PT upside is driven by price drop (not PT raise), dampen
+        double ptPurity = 1.0;
+        if (tr?.AnalystUpsidePercent > 30 && data.LatestFinviz?.PerfMonth < -10)
+            ptPurity = 0.92; // High upside is just because price fell, not PT raised
+
+        double totalMultiplier = foundationGate * confluence * riskDampening * coherence * earningsProximity * ptPurity;
+        double finalScore = Math.Clamp(rawScore.Value * totalMultiplier, 0, 100);
+
+        var details = new GateDetails
+        {
+            FoundationGate = foundationGate,
+            Confluence = confluence,
+            RiskDampening = riskDampening,
+            Coherence = coherence,
+            EarningsProximity = earningsProximity,
+            PtPurity = ptPurity,
+            ConflictFlagged = conflictFlagged,
+        };
+
+        return (Math.Round(finalScore, 1), details);
+    }
+
+    internal record struct GateDetails
+    {
+        public double FoundationGate { get; init; } = 1.0;
+        public double Confluence { get; init; } = 1.0;
+        public double RiskDampening { get; init; } = 1.0;
+        public double Coherence { get; init; } = 1.0;
+        public double EarningsProximity { get; init; } = 1.0;
+        public double PtPurity { get; init; } = 1.0;
+        public bool ConflictFlagged { get; init; } = false;
+
+        public GateDetails() { }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SHARED HELPERS
+    // ══════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Creates a subpillar <see cref="ScoreDimension"/> from a list of (name, value01, weight) leaves.
+    /// Values are expected in [0, 1] and are scaled to [0, 100] for the ScoreDimension model.
+    /// </summary>
+    private static ScoreDimension? BuildSubpillar(
+        string name, string label, int order,
+        IReadOnlyList<(string Name, double? Value, double Weight)> leaves)
+    {
+        var leafDimensions = leaves
+            .Select((l, i) => new ScoreDimension(
+                l.Name, l.Name, "", i,
+                l.Value.HasValue ? Math.Round(l.Value.Value * 100.0, 1) : null,
+                l.Weight, []))
+            .ToArray();
+
+        var score = WeightedAverage(
+            leaves.Select(l => (l.Value.HasValue ? (double?)(l.Value.Value * 100.0) : null, l.Weight)).ToList());
+
+        return score.HasValue
+            ? new ScoreDimension(name, label, "", order, Math.Round(score.Value, 1), 0, leafDimensions)
+            : null;
+    }
+
+    /// <summary>
+    /// Aggregates subpillars into a pillar dimension.
+    /// </summary>
+    private static ScoreDimension? AggregateSubpillars(
+        string name, string label, int order,
+        IReadOnlyList<(ScoreDimension? SubPillar, double Weight)> subpillars)
+    {
+        var items = subpillars
+            .Select(sp => (sp.SubPillar?.Score, sp.Weight))
+            .ToList();
+
+        var score = WeightedAverage(items);
+        var children = subpillars
+            .Where(sp => sp.SubPillar is not null)
+            .Select(sp => sp.SubPillar! with { Weight = sp.Weight })
+            .ToArray();
+
+        return score.HasValue
+            ? new ScoreDimension(name, label, "", order, Math.Round(score.Value, 1), 0, children)
+            : null;
+    }
+
+    // ── Null-safe sigmoid/inverse helpers ─────────────────────────────────────
+
+    private static double? NullSigmoid(double? value, double midpoint, double steepness) =>
+        value.HasValue ? Sigmoid(value.Value, midpoint, steepness) : null;
+
+    private static double? NullInverseSigmoid(double? value, double midpoint, double steepness) =>
+        value.HasValue ? InverseSigmoid(value.Value, midpoint, steepness) : null;
+
+    // ── Earnings helpers ─────────────────────────────────────────────────────
+
+    private static IReadOnlyList<TipRanksEarningsRecord> GetLastNQuarters(
+        IReadOnlyList<TipRanksEarningsRecord> records, int n) =>
+        records
+            .Where(r => r.EpsActual.HasValue)
+            .OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter)
+            .Take(n)
+            .ToList();
+
+    private static double? BeatRate(
+        IReadOnlyList<TipRanksEarningsRecord> records,
+        Func<TipRanksEarningsRecord, double?> actual,
+        Func<TipRanksEarningsRecord, double?> estimate)
+    {
+        int total = 0, beats = 0;
+        foreach (var r in records)
+        {
+            if (actual(r) is double a && estimate(r) is double e)
+            {
+                total++;
+                if (a > e) beats++;
+            }
+        }
+        return total >= 2 ? (double)beats / total : null;
+    }
+
+    private static double? AvgSurprise(
+        IReadOnlyList<TipRanksEarningsRecord> records,
+        Func<TipRanksEarningsRecord, double?> surprisePct)
+    {
+        var values = records.Select(surprisePct).Where(v => v.HasValue).Select(v => v!.Value).ToList();
+        return values.Count >= 2 ? values.Average() / 100.0 : null; // Convert from % to fraction
+    }
+
+    private static (double? EpsGrowthLatest, double? EpsGrowthPrior,
+                     double? RevenueGrowthLatest,
+                     double? EpsGrowthAcceleration, double? RevenueGrowthAcceleration)
+        ComputeYoYGrowth(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var byKey = records.ToDictionary(r => (r.FiscalYear, r.FiscalQuarter), r => r);
+        var sorted = records
+            .Where(r => r.EpsActual.HasValue)
+            .OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter)
+            .Take(2)
+            .ToList();
+
+        double? epsLatest = null, epsPrior = null, revLatest = null;
+
+        if (sorted.Count >= 1)
+        {
+            var latest = sorted[0];
+            if (byKey.TryGetValue((latest.FiscalYear - 1, latest.FiscalQuarter), out var yoyPrev))
+            {
+                epsLatest = ScoringPrimitives.Growth(latest.EpsActual, yoyPrev.EpsActual);
+                revLatest = ScoringPrimitives.Growth(latest.RevenueActual, yoyPrev.RevenueActual);
+            }
+        }
+
+        if (sorted.Count >= 2)
+        {
+            var prior = sorted[1];
+            if (byKey.TryGetValue((prior.FiscalYear - 1, prior.FiscalQuarter), out var yoyPrev))
+                epsPrior = ScoringPrimitives.Growth(prior.EpsActual, yoyPrev.EpsActual);
+        }
+
+        double? epsAccel = epsLatest.HasValue && epsPrior.HasValue ? epsLatest.Value - epsPrior.Value : null;
+        // Revenue acceleration requires 2 quarters of YoY comparison
+        double? revAccel = null;
+        if (sorted.Count >= 2 && revLatest.HasValue)
+        {
+            var prior = sorted[1];
+            if (byKey.TryGetValue((prior.FiscalYear - 1, prior.FiscalQuarter), out var yoyPrev))
+            {
+                var revPrior = ScoringPrimitives.Growth(prior.RevenueActual, yoyPrev.RevenueActual);
+                revAccel = revPrior.HasValue ? revLatest.Value - revPrior.Value : null;
+            }
+        }
+
+        return (epsLatest, epsPrior, revLatest, epsAccel, revAccel);
+    }
+
+    private static double? ComputeEpsEstimateConfidence(IReadOnlyList<TipRanksEarningsRecord> records)
+    {
+        var last4 = GetLastNQuarters(records, 4);
+        var estimates = last4.Where(r => r.EpsEstimate.HasValue).Select(r => r.EpsEstimate!.Value).ToList();
+        if (estimates.Count < 3) return null;
+
+        var avg = estimates.Average();
+        if (Math.Abs(avg) < 0.001) return 0.5; // Can't compute CoV when estimate ≈ 0
+
+        var stdDev = Math.Sqrt(estimates.Average(e => (e - avg) * (e - avg)));
+        var cov = Math.Abs(stdDev / avg);
+        return 1.0 - Math.Clamp(cov, 0, 0.4) / 0.4; // cov=0 → 1.0, cov≥0.4 → 0.0
+    }
+
+    private static double? ComputeSurpriseAcceleration(
+        IReadOnlyList<TipRanksEarningsRecord> records,
+        Func<TipRanksEarningsRecord, double?> surprisePct)
+    {
+        var values = records
+            .Where(r => surprisePct(r).HasValue)
+            .OrderBy(r => r.FiscalYear).ThenBy(r => r.FiscalQuarter)
+            .TakeLast(6)
+            .Select(r => surprisePct(r)!.Value)
+            .ToList();
+
+        return values.Count >= 3 ? CalculationUtilities.OlsSlope(values.ToList()) : null;
+    }
+
+    private static TipRanksQuarterlyRatio? GetLatestQuarterlyRatio(StockAnalysisData data) =>
+        data.QuarterlyRatios
+            .OrderByDescending(q => q.FiscalYear)
+            .ThenByDescending(q => q.FiscalPeriod)
+            .FirstOrDefault();
+
+    private static (int? SegmentCount, double? Hhi, double? TopDependency, double? Consistency)
+        ComputeSegmentMetrics(IReadOnlyList<TipRanksKpi> kpis)
+    {
+        if (kpis.Count == 0) return (null, null, null, null);
+
+        // Get latest quarter's revenue KPIs grouped by segment
+        var latestDate = kpis.Max(k => k.Date);
+        var latestKpis = kpis
+            .Where(k => k.Date == latestDate && k.Value > 0)
+            .GroupBy(k => k.KpiGroup, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new { Group = g.Key, Total = g.Sum(k => (double)k.Value) })
+            .ToList();
+
+        if (latestKpis.Count == 0) return (null, null, null, null);
+
+        var totalRevenue = latestKpis.Sum(k => k.Total);
+        if (totalRevenue <= 0) return (latestKpis.Count, null, null, null);
+
+        var shares = latestKpis.Select(k => k.Total / totalRevenue).ToList();
+        var hhi = 1.0 - shares.Sum(s => s * s); // 1 - HHI = diversification score
+        var topDependency = 1.0 - shares.Max(); // 1 - largest share
+
+        return (latestKpis.Count, hhi, topDependency, null);
+    }
+
+    // ── Consensus/Analyst helpers ─────────────────────────────────────────────
+
+    private static double? ComputeQualityWeightedConsensus(IReadOnlyList<TipRanksAnalystRating> ratings)
+    {
+        var recent = ratings
+            .Where(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)) && a.AnalystSuccessRate.HasValue)
+            .ToList();
+        if (recent.Count == 0) return null;
+
+        double weightedSum = 0, totalWeight = 0;
+        foreach (var a in recent)
+        {
+            double quality = a.AnalystSuccessRate!.Value;
+            double ratingVal = a.NewRating.Contains("Buy", StringComparison.OrdinalIgnoreCase) ? 1.0
+                : a.NewRating.Contains("Hold", StringComparison.OrdinalIgnoreCase) ? 0.5
+                : a.NewRating.Contains("Sell", StringComparison.OrdinalIgnoreCase) ? 0.0
+                : 0.5;
+            weightedSum += ratingVal * quality;
+            totalWeight += quality;
+        }
+        return totalWeight > 0 ? weightedSum / totalWeight : null;
+    }
+
+    private static double? MapConsensusRating(TipRanksConsensusSnapshot snapshot)
+    {
+        int total = snapshot.BuyCount + snapshot.HoldCount + snapshot.SellCount;
+        if (total == 0) return null;
+        // Weighted: Buy=1, Hold=0.5, Sell=0
+        return ((double)snapshot.BuyCount + 0.5 * snapshot.HoldCount) / total;
+    }
+
+    // ── Blogger helpers ───────────────────────────────────────────────────────
+
+    private static double? ComputeBloggerQualityWeighted(IReadOnlyList<TipRanksBloggerPost> bloggers)
+    {
+        if (bloggers.Count == 0) return null;
+        var withRate = bloggers.Where(b => b.BloggerSuccessRate.HasValue).ToList();
+        if (withRate.Count == 0) return null;
+
+        double weightedSum = 0, totalWeight = 0;
+        foreach (var b in withRate)
+        {
+            double quality = b.BloggerSuccessRate!.Value;
+            double val = b.Position.Contains("Bullish", StringComparison.OrdinalIgnoreCase) ? 1.0
+                : b.Position.Contains("Bearish", StringComparison.OrdinalIgnoreCase) ? 0.0
+                : 0.5;
+            weightedSum += val * quality;
+            totalWeight += quality;
+        }
+        return totalWeight > 0 ? weightedSum / totalWeight : null;
+    }
+
+    private static double? ComputeBloggerConviction(IReadOnlyList<TipRanksBloggerPost> bloggers)
+    {
+        if (bloggers.Count == 0) return null;
+        int bullish = bloggers.Count(b => b.Position.Contains("Bullish", StringComparison.OrdinalIgnoreCase));
+        int bearish = bloggers.Count(b => b.Position.Contains("Bearish", StringComparison.OrdinalIgnoreCase));
+        int total = bullish + bearish;
+        return total > 0 ? (double)bullish / total : null;
+    }
+
+    // ── Technical helpers ─────────────────────────────────────────────────────
+
+    /// <summary>RSI sweet-spot curve: peaks around 55-65, penalizes overbought (>75) and oversold (&lt;30).</summary>
+    private static double RsiCurve(double rsi) =>
+        rsi switch
+        {
+            < 20 => 0.1,
+            < 30 => 0.3,
+            < 40 => 0.5,
+            < 50 => 0.7,
+            < 60 => 0.9,
+            < 70 => 1.0,
+            < 80 => 0.7,
+            _ => 0.4
+        };
+
+    /// <summary>
+    /// Computes OLS slope of a nullable double series (filters nulls).
+    /// Returns raw slope value (not sigmoid-transformed), or null if fewer than 2 non-null values.
+    /// </summary>
+    private static double? VelocityRaw(IReadOnlyList<double?> values)
+    {
+        var nonNull = values.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+        return nonNull.Count >= 2 ? CalculationUtilities.OlsSlope(nonNull) : null;
+    }
+
+    /// <summary>
+    /// Computes the trend of a ratio extracted from a time-series (most-recent-first order).
+    /// Returns [0,1] via sigmoid of slope.
+    /// </summary>
+    private static double? ComputeRatioTrend<T>(IReadOnlyList<T> items, Func<T, double> selector)
+    {
+        if (items.Count < 2) return null;
+        // Reverse to chronological order for OLS
+        var values = items.Select(selector).Reverse().ToList();
+        var slope = CalculationUtilities.OlsSlope(values);
+        return Sigmoid(slope, 0, 10);
+    }
+}

@@ -175,5 +175,30 @@ public record StockAnalysisData
     /// (not in ranking/batch queries).  Empty list for non-healthcare stocks.
     /// </summary>
     public IReadOnlyList<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
+
+    // ── V2 engine collections ────────────────────────────────────────────────
+    // These are populated by StockAnalysisQuery for the v2 scoring engine.
+    // Empty lists indicate no data synced yet; the engine handles gracefully.
+
+    /// <summary>Last 12 months of TipRanks insider monthly summaries, most-recent-first.</summary>
+    public IReadOnlyList<TipRanksInsiderMonthlySummary> InsiderMonthlySummaries { get; init; } = [];
+
+    /// <summary>Last 10 quarterly ratio snapshots, most-recent-first. Used for Foundation pillar.</summary>
+    public IReadOnlyList<TipRanksQuarterlyRatio> QuarterlyRatios { get; init; } = [];
+
+    /// <summary>KPI data (revenue segments) for revenue stability scoring.</summary>
+    public IReadOnlyList<TipRanksKpi> Kpis { get; init; } = [];
+
+    /// <summary>Last 8 quarters of dividend data for shareholder returns scoring.</summary>
+    public IReadOnlyList<TipRanksDividend> Dividends { get; init; } = [];
+
+    /// <summary>Last 8 quarters of buyback data for shareholder returns scoring.</summary>
+    public IReadOnlyList<TipRanksBuyback> Buybacks { get; init; } = [];
+
+    /// <summary>Last 30 days of media coverage snapshots, most-recent-first.</summary>
+    public IReadOnlyList<TipRanksMediaCoverage> MediaCoverages { get; init; } = [];
+
+    /// <summary>Last 90 days of blogger posts, most-recent-first.</summary>
+    public IReadOnlyList<TipRanksBloggerPost> BloggerPosts { get; init; } = [];
 }
 

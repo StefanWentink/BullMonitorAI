@@ -16,7 +16,7 @@ internal static class ScoreVelocityCalculator
     /// Returns the effective primary score for a snapshot — <c>ConvictionScore</c> (four-pillar).
     /// </summary>
     private static double? EffectiveScore(StockScoreHistory h)
-        => h.ConvictionScore;
+        => h.FinalScore;
 
     /// <summary>
     /// Given a flat list of recent history rows (all stocks, ordered by date ascending),

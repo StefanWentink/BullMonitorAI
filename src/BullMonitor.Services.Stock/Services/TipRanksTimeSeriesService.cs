@@ -29,6 +29,7 @@ internal sealed class TipRanksTimeSeriesService(
     IEntityRepositoryService<TipRanksInsiderMonthlySummary> InsiderMonthlyRepo,
     IEntityRepositoryService<TipRanksHedgeFundActivity> HedgeFundRepo,
     IEntityRepositoryService<TipRanksDividend> DividendRepo,
+    IEntityQuery<TipRanksOptionsActivity> OptionsQuery,
     IEntityRepositoryService<TipRanksOptionsActivity> OptionsRepo,
     IEntityQuery<TipRanksDrugPipelineEntry> DrugPipelineQuery,
     IEntityRepositoryService<TipRanksDrugPipelineEntry> DrugPipelineRepo,
@@ -60,18 +61,19 @@ internal sealed class TipRanksTimeSeriesService(
         var drugTask = PrepareDrugPipeline(data.DrugPipeline, stockId, cancellationToken);
         var kpiTask = PrepareKpis(data.Kpis, stockId, watermarks.KpiMaxDate, cancellationToken);
         var earningsQTask = PrepareQuarterlyRatios(data.QuarterlyRatios, stockId, watermarks.QuarterlyRatioMaxDate, cancellationToken);
+        var optionsTask = UpsertOptionsActivity(data.OptionsActivity, stockId, cancellationToken);
 
         // Pure watermark-filtered steps (no DB query needed — instant)
         var insiderMonthly = PrepareInsiderMonthlySummaries(data.InsiderMonthlySummaries, stockId, watermarks.InsiderMonthlyMaxDate);
         var hedgeFund = PrepareHedgeFundActivity(data.HedgeFundActivity, stockId, watermarks.HedgeFundMaxDate);
         var dividends = PrepareDividends(data.Dividends, stockId, watermarks.DividendMaxDate);
-        var options = PrepareOptionsActivity(data.OptionsActivity, stockId, watermarks.OptionsMaxDate);
         var buybacks = PrepareBuybacks(data.Buybacks, stockId, watermarks.BuybackMaxDate);
         var mediaCoverage = PrepareMediaCoverage(data.MediaCoverage, stockId, watermarks.MediaCoverageMaxDate);
 
-        await Task.WhenAll(analystTask, consensusTask, earningsTask, insiderTxTask, bloggerTask, drugTask, kpiTask, earningsQTask);
+        await Task.WhenAll(analystTask, consensusTask, earningsTask, insiderTxTask, bloggerTask, drugTask, kpiTask, earningsQTask, optionsTask);
 
         // Phase 2: Insert all non-empty lists in parallel (each uses its own DbContext).
+        // Options are handled in Phase 1 via UpsertOptionsActivity (needs query + insert/update).
         var insertTasks = new List<Task>();
 
         AddInsertTask(insertTasks, await analystTask, AnalystRatingRepo, "analyst-ratings", stockId, cancellationToken);
@@ -81,7 +83,6 @@ internal sealed class TipRanksTimeSeriesService(
         AddInsertTask(insertTasks, insiderMonthly, InsiderMonthlyRepo, "insider-monthly", stockId, cancellationToken);
         AddInsertTask(insertTasks, hedgeFund, HedgeFundRepo, "hedge-fund", stockId, cancellationToken);
         AddInsertTask(insertTasks, dividends, DividendRepo, "dividends", stockId, cancellationToken);
-        AddInsertTask(insertTasks, options, OptionsRepo, "options", stockId, cancellationToken);
         AddInsertTask(insertTasks, await drugTask, DrugPipelineRepo, "drug-pipeline", stockId, cancellationToken);
         AddInsertTask(insertTasks, await kpiTask, KpiRepo, "kpis", stockId, cancellationToken);
         AddInsertTask(insertTasks, buybacks, BuybackRepo, "buybacks", stockId, cancellationToken);
@@ -332,26 +333,65 @@ internal sealed class TipRanksTimeSeriesService(
             .ToList();
     }
 
-    private static List<TipRanksOptionsActivity> PrepareOptionsActivity(
+    /// <summary>
+    /// Options data is a single aggregated snapshot per sync (from ~50 unusual contracts).
+    /// TipRanks returns only "today's" unusual activity, so the date is typically the same
+    /// across consecutive syncs. Watermark-only filtering would block updates.
+    /// Instead: query existing row for the same (StockId, Date), update if found, insert if new.
+    /// </summary>
+    private async Task UpsertOptionsActivity(
         IReadOnlyList<OptionsActivityData> incoming,
         int stockId,
-        DateOnly? watermark)
+        CancellationToken cancellationToken)
     {
-        if (incoming.Count == 0) return [];
+        if (incoming.Count == 0) return;
 
-        return incoming
-            .DistinctBy(r => r.Date)
-            .Where(r => !watermark.HasValue || r.Date > watermark.Value)
-            .Select(r => new TipRanksOptionsActivity
+        var byDate = incoming.DistinctBy(r => r.Date).ToList();
+        var dates = byDate.Select(r => r.Date).ToHashSet();
+
+        var existingCommand = new QueryCommand<TipRanksOptionsActivity>();
+        existingCommand.AddCondition(x => x.StockId == stockId && dates.Contains(x.Date));
+        var existing = (await OptionsQuery.Get(existingCommand, cancellationToken))
+            .ToDictionary(x => x.Date);
+
+        var toInsert = new List<TipRanksOptionsActivity>();
+        var toUpdate = new List<TipRanksOptionsActivity>();
+
+        foreach (var r in byDate)
+        {
+            if (existing.TryGetValue(r.Date, out var row))
             {
-                StockId = stockId,
-                Date = r.Date,
-                PutCallRatio = r.PutCallRatio,
-                CallVolume = r.CallVolume,
-                PutVolume = r.PutVolume,
-                ImpliedVolatility = r.ImpliedVolatility,
-            })
-            .ToList();
+                row.PutCallRatio = r.PutCallRatio;
+                row.CallVolume = r.CallVolume;
+                row.PutVolume = r.PutVolume;
+                row.ImpliedVolatility = r.ImpliedVolatility;
+                toUpdate.Add(row);
+            }
+            else
+            {
+                toInsert.Add(new TipRanksOptionsActivity
+                {
+                    StockId = stockId,
+                    Date = r.Date,
+                    PutCallRatio = r.PutCallRatio,
+                    CallVolume = r.CallVolume,
+                    PutVolume = r.PutVolume,
+                    ImpliedVolatility = r.ImpliedVolatility,
+                });
+            }
+        }
+
+        if (toUpdate.Count > 0)
+        {
+            await OptionsRepo.Update(toUpdate, cancellationToken);
+            Logger.LogDebug("Updated {Count} options rows for stockId={StockId}", toUpdate.Count, stockId);
+        }
+
+        if (toInsert.Count > 0)
+        {
+            await OptionsRepo.Insert(toInsert, cancellationToken);
+            Logger.LogDebug("Inserted {Count} options rows for stockId={StockId}", toInsert.Count, stockId);
+        }
     }
 
     private async Task<List<TipRanksDrugPipelineEntry>> PrepareDrugPipeline(

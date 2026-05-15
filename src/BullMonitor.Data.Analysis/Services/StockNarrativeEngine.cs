@@ -28,13 +28,21 @@ internal static class StockNarrativeEngine
         var items = new List<StockNarrativeItem>(20);
 
         GenerateFoundationNarrative(items, pillar, data);
-        GenerateTrajectoryNarrative(items, pillar, data);
-        GenerateTimingNarrative(items, pillar, data);
-        GenerateEnvironmentNarrative(items, pillar, data);
+        GenerateCurrentSignalNarrative(items, pillar, data);
+        GenerateSignalMomentumNarrative(items, pillar, data);
+        GenerateRelativePositioningNarrative(items, pillar, data);
         GenerateConvictionSummary(items, pillar);
         GenerateSellSignals(items, sellAnalysis);
 
         return items;
+    }
+
+    /// <summary>Finds a pillar or sub-pillar score by name within the dimension tree.</summary>
+    private static double? FindScore(FourPillarResult p, string pillarName, string? subPillarName = null)
+    {
+        var pillar = p.Pillars.FirstOrDefault(d => d.Name.Equals(pillarName, StringComparison.OrdinalIgnoreCase));
+        if (subPillarName is null) return pillar?.Score;
+        return pillar?.SubScores.FirstOrDefault(s => s.Name.Equals(subPillarName, StringComparison.OrdinalIgnoreCase))?.Score;
     }
 
     private static void GenerateFoundationNarrative(
@@ -42,7 +50,7 @@ internal static class StockNarrativeEngine
         FourPillarResult p,
         StockAnalysisData data)
     {
-        if (p.FoundationScore is double f)
+        if (FindScore(p, "Foundation") is double f)
         {
             if (f >= 65)
                 items.Add(new("strength", "positive",
@@ -57,28 +65,28 @@ internal static class StockNarrativeEngine
         }
 
         // Profitability specifics
-        if (p.ProfitabilityScore is > 75)
+        if (FindScore(p, "Foundation", "Profitability") is > 75)
             items.Add(new("strength", "positive",
                 "High profitability — margins and capital returns exceed peers",
                 "Novy-Marx (2013): gross profitability is the single most reliable long-term return predictor.",
                 "foundation"));
-        else if (p.ProfitabilityScore is < 20)
+        else if (FindScore(p, "Foundation", "Profitability") is < 20)
             items.Add(new("concern", "negative",
                 "Profitability is very low — the business is not yet earning its cost of capital",
                 null, "foundation"));
 
         // Financial health
-        if (p.FinancialHealthScore is > 70)
+        if (FindScore(p, "Foundation", "FinancialHealth") is > 70)
             items.Add(new("strength", "positive",
                 "Healthy balance sheet — low leverage and strong Piotroski indicators",
                 null, "foundation"));
-        else if (p.FinancialHealthScore is < 25)
+        else if (FindScore(p, "Foundation", "FinancialHealth") is < 25)
             items.Add(new("concern", "negative",
                 "Balance sheet stress detected — review debt levels and interest coverage",
                 null, "foundation"));
 
         // Quarterly momentum within foundation
-        if (p.QuarterlyMomentumScore is > 70)
+        if (FindScore(p, "Foundation", "QuarterlyMomentum") is > 70)
             items.Add(new("strength", "positive",
                 "Margins and revenue are accelerating quarter-over-quarter",
                 "This is the operational momentum that drives re-rating cycles.",
@@ -110,23 +118,23 @@ internal static class StockNarrativeEngine
         }
     }
 
-    private static void GenerateTrajectoryNarrative(
+    private static void GenerateCurrentSignalNarrative(
         List<StockNarrativeItem> items,
         FourPillarResult p,
         StockAnalysisData data)
     {
-        if (p.TrajectoryScore is double t)
+        if (FindScore(p, "CurrentSignal") is double t)
         {
             if (t >= 70)
                 items.Add(new("strength", "positive",
-                    $"Improvement is being recognized (trajectory {t:F0}/100)",
+                    $"Strong current signals detected (score {t:F0}/100)",
                     "Analysts are revising estimates upward, institutions are accumulating, and earnings are beating expectations.",
-                    "trajectory"));
+                    "currentSignal"));
             else if (t <= 35)
                 items.Add(new("concern", "negative",
-                    $"No recognition of improvement (trajectory {t:F0}/100)",
+                    $"Weak current signals (score {t:F0}/100)",
                     "Estimates are flat or declining, institutional flow is absent, and earnings momentum is weak.",
-                    "trajectory"));
+                    "currentSignal"));
         }
 
         // EPS beat streak
@@ -140,45 +148,45 @@ internal static class StockNarrativeEngine
             items.Add(new("strength", "positive",
                 $"EPS beat streak: {beatStreak} consecutive quarters of positive surprises",
                 "Bernard & Thomas (1989): post-earnings drift is strongest when beats are consecutive.",
-                "trajectory"));
+                "currentSignal"));
         else if (beatStreak == 0 && data.EarningsHistory.Count > 0 &&
                  data.EarningsHistory[0].EpsSurprisePercent is < 0)
             items.Add(new("concern", "negative",
                 "Latest earnings missed estimates — broken beat streak is a negative signal",
-                null, "trajectory"));
+                null, "currentSignal"));
 
         // Estimate revisions
-        if (p.EstimateRevisionsScore is > 75)
+        if (FindScore(p, "CurrentSignal", "EstimateRevisions") is > 75)
             items.Add(new("catalyst", "positive",
                 "Analyst estimates are being revised sharply upward",
                 "EPS revision momentum is the strongest short-term return predictor in the Zacks literature.",
-                "trajectory"));
+                "currentSignal"));
 
         // Smart money
-        if (p.SmartMoneyPositioningScore is > 70)
+        if (FindScore(p, "CurrentSignal", "SmartMoney") is > 70)
             items.Add(new("strength", "positive",
                 "Smart money is accumulating — insiders buying and top analysts bullish",
                 "Lakonishok & Lee (2001): cluster insider buying is the strongest insider signal.",
-                "trajectory"));
+                "currentSignal"));
     }
 
-    private static void GenerateTimingNarrative(
+    private static void GenerateSignalMomentumNarrative(
         List<StockNarrativeItem> items,
         FourPillarResult p,
         StockAnalysisData data)
     {
-        if (p.TimingScore is double tm)
+        if (FindScore(p, "SignalMomentum") is double tm)
         {
             if (tm >= 65)
                 items.Add(new("catalyst", "positive",
-                    $"Strong timing signal (score {tm:F0}/100) — fresh catalysts detected",
-                    "Price targets being raised, sentiment shifting positive, and/or unpriced catalyst imminent.",
-                    "timing"));
+                    $"Strong signal momentum (score {tm:F0}/100) — signals are accelerating",
+                    "Multiple signals are improving simultaneously — convergence premium likely.",
+                    "signalMomentum"));
             else if (tm <= 20)
                 items.Add(new("concern", "neutral",
-                    $"No active timing catalysts right now (score {tm:F0}/100)",
-                    "No fresh price target revisions, no insider buys, and sentiment is flat. Consider waiting for a catalyst.",
-                    "timing"));
+                    $"Signal momentum is weak (score {tm:F0}/100)",
+                    "Signals are decelerating or stagnant. Consider waiting for re-acceleration.",
+                    "signalMomentum"));
         }
 
         // Recent insider buys
@@ -193,7 +201,7 @@ internal static class StockNarrativeEngine
             items.Add(new("catalyst", "positive",
                 $"{distinctBuyers} insider(s) bought shares in the last 30 days",
                 "Recent insider buying with multiple participants signals management confidence.",
-                "timing"));
+                "signalMomentum"));
         }
 
         // Recent insider sells
@@ -204,14 +212,7 @@ internal static class StockNarrativeEngine
         if (recentSells.Select(t => t.InsiderName).Distinct().Count() >= 3)
             items.Add(new("concern", "negative",
                 "Multiple insiders selling shares in the last 30 days — watch for follow-through",
-                null, "timing"));
-
-        // Price lag
-        if (p.PriceLagDetectionScore is > 70)
-            items.Add(new("catalyst", "positive",
-                "Price is lagging behind improving fundamentals — potential catch-up opportunity",
-                "Analyst targets and institutional buying suggest the stock should be trading higher.",
-                "timing"));
+                null, "signalMomentum"));
 
         // SmartScore change
         var tr = data.LatestTipRanks;
@@ -220,30 +221,30 @@ internal static class StockNarrativeEngine
             items.Add(new("catalyst", "positive",
                 $"TipRanks SmartScore jumped from {ps} to {curr} recently",
                 "A multi-point SmartScore improvement signals broad-based improving fundamentals.",
-                "timing"));
+                "signalMomentum"));
         else if (tr?.SmartScore is int c && prev?.SmartScore is int p2 && c - p2 <= -2)
             items.Add(new("concern", "negative",
                 $"TipRanks SmartScore dropped from {p2} to {c}",
-                null, "timing"));
+                null, "signalMomentum"));
     }
 
-    private static void GenerateEnvironmentNarrative(
+    private static void GenerateRelativePositioningNarrative(
         List<StockNarrativeItem> items,
         FourPillarResult p,
         StockAnalysisData data)
     {
-        if (p.EnvironmentScore is double env)
+        if (FindScore(p, "RelativePositioning") is double env)
         {
             if (env >= 70)
                 items.Add(new("strength", "positive",
-                    $"Supportive market structure (environment {env:F0}/100)",
-                    "Trend health is strong, volume confirms the move, and risk levels are manageable.",
-                    "environment"));
+                    $"Strong relative positioning (score {env:F0}/100)",
+                    "Stock ranks highly vs peers on multiple dimensions — sector leader.",
+                    "relativePositioning"));
             else if (env <= 35)
                 items.Add(new("concern", "negative",
-                    $"Market structure is unsupportive (environment {env:F0}/100)",
-                    "Price is below key moving averages, volume is weak, and/or RSI shows risk.",
-                    "environment"));
+                    $"Weak relative positioning (score {env:F0}/100)",
+                    "Stock ranks below peers — sector laggard or unfavorable technical setup.",
+                    "relativePositioning"));
         }
 
         // Finviz-based signals

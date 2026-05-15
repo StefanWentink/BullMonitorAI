@@ -351,10 +351,10 @@ public class EntityQueryIntegrationTests(IntegrationDbFixture fixture)
             Projection = g => new ScoreAggregateProjection(
                 g.Key,
                 g.Max(h => h.SnapshotDate),
-                g.Max(h => h.ConvictionScore)),
+                g.Max(h => h.FinalScore)),
             Take = 10
         };
-        command.AddCondition(h => h.SnapshotDate >= cutoff && h.ConvictionScore != null);
+        command.AddCondition(h => h.SnapshotDate >= cutoff && h.FinalScore != null);
         command.AddOrder(descending: true, r => (object)r.MaxConvictionScore!);
 
         var result = await query.GetGrouped(command, CancellationToken.None);

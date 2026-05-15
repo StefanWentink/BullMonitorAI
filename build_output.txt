@@ -1,0 +1,48 @@
+D:\repos\BullMonitor\repo1\BullMonitor.Data.EF.Tests\BullMonitor.Data.EF.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\BullMonitor.Backtest.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Data.Analysis.Tests\BullMonitor.Data.Analysis.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.TipRanks.Tests\BullMonitor.Mine.TipRanks.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+  BullMonitor.Application.Mediator -> D:\repos\BullMonitor\repo1\src\BullMonitor.Application.Mediator\bin\Debug\net10.0\BullMonitor.Application.Mediator.dll
+  BullMonitor.Common -> D:\repos\BullMonitor\repo1\src\BullMonitor.Common\bin\Debug\net10.0\BullMonitor.Common.dll
+  BullMonitor.Mine.Tradier.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.Tradier.Tests\bin\Debug\net10.0\BullMonitor.Mine.Tradier.Tests.dll
+  BullMonitor.Mine.ExternalSources.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.ExternalSources.Tests\bin\Debug\net10.0\BullMonitor.Mine.ExternalSources.Tests.dll
+  BullMonitor.ServiceDefaults -> D:\repos\BullMonitor\repo1\src\BullMonitor.ServiceDefaults\bin\Debug\net10.0\BullMonitor.ServiceDefaults.dll
+  BullMonitor.Mine.Abstractions -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Abstractions\bin\Debug\net10.0\BullMonitor.Mine.Abstractions.dll
+  BullMonitor.Mine.Polygon -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Polygon\bin\Debug\net10.0\BullMonitor.Mine.Polygon.dll
+  BullMonitor.Mine.Finra -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Finra\bin\Debug\net10.0\BullMonitor.Mine.Finra.dll
+  BullMonitor.Mine.YahooFinance -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.YahooFinance\bin\Debug\net10.0\BullMonitor.Mine.YahooFinance.dll
+  BullMonitor.Mine.Zacks -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Zacks\bin\Debug\net10.0\BullMonitor.Mine.Zacks.dll
+  BullMonitor.Mine.TipRanks -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.TipRanks\bin\Debug\net10.0\BullMonitor.Mine.TipRanks.dll
+  BullMonitor.Mine.Edgar -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Edgar\bin\Debug\net10.0\BullMonitor.Mine.Edgar.dll
+  BullMonitor.Mine.Fred -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Fred\bin\Debug\net10.0\BullMonitor.Mine.Fred.dll
+  BullMonitor.Data.Abstractions -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Abstractions\bin\Debug\net10.0\BullMonitor.Data.Abstractions.dll
+  BullMonitor.Mine.Finviz -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Finviz\bin\Debug\net10.0\BullMonitor.Mine.Finviz.dll
+  BullMonitor.Mine.YahooFinance.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.YahooFinance.Tests\bin\Debug\net10.0\BullMonitor.Mine.YahooFinance.Tests.dll
+  BullMonitor.Mine.Finra.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.Finra.Tests\bin\Debug\net10.0\BullMonitor.Mine.Finra.Tests.dll
+  BullMonitor.Data.Analysis -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Analysis\bin\Debug\net10.0\BullMonitor.Data.Analysis.dll
+  BullMonitor.Data.Seeding -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Seeding\bin\Debug\net10.0\BullMonitor.Data.Seeding.dll
+  BullMonitor.Services.Stock -> D:\repos\BullMonitor\repo1\src\BullMonitor.Services.Stock\bin\Debug\net10.0\BullMonitor.Services.Stock.dll
+  BullMonitor.ML -> D:\repos\BullMonitor\repo1\src\BullMonitor.ML\bin\Debug\net10.0\BullMonitor.ML.dll
+  BullMonitor.Mine.TipRanks.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.TipRanks.Tests\bin\Debug\net10.0\BullMonitor.Mine.TipRanks.Tests.dll
+  BullMonitor.Application -> D:\repos\BullMonitor\repo1\src\BullMonitor.Application\bin\Debug\net10.0\BullMonitor.Application.dll
+  BullMonitor.Data.EF -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.EF\bin\Debug\net10.0\BullMonitor.Data.EF.dll
+  BullMonitor.Mine.Zacks.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.Zacks.Tests\bin\Debug\net10.0\BullMonitor.Mine.Zacks.Tests.dll
+  BullMonitor.Services.Stock.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Services.Stock.Tests\bin\Debug\net10.0\BullMonitor.Services.Stock.Tests.dll
+  BullMonitor.MlWorker -> D:\repos\BullMonitor\repo1\src\BullMonitor.MlWorker\bin\Debug\net10.0\BullMonitor.MlWorker.dll
+  BullMonitor.Data.EF.Tests -> D:\repos\BullMonitor\repo1\BullMonitor.Data.EF.Tests\bin\Debug\net10.0\BullMonitor.Data.EF.Tests.dll
+  BullMonitor.Backtest -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\bin\Debug\net10.0\BullMonitor.Backtest.dll
+  BullMonitor.Data.Analysis.Tests -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Data.Analysis.Tests\bin\Debug\net10.0\BullMonitor.Data.Analysis.Tests.dll
+  BullMonitor.SyncWorker -> D:\repos\BullMonitor\repo1\src\BullMonitor.SyncWorker\bin\Debug\net10.0\BullMonitor.SyncWorker.dll
+  BullMonitor.Api -> D:\repos\BullMonitor\repo1\src\BullMonitor.Api\bin\Debug\net10.0\BullMonitor.Api.dll
+  BullMonitor.AppHost -> D:\repos\BullMonitor\repo1\src\BullMonitor.AppHost\bin\Debug\net10.0\BullMonitor.AppHost.dll
+
+Build succeeded.
+
+D:\repos\BullMonitor\repo1\BullMonitor.Data.EF.Tests\BullMonitor.Data.EF.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\BullMonitor.Backtest.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Data.Analysis.Tests\BullMonitor.Data.Analysis.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Mine.TipRanks.Tests\BullMonitor.Mine.TipRanks.Tests.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+    4 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:15.51

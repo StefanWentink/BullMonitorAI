@@ -194,9 +194,9 @@ internal sealed class PortfolioIntelligenceService(
                         ScoreImprovement = Math.Round(scoreDiff, 1),
                         ConvictionScore = r.Scores.FourPillar?.ConvictionScore,
                         FoundationScore = r.Scores.FourPillar?.FoundationScore,
-                        TrajectoryScore = r.Scores.FourPillar?.TrajectoryScore,
-                        TimingScore = r.Scores.FourPillar?.TimingScore,
-                        EnvironmentScore = r.Scores.FourPillar?.EnvironmentScore,
+                        CurrentSignalScore = r.Scores.FourPillar?.CurrentSignalScore,
+                        SignalMomentumScore = r.Scores.FourPillar?.SignalMomentumScore,
+                        RelativePositioningScore = r.Scores.FourPillar?.RelativePositioningScore,
                         NetBenefit = Math.Round(netBenefit, 1),
                         Reasons = BuildProactiveReasons(r, heldScore, scoreDiff, momentumAdvantage, toVel, heldVel, opts),
                     };

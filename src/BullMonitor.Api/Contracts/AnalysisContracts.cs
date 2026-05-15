@@ -12,14 +12,14 @@ public record StockPricePoint(
     decimal Close,
     long Volume);
 
-/// <summary>A single daily score snapshot returned by score-history queries.</summary>
+/// <summary>A single pillar score with optional velocity.</summary>
+public record PillarScoreEntry(string Name, string Label, double? Score, double? Velocity);
+
+/// <summary>A single daily score snapshot returned by score-history queries. Pillars are dynamic.</summary>
 public record ScoreHistoryPoint(
     DateOnly Date,
-    double? FoundationScore,
-    double? TrajectoryScore,
-    double? TimingScore,
-    double? EnvironmentScore,
-    double? ConvictionScore);
+    double? FinalScore,
+    IReadOnlyList<PillarScoreEntry> Pillars);
 
 /// <summary>
 /// A single daily four-pillar snapshot returned by pillar-history queries.
@@ -27,12 +27,5 @@ public record ScoreHistoryPoint(
 /// </summary>
 public record PillarHistoryPoint(
     DateOnly Date,
-    double? FoundationScore,
-    double? TrajectoryScore,
-    double? TimingScore,
-    double? EnvironmentScore,
-    double? ConvictionScore,
-    double? FoundationVelocity,
-    double? TrajectoryVelocity,
-    double? TimingVelocity,
-    double? EnvironmentVelocity);
+    double? FinalScore,
+    IReadOnlyList<PillarScoreEntry> Pillars);

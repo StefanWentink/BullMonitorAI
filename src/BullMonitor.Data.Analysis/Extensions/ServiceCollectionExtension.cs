@@ -2,6 +2,7 @@ using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Detectors;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Services;
+using BullMonitor.Data.Analysis.Services.V2;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtension
     public static IServiceCollection AddStockScoringEngineAdapter(
         this IServiceCollection services)
     {
+        services.TryAddSingleton<ScoringEngineV2>();
         services.TryAddSingleton<IStockScoringEngine, StockScoringEngineAdapter>();
         return services;
     }

@@ -304,7 +304,32 @@ internal sealed class StockAnalysisQuery(
             .Include(s => s.FinvizSnapshots
                 .Where(f => f.Date <= upper)
                 .OrderByDescending(f => f.Date)
-                .Take(5));
+                .Take(5))
+            .Include(s => s.InsiderMonthlySummaries
+                .Where(m => m.Date >= lower)
+                .OrderByDescending(m => m.Date)
+                .Take(6))
+            .Include(s => s.QuarterlyRatios
+                .OrderByDescending(q => q.FiscalYear)
+                .ThenByDescending(q => q.FiscalPeriod)
+                .Take(8))
+            .Include(s => s.Kpis
+                .OrderByDescending(k => k.Date)
+                .Take(50))
+            .Include(s => s.Dividends
+                .OrderByDescending(d => d.Date)
+                .Take(12))
+            .Include(s => s.Buybacks
+                .OrderByDescending(b => b.Date)
+                .Take(8))
+            .Include(s => s.MediaCoverages
+                .Where(m => m.Date >= lower)
+                .OrderByDescending(m => m.Date)
+                .Take(10))
+            .Include(s => s.BloggerPosts
+                .Where(b => b.Date >= lower)
+                .OrderByDescending(b => b.Date)
+                .Take(20));
     }
 
     public async Task<List<(

@@ -529,23 +529,32 @@ This is intentional:
 | Step | Title | Status | Deliverable |
 |------|-------|--------|-------------|
 | E-0 | Epic design & data inventory | ✅ | `EPIC.md` |
-| E-0b | Complete leaf specification | ✅ | `LEAF-SPECIFICATION.md` — 265 leaves, 29 subpillars, full formulas |
-| E-1 | Current engine audit | 🔲 | Map what `StockScoringEngine` does today to new structure |
-| E-2 | Momentum primitives | 🔲 | Implement Delta/Velocity/Acceleration/Streak/Burst/Reversal utilities |
-| E-3 | Scoring curves | 🔲 | Implement Sigmoid/Curve/InverseSigmoid/Percentile as shared functions |
-| E-4 | Pillar 1 implementation | 🔲 | Foundation scoring (50 leaves) |
-| E-5 | Pillar 2 implementation | 🔲 | Current Signal scoring (72 leaves) |
-| E-6 | Pillar 3 implementation | 🔲 | Signal Momentum scoring (107 leaves) |
-| E-7 | Pillar 4 implementation | 🔲 | Relative Positioning scoring (36 leaves) |
-| E-8 | Conviction Gate | 🔲 | Aggregation, thresholds, confluence, risk dampening |
-| E-9 | Backtesting framework | 🔲 | Per-leaf correlation with forward returns |
-| E-10 | Leaf pruning | 🔲 | Remove/reweight based on backtesting results |
+| E-0b | Complete leaf specification | ✅ | `LEAF-SPECIFICATION.md` — 281 leaves, 32 subpillars, full formulas |
+| E-1 | Current engine audit | ✅ | `E1-CURRENT-ENGINE-AUDIT.md` — dimension→pillar mapping |
+| E-1b | Gap analysis: old engine signals | ✅ | `E1b-GAP-ANALYSIS.md` — 10 signals added to v2 spec |
+| S-0 | Fix Options Activity sync | ✅ | Upsert semantics (was watermark-blocked at 1 row/stock) |
+| E-2 | Scoring primitives & curves | ✅ | `ScoringPrimitives.cs` — shared math (OLS, Sigmoid, Delta, Velocity, Streak, Burst, Percentile) |
+| E-3 | V2 engine skeleton + Foundation pillar | ✅ | `ScoringEngineV2.cs` with DI, Pillar 1 (53 leaves) |
+| E-4 | Current Signal pillar | ✅ | Pillar 2 (11 subpillars, ~65 leaves) |
+| E-5 | Signal Momentum pillar | ✅ | Pillar 3 (11 subpillars, ~40 leaves) |
+| E-6 | Relative Positioning pillar | ✅ | Pillar 4 (4 subpillars, ~20 leaves) |
+| E-7 | Conviction Gate | ✅ | Gates 0–5: foundation floor, confluence, risk dampening, coherence, earnings proximity, PT purity |
+| E-8 | Wire v2 adapter + remove old engines | ✅ | Adapter calls ScoringEngineV2; FactorRingEngine+FourPillarEngine marked obsolete; data query populates all 7 new collections; StockScoringEngine retained for utility methods |
+| E-9 | Frontend adaptation | 🔲 | Update Angular components for new pillar names/structure |
+| E-10 | Backtesting framework | 🔲 | Per-leaf correlation with forward returns |
+| E-11 | Leaf pruning | 🔲 | Remove/reweight based on backtesting results |
+
+### Decisions
+- **Hard cutover** — no parallel running of old + new engines
+- **DI-based** — v2 engine is injectable (not static) for ML integration (Phase 5)
+- **All 281 leaves** implemented first; backtesting prunes later
+- **Frontend breaks expected** during E-8; fixed in E-9
 
 ---
 
 ## Open Questions
 
-1. **Options activity:** Include in Pillar 2/3 (Subpillar "Derivatives Positioning") or skip? Low update frequency, only unusual trades. Leaning skip for now.
+1. **Options activity:** ✅ RESOLVED — Included as Subpillar 2.5b (Current) and 3.7b (Momentum). Sync fixed to upsert semantics (S-0).
 
 2. **Drug pipeline (pharma only):** Sector-specific modifier? Binary boost when catalysts approaching? Or skip entirely?
 

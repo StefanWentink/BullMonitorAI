@@ -40,6 +40,9 @@
 | 1.1.10 | EPS growth acceleration | YoY growth(latest Q) − YoY growth(prior Q) | Sigmoid(x, 0.0, 10) | Positive = accelerating |
 | 1.1.11 | Revenue growth acceleration | Same for revenue | Sigmoid(x, 0.0, 10) | |
 | 1.1.12 | Zacks forward EPS growth (5Y) | ZacksRating.EpsGrowthNext5Y | Sigmoid(x, 10, 0.2) | 10% annual = midpoint |
+| 1.1.13 | EPS estimate confidence | 1 − clamp(StdDev(analyst EPS estimates) / Avg(estimates), 0, 0.4) | Direct (0–1) | Tight clustering = high confidence; wide dispersion = unreliable consensus. Multiplier on beat-rate leaves. |
+| 1.1.14 | EPS surprise acceleration | OLS slope of EPS surprise % over last 6 reported quarters | Sigmoid(x, 0.0, 15) | Positive = analysts are being beaten by increasing margins — estimate reset cycle in progress |
+| 1.1.15 | Revenue surprise acceleration | OLS slope of revenue surprise % over last 6 quarters | Sigmoid(x, 0.0, 15) | Same concept for revenue |
 
 ---
 
@@ -205,6 +208,8 @@
 | 2.4.7 | Recent insider buy (14d) | Same, 14 days | 0 or 1 | Very recent = stronger signal |
 | 2.4.8 | Distinct buyers (90d) | Count distinct InsiderName where ActionType=Buy in 90d | Sigmoid(x, 2, 1.5) | Multiple buyers = conviction |
 | 2.4.9 | Buyer-to-seller ratio (90d) | Distinct buyers / (distinct buyers + distinct sellers) | Direct (0–1) | |
+| 2.4.10 | Insider buy value / market cap | Sum(BuyAmount in 90d) / MarketCap | Sigmoid(x, 0.002, 500) | 0.2% of market cap = midpoint. Normalizes conviction by company size. |
+| 2.4.11 | Recency-weighted insider flow | Σ(shares × exp(−daysOld/45) × actionWeight) buy / (buy+sell) | Direct (0–1) | Continuous 45d halflife decay — recent buys dominate; avoids arbitrary 14d/30d cutoffs |
 
 ---
 
@@ -220,6 +225,31 @@
 | 2.5.4 | Hedge fund positive change | HoldersChange > 0 ? 1 : 0 | 0 or 1 | Binary: are they accumulating? |
 | 2.5.5 | Buyback support (latest Q) | Latest BuybackValue > 0 ? 1 : 0 | 0 or 1 | |
 | 2.5.6 | Buyback magnitude (4Q) | Sum BuybackValue last 4Q — relative to market | Percentile(x, universe) | |
+
+---
+
+### Subpillar 2.5b: Options Flow (Current)
+
+**Source tables:** `TipRanksOptionsActivity` (daily series)
+
+| # | Leaf | Computation | Normalization | Notes |
+|---|------|-------------|---------------|-------|
+| 2.5b.1 | Put/Call ratio (5d avg, inverse) | 1 − clamp(Avg(PutCallRatio, last 5 sessions), 0, 2) / 2 | Direct (0–1) | Low P/C = call dominance = bullish positioning |
+| 2.5b.2 | Call volume dominance | Avg(CallVolume / (CallVolume + PutVolume)) last 5d | Direct (0–1) | |
+| 2.5b.3 | Options activity level | (CallVolume + PutVolume) 5d avg / 20d avg | Sigmoid(x, 1.5, 2) | Volume surge = catalyst positioning |
+| 2.5b.4 | Implied volatility position | IV percentile over 30d history | Custom: mid-range = neutral, low = cheap options, high = event expected | Informational — context for P/C signal |
+
+---
+
+### Subpillar 2.5c: Investor Crowd (Current)
+
+**Source tables:** `TipRanksRating` (InvestorChange7Days, InvestorChange30Days)
+
+| # | Leaf | Computation | Normalization | Notes |
+|---|------|-------------|---------------|-------|
+| 2.5c.1 | Investor holding change (7d) | InvestorChange7Days | Sigmoid(x, 0, 0.5) | Positive = investors adding; 0 = neutral |
+| 2.5c.2 | Investor holding change (30d) | InvestorChange30Days | Sigmoid(x, 0, 0.3) | Longer window, smoother |
+| 2.5c.3 | Investor flow blend (7d/30d) | InvestorChange7D × 0.6 + InvestorChange30D × 0.4 | Sigmoid(x, 0, 0.4) | Combined short+medium demand signal |
 
 ---
 
@@ -433,6 +463,19 @@
 
 ---
 
+### Subpillar 3.7b: Options Momentum
+
+**Source tables:** `TipRanksOptionsActivity` (daily series)
+
+| # | Leaf | Computation | Normalization | Notes |
+|---|------|-------------|---------------|-------|
+| 3.7b.1 | P/C ratio decline (7d) | Avg P/C(7d–14d ago) − Avg P/C(last 7d) | Sigmoid(x, 0, 8) | Falling P/C = calls gaining = pre-catalyst bullish |
+| 3.7b.2 | P/C ratio decline (14d) | Avg P/C(14d–28d ago) − Avg P/C(last 14d) | Sigmoid(x, 0, 6) | Longer trend |
+| 3.7b.3 | Call volume surge (5d vs 20d) | Avg CallVolume last 5d / Avg last 20d | Sigmoid(x, 1.5, 2) | Smart money positioning via calls |
+| 3.7b.4 | Smart options positioning | Both P/C declining (3.7b.1 > 0.6) AND volume rising (2.5b.3 > 0.6) | min(3.7b.1, 2.5b.3) | Confluence: direction + conviction |
+
+---
+
 ### Subpillar 3.8: Short Interest Momentum
 
 **Source tables:** `FinraShortInterest` (bi-monthly), `FinraShortVolumeDaily` (daily)
@@ -580,6 +623,23 @@
 
 **Not a pillar — applied after pillar scoring**
 
+### Gate 0: Price Target Purity Filter
+
+Applied to Subpillar 2.2 (Price Target) leaves before aggregation:
+
+```
+for each PT upside leaf in 2.2:
+    priceChange90d = (currentPrice − price90dAgo) / price90dAgo
+    ptChange90d = (avgPT_now − avgPT_90dAgo) / avgPT_90dAgo
+
+    if priceChange90d < −0.10 AND abs(ptChange90d) < 0.03:
+        # Price dropped but analysts didn't revise — upside is a trap
+        purityDiscount = max(0.5, 1 − abs(priceChange90d) × 0.8)
+        leafScore × = purityDiscount
+```
+
+Prevents false buy signals when "upside" grew because price crashed, not because analysts raised targets.
+
 ### Gate 1: Foundation Minimum
 
 ```
@@ -612,11 +672,39 @@ Count subpillars across Pillars 2 + 3 where subpillar score > 0.65:
 | SmartScore ≤ 3 AND declining (2.3.1 < 0.3 AND 3.3.1 < 0.4) | TipRanksRating | × 0.90 |
 | ≥ 2 analyst downgrades in 14d (3.4.1 < 0.3 for 7d window) | AnalystRatings | × 0.88 |
 
+| Overextension (RSI > 75 AND price > 2σ above 50d MA) | FinvizSnapshot + StockPrices | × 0.90 |
+| Volume divergence (price at 5d highs + volume −20% vs prior 15d) | StockPrices | × 0.92 |
+| Upside exhausted (price > consensus PT by 5%+) | Derived from PT leaves | × 0.88 |
+
 Penalties multiply (stack). Minimum floor: × 0.65 (never penalize more than 35%).
+
+### Gate 5: Earnings Proximity
+
+```
+if daysUntilEarnings ≤ earningsWindow (default 14):
+    earningsFactor = (1 − daysUntilEarnings / earningsWindow)²
+    beatStreakDiscount = clamp(epsBeatStreak / requiredStreak, 0, 1)  // requiredStreak = 3
+    penalty = earningsFactor × (1 − beatStreakDiscount) × maxPenalty   // maxPenalty = 0.12
+    FinalScore × = (1 − penalty)
+```
+
+- Proven beaters (streak ≥ 3) are NOT penalized — pre-earnings IS their momentum setup
+- Unproven stocks near earnings face up to 12% score reduction
+- Quadratic taper: penalty grows as earnings approach
 
 ### Gate 4: Conflict Flag
 
 When Pillar 2 and Pillar 3 diverge significantly:
+
+(Also apply continuous coherence multiplier — replaces binary step function in Gate 2 for cross-pillar agreement):
+
+```
+coherence = correlation of direction across P2 subpillar scores and P3 subpillar scores
+coherenceMultiplier = 0.85 + (coherence × 0.30)  // range [0.85, 1.15]
+FinalScore × = coherenceMultiplier
+```
+
+This continuously rewards confirmation (all pillars agree) and penalizes contradiction (pillar divergence) rather than using only a step function.
 
 ```
 conflict = abs(Pillar2Score - Pillar3Score)
@@ -632,11 +720,11 @@ if conflict > 0.35:
 
 | Pillar | Subpillars | Leaves |
 |--------|-----------|--------|
-| 1. Foundation | 6 | 50 |
-| 2. Current Signal | 9 | 72 |
-| 3. Signal Momentum | 10 | 107 |
+| 1. Foundation | 6 | 53 |
+| 2. Current Signal | 11 | 81 |
+| 3. Signal Momentum | 11 | 111 |
 | 4. Relative Positioning | 4 | 36 |
-| **Total** | **29** | **265** |
+| **Total** | **32** | **281** |
 
 ---
 

@@ -47,7 +47,7 @@ public sealed class RingOutcomeTrainer(
                 continue;
 
             var vec = RingFeatureBuilder.Build(data, ring);
-            vec.IsWinner = futureScore > (snap.ConvictionScore ?? 0);
+            vec.IsWinner = futureScore > (snap.FinalScore ?? 0);
             labeled.Add((snap.SnapshotDate, vec));
         }
 

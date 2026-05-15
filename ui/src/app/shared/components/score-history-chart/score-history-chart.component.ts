@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ScoreHistoryPoint } from '../../../core/models/stock-detail.model';
 
-interface SeriesMeta { key: keyof ScoreHistoryPoint & string; label: string; color: string; strokeWidth: number; }
+interface SeriesMeta { key: string; label: string; color: string; strokeWidth: number; }
 interface Dot        { x: number; y: number; value: number; date: string; }
 interface Series     { label: string; color: string; strokeWidth: number; pathD: string; areaD: string; dots: Dot[]; lastDot: Dot | null; }
 interface GridLine   { y: number; label: string; }
@@ -63,16 +63,24 @@ export class ScoreHistoryChartComponent {
   readonly hoveredIndex = signal<number | null>(null);
   readonly hiddenSeries = signal<Set<string>>(new Set());
 
-  readonly allSeries: SeriesMeta[] = [
-    { key: 'convictionScore',             label: 'Conviction',   color: '#e040fb', strokeWidth: 2.5 },
-    { key: 'foundationScore',             label: 'Foundation',   color: '#69f0ae', strokeWidth: 1.5 },
-    { key: 'trajectoryScore',             label: 'Trajectory',   color: '#ffd740', strokeWidth: 1.5 },
-    { key: 'timingScore',                 label: 'Timing',       color: '#ce93d8', strokeWidth: 1.5 },
-    { key: 'environmentScore',            label: 'Environment',  color: '#ff8a65', strokeWidth: 1.5 },
-  ];
+  readonly allSeries = computed<SeriesMeta[]>(() => {
+    const pts = this.points();
+    const pillarColors = ['#69f0ae', '#ffd740', '#ce93d8', '#ff8a65', '#80deea', '#ff80ab'];
+    const base: SeriesMeta[] = [
+      { key: 'finalScore', label: 'Final Score', color: '#e040fb', strokeWidth: 2.5 },
+    ];
+    // Derive pillar series from first data point that has pillars
+    const sample = pts.find(p => p.pillars?.length);
+    if (sample) {
+      sample.pillars.forEach((pillar, i) => {
+        base.push({ key: `pillar_${pillar.name}`, label: pillar.label, color: pillarColors[i % pillarColors.length], strokeWidth: 1.5 });
+      });
+    }
+    return base;
+  });
 
   readonly series = computed(() =>
-    this.allSeries.filter(s => !this.hiddenSeries().has(s.key))
+    this.allSeries().filter(s => !this.hiddenSeries().has(s.key))
   );
 
   toggleSeries(key: string): void {
@@ -86,10 +94,10 @@ export class ScoreHistoryChartComponent {
     return !this.hiddenSeries().has(key);
   }
 
-  /** True when no four-pillar values exist in the history — signals a backfill is needed. */
+  /** True when no pillar values exist in the history — signals a backfill is needed. */
   readonly needsBackfill = computed(() => {
     const pts = this.points();
-    return pts.length > 0 && !pts.some(p => p.foundationScore != null || p.trajectoryScore != null);
+    return pts.length > 0 && !pts.some(p => p.pillars?.some(pl => pl.score != null));
   });
 
   readonly chartData = computed<ChartData>(() => {
@@ -102,7 +110,15 @@ export class ScoreHistoryChartComponent {
     const builtSeries: Series[] = this.series().map(s => {
       const dots: Dot[] = pts
         .map((p, i) => {
-          const v = p[s.key as keyof ScoreHistoryPoint] as number | null;
+          let v: number | null;
+          if (s.key === 'finalScore') {
+            v = p.finalScore;
+          } else if (s.key.startsWith('pillar_')) {
+            const pillarName = s.key.substring(7);
+            v = p.pillars?.find(pl => pl.name === pillarName)?.score ?? null;
+          } else {
+            v = null;
+          }
           return v != null
             ? { x: CHART_LEFT + i * step, y: scoreY(v), value: v, date: p.date }
             : null;
@@ -128,7 +144,7 @@ export class ScoreHistoryChartComponent {
   readonly scoreDelta = computed<number | null>(() => {
     const pts = [...this.points()].sort((a, b) => a.date.localeCompare(b.date));
     if (pts.length < 2) return null;
-    const first = pts[0].convictionScore, last = pts[pts.length - 1].convictionScore;
+    const first = pts[0].finalScore, last = pts[pts.length - 1].finalScore;
     return (first != null && last != null) ? last - first : null;
   });
 
@@ -152,10 +168,18 @@ export class ScoreHistoryChartComponent {
     if (!p) return null;
     return {
       date: p.date.slice(0, 10),
-      values: this.allSeries.map(s => ({
-        label: s.label, color: s.color,
-        value: p[s.key as keyof ScoreHistoryPoint] as number | null,
-      })),
+      values: this.allSeries().map(s => {
+        let value: number | null;
+        if (s.key === 'finalScore') {
+          value = p.finalScore;
+        } else if (s.key.startsWith('pillar_')) {
+          const pillarName = s.key.substring(7);
+          value = p.pillars?.find(pl => pl.name === pillarName)?.score ?? null;
+        } else {
+          value = null;
+        }
+        return { label: s.label, color: s.color, value };
+      }),
     };
   });
 

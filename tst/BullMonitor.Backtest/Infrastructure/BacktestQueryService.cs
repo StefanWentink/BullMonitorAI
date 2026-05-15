@@ -1,5 +1,6 @@
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Models;
+using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.EF;
 using BullMonitor.Data.EF.Queries;
 using Microsoft.EntityFrameworkCore;
@@ -155,6 +156,26 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 
         var prices = await LoadForwardPrices(referenceDate, cancellationToken);
         return prices.GetValueOrDefault(spyStock);
+    }
+
+    /// <summary>
+    /// Loads and scores the universe as-of <paramref name="referenceDate"/>.
+    /// Used for signal discovery (enumerating the dimension tree).
+    /// </summary>
+    internal async Task<List<ScoredStock>> GetScoredUniverse(
+        DateOnly referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var universe = await LoadUniverseAsOf(referenceDate, stalenessDays: 14, cancellationToken);
+        var rsRatings = await ComputeRsRatings(referenceDate, cancellationToken);
+
+        foreach (var data in universe)
+        {
+            if (rsRatings.TryGetValue(data.Stock.Id, out var rs))
+                data.RsRating = rs;
+        }
+
+        return BacktestScoringService.ScoreUniverse(universe, new StockAnalysisOptions());
     }
 }
 

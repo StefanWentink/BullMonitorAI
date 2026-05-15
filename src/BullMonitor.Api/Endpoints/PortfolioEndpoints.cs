@@ -213,7 +213,7 @@ internal static class PortfolioEndpoints
                 txnDate, searchWindowDays: 7, cancellationToken: cancellationToken);
             if (entryHistory.TryGetValue(stockId, out var snap))
             {
-                entryOverallScore = snap.ConvictionScore;
+                entryOverallScore = snap.FinalScore;
                 entryRank = null;
             }
         }

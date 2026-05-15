@@ -53,9 +53,9 @@ public sealed class ScoreAnomalyContributor : IScoreContributor
 
         // Need at least MinWindowDays data points for SrCnn to produce a reliable baseline.
         var scores = snapshots
-            .Where(s => s.ConvictionScore.HasValue)
+            .Where(s => s.FinalScore.HasValue)
             .OrderBy(s => s.SnapshotDate)
-            .Select(s => s.ConvictionScore!.Value)
+            .Select(s => s.FinalScore!.Value)
             .ToList();
 
         if (scores.Count < MinWindowDays)

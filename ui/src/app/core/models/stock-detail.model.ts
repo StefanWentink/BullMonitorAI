@@ -21,18 +21,19 @@ export interface EarningsQuarter {
   revenueSurprisePercent: number | null;
 }
 
+export interface PillarScoreEntry {
+  name: string;
+  label: string;
+  score: number | null;
+  velocity: number | null;
+}
+
 export interface ScoreHistoryPoint {
   date: string;
-  /** Four-pillar: Foundation pillar score (business quality floor). */
-  foundationScore: number | null;
-  /** Four-pillar: Trajectory pillar score (recognition engine). */
-  trajectoryScore: number | null;
-  /** Four-pillar: Timing pillar score (fresh catalyst window). */
-  timingScore: number | null;
-  /** Four-pillar: Environment pillar score (market structure support). */
-  environmentScore: number | null;
-  /** Four-pillar: Conviction score (multiplicative blend) — primary ranking score. */
-  convictionScore: number | null;
+  /** Gate-adjusted final score — primary ranking value. */
+  finalScore: number | null;
+  /** Dynamic pillar scores with optional velocities. */
+  pillars: PillarScoreEntry[];
 }
 
 export interface ConvictionModifier {
@@ -272,21 +273,22 @@ export interface DrugPipelineEntry {
   date: string | null;
 }
 
-/** Four-pillar scoring breakdown: Foundation/Trajectory/Timing/Environment + ConvictionScore. */
+/** V2 scoring result: dynamic pillar array + gate-adjusted final score. */
 export interface FourPillarResult {
-  // Main pillars (0–100)
-  foundationScore: number | null;
-  trajectoryScore: number | null;
-  timingScore: number | null;
-  environmentScore: number | null;
-  /** Multiplicative blend: Trajectory × EnvironmentMultiplier × TimingBoost × FoundationFloor. */
+  /** All pillar dimensions ordered by display order. Frontend loops this. */
+  pillars: ScoreDimension[];
+  /** Weighted average of pillar scores before gate adjustments (0–100). */
+  rawScore: number | null;
+  /** Gate-adjusted final score — primary ranking value. */
   convictionScore: number | null;
-
-  // Pillar dimension trees (dynamic sub-pillar → leaf hierarchy)
-  foundationDimension: ScoreDimension | null;
-  trajectoryDimension: ScoreDimension | null;
-  timingDimension: ScoreDimension | null;
-  environmentDimension: ScoreDimension | null;
+  /** Gate multipliers (informational). */
+  foundationGateMultiplier: number;
+  confluenceMultiplier: number;
+  riskDampeningMultiplier: number;
+  coherenceMultiplier: number;
+  earningsProximityMultiplier: number;
+  ptPurityMultiplier: number;
+  conflictFlagged: boolean;
 }
 
 /** Shape returned by GET /api/analysis/:symbol (full detail). */

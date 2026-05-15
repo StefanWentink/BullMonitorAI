@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DecimalPipe, DatePipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,7 +34,7 @@ export interface TransactionDialogData {
   selector: 'bm-transaction-dialog',
   standalone: true,
   imports: [
-    FormsModule, DecimalPipe, DatePipe,
+    FormsModule, DecimalPipe,
     MatDialogModule, MatButtonModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatIconModule,
     MatTooltipModule, MatDividerModule, MatProgressSpinnerModule,

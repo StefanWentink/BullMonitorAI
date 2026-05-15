@@ -141,7 +141,7 @@ export class StockDetailComponent implements OnInit {
   readonly velocitySparkline = computed(() => {
     const pts = this.scoreHistory28d();
     const scores = pts
-      .map(p => p.convictionScore)
+      .map(p => p.finalScore)
       .filter((s): s is number => s != null);
     if (scores.length < 3) return null;
 
@@ -205,22 +205,15 @@ export class StockDetailComponent implements OnInit {
   /** Dynamic leaf-bar sections for each pillar, driven by ScoreDimension trees. */
   readonly pillarLeafSections = computed(() => {
     const fp = this.fourPillar();
-    if (!fp) return [];
+    if (!fp?.pillars?.length) return [];
 
-    const sections: { title: string; subtitle: string; score: number | null; dimension: ScoreDimension | null }[] = [
-      { title: 'Foundation',  subtitle: 'Is this a business worth owning?',          score: fp.foundationScore,  dimension: fp.foundationDimension },
-      { title: 'Trajectory',  subtitle: 'Is improvement being recognized?',          score: fp.trajectoryScore,  dimension: fp.trajectoryDimension },
-      { title: 'Timing',      subtitle: 'Is there an unpriced catalyst RIGHT NOW?',  score: fp.timingScore,      dimension: fp.timingDimension },
-      { title: 'Environment', subtitle: 'Is the market structure supportive?',        score: fp.environmentScore, dimension: fp.environmentDimension },
-    ];
-
-    return sections
-      .filter(s => s.dimension?.subScores?.length)
-      .map(s => ({
-        title: s.title,
-        subtitle: s.subtitle,
-        score: s.score,
-        leaves: s.dimension!.subScores
+    return fp.pillars
+      .filter(p => p.subScores?.length)
+      .map(p => ({
+        title: p.label,
+        subtitle: p.description || p.label,
+        score: p.score,
+        leaves: p.subScores
           .sort((a, b) => a.order - b.order)
           .map(sub => ({ label: sub.label, tooltip: sub.description || sub.label, score: sub.score })),
       }));
