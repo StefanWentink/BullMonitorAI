@@ -163,7 +163,7 @@ internal sealed class StockAnalysisService(
         }
 
         var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync(stockIds, cancellationToken);
-        var history7dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 4, stockIds, cancellationToken);
+        var history7dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 7, stockIds, cancellationToken);
         var history28dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, stockIds, cancellationToken);
         var velocityWindowTask = ScoreHistoryQuery.GetRecentWindowAllAsync(days: 20, stockIds, cancellationToken);
         await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
@@ -868,7 +868,7 @@ internal sealed class StockAnalysisService(
         var overallScore = dimensions.FirstOrDefault(d => d.Name is "OverallRingScore" or "Overall")?.Score;
         var velocity = ComputeVelocity(stock.Id, overallScore, history, velocityWindowDays);
         var accelerating = velocity is double v && v >= velocityThreshold;
-        var velocity7d = history7d is null ? null : ComputeVelocity(stock.Id, overallScore, history7d, 7 + 4);
+        var velocity7d = history7d is null ? null : ComputeVelocity(stock.Id, overallScore, history7d, 7 + 6);
         var velocity28d = history28d is null ? null : ComputeVelocity(stock.Id, overallScore, history28d, 28 + 7);
 
         var scores = dimensions.ToStockScores(profile, foundationScore, opportunityScore, convictionModifiers,

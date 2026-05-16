@@ -14,6 +14,7 @@ interface RadarAxis {
 /** Pre-computed breakdown for one pillar's sub-pillar radar. */
 interface PillarBreakdown {
   title: string;
+  description: string;
   score: number | null;
   color: string;
   axes: RadarAxis[];
@@ -70,6 +71,7 @@ function toShortLabel(label: string): string {
 function dimensionToAxes(dimension: ScoreDimension | null): RadarAxis[] {
   if (!dimension?.subScores?.length) return [];
   return dimension.subScores
+    .filter(sub => sub.weight > 0)
     .sort((a, b) => a.order - b.order)
     .map(sub => ({
       label: sub.label,
@@ -118,6 +120,7 @@ export class PillarRadarComponent {
       const points = this.computePoints(axes);
       return {
         title: pillar.label,
+        description: pillar.description || pillar.label,
         score: pillar.score,
         color: fillColor(pillar.score),
         axes,

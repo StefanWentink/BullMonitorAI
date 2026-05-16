@@ -13,8 +13,9 @@ Read before any work in:
 - `StockAnalysisOptions` weight changes
 - Any new `ScoringCurves` method
 
-Also read **`forward-momentum.md`** — the `ForwardMomentumScore` is a first-class output
-alongside `OverallRingScore`. Both are required to compute `ConvictionScore` (Q1 answer).
+Also read:
+- **`forward-momentum.md`** — ForwardMomentumScore spec
+- **`BACKTEST-FINDINGS.md`** — empirical weight redistribution from rolling backtest (2026-05-16)
 
 ---
 

@@ -45,6 +45,7 @@ public sealed class ScoringResult
     public double CoherenceMultiplier { get; init; } = 1.0;
     public double EarningsProximityMultiplier { get; init; } = 1.0;
     public double PtPurityMultiplier { get; init; } = 1.0;
+    public double MomentumExhaustionMultiplier { get; init; } = 1.0;
     public bool ConflictFlagged { get; init; }
 
     /// <summary>All subpillar dimensions flattened for API consumption.</summary>

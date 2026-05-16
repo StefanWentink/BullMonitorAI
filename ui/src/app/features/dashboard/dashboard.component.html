@@ -323,6 +323,18 @@
           } @else if (error()) {
             <div class="error-msg">{{ error() }}</div>
           } @else {
+            <div class="cmd-header">
+              @if (computedAt(); as ts) {
+                <span class="cmd-computed-at" matTooltip="Server cache timestamp — scores may be slightly stale">
+                  <mat-icon class="cmd-clock-icon">schedule</mat-icon>
+                  {{ ts | date:'HH:mm' }}
+                </span>
+              }
+              <button mat-icon-button class="cmd-refresh-btn" (click)="forceRefresh()"
+                      matTooltip="Refresh scores from server">
+                <mat-icon>refresh</mat-icon>
+              </button>
+            </div>
             <div class="cmd-grid">
               @for (card of commandCards(); track card.stock.symbol) {
                 <div class="cmd-card" (click)="navigate(card.stock.symbol)">

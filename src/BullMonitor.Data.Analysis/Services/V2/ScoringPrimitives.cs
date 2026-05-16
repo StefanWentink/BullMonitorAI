@@ -218,4 +218,37 @@ internal static class ScoringPrimitives
         var geometricMean = Math.Exp(weightedLogSum / coveredWeight);
         return geometricMean * (1.0 - Math.Pow(missingFraction, 2.0));
     }
+
+    // ── Score Stretch ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Non-linear stretch that expands the compressed ~40–65 range into a discriminating ~20–85 range.
+    /// <para>
+    /// Uses a piecewise power curve anchored at 0, 50, and 100:
+    /// <list type="bullet">
+    ///   <item>Below 50 → compressed (gamma &gt; 1): mediocre signals score lower</item>
+    ///   <item>Above 50 → expanded  (gamma &lt; 1): strong signals score higher</item>
+    /// </list>
+    /// </para>
+    /// <para>Examples (gammaAbove=0.62, gammaBelow=1.35):
+    /// 40→33, 45→42, 50→50, 55→59, 60→68, 65→76, 70→83, 75→89.</para>
+    /// </summary>
+    internal static double StretchScore(double score100, double gammaAbove = 0.62, double gammaBelow = 1.35)
+    {
+        if (score100 <= 0) return 0;
+        if (score100 >= 100) return 100;
+
+        if (score100 >= 50)
+        {
+            // Map [50, 100] → [0, 1], apply power, map back to [50, 100]
+            double normalized = (score100 - 50.0) / 50.0;
+            return 50.0 + 50.0 * Math.Pow(normalized, gammaAbove);
+        }
+        else
+        {
+            // Map [0, 50] → [0, 1], apply inverse power, map back to [0, 50]
+            double normalized = score100 / 50.0;
+            return 50.0 * Math.Pow(normalized, gammaBelow);
+        }
+    }
 }

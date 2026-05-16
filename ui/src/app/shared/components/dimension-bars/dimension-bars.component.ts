@@ -178,6 +178,7 @@ export class DimensionBarsComponent {
 
   protected readonly leaves = computed(() =>
     [...(this.dimension().subScores ?? [])]
+      .filter(sub => sub.weight > 0)
       .sort((a, b) => a.order - b.order)
   );
 

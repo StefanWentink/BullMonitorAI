@@ -31,7 +31,9 @@ internal static class StockNarrativeEngine
         GenerateCurrentSignalNarrative(items, pillar, data);
         GenerateSignalMomentumNarrative(items, pillar, data);
         GenerateRelativePositioningNarrative(items, pillar, data);
+        GenerateLeafStandouts(items, pillar);
         GenerateConvictionSummary(items, pillar);
+        GenerateMomentumExhaustionNarrative(items, pillar, data);
         GenerateSellSignals(items, sellAnalysis);
 
         return items;
@@ -301,6 +303,133 @@ internal static class StockNarrativeEngine
                     $"ConvictionScore is weak at {cv:F0} — multiple pillars are flagging concerns",
                     "A low ConvictionScore means the thesis lacks broad support. Review each pillar to identify the weakest link.",
                     null));
+        }
+    }
+
+    /// <summary>
+    /// Highlights individual leaf-level standouts — signals where this stock scores exceptionally
+    /// on proven high-alpha indicators. These are the "what makes this stock special" items.
+    /// </summary>
+    private static void GenerateLeafStandouts(
+        List<StockNarrativeItem> items,
+        FourPillarResult p)
+    {
+        // Map of leaf names → human-readable significance when scoring >85
+        var standoutDescriptions = new Dictionary<string, (string Headline, string? Detail, string Pillar)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Momentum12M"] = ("Exceptional 12-month price momentum — top of the universe",
+                "Jegadeesh & Titman (1993): 12-month momentum is the strongest cross-sectional predictor of future returns.",
+                "relativePositioning"),
+            ["EpsSurpriseTrend"] = ("EPS surprises are accelerating — each quarter beats estimates by more",
+                "Consistently increasing surprise magnitudes signal an underestimated compounder.",
+                "signalMomentum"),
+            ["RevenueSurpriseAcceleration"] = ("Revenue surprise magnitude is accelerating",
+                "When revenue beats are growing, the business is expanding faster than the market expects.",
+                "currentSignal"),
+            ["UpsideImprovement"] = ("Analyst upside is expanding — price targets rising faster than the stock",
+                "Rising upside despite stock gains means analysts are chasing the stock higher.",
+                "signalMomentum"),
+            ["PTRaiseRatio30D"] = ("Overwhelmingly more PT raises than cuts in the last 30 days",
+                null, "signalMomentum"),
+            ["PutCallRatio"] = ("Very low put/call ratio — options market is strongly bullish",
+                "Options traders are betting on continued upside with minimal hedging.",
+                "currentSignal"),
+            ["InvestorHolding"] = ("Large retail investor base holding the stock",
+                "High retail conviction combined with institutional interest creates strong demand.",
+                "currentSignal"),
+            ["PegRatio"] = ("PEG ratio is very attractive — growth is cheap relative to the market",
+                "Peter Lynch's favorite metric: PEG < 1 suggests growth is undervalued.",
+                "currentSignal"),
+            ["FreeCashFlowYield"] = ("Outstanding free cash flow yield — strong cash generation at current valuation",
+                null, "foundation"),
+            ["IncomeQuality"] = ("Exceptional income quality — cash flow strongly backs reported earnings",
+                "Sloan (1996): high cash-to-earnings ratio predicts persistent, sustainable earnings.",
+                "foundation"),
+            ["BeatStreak"] = ("Long EPS beat streak — consistently exceeding analyst expectations",
+                "Bernard & Thomas (1989): consecutive beats create the strongest post-earnings drift.",
+                "signalMomentum"),
+            ["FinraShortChange"] = ("Short interest declining rapidly — bearish bets are unwinding",
+                "Falling shorts signal bears are capitulating — potential for short squeeze dynamics.",
+                "signalMomentum"),
+            ["EpsCurveShape"] = ("Smooth, upward EPS trajectory from filed EDGAR data — consistent compounder",
+                "High R² on the EPS curve means predictable growth, not lumpy or cyclical earnings.",
+                "foundation"),
+            ["GrossMarginTrend"] = ("Gross margins are expanding — moat widening signal from EDGAR filings",
+                null, "foundation"),
+            ["PiotroskiScore"] = ("High Piotroski F-Score — strong fundamental health checklist from EDGAR",
+                "Piotroski (2000): high F-Score stocks outperform low F-Score by ~7.5% annually.",
+                "relativePositioning"),
+        };
+
+        foreach (var pillar in p.Pillars)
+        {
+            if (pillar.SubScores is null) continue;
+            foreach (var sub in pillar.SubScores)
+            {
+                if (sub.SubScores is null) continue;
+                foreach (var leaf in sub.SubScores)
+                {
+                    if (leaf.Weight > 0 && leaf.Score is > 85 &&
+                        standoutDescriptions.TryGetValue(leaf.Name, out var desc))
+                    {
+                        items.Add(new("strength", "positive",
+                            $"⭐ {desc.Headline} (score {leaf.Score:F0}/100)",
+                            desc.Detail,
+                            desc.Pillar));
+                    }
+                }
+            }
+        }
+
+        // Also flag exceptionally weak leaves on important signals (< 15)
+        var weakDescriptions = new Dictionary<string, (string Headline, string Pillar)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Momentum12M"] = ("12-month price momentum is very weak — stock is lagging the market", "relativePositioning"),
+            ["EpsSurpriseTrend"] = ("EPS surprises are deteriorating — each quarter is a smaller beat or a miss", "signalMomentum"),
+            ["FreeCashFlowYield"] = ("Very low free cash flow yield — cash generation is weak at current valuation", "foundation"),
+            ["IncomeQuality"] = ("Low income quality — reported earnings may not be backed by real cash flow", "foundation"),
+        };
+
+        foreach (var pillar in p.Pillars)
+        {
+            if (pillar.SubScores is null) continue;
+            foreach (var sub in pillar.SubScores)
+            {
+                if (sub.SubScores is null) continue;
+                foreach (var leaf in sub.SubScores)
+                {
+                    if (leaf.Weight > 0 && leaf.Score is < 15 &&
+                        weakDescriptions.TryGetValue(leaf.Name, out var desc))
+                    {
+                        items.Add(new("concern", "negative",
+                            $"⚠ {desc.Headline} (score {leaf.Score:F0}/100)",
+                            null, desc.Pillar));
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Warns about momentum exhaustion gate when active.
+    /// </summary>
+    private static void GenerateMomentumExhaustionNarrative(
+        List<StockNarrativeItem> items,
+        FourPillarResult p,
+        StockAnalysisData data)
+    {
+        if (p.MomentumExhaustionMultiplier < 1.0)
+        {
+            var penalty = (1.0 - p.MomentumExhaustionMultiplier) * 100;
+            var fv = data.LatestFinviz;
+            var detail = fv is not null
+                ? $"Week: {fv.PerfWeek:+0.0%;-0.0%}, Month: {fv.PerfMonth:+0.0%;-0.0%}, Quarter: {fv.PerfQuarter:+0.0%;-0.0%}, Year: {fv.PerfYear:+0.0%;-0.0%}"
+                : null;
+
+            items.Add(new("concern", "negative",
+                $"⚡ Momentum Exhaustion: -{penalty:F0}% ConvictionScore penalty — stock appears to be rolling over after a strong run",
+                detail,
+                null));
         }
     }
 

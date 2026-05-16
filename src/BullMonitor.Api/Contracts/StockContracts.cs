@@ -10,7 +10,8 @@ internal record RankedStocksResponse(
     int Total,
     int Page,
     int PageSize,
-    IReadOnlyList<StockSummaryResult> Items);
+    IReadOnlyList<StockSummaryResult> Items,
+    DateTimeOffset ComputedAt);
 
 /// <summary>Summary projection for stock list endpoints.</summary>
 internal record StockSummaryProjection(string Symbol, string Name, string Exchange, string Sector);

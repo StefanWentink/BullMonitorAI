@@ -193,6 +193,7 @@ export class DashboardComponent implements OnInit {
   readonly loading    = signal(true);
   readonly error      = signal<string | null>(null);
   readonly allStocks    = signal<StockSummary[]>([]);
+  readonly computedAt = signal<Date | null>(null);
   readonly rate       = signal<ExchangeRate | null>(null);
   readonly rateLoading = signal(false);
   readonly macro       = signal<MacroRegime | null>(null);
@@ -422,7 +423,7 @@ export class DashboardComponent implements OnInit {
     { id: 'finra',             label: 'FINRA',             description: 'Short interest + daily short volume (both datasets per stock)',                     icon: 'balance'         },
     { id: 'edgar',             label: 'EDGAR',             description: 'SEC fundamental time-series (XBRL) — revenue, EPS, assets, equity and more',         icon: 'account_balance' },
     { id: 'finviz',            label: 'Finviz',            description: 'Technical snapshot: RSI, SMA, short interest, performance, analyst consensus',        icon: 'candlestick_chart' },
-    { id: 'prices/polygon',     label: 'Polygon Prices',    description: 'Bulk OHLCV fill via Polygon.io grouped-daily — backfills gaps for all tracked stocks', icon: 'cloud_download'    },
+    { id: 'polygon-prices',    label: 'Polygon Prices',    description: 'Bulk OHLCV fill via Polygon.io grouped-daily — backfills gaps for all tracked stocks', icon: 'cloud_download'    },
   ];
 
   readonly adviceClass = adviceClass;
@@ -457,6 +458,13 @@ export class DashboardComponent implements OnInit {
     this.loadConvictionPick();
   }
 
+  /** Force-refresh all dashboard data (bypasses cache on next load). */
+  forceRefresh(): void {
+    this.loadStocks();
+    this.loadStats();
+    this.loadConvictionPick();
+  }
+
   private loadConvictionPick(): void {
     this.convictionPickLoading.set(true);
     this.svc.getConvictionPick()
@@ -472,7 +480,11 @@ export class DashboardComponent implements OnInit {
     this.svc.getRankedStocks(1, 1000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => { this.allStocks.set(data.items); this.loading.set(false); },
+        next: data => {
+          this.allStocks.set(data.items);
+          this.computedAt.set(data.computedAt ? new Date(data.computedAt) : null);
+          this.loading.set(false);
+        },
         error: () => { this.error.set('Failed to load stock data.'); this.loading.set(false); },
       });
   }

@@ -39,6 +39,7 @@ public record FourPillarResult
     public double CoherenceMultiplier { get; init; } = 1.0;
     public double EarningsProximityMultiplier { get; init; } = 1.0;
     public double PtPurityMultiplier { get; init; } = 1.0;
+    public double MomentumExhaustionMultiplier { get; init; } = 1.0;
     public bool ConflictFlagged { get; init; }
 
     /// <summary>Creates a <see cref="FourPillarResult"/> from a v2 <see cref="ScoringResult"/>.</summary>
@@ -53,6 +54,7 @@ public record FourPillarResult
         CoherenceMultiplier = result.CoherenceMultiplier,
         EarningsProximityMultiplier = result.EarningsProximityMultiplier,
         PtPurityMultiplier = result.PtPurityMultiplier,
+        MomentumExhaustionMultiplier = result.MomentumExhaustionMultiplier,
         ConflictFlagged = result.ConflictFlagged,
     };
 

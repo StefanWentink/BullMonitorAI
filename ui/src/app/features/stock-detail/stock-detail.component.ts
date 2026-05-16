@@ -212,6 +212,7 @@ export class StockDetailComponent implements OnInit {
       .map(p => ({
         title: p.label,
         subtitle: p.description || p.label,
+        description: p.description || p.label,
         score: p.score,
         leaves: p.subScores
           .sort((a, b) => a.order - b.order)

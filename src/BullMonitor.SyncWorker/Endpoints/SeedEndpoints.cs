@@ -27,5 +27,5 @@ internal static class SeedEndpoints
                 foreach (var (symbol, _) in BenchmarkSeedData.GetBenchmarks())
                     await priceImport.UpdateLatestBenchmarkPrice(symbol, ct);
             },
-            "seed-benchmarks", scopeFactory, progressService, lifetime);
+            "benchmark-prices", scopeFactory, progressService, lifetime);
 }

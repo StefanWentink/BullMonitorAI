@@ -729,6 +729,35 @@ mat-divider { opacity: 0.3; }
 
 // ── Command Center ───────────────────────────────────────────────────────────
 
+.cmd-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 8px 16px 0;
+}
+
+.cmd-computed-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: rgba(255 255 255 / 0.45);
+}
+
+.cmd-clock-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.cmd-refresh-btn {
+  --mdc-icon-button-icon-size: 18px;
+  width: 28px;
+  height: 28px;
+  color: rgba(255 255 255 / 0.5);
+}
+
 .cmd-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

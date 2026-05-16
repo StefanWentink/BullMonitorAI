@@ -43,6 +43,7 @@ export class SyncStateService {
 
   private urlFor(id: string): string {
     if (id === 'benchmark-prices') return `${this.base}/seed/benchmarks`;
+    if (id === 'polygon-prices') return `${this.base}/sync/prices/polygon`;
     return `${this.base}/sync/${this.pathFor(id)}`;
   }
 

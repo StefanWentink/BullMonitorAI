@@ -41,13 +41,13 @@
   @for (bd of breakdowns(); track bd.title) {
     @if (bd.axes.length > 0) {
     <div class="radar-panel">
-      <div class="radar-header">
+      <div class="radar-header" [matTooltip]="bd.description" matTooltipPosition="above">
         <span class="radar-title">{{ bd.title }}</span>
         <span class="radar-score" [style.color]="bd.color">
           {{ bd.score != null ? (bd.score | number:'1.0-0') : '–' }}
         </span>
       </div>
-      <svg viewBox="0 0 300 300" class="radar-svg">
+      <svg viewBox="-20 -20 340 340" class="radar-svg">
         @for (r of bgRings; track r) {
           <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="#ffffff0a" stroke-width="1" />
         }
@@ -61,7 +61,7 @@
                   [matTooltip]="p.axis.tooltip + ' — ' + (p.axis.value != null ? (p.axis.value | number:'1.0-0') + '/100' : 'N/A')" />
           <text [attr.x]="p.lx" [attr.y]="p.ly" [attr.text-anchor]="p.anchor"
                 class="radar-label-sm" [attr.fill]="p.color">
-            {{ p.axis.shortLabel }}
+            {{ p.axis.label }}
           </text>
         }
       </svg>

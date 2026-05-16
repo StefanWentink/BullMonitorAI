@@ -64,6 +64,8 @@ export interface PagedStocks<T> {
   page: number;
   pageSize: number;
   items: T[];
+  /** UTC timestamp when the backend computed (or served from cache) these results. */
+  computedAt: string | null;
 }
 
 // ── Phase 4 — Portfolio Intelligence ─────────────────────────────────────────

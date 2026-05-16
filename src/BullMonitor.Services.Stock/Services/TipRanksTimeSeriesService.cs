@@ -104,19 +104,26 @@ internal sealed class TipRanksTimeSeriesService(
     {
         if (entities.Count == 0) return;
 
-        tasks.Add(Task.Run(async () =>
+        tasks.Add(InsertWithLoggingAsync(repo, entities, stepName, stockId, cancellationToken));
+    }
+
+    private async Task InsertWithLoggingAsync<T>(
+        IEntityRepositoryService<T> repo,
+        List<T> entities,
+        string stepName,
+        int stockId,
+        CancellationToken cancellationToken) where T : class
+    {
+        try
         {
-            try
-            {
-                await repo.Insert(entities, cancellationToken);
-                Logger.LogDebug("Inserted {Count} {Step} rows for stockId={StockId}", entities.Count, stepName, stockId);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, "TipRanks time-series [{Step}] insert failed for stockId={StockId}", stepName, stockId);
-                throw;
-            }
-        }, cancellationToken));
+            await repo.Insert(entities, cancellationToken);
+            Logger.LogDebug("Inserted {Count} {Step} rows for stockId={StockId}", entities.Count, stepName, stockId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "TipRanks time-series [{Step}] insert failed for stockId={StockId}", stepName, stockId);
+            throw;
+        }
     }
 
     private async Task<List<TipRanksAnalystRating>> PrepareAnalystRatings(

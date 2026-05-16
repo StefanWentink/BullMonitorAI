@@ -103,7 +103,7 @@ internal static class AnalysisEndpoints
             .Select(r => r.WithSlimFourPillar())
             .ToList();
 
-        return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items));
+        return Results.Ok(new RankedStocksResponse(results.Count, pageNum, size, items, DateTimeOffset.UtcNow));
     }
 
     private static async Task<IResult> GetStatsAsync(
@@ -268,8 +268,7 @@ internal static class AnalysisEndpoints
         bool overwrite = false)
     {
         const string key = "scoring";
-        //var minimumDate = new DateOnly(2024, 12, 30);
-        var minimumDate = new DateOnly(2026, 04, 06);
+        var minimumDate = new DateOnly(2024, 12, 30);
         var startDate = from is null || from < minimumDate ? minimumDate : from.Value;
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
 

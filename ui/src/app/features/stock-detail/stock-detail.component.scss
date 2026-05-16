@@ -1286,17 +1286,20 @@
 
 /* ── Four-Pillar Analysis layout ── */
 .pillar-analysis-layout {
-  display: grid;
-  grid-template-columns: 340px 1fr;
+  display: flex;
+  flex-direction: row;
   gap: 24px;
   padding: 16px 0;
 }
 .pillar-radars-col {
+  flex: 0 0 50%;
+  max-width: 50%;
   position: sticky;
   top: 16px;
-  align-self: start;
+  align-self: flex-start;
 }
 .pillar-leaves-col {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -1358,8 +1361,6 @@
 .pillar-score--na     { background: rgba(255,255,255,.05); color: #78909c; }
 
 @media (max-width: 768px) {
-  .pillar-analysis-layout {
-    grid-template-columns: 1fr;
-  }
-  .pillar-radars-col { position: static; }
+  .pillar-analysis-layout { flex-direction: column; }
+  .pillar-radars-col { flex: 1; max-width: 100%; position: static; }
 }

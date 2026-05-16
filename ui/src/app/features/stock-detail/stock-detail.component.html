@@ -1116,7 +1116,7 @@
       <div class="pillar-leaves-col">
         <!-- Dynamic pillar leaf sections (driven by ScoreDimension trees) -->
         @for (section of pillarLeafSections(); track section.title) {
-        <div class="pillar-leaf-section">
+        <div class="pillar-leaf-section" [matTooltip]="section.description" matTooltipPosition="above">
           <div class="pillar-leaf-header">
             <span class="pillar-leaf-title">{{ section.title }}</span>
             <span class="pillar-leaf-score" [class]="pillarScoreClass(section.score)">
