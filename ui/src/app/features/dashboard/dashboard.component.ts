@@ -744,8 +744,12 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  navigate(symbol: string): void {
-    this.router.navigate(['/stocks', symbol]);
+  navigate(symbol: string, event?: MouseEvent): void {
+    if (event && (event.ctrlKey || event.metaKey)) {
+      window.open(`/stocks/${symbol}`, '_blank');
+    } else {
+      this.router.navigate(['/stocks', symbol]);
+    }
   }
 
   scoreOf(row: StockSummary, key: string): number | null {

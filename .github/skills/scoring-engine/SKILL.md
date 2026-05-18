@@ -15,7 +15,7 @@ Read before any work in:
 
 Also read:
 - **`forward-momentum.md`** — ForwardMomentumScore spec
-- **`BACKTEST-FINDINGS.md`** — empirical weight redistribution from rolling backtest (2026-05-16)
+- **`BACKTEST-FINDINGS.md`** — empirical weight redistribution v1 (rolling backtest) + v2 (leaf quintile backtest, 2026-05-16)
 
 ---
 

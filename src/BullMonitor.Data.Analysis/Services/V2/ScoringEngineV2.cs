@@ -107,12 +107,12 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var capitalEfficiency = ComputeCapitalEfficiency(data);
         var shareholderReturns = ComputeShareholderReturns(data);
 
-        return AggregateSubpillars("Foundation", "Foundation", "Long-term business quality: profitability, balance sheet strength, capital efficiency, and shareholder returns.", 0, [
-            (profitability, 0.30),
+        return AggregateSubpillars("Foundation", "Foundation", "Long-term business quality: profitability trends, balance sheet strength, capital efficiency, and shareholder returns.", 0, [
+            (profitability, 0.35),
             (balanceSheet, 0.15),
-            (capitalEfficiency, 0.10),
-            (revenueStability, 0.35),
-            (shareholderReturns, 0.10),
+            (capitalEfficiency, 0.05),
+            (revenueStability, 0.30),
+            (shareholderReturns, 0.15),
         ]);
     }
 
@@ -181,41 +181,52 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         var em = data.EdgarMetrics;
 
+        // Revenue-scale confidence: EDGAR trend signals are noisy on tiny revenue bases.
+        // Use market cap as proxy (strongly correlated with revenue scale).
+        // Ramp from 0.3 at $0 to 1.0 at $5B market cap. This prevents penny-stock
+        // pharma/biotech from dominating the leaderboard on meaningless margin swings.
+        double revenueScaleConfidence = 1.0;
+        double? marketCapBillions = data.LatestFinviz?.MarketCap is decimal fmc ? (double)fmc / 1_000_000_000.0
+            : data.LatestTipRanks?.MarketCap is long trmc ? trmc / 1_000_000_000.0
+            : null;
+        if (marketCapBillions.HasValue)
+            revenueScaleConfidence = Math.Clamp(0.3 + 0.7 * (marketCapBillions.Value / 5.0), 0.3, 1.0);
+
         // EDGAR: EPS curve shape — slope gated by R² (low R² = noisy slope, discount)
         double? epsCurveScore = null;
         if (em?.EpsCurveSlope8Q is double slope && em.EpsCurveR2 is double r2)
         {
             var slopeScore = Sigmoid(slope, 0.02, 15);
             var confidence = Math.Clamp(r2, 0, 1);
-            epsCurveScore = slopeScore * confidence;
+            epsCurveScore = slopeScore * confidence * revenueScaleConfidence;
         }
 
         // EDGAR: Gross margin trend (moat widening/narrowing)
-        double? grossMarginTrend = em?.GrossMarginTrend is double gmt ? Sigmoid(gmt, 0, 30) : null;
+        double? grossMarginTrend = em?.GrossMarginTrend is double gmt ? Sigmoid(gmt, 0, 30) * revenueScaleConfidence : null;
 
         // EDGAR: SGA/Revenue trend (operating leverage)
-        double? sgaTrend = em?.SgaToRevenueTrend is double sga ? InverseSigmoid(sga, 0, 20) : null;
+        double? sgaTrend = em?.SgaToRevenueTrend is double sga ? InverseSigmoid(sga, 0, 20) * revenueScaleConfidence : null;
 
         // EDGAR: Net margin slope 8Q (quarterly margin expansion)
-        double? netMarginSlope = em?.NetMarginSlope8Q is double nms ? Sigmoid(nms, 0, 25) : null;
+        double? netMarginSlope = em?.NetMarginSlope8Q is double nms ? Sigmoid(nms, 0, 25) * revenueScaleConfidence : null;
 
-        return BuildSubpillar("Profitability", "Profitability", "Margin structure, return on equity/assets/capital, free cash flow yield, income quality, and EDGAR trend signals.", 1, [
-            ("GrossProfitMargin", NullSigmoid(qr?.GrossProfitMargin, 0.40, 5), 0.13),
+        return BuildSubpillar("Profitability", "Profitability", "Margin expansion trends from EDGAR filings: EPS curve shape, gross margin trend, SGA operating leverage, and net margin slope.", 1, [
+            ("GrossProfitMargin", NullSigmoid(qr?.GrossProfitMargin, 0.40, 5), 0.00),
             ("OperatingProfitMargin", NullSigmoid(qr?.OperatingProfitMargin, 0.15, 8), 0.00),
             ("NetProfitMargin", NullSigmoid(qr?.NetProfitMargin, 0.10, 8), 0.05),
-            ("EbitdaMargin", NullSigmoid(qr?.EbitdaMargin, 0.20, 6), 0.05),
-            ("EbitMargin", NullSigmoid(qr?.EbitMargin, 0.12, 8), 0.04),
-            ("ReturnOnEquity", NullSigmoid(qr?.ReturnOnEquity, 0.15, 6), 0.07),
-            ("ReturnOnAssets", NullSigmoid(qr?.ReturnOnAssets, 0.08, 10), 0.04),
-            ("ReturnOnInvestedCapital", NullSigmoid(qr?.ReturnOnInvestedCapital, 0.12, 6), 0.09),
-            ("ReturnOnCapitalEmployed", NullSigmoid(qr?.ReturnOnCapitalEmployed, 0.12, 6), 0.05),
+            ("EbitdaMargin", NullSigmoid(qr?.EbitdaMargin, 0.20, 6), 0.00),
+            ("EbitMargin", NullSigmoid(qr?.EbitMargin, 0.12, 8), 0.00),
+            ("ReturnOnEquity", NullSigmoid(qr?.ReturnOnEquity, 0.15, 6), 0.00),
+            ("ReturnOnAssets", NullSigmoid(qr?.ReturnOnAssets, 0.08, 10), 0.00),
+            ("ReturnOnInvestedCapital", NullSigmoid(qr?.ReturnOnInvestedCapital, 0.12, 6), 0.00),
+            ("ReturnOnCapitalEmployed", NullSigmoid(qr?.ReturnOnCapitalEmployed, 0.12, 6), 0.00),
             ("ReturnOnTangibleAssets", NullSigmoid(qr?.ReturnOnTangibleAssets, 0.10, 6), 0.00),
-            ("FreeCashFlowYield", NullSigmoid(qr?.FreeCashFlowYield, 0.05, 15), 0.20),
-            ("IncomeQuality", NullSigmoid(qr?.IncomeQuality, 1.0, 3), 0.18),
-            ("EpsCurveShape", epsCurveScore, 0.03),
-            ("GrossMarginTrend", grossMarginTrend, 0.03),
-            ("SgaToRevenueTrend", sgaTrend, 0.02),
-            ("NetMarginSlope8Q", netMarginSlope, 0.02),
+            ("FreeCashFlowYield", NullSigmoid(qr?.FreeCashFlowYield, 0.05, 15), 0.00),
+            ("IncomeQuality", NullSigmoid(qr?.IncomeQuality, 1.0, 3), 0.08),
+            ("EpsCurveShape", epsCurveScore, 0.21),
+            ("GrossMarginTrend", grossMarginTrend, 0.21),
+            ("SgaToRevenueTrend", sgaTrend, 0.21),
+            ("NetMarginSlope8Q", netMarginSlope, 0.24),
         ]);
     }
 
@@ -250,12 +261,12 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         return BuildSubpillar("RevenueStability", "Revenue Stability", "Revenue per share growth, business segment diversification, and long-term filed revenue CAGR.", 2, [
             ("RevenuePerShare", revenuePerShare, 0.00),
-            ("RevenuePerShareGrowth4Q", rpsGrowth, 0.19),
-            ("SegmentCount", segmentCount.HasValue ? LinearCurve(segmentCount.Value, 1, 6) : null, 0.14),
-            ("SegmentConcentrationHHI", hhi, 0.24),
-            ("TopSegmentDependency", topDependency, 0.24),
-            ("SegmentRevenueConsistency", segmentConsistency, 0.14),
-            ("RevenueCagr5Y", revenueCagr, 0.05),
+            ("RevenuePerShareGrowth4Q", rpsGrowth, 0.25),
+            ("SegmentCount", segmentCount.HasValue ? LinearCurve(segmentCount.Value, 1, 6) : null, 0.10),
+            ("SegmentConcentrationHHI", hhi, 0.15),
+            ("TopSegmentDependency", topDependency, 0.15),
+            ("SegmentRevenueConsistency", segmentConsistency, 0.10),
+            ("RevenueCagr5Y", revenueCagr, 0.25),
         ]);
     }
 
@@ -286,22 +297,30 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         if (qr is null && em is null) return null;
 
         // EDGAR: FCF margin slope (efficiency improving over time)
-        double? fcfMarginSlope = em?.FcfMarginSlope8Q is double fms ? Sigmoid(fms, 0, 25) : null;
+        // Apply revenue-scale dampener — same logic as Profitability trends
+        double? mcBillions = data.LatestFinviz?.MarketCap is decimal fmcCe ? (double)fmcCe / 1_000_000_000.0
+            : data.LatestTipRanks?.MarketCap is long trmcCe ? trmcCe / 1_000_000_000.0
+            : null;
+        double revenueScaleConf = mcBillions.HasValue
+            ? Math.Clamp(0.3 + 0.7 * (mcBillions.Value / 5.0), 0.3, 1.0)
+            : 1.0;
+
+        double? fcfMarginSlope = em?.FcfMarginSlope8Q is double fms ? Sigmoid(fms, 0, 25) * revenueScaleConf : null;
 
         // EDGAR: SBC-adjusted FCF margin (more honest for tech)
         double? sbcAdjFcfMargin = em?.SbcAdjustedFcfMargin is double safm ? Sigmoid(safm, 0.10, 8) : null;
 
-        return BuildSubpillar("CapitalEfficiency", "Capital Efficiency", "How well the company converts assets into revenue and cash flow, including EDGAR-based FCF trends.", 4, [
+        return BuildSubpillar("CapitalEfficiency", "Capital Efficiency", "EDGAR-based FCF margin trends and SBC-adjusted cash flow quality.", 4, [
             ("AssetTurnover", NullSigmoid(qr?.AssetTurnover, 0.7, 3), 0.00),
-            ("ReceivablesTurnover", NullSigmoid(qr?.ReceivablesTurnover, 8, 0.2), 0.36),
+            ("ReceivablesTurnover", NullSigmoid(qr?.ReceivablesTurnover, 8, 0.2), 0.00),
             ("InventoryTurnover", NullSigmoid(qr?.InventoryTurnover, 6, 0.3), 0.00),
             ("FcfOcfRatio", NullSigmoid(qr?.FreeCashFlowOperatingCashFlowRatio, 0.7, 5), 0.00),
             ("OperatingCfPerShare", NullSigmoid(qr?.OperatingCashFlowPerShare, 3, 0.3), 0.00),
             ("FreeCashFlowPerShare", NullSigmoid(qr?.FreeCashFlowPerShare, 2, 0.4), 0.00),
-            ("RdToRevenue", qr?.ResearchAndDevelopmentToRevenue.HasValue == true ? LinearCurve(qr.ResearchAndDevelopmentToRevenue!.Value, 0, 0.25) : null, 0.54),
+            ("RdToRevenue", qr?.ResearchAndDevelopmentToRevenue.HasValue == true ? LinearCurve(qr.ResearchAndDevelopmentToRevenue!.Value, 0, 0.25) : null, 0.00),
             ("SbcToRevenue", NullSigmoid(qr?.StockBasedCompensationToRevenue, 0.10, 15), 0.00),
-            ("FcfMarginSlope8Q", fcfMarginSlope, 0.05),
-            ("SbcAdjustedFcfMargin", sbcAdjFcfMargin, 0.05),
+            ("FcfMarginSlope8Q", fcfMarginSlope, 0.55),
+            ("SbcAdjustedFcfMargin", sbcAdjFcfMargin, 0.45),
         ]);
     }
 
@@ -358,10 +377,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? dilutionRate = em?.DilutionRate is double dr ? InverseSigmoid(dr, 0, 15) : null;
 
         return BuildSubpillar("ShareholderReturns", "Shareholder Returns", "Dividends, buybacks, share dilution, and per-share value creation — how profits flow back to shareholders.", 5, [
-            ("DividendYield", divYield, 0.33),
+            ("DividendYield", divYield, 0.15),
             ("DividendConsistency", divConsistency, 0.24),
-            ("DividendGrowth", divGrowth, 0.19),
-            ("BuybackPresence", buybackPresence, 0.19),
+            ("DividendGrowth", divGrowth, 0.30),
+            ("BuybackPresence", buybackPresence, 0.26),
             ("BuybackMagnitude", buybackMagnitude, 0.00),
             ("ShareholdersEquityPerShare", equityPerShare, 0.00),
             ("TangibleBookPerShare", tangibleBookPerShare, 0.00),
@@ -389,19 +408,19 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var valuation = ComputeValuation(data);
         var technicalPosition = ComputeTechnicalPosition(data);
 
-        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, insider activity, sentiment, and valuation.", 1, [
-            (earningsPower, 0.25),
+        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, sentiment, and valuation.", 1, [
+            (earningsPower, 0.27),
             (analystConsensus, 0.10),
             (priceTarget, 0.10),
-            (compositeScores, 0.03),
+            (compositeScores, 0.08),
             (insiderPosition, 0.02),
             (institutional, 0.07),
             (optionsFlow, 0.07),
-            (investorCrowd, 0.05),
-            (newsSentiment, 0.04),
+            (investorCrowd, 0.00),
+            (newsSentiment, 0.05),
             (shortInterest, 0.03),
-            (valuation, 0.14),
-            (technicalPosition, 0.10),
+            (valuation, 0.10),
+            (technicalPosition, 0.11),
         ]);
     }
 
@@ -510,13 +529,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? aiTech = tr?.AiTechnicalScore.HasValue == true ? Math.Clamp((tr.AiTechnicalScore.Value - 1) / 9.0, 0, 1) : null;
         double? aiVal = tr?.AiValuationScore.HasValue == true ? Math.Clamp((tr.AiValuationScore.Value - 1) / 9.0, 0, 1) : null;
 
-        return BuildSubpillar("CompositeScores", "Composite Scores", "Third-party composite ratings: TipRanks SmartScore, AI scores, and Zacks Rank.", 2, [
-            ("SmartScore", smartScore, 0.00),
-            ("AiScore", aiScore, 0.25),
-            ("ZacksRank", zacksRank, 0.25),
-            ("AiFinancialScore", aiFin, 0.18),
-            ("AiTechnicalScore", aiTech, 0.14),
-            ("AiValuationScore", aiVal, 0.18),
+        return BuildSubpillar("CompositeScores", "Composite Scores", "Third-party composite ratings: TipRanks SmartScore and Zacks Rank — proven monotonic predictors.", 2, [
+            ("SmartScore", smartScore, 0.55),
+            ("AiScore", aiScore, 0.00),
+            ("ZacksRank", zacksRank, 0.45),
+            ("AiFinancialScore", aiFin, 0.00),
+            ("AiTechnicalScore", aiTech, 0.00),
+            ("AiValuationScore", aiVal, 0.00),
         ]);
     }
 
@@ -687,14 +706,14 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? bloggerQualityWeighted = ComputeBloggerQualityWeighted(recentBloggers);
         double? bloggerConviction = ComputeBloggerConviction(recentBloggers);
 
-        return BuildSubpillar("NewsSentiment", "News & Media Sentiment", "News sentiment polarity, media buzz, blogger bullish ratio, and quality-weighted blogger conviction.", 7, [
+        return BuildSubpillar("NewsSentiment", "News & Media Sentiment", "Media bullish ratio (strongest short-term signal), news sentiment, and blogger conviction.", 7, [
             ("NewsSentimentScore", newsSentiment, 0.16),
-            ("NewsBuzzRatio", newsBuzz, 0.10),
-            ("MediaBullishRatio", mediaBullish, 0.16),
+            ("NewsBuzzRatio", newsBuzz, 0.00),
+            ("MediaBullishRatio", mediaBullish, 0.40),
             ("MediaBearishAbsence", mediaBearishAbsence, 0.12),
-            ("BloggerBullishRatio", bloggerBullish, 0.24),
+            ("BloggerBullishRatio", bloggerBullish, 0.15),
             ("BloggerQualityWeighted", bloggerQualityWeighted, 0.00),
-            ("BloggerConviction", bloggerConviction, 0.22),
+            ("BloggerConviction", bloggerConviction, 0.17),
         ]);
     }
 
@@ -773,15 +792,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ? Sigmoid(qr.EarningsYield.Value, 0.05, 15)
             : null;
 
-        return BuildSubpillar("Valuation", "Valuation Attractiveness", "P/E, forward P/E, PEG, price-to-sales, price-to-book, EV/EBITDA, and earnings yield.", 9, [
+        return BuildSubpillar("Valuation", "Valuation Attractiveness", "PEG ratio, price-to-sales, EV/EBITDA — focused on proven non-trap value signals.", 9, [
             ("PeAttractiveness", pe, 0.00),
-            ("ForwardPeAttractiveness", forwardPe, 0.08),
-            ("PegRatio", peg, 0.30),
-            ("PriceToSales", priceToSales, 0.18),
-            ("PriceToBook", priceToBook, 0.06),
-            ("PriceToFcf", priceToFcf, 0.08),
-            ("EvToEbitda", evToEbitda, 0.10),
-            ("EarningsYield", earningsYield, 0.20),
+            ("ForwardPeAttractiveness", forwardPe, 0.00),
+            ("PegRatio", peg, 0.50),
+            ("PriceToSales", priceToSales, 0.15),
+            ("PriceToBook", priceToBook, 0.00),
+            ("PriceToFcf", priceToFcf, 0.10),
+            ("EvToEbitda", evToEbitda, 0.25),
+            ("EarningsYield", earningsYield, 0.00),
         ]);
     }
 
@@ -844,15 +863,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         return AggregateSubpillars("SignalMomentum", "Signal Momentum", "Rate of change across all signals: are analysts, insiders, and the market getting more or less bullish?", 2, [
             (consensusMomentum, 0.10),
             (ptMomentum, 0.22),
-            (scoreMomentum, 0.07),
-            (insiderMomentum, 0.03),
-            (institutionalMomentum, 0.04),
+            (scoreMomentum, 0.06),
+            (insiderMomentum, 0.05),
+            (institutionalMomentum, 0.05),
             (optionsMomentum, 0.03),
-            (sentimentMomentum, 0.04),
+            (sentimentMomentum, 0.03),
             (shortMomentum, 0.06),
             (priceMomentum, 0.16),
-            (earningsMomentum, 0.16),
-            (valuationMomentum, 0.09),
+            (earningsMomentum, 0.20),
+            (valuationMomentum, 0.04),
         ]);
     }
 
@@ -1164,10 +1183,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? revenueGrowthAccel6Q = em?.RevenueGrowthAcceleration6Q is double rga ? Sigmoid(rga, 0, 15) : null;
 
         return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "EPS surprise trend slope, revenue growth acceleration, beat streak, and EDGAR growth inflection.", 9, [
-            ("EpsSurpriseTrend", surpriseTrend, 0.43),
-            ("RevenueAcceleration", revAccel, 0.29),
-            ("BeatStreak", beatStreak, 0.24),
-            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.04),
+            ("EpsSurpriseTrend", surpriseTrend, 0.40),
+            ("RevenueAcceleration", revAccel, 0.25),
+            ("BeatStreak", beatStreak, 0.25),
+            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.10),
         ]);
     }
 
@@ -1217,8 +1236,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         return AggregateSubpillars("RelativePositioning", "Relative Positioning", "How this stock ranks against the universe: market position, quality, momentum, and risk profile.", 3, [
             (marketPosition, 0.20),
             (qualityRanking, 0.15),
-            (momentumRanking, 0.45),
-            (riskPosition, 0.20),
+            (momentumRanking, 0.55),
+            (riskPosition, 0.10),
         ]);
     }
 
@@ -1330,10 +1349,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 10, 0.1) : null;
 
         return BuildSubpillar("MomentumRanking", "Momentum Ranking", "RS Rating, 12-month price momentum, multi-timeframe performance, and EPS growth ranking.", 2, [
-            ("RsRating", rsRank, 0.15),
-            ("Momentum12M", momentum12m, 0.50),
+            ("RsRating", rsRank, 0.12),
+            ("Momentum12M", momentum12m, 0.55),
             ("PerfRanking", perfRanking, 0.20),
-            ("EpsGrowthRanking", epsGrowthRank, 0.15),
+            ("EpsGrowthRanking", epsGrowthRank, 0.13),
         ]);
     }
 
@@ -1371,11 +1390,11 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         if (finviz?.Atr14.HasValue == true && finviz.Price.HasValue && finviz.Price > 0)
             volRisk = InverseSigmoid((double)(finviz.Atr14.Value / finviz.Price.Value), 0.02, 50);
 
-        return BuildSubpillar("RiskPosition", "Risk Position", "Beta stability, debt levels, short interest exposure, and price volatility — lower risk scores higher.", 3, [
-            ("BetaRisk", betaRisk, 0.35),
+        return BuildSubpillar("RiskPosition", "Risk Position", "Short interest exposure — beta and volatility zeroed per leaf backtest (inverse signals).", 3, [
+            ("BetaRisk", betaRisk, 0.00),
             ("DebtRisk", debtRisk, 0.00),
-            ("ShortRisk", shortRisk, 0.30),
-            ("VolatilityRisk", volRisk, 0.35),
+            ("ShortRisk", shortRisk, 1.00),
+            ("VolatilityRisk", volRisk, 0.00),
         ]);
     }
 
@@ -1522,22 +1541,26 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         ["Momentum12M"]                 = 0.40,
         ["UpsideImprovement"]           = 0.38,
         ["RevenueSurpriseAcceleration"] = 0.36,
+        ["SmartScore"]                  = 0.35,
 
         // Tier 2: strong directional signals — max boost 30-34%
         ["EpsSurpriseTrend"]            = 0.34,
         ["PTRaiseRatio30D"]             = 0.32,
         ["PutCallRatio"]                = 0.30,
         ["EpsSurpriseAcceleration"]     = 0.30,
+        ["MediaBullishRatio"]           = 0.30,
 
         // Tier 3: solid confirmation signals — max boost 22-28%
-        ["InvestorHolding"]             = 0.28,
         ["BeatStreak"]                  = 0.26,
         ["FinraShortChange"]            = 0.24,
         ["PegRatio"]                    = 0.22,
         ["Momentum6M"]                  = 0.22,
+        ["EpsCurveShape"]               = 0.22,
 
         // Tier 4: supporting context signals — max boost 14-20%
         ["RSRating"]                    = 0.20,
+        ["GrossMarginTrend"]            = 0.20,
+        ["NetMarginSlope8Q"]            = 0.20,
         ["SmartScoreDelta"]             = 0.18,
         ["EpsGrowthAcceleration"]       = 0.16,
         ["BuyRatioTrend"]               = 0.16,

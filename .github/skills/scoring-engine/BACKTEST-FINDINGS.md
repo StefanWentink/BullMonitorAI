@@ -250,10 +250,134 @@ The score delta section on the command center was empty because `searchWindowDay
 
 ---
 
+---
+
+# Leaf-Level Quintile Backtest — Weight Redistribution v2
+
+**Date:** 2026-05-16
+**Data window:** 56 Mondays (2025-01-27 → 2026-02-16)
+**Universe:** 4,008 stocks (filtered: excluded StockProviderAvailability.IsKnown=false)
+**Snapshots:** 474,360 across 61 Mondays
+**Method:** Quintile analysis — for each leaf × signal type (Level/Delta) × horizon (4w/8w/12w), sort all stocks into 5 quintiles by leaf score, measure mean excess return (vs SPY) per quintile. Key metrics: Q1−Q5 spread, monotonicity (% of quintile pairs in correct order), Q1 hit rate.
+**Observations:** ~21M leaf data points (compact DataPoint accumulators, not materialized)
+**Results:** 876 quintile results, written to `docs/BacktestResults/LeafAnalysis/`
+
+## Why This Test Supersedes v1
+
+The rolling backtest (v1) picks top-20 stocks per signal and measures their returns. This creates **selection bias**: InvestorCrowd "worked" because it selected NVDA/TSLA/AAPL mega-caps that happened to rally. The leaf quintile test measures the **full cross-section** — does higher score predict higher returns across ALL 4,008 stocks? This is statistically robust (220K+ observations per leaf) vs v1's 80 picks.
+
+Where the two tests agree, confidence is very high. Where they disagree, the quintile test is authoritative.
+
+## Key Findings — Where Tests Contradicted
+
+### InvestorCrowd: Rolling 🟡 PROMISING → Quintile 🔴 CATASTROPHIC
+- Rolling: +11.16% excess 30d (because top-20 = NVDA, TSLA, AAPL mega-caps in a rally)
+- Quintile: All 4 leaves -15% to -31% inverse spreads across all horizons
+- **Decision: Sub-pillar weight → 0.00.** The rolling result was mega-cap selection bias.
+
+### RiskPosition: Rolling 🟡 PROMISING → Quintile 🔴 INVERSE
+- BetaRisk: -27% 12w, 0% mono. VolatilityRisk: -23% 12w, 0% mono.
+- High-beta/high-vol stocks massively outperformed in 2025-2026.
+- **Decision: BetaRisk, VolatilityRisk → 0.00.** ShortRisk → 1.00 (only positive leaf).
+
+### NewsSentiment: Rolling 🔴 WEAK → Quintile MIXED (star leaf hidden)
+- MediaBullishRatio: +19% 4w, +33% 8w, 100% mono — #1 short-term signal
+- NewsBuzzRatio: -20% delta — toxic, was dragging down entire sub-pillar
+- **Decision: MediaBullishRatio 16→40%, NewsBuzzRatio 10→0%.** Sub-pillar weight 4→5%.
+
+## Key Findings — Where Tests Reinforced
+
+### MomentumRanking: Both 🟢 STRONG
+- Momentum12M: +35.4% 12w spread, 100% mono, 73% Q1 hit rate — **single best leaf**
+- Rolling: 🟢 STRONG, +11.73% excess 30d, 62.5% hit rate
+- **Decision: Momentum12M 50→55%, sub-pillar 45→55% of RelativePositioning.**
+
+### CapitalEfficiency: Both 🔴 WEAK
+- ReceivablesTurnover: -23% 12w. RdToRevenue: -16% 12w. Both were carrying 90% of weight.
+- Rolling: dead last (-6.60% excess 30d)
+- **Decision: Both → 0.00. FcfMarginSlope8Q → 0.55, SbcAdjustedFcfMargin → 0.45.** Sub-pillar 10→5%.
+
+### InsiderPosition level: Both 🔴 WEAK
+- InsiderConsensus90D: -2.5% 12w. All other level leaves: noise.
+- Rolling: -4.90% excess 30d
+- **Decision: Keep sub-pillar at 2%.** Insider *delta* signals are positive (captured in SM.InsiderMomentum).
+
+## New Discoveries (Quintile Only)
+
+### SmartScore — Hidden Gem
+- 100% monotonicity at 4w, 8w, AND 12w — the most reliable leaf in the engine
+- +15.4% 12w spread, 61.8% Q1 hit rate
+- Was at **zero weight** while all AI scores (which were weighted) scored -13.5%
+- **Decision: SmartScore 0→55% of CompositeScores. All AI scores → 0.00.**
+
+### Static Profitability Ratios — All Toxic
+- GrossProfitMargin: -22% 12w. ROE: -18%. ROA: -19%. ROIC: -20%. FreeCashFlowYield: -17%.
+- These are priced-in signals — high profitability = already expensive = lower future returns.
+- **Decision: All static profitability ratios → 0.00.**
+
+### EDGAR Trend Leaves — Strongest Delta Signals
+- SgaToRevenueTrend: +18.1% 12w delta (100% mono) — #1 delta signal in engine
+- GrossMarginTrend: +14.8% 12w delta (75% mono)
+- FcfMarginSlope8Q: +14.3% 12w delta (75% mono)
+- NetMarginSlope8Q: +13.7% 12w delta (75% mono)
+- EpsCurveShape: +12.5% 12w delta (100% mono)
+- **Decision: These 4+1 leaves go from 10% combined → 87% of Profitability.** Sub-pillar 30→35%.
+
+### EarningsYield — Value Trap
+- -12.2% 12w, 25% mono. High earnings yield = cheap for a reason.
+- ForwardPeAttractiveness: -8.8% 12w, 0% mono.
+- **Decision: Both → 0.00.** PegRatio (19.7% 12w) and EvToEbitda (6.6%) get the freed weight.
+
+### MediaBullishRatio — Time Decay Signal
+- Level: #1 at 4w (+19.1%), #1 at 8w (+32.7%), but 12w delta flips to -14.5%
+- Bullish media predicts short-term momentum but mean-reverts long-term
+- **Decision: High weight as level signal, gem boost added. Future: surface in stock narrative.**
+- **TODO:** When MediaBullishRatio scores >80/100, add narrative line: "Strong bullish media sentiment — historically a powerful 4-8 week predictor. Note: tends to mean-revert after 12 weeks."
+
+## ProfitabilityMomentum Delta Leaves — Deferred
+
+The top 4 delta signals (SgaToRevenueTrend, GrossMarginTrend, FcfMarginSlope8Q, NetMarginSlope8Q) show +14-18% 12w spreads when measured as week-over-week changes in their scored values. Creating dedicated delta leaves would require passing prior `StockScoreHistory` breakdowns into the scoring engine (Option 1 — rejected: too much coupling) or computing raw-metric deltas in `EdgarMetrics` (Option 2 — not equivalent because sigmoid compression changes the delta distribution).
+
+**Current approach:** Boost these leaves heavily as level signals (which already score +9-19% 12w level spreads). The level signal captures "is this company on an improving margin trajectory?" which is the same fundamental insight.
+
+**Future investigation:** Run a targeted leaf backtest filtering to filing-week-only observations to understand whether the delta signal is concentrated on EDGAR filing dates. If so, a filing-event leaf could be more appropriate than a continuous delta mechanism.
+
+## Complete Weight Change Summary
+
+### Leaves set to zero (15 leaves)
+GrossProfitMargin, EbitdaMargin, EbitMargin, ReturnOnEquity, ReturnOnAssets, ReturnOnInvestedCapital, ReturnOnCapitalEmployed, FreeCashFlowYield, ReceivablesTurnover, RdToRevenue, EarningsYield, ForwardPeAttractiveness, PriceToBook, NewsBuzzRatio, all 4 AI scores (AiScore, AiFinancialScore, AiTechnicalScore, AiValuationScore)
+
+### Leaves significantly increased (10 leaves)
+SmartScore (0→55%), EpsCurveShape (3→21%), GrossMarginTrend (3→21%), SgaToRevenueTrend (2→21%), NetMarginSlope8Q (2→24%), MediaBullishRatio (16→40%), PegRatio (30→50%), Momentum12M (50→55%), FcfMarginSlope8Q (5→55%), RevenueCagr5Y (5→25%)
+
+### Sub-pillar weight changes
+| Sub-pillar | Before | After | Direction |
+|---|---|---|---|
+| Foundation.Profitability | 0.30 | 0.35 | ↑ EDGAR trends |
+| Foundation.CapitalEfficiency | 0.10 | 0.05 | ↓ Toxic leaves zeroed |
+| Foundation.RevenueStability | 0.35 | 0.30 | ↓ Moderate trim |
+| Foundation.ShareholderReturns | 0.10 | 0.15 | ↑ BuybackPresence, DivGrowth |
+| CurrentSignal.CompositeScores | 0.03 | 0.08 | ↑ SmartScore 100% mono |
+| CurrentSignal.InvestorCrowd | 0.05 | 0.00 | ✖ All leaves inverse |
+| CurrentSignal.NewsSentiment | 0.04 | 0.05 | ↑ MediaBullishRatio |
+| CurrentSignal.Valuation | 0.14 | 0.10 | ↓ EarningsYield toxic |
+| CurrentSignal.EarningsPower | 0.25 | 0.27 | ↑ Freed from InvestorCrowd |
+| CurrentSignal.TechnicalPosition | 0.10 | 0.11 | ↑ Small boost |
+| SignalMomentum.EarningsMomentum | 0.16 | 0.20 | ↑ RevenueGrowthAccel6Q |
+| SignalMomentum.InsiderMomentum | 0.03 | 0.05 | ↑ Delta signals positive |
+| SignalMomentum.InstitutionalMomentum | 0.04 | 0.05 | ↑ ShareAccumAccel |
+| SignalMomentum.ValuationMomentum | 0.09 | 0.04 | ↓ Not validated |
+| RelativePositioning.MomentumRanking | 0.45 | 0.55 | ↑ Best sub-pillar |
+| RelativePositioning.RiskPosition | 0.20 | 0.10 | ↓ Beta/Vol toxic |
+
+### Gem Boost changes
+- **Removed:** InvestorHolding (leaf zeroed)
+- **Added:** SmartScore (0.35, Tier 1), MediaBullishRatio (0.30, Tier 2), EpsCurveShape (0.22, Tier 3), GrossMarginTrend (0.20, Tier 4), NetMarginSlope8Q (0.20, Tier 4)
+
 ## Next Steps
 
-1. **Wait for more data** — re-run backtests after 8+ weekly periods to validate
-2. **Validate EDGAR signals** — the 11 new leaves are at low weight; backtest to determine which deserve more
-3. **Wire ScoreVelocity** — once daily snapshots have enough history
-4. **Monitor post-peak fix** — verify the momentum exhaustion gate is catching the right stocks
-5. **Re-evaluate at 12 weeks** — enough data to be statistically meaningful
+1. **Re-run rolling backtest** — validate that v2 weights improve overall grades
+2. **Re-run leaf backtest** — verify no regressions from weight changes
+3. **ProfitabilityMomentum investigation** — filing-week-only leaf backtest to understand delta signal timing
+4. **MediaBullishRatio narrative** — surface time-decay insight in stock detail page
+5. **Monitor at 16+ weeks** — enough data for statistical significance on new weight distribution

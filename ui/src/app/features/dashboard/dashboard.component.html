@@ -6,7 +6,7 @@
     <!-- Conviction Pick -->
     <mat-card class="stat-card stat-card--conviction-pick"
               [class.clickable]="convictionPick()"
-              (click)="convictionPick() && navigate(convictionPick()!.symbol)">
+              (click)="convictionPick() && navigate(convictionPick()!.symbol, $event)">
       <div class="sc-accent sc-accent--conviction"></div>
       <div class="sc-header">
         <mat-icon class="sc-icon">workspace_premium</mat-icon>
@@ -299,7 +299,7 @@
 
             <tr mat-header-row *matHeaderRowDef="portfolioColumns"></tr>
             <tr mat-row *matRowDef="let row; columns: portfolioColumns;"
-                class="data-row" (click)="navigate(row.symbol)"></tr>
+                class="data-row" (click)="navigate(row.symbol, $event)"></tr>
           </table>
           </div>
         }
@@ -337,7 +337,7 @@
             </div>
             <div class="cmd-grid">
               @for (card of commandCards(); track card.stock.symbol) {
-                <div class="cmd-card" (click)="navigate(card.stock.symbol)">
+                <div class="cmd-card" (click)="navigate(card.stock.symbol, $event)">
 
                   <div class="cmd-card__top">
                     <div class="cmd-card__header">
@@ -509,7 +509,7 @@
                             matTooltipClass="multiline-tooltip"
                             (mouseenter)="onDotEnter(dot)"
                             (mouseleave)="onDotLeave()"
-                            (click)="navigate(dot.stock.symbol)" />
+                            (click)="navigate(dot.stock.symbol, $event)" />
                     <!-- Insider badge (suggestion 6) -->
                     @if (dot.insiderBadge) {
                       <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
@@ -532,7 +532,7 @@
                             matTooltipClass="multiline-tooltip"
                             (mouseenter)="onDotEnter(dot)"
                             (mouseleave)="onDotLeave()"
-                            (click)="navigate(dot.stock.symbol)" />
+                            (click)="navigate(dot.stock.symbol, $event)" />
                     @if (dot.insiderBadge) {
                       <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
                             class="matrix-insider-badge">+</text>
@@ -620,7 +620,7 @@
                                   ? (p.priceTarget - cp) / cp
                                   : (stock?.analystUpsidePercent ?? null);
                                 @let ptRaise = p.previousPriceTarget == null || p.priceTarget == null || p.priceTarget >= p.previousPriceTarget;
-                                <div class="cmd-card" (click)="navigate(p.symbol)">
+                                <div class="cmd-card" (click)="navigate(p.symbol, $event)">
 
                                   <div class="cmd-card__top">
                                     <div class="cmd-card__header">
@@ -741,7 +741,7 @@
                 </thead>
                 <tbody>
                   @for (s of mlLeaderboard(); track s.symbol; let i = $index) {
-                    <tr class="top50-row" (click)="navigate(s.symbol)">
+                    <tr class="top50-row" (click)="navigate(s.symbol, $event)">
                       <td class="num-col rank-col">{{ i + 1 }}</td>
                       <td class="symbol-col">{{ s.symbol }}</td>
                       <td class="name-col">{{ s.name }}</td>
