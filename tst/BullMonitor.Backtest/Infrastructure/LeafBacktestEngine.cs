@@ -272,8 +272,26 @@ internal sealed class LeafBacktestEngine(LeafBacktestQueryService QueryService)
         var q1Hits = 0;
         var q1Count = 0;
 
+        // Decile analysis (top 10% / bottom 10%)
+        var decileSize = valid.Count / 10;
+        var d1Hits = 0;
+        var d1Count = 0;
+        double? d1Return = null;
+        double? d10Return = null;
+
         var allReturns = valid.Select(returnSelector).OrderBy(r => r).ToList();
         var medianReturn = allReturns[allReturns.Count / 2];
+
+        if (decileSize > 0)
+        {
+            var d1Slice = valid.GetRange(valid.Count - decileSize, decileSize);
+            d1Return = d1Slice.Average(returnSelector);
+            d1Count = d1Slice.Count;
+            d1Hits = d1Slice.Count(p => returnSelector(p) > medianReturn);
+
+            var d10Slice = valid.GetRange(0, decileSize);
+            d10Return = d10Slice.Average(returnSelector);
+        }
 
         for (var q = 0; q < 5; q++)
         {
@@ -320,6 +338,10 @@ internal sealed class LeafBacktestEngine(LeafBacktestQueryService QueryService)
             Monotonicity: totalPairs > 0 ? (double)correctPairs / totalPairs : 0,
             Q1HitRate: q1Count > 0 ? (double)q1Hits / q1Count : null,
             QuintileReturns: quintileReturns,
+            D1ExcessReturn: d1Return,
+            D10ExcessReturn: d10Return,
+            D1Spread: d1Return.HasValue && d10Return.HasValue ? d1Return - d10Return : null,
+            D1HitRate: d1Count > 0 ? (double)d1Hits / d1Count : null,
             HorizonWeeks: horizonWeeks);
     }
 }

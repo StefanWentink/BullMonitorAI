@@ -662,6 +662,536 @@ internal sealed class StockAnalysisService(
         return Task.FromResult<List<MlLeaderboardEntry>>([]);
     }
 
+    public async Task<List<StockAnalystConviction>> GetAnalystConviction(
+        int topN,
+        CancellationToken cancellationToken)
+    {
+        topN = Math.Clamp(topN, 5, 100);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // Scoring window: last 4 Mondays
+        var mondays = GetLastFourMondays(today);
+        var scoringCutoff = mondays[^1]; // oldest Monday in the 4-week window
+        var historyCutoff = today.AddMonths(-6); // 6 months for detecting prior ratings
+
+        // Load all qualifying analyst ratings from last 6 months
+        var allRatings = await Query.GetQualifyingAnalystRatings(
+            historyCutoff, 0.50, 0.20, cancellationToken);
+
+        if (allRatings.Count == 0)
+            return [];
+
+        // Collect price requests for all rating dates + today for each stock
+        var priceRequests = allRatings
+            .Select(r => (r.StockId, r.RatingDate))
+            .Distinct()
+            .ToList();
+
+        var stockIds = allRatings.Select(r => r.StockId).Distinct().ToList();
+        priceRequests.AddRange(stockIds.Select(id => (id, today)));
+
+        var prices = await Query.GetPricesNearDates(priceRequests, cancellationToken);
+
+        // Load recent price history (90 days) for sparklines — use the price service
+        var priceHistoryByStock = new Dictionary<int, List<PricePoint>>();
+        foreach (var stockId in stockIds)
+        {
+            var recentPrices = await PriceService.GetRecentForStock(stockId, 90, cancellationToken);
+            if (recentPrices.Count > 0)
+            {
+                // Sample weekly (every 5th trading day) to keep payload small
+                priceHistoryByStock[stockId] = recentPrices
+                    .Where((_, i) => i % 5 == 0 || i == recentPrices.Count - 1)
+                    .Select(p => new PricePoint(p.Date, p.Close))
+                    .Reverse()
+                    .ToList();
+            }
+        }
+
+        // Group ratings by stock
+        var ratingsByStock = allRatings
+            .GroupBy(r => r.StockId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.RatingDate).ToList());
+
+        // Load latest score history for each stock
+        var scoreHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(stockIds, cancellationToken);
+
+        // Determine "star analysts": analysts covering ≥5 different stocks with quality ≥75
+        var starAnalysts = allRatings
+            .Where(r => r.SuccessRate.HasValue && r.AvgReturn.HasValue)
+            .GroupBy(r => r.AnalystName)
+            .Where(g =>
+            {
+                var distinctStocks = g.Select(r => r.StockId).Distinct().Count();
+                if (distinctStocks < 5) return false;
+                var latest = g.OrderByDescending(r => r.RatingDate).First();
+                var quality = StockScoringEngine.ComputeAnalystQualityScore(latest.SuccessRate, latest.AvgReturn);
+                return quality >= 75;
+            })
+            .Select(g => g.Key)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var results = new List<StockAnalystConviction>();
+
+        foreach (var (stockId, stockRatings) in ratingsByStock)
+        {
+            var first = stockRatings[0];
+
+            // Current price
+            var currentPrice = prices.GetValueOrDefault((stockId, today));
+            if (currentPrice == 0)
+                currentPrice = stockRatings
+                    .Select(r => prices.GetValueOrDefault((r.StockId, r.RatingDate)))
+                    .FirstOrDefault(p => p > 0);
+
+            // Split into in-window and pre-window
+            var inWindowRatings = stockRatings.Where(r => r.RatingDate >= scoringCutoff).ToList();
+
+            if (inWindowRatings.Count == 0)
+                continue;
+
+            // Group by analyst
+            var analystGroups = inWindowRatings
+                .GroupBy(r => r.AnalystName)
+                .ToList();
+
+            var analystCards = new List<AnalystConvictionCard>();
+            var upgradeCount = 0;
+            var ptRaiseCount = 0;
+            var ptUpsides = new List<double>();
+
+            foreach (var analystGroup in analystGroups)
+            {
+                var analystName = analystGroup.Key;
+                var analystInWindow = analystGroup.OrderByDescending(r => r.RatingDate).ToList();
+                var latestRating = analystInWindow[0];
+                var qualityScore = StockScoringEngine.ComputeAnalystQualityScore(latestRating.SuccessRate, latestRating.AvgReturn);
+
+                // Find last prior rating (before window) for context
+                var priorRating = stockRatings
+                    .Where(r => r.AnalystName == analystName && r.RatingDate < scoringCutoff)
+                    .OrderByDescending(r => r.RatingDate)
+                    .Take(1)
+                    .ToList();
+
+                var iterations = new List<AnalystConvictionRating>();
+                var analystContribution = 0.0;
+
+                // Only the latest rating per analyst contributes to the score;
+                // older in-window ratings are shown for context but don't score.
+                var isLatest = true;
+                foreach (var rating in analystInWindow)
+                {
+                    var recencyWeight = isLatest ? ComputeExponentialRecencyWeight(rating.RatingDate, today) : 0.0;
+                    var priceAtRating = prices.GetValueOrDefault((stockId, rating.RatingDate));
+
+                    // 1. Price target upside (0–30 pts)
+                    // For scoring, measure PT upside against CURRENT price (what's the upside now?).
+                    // Historical priceAtRating is shown for context only.
+                    var ptUpsidePoints = 0.0;
+                    if (isLatest && rating.PriceTarget.HasValue && currentPrice > 0)
+                    {
+                        var upside = (double)(rating.PriceTarget.Value - currentPrice) / (double)currentPrice;
+                        ptUpsidePoints = Math.Clamp(upside, -0.5, 1) * 30.0;
+                        if (upside > 0) ptUpsides.Add(upside * 100.0);
+                    }
+
+                    // 2. Recommendation quality (-20 to +25 pts)
+                    var recPoints = ScoreRecommendation(rating.NewRating);
+
+                    // 3. Rating shift (0–20 pts) — compare to previous iteration
+                    var shiftPoints = 0.0;
+                    var previousIteration = analystInWindow
+                        .Where(r => r.RatingDate < rating.RatingDate)
+                        .OrderByDescending(r => r.RatingDate)
+                        .Take(1)
+                        .FirstOrDefault();
+
+                    // If no previous in-window, use the prior context rating
+                    var previousForShift = previousIteration != default
+                        ? previousIteration
+                        : priorRating.Count > 0 ? priorRating[0] : default;
+
+                    if (previousForShift != default && isLatest)
+                    {
+                        shiftPoints = ScoreRatingShift(previousForShift.NewRating, rating.NewRating);
+
+                        // Only count as upgrade when the rating level actually improved
+                        // (hold→buy, sell→buy, sell→hold) — not reiterations (buy→buy)
+                        var prevLevel = RatingLevel(previousForShift.NewRating);
+                        var newLevel = RatingLevel(rating.NewRating);
+                        if (newLevel < prevLevel)
+                            upgradeCount++;
+
+                        // PT raise detection
+                        if (rating.PriceTarget.HasValue && previousForShift.PriceTarget.HasValue
+                            && rating.PriceTarget > previousForShift.PriceTarget)
+                        {
+                            ptRaiseCount++;
+                        }
+
+                        // Price-collapse penalty: if stock price dropped >30% since prior rating,
+                        // a reiterate/buy is much less meaningful — penalise proportionally.
+                        var priceAtPrior = prices.GetValueOrDefault((stockId, previousForShift.RatingDate));
+                        if (priceAtPrior > 0 && priceAtRating > 0)
+                        {
+                            var priceChange = (double)(priceAtRating - priceAtPrior) / (double)priceAtPrior;
+                            if (priceChange < -0.30)
+                            {
+                                // e.g. -50% drop → penalty of -15, -70% → -21 (scales with severity)
+                                var collapsePenalty = Math.Abs(priceChange) * 30.0;
+                                shiftPoints -= collapsePenalty;
+                            }
+                        }
+                    }
+
+                    var rawContribution = isLatest ? ptUpsidePoints + recPoints + shiftPoints : 0.0;
+                    var qualityFactor = qualityScore / 30.0;
+                    var weightedContribution = rawContribution * recencyWeight * qualityFactor;
+                    analystContribution += weightedContribution;
+
+                    iterations.Add(new AnalystConvictionRating
+                    {
+                        RatingDate = rating.RatingDate,
+                        NewRating = rating.NewRating,
+                        Action = rating.Action,
+                        PriceTarget = rating.PriceTarget,
+                        PreviousPriceTarget = rating.PreviousPriceTarget,
+                        RecencyWeight = isLatest ? recencyWeight : null,
+                        PriceTargetUpsidePoints = isLatest ? Math.Round(ptUpsidePoints, 1) : 0,
+                        RecommendationPoints = isLatest ? recPoints : 0,
+                        RatingShiftPoints = isLatest ? shiftPoints : 0,
+                        TotalWeightedContribution = Math.Round(weightedContribution, 1),
+                        PriceAtRating = priceAtRating > 0 ? priceAtRating : null,
+                        IsPriorContext = !isLatest,
+                    });
+
+                    isLatest = false;
+                }
+
+                // Add prior context row if available
+                if (priorRating.Count > 0)
+                {
+                    var prior = priorRating[0];
+                    var priceAtPrior = prices.GetValueOrDefault((stockId, prior.RatingDate));
+                    iterations.Add(new AnalystConvictionRating
+                    {
+                        RatingDate = prior.RatingDate,
+                        NewRating = prior.NewRating,
+                        Action = prior.Action,
+                        PriceTarget = prior.PriceTarget,
+                        PreviousPriceTarget = prior.PreviousPriceTarget,
+                        RecencyWeight = null,
+                        PriceTargetUpsidePoints = 0,
+                        RecommendationPoints = 0,
+                        RatingShiftPoints = 0,
+                        TotalWeightedContribution = 0,
+                        PriceAtRating = priceAtPrior > 0 ? priceAtPrior : null,
+                        IsPriorContext = true,
+                    });
+                }
+
+                analystCards.Add(new AnalystConvictionCard
+                {
+                    AnalystName = analystName,
+                    AnalystFirm = latestRating.AnalystFirm,
+                    SuccessRate = latestRating.SuccessRate,
+                    AvgReturn = latestRating.AvgReturn,
+                    QualityScore = qualityScore,
+                    Iterations = iterations,
+                    TotalContribution = Math.Round(analystContribution, 1),
+                });
+            }
+
+            var uniqueAnalysts = analystCards.Count;
+
+            // Quality-weighted aggregation: strongest predictors carry more weight.
+            // Top analyst gets 3x weight, runner-up 2x, rest 1x.
+            var orderedByQuality = analystCards.OrderByDescending(a => a.QualityScore).ToList();
+            var qualityWeightedScore = 0.0;
+            var totalWeight = 0.0;
+            for (var i = 0; i < orderedByQuality.Count; i++)
+            {
+                var multiplier = i switch { 0 => 3.0, 1 => 2.0, _ => 1.0 };
+                qualityWeightedScore += orderedByQuality[i].TotalContribution * multiplier;
+                totalWeight += multiplier;
+            }
+
+            var avgScore = totalWeight > 0 ? qualityWeightedScore / totalWeight : 0;
+            var coverageMultiplier = ComputeCoverageMultiplier(uniqueAnalysts);
+            var finalScore = Math.Min(100.0, Math.Max(0, avgScore * coverageMultiplier));
+
+            // Penny stock penalty: stocks below $10 get a 40% reduction
+            if (currentPrice is > 0 and < 10m)
+                finalScore *= 0.6;
+
+            var hasStarAnalyst = analystCards.Any(a => starAnalysts.Contains(a.AnalystName));
+            var overallScore = scoreHistory.TryGetValue(stockId, out var sh) ? sh.FinalScore : null;
+
+            results.Add(new StockAnalystConviction
+            {
+                StockId = stockId,
+                Symbol = first.Symbol,
+                Name = first.Name,
+                ConvictionScore = Math.Round(finalScore, 1),
+                OverallScore = overallScore.HasValue ? Math.Round(overallScore.Value, 1) : null,
+                HasStarAnalyst = hasStarAnalyst,
+                QualifyingAnalystCount = uniqueAnalysts,
+                AvgPriceTargetUpsidePercent = ptUpsides.Count > 0 ? Math.Round(ptUpsides.Average(), 1) : null,
+                UpgradeCount = upgradeCount,
+                PriceTargetRaiseCount = ptRaiseCount,
+                CurrentPrice = currentPrice > 0 ? currentPrice : null,
+                Analysts = analystCards.OrderByDescending(a => a.TotalContribution).ToList(),
+                PriceHistory = priceHistoryByStock.GetValueOrDefault(stockId) ?? [],
+            });
+        }
+
+        return results
+            .Where(r => r.ConvictionScore > 0)
+            .OrderByDescending(r => r.ConvictionScore)
+            .Take(topN)
+            .ToList();
+    }
+
+    public async Task<List<RankingMomentumEntry>> GetRankingMomentum(
+        int topN,
+        CancellationToken cancellationToken)
+    {
+        topN = Math.Clamp(topN, 5, 200);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // 5 Mondays: weeks 0–3 for scoring, week 4 for prior-context delta detection
+        var mondays = GetLastFiveMondays(today);
+
+        var snapshots = await Query.GetWeeklyRankingSnapshots(mondays, cancellationToken);
+
+        // Get SPY price for relative return
+        var spyPrices = await PriceService.GetRecentBySymbol("SPY", 30, cancellationToken);
+        var spyLatest = spyPrices.FirstOrDefault()?.Close;
+        var spy4wAgo = spyPrices.LastOrDefault(p => p.Date <= mondays[3].AddDays(3))?.Close;
+        double? spyReturn = spyLatest.HasValue && spy4wAgo.HasValue && spy4wAgo > 0
+            ? (double)((spyLatest.Value - spy4wAgo.Value) / spy4wAgo.Value) * 100
+            : null;
+
+        // Group by stock
+        var byStock = snapshots
+            .GroupBy(s => s.StockId)
+            .ToList();
+
+        // Load latest score history for overall score display
+        var momentumStockIds = byStock.Select(g => g.Key).ToList();
+        var momentumScoreHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(momentumStockIds, cancellationToken);
+
+        var results = new List<RankingMomentumEntry>();
+
+        foreach (var group in byStock)
+        {
+            var stockId = group.Key;
+            var first = group.First();
+
+            // Build weekly arrays (index 0 = most recent Monday)
+            var tipRanksScores = new int?[5];
+            var zacksRanks = new byte?[5];
+            var prices = new decimal?[5];
+
+            for (var i = 0; i < mondays.Count; i++)
+            {
+                var row = group.FirstOrDefault(r => r.WeekDate == mondays[i]);
+                if (row != default)
+                {
+                    tipRanksScores[i] = row.SmartScore;
+                    zacksRanks[i] = row.ZacksRank;
+                    prices[i] = row.Price;
+                }
+            }
+
+            // Need at least the current week data
+            if (tipRanksScores[0] is null && zacksRanks[0] is null) continue;
+
+            // ─── TipRanks component (0–40): SmartScore is 1–10, higher=better ───
+            // Normalise: (score - 1) / 9 * 40
+            var tipCurrent = tipRanksScores[0];
+            var tipComponent = tipCurrent.HasValue ? (tipCurrent.Value - 1.0) / 9.0 * 40.0 : 0.0;
+
+            // ─── Zacks component (0–40): Zacks rank is 1–5, lower=better ───
+            // Each Zacks step = 1.2 TipRanks steps. Normalise: (5 - rank) / 4 * 40
+            var zacksCurrent = zacksRanks[0];
+            var zacksComponent = zacksCurrent.HasValue ? (5.0 - zacksCurrent.Value) / 4.0 * 40.0 : 0.0;
+
+            // ─── Delta component (up to ±30): rank changes with recency weighting ───
+            // Week-over-week deltas, more recent = more weight
+            // Weights: w0→w1 = 4, w1→w2 = 2, w2→w3 = 1
+            var deltaComponent = 0.0;
+            double[] deltaWeights = [4.0, 2.0, 1.0];
+
+            for (var i = 0; i < 3; i++)
+            {
+                // TipRanks delta (rising is positive)
+                if (tipRanksScores[i].HasValue && tipRanksScores[i + 1].HasValue)
+                {
+                    var tipDelta = tipRanksScores[i].Value - tipRanksScores[i + 1].Value;
+                    // Penalise drops harder (1.5× penalty)
+                    var tipContrib = tipDelta >= 0 ? tipDelta * 2.0 : tipDelta * 3.0;
+                    deltaComponent += tipContrib * deltaWeights[i];
+                }
+
+                // Zacks delta (lower rank = better, so improvement is negative delta)
+                if (zacksRanks[i].HasValue && zacksRanks[i + 1].HasValue)
+                {
+                    var zacksDelta = zacksRanks[i + 1].Value - zacksRanks[i].Value; // positive when improving
+                    // Each Zacks step = 1.2 TipRanks steps
+                    var zacksContrib = zacksDelta >= 0 ? zacksDelta * 2.4 : zacksDelta * 3.6;
+                    deltaComponent += zacksContrib * deltaWeights[i];
+                }
+            }
+
+            // Check the "unless 5th week was higher than 4th" rule:
+            // If week4 (prior context) was better than week3, a rise from week3→week2 is less meaningful
+            if (tipRanksScores[4].HasValue && tipRanksScores[3].HasValue
+                && tipRanksScores[4].Value > tipRanksScores[3].Value)
+            {
+                // Dampen the oldest delta since we're just recovering, not truly rising
+                deltaComponent *= 0.7;
+            }
+
+            // Clamp to ±30
+            deltaComponent = Math.Clamp(deltaComponent, -30, 30);
+
+            // ─── Price component (-20 to +20): relative to market ───
+            var priceComponent = 0.0;
+            // Use the most recent available price (fall back from week 0 → 1 → 2)
+            var latestPrice = prices[0] ?? prices[1] ?? prices[2];
+            var basePrice = prices[3] ?? prices[4];
+            if (latestPrice.HasValue && basePrice.HasValue && basePrice.Value > 0)
+            {
+                var stockReturn = (double)((latestPrice.Value - basePrice.Value) / basePrice.Value) * 100;
+                var relativeReturn = spyReturn.HasValue ? stockReturn - spyReturn.Value : stockReturn;
+                // Scale: ±10% relative → ±20 points
+                priceComponent = Math.Clamp(relativeReturn * 2.0, -20, 20);
+            }
+
+            var priceReturn = latestPrice.HasValue && basePrice.HasValue && basePrice.Value > 0
+                ? (double)((latestPrice.Value - basePrice.Value) / basePrice.Value) * 100
+                : (double?)null;
+
+            var relReturn = priceReturn.HasValue && spyReturn.HasValue
+                ? priceReturn.Value - spyReturn.Value
+                : priceReturn;
+
+            // ─── Composite score ───
+            // Max theoretical: 40 + 40 + 30 + 20 = 130 → normalise to 0–100
+            var rawScore = tipComponent + zacksComponent + deltaComponent + priceComponent;
+            var finalScore = Math.Clamp(rawScore / 1.3, 0, 100);
+
+            results.Add(new RankingMomentumEntry
+            {
+                StockId = stockId,
+                Symbol = first.Symbol,
+                Name = first.Name,
+                Sector = first.Sector,
+                CurrentPrice = latestPrice,
+                OverallScore = momentumScoreHistory.TryGetValue(stockId, out var msh) ? msh.FinalScore : null,
+                MomentumScore = Math.Round(finalScore, 1),
+                TipRanksScores = tipRanksScores[..4],
+                ZacksRanks = zacksRanks[..4],
+                PriceReturnPercent = priceReturn.HasValue ? Math.Round(priceReturn.Value, 1) : null,
+                MarketReturnPercent = spyReturn.HasValue ? Math.Round(spyReturn.Value, 1) : null,
+                RelativeReturnPercent = relReturn.HasValue ? Math.Round(relReturn.Value, 1) : null,
+                TipRanksComponent = Math.Round(tipComponent, 1),
+                ZacksComponent = Math.Round(zacksComponent, 1),
+                DeltaComponent = Math.Round(deltaComponent, 1),
+                PriceComponent = Math.Round(priceComponent, 1),
+            });
+        }
+
+        return results
+            .OrderByDescending(r => r.MomentumScore)
+            .Take(topN)
+            .ToList();
+    }
+
+    /// <summary>Returns the last 5 Mondays (index 0 = most recent, 4 = 5 weeks ago).</summary>
+    private static List<DateOnly> GetLastFiveMondays(DateOnly today)
+    {
+        var daysFromMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
+        var latestMonday = today.AddDays(-daysFromMonday);
+        return [latestMonday, latestMonday.AddDays(-7), latestMonday.AddDays(-14), latestMonday.AddDays(-21), latestMonday.AddDays(-28)];
+    }
+
+    /// <summary>Returns the last 4 Mondays up to and including today (if today is Monday).</summary>
+    private static List<DateOnly> GetLastFourMondays(DateOnly today)
+    {
+        var daysFromMonday = ((int)today.DayOfWeek - 1 + 7) % 7;
+        var latestMonday = today.AddDays(-daysFromMonday);
+        return [latestMonday, latestMonday.AddDays(-7), latestMonday.AddDays(-14), latestMonday.AddDays(-21)];
+    }
+
+    /// <summary>
+    /// Coverage multiplier rewarding stocks covered by multiple independent qualifying analysts.
+    /// 1 analyst = 1.0× (no bonus), 2 = 1.25×, 3 = 1.35×, 4 = 1.40×, 5+ flattens via log curve.
+    /// </summary>
+    private static double ComputeCoverageMultiplier(int analystCount)
+    {
+        if (analystCount <= 1) return 1.0;
+        // Diminishing bonus: 0.25 for 2nd analyst, then decreasing increments
+        // Uses 1 + 0.25 * (1 - e^(-0.7*(n-1))) which gives ~1.25/1.35/1.40/1.42/1.43...
+        var bonus = 0.45 * (1.0 - Math.Exp(-0.7 * (analystCount - 1)));
+        return 1.0 + bonus;
+    }
+
+    /// <summary>
+    /// Exponential decay with half-life of 10 days.
+    /// Today = 1.0, 7 days ago ≈ 0.61, 14 days ago ≈ 0.38, 21 days ago ≈ 0.23, 28 days ago ≈ 0.14.
+    /// Provides smooth gradual reduction rather than hard weekly steps.
+    /// </summary>
+    private static double ComputeExponentialRecencyWeight(DateOnly ratingDate, DateOnly today)
+    {
+        const double halfLifeDays = 10.0;
+        var daysAgo = today.DayNumber - ratingDate.DayNumber;
+        if (daysAgo <= 0) return 1.0;
+        return Math.Pow(0.5, daysAgo / halfLifeDays);
+    }
+
+    private static double ScoreRecommendation(string rating)
+    {
+        var lower = rating.ToLowerInvariant();
+        if (lower.Contains("strong buy")) return 25;
+        if (lower.Contains("buy") || lower.Contains("outperform") || lower.Contains("overweight")) return 20;
+        if (lower.Contains("hold") || lower.Contains("neutral") || lower.Contains("equal") || lower.Contains("market perform")) return -5;
+        if (lower.Contains("sell") || lower.Contains("underperform") || lower.Contains("underweight")) return -20;
+        return 0;
+    }
+
+    private static double ScoreRatingShift(string previousRating, string newRating)
+    {
+        var prevLevel = RatingLevel(previousRating);
+        var newLevel = RatingLevel(newRating);
+
+        return (prevLevel, newLevel) switch
+        {
+            (3, 1) => 20,  // sell → buy (excellent)
+            (2, 1) => 15,  // hold → buy (very good)
+            (3, 2) => 5,   // sell → hold (small improvement)
+            (1, 1) => 5,   // reiterate buy
+            (1, 2) => -15, // buy → hold (downgrade — bad signal)
+            (1, 3) => -25, // buy → sell (downgrade — awful)
+            (2, 3) => -15, // hold → sell (deteriorating)
+            _ => 0,
+        };
+    }
+
+    /// <summary>
+    /// Maps a rating string to a numeric level: 1=buy, 2=hold, 3=sell.
+    /// </summary>
+    private static int RatingLevel(string rating)
+    {
+        var lower = rating.ToLowerInvariant();
+        if (lower.Contains("buy") || lower.Contains("outperform") || lower.Contains("overweight")) return 1;
+        if (lower.Contains("hold") || lower.Contains("neutral") || lower.Contains("equal") || lower.Contains("market perform")) return 2;
+        if (lower.Contains("sell") || lower.Contains("underperform") || lower.Contains("underweight")) return 3;
+        return 2;
+    }
+
+
     public async Task<ConvictionPickResult?> GetConvictionPick(CancellationToken cancellationToken)
     {
         // Pull candidates from the ranked-stocks cache (already sorted by OverallScore)
@@ -682,13 +1212,15 @@ internal sealed class StockAnalysisService(
             return null;
 
         // ML inference disabled (May 2026) — F1 ≈ 0 across all models.
-        // ConvictionPick now scores purely on engine dimensions + velocity + analyst conviction.
+        // ConvictionPick now scores purely on engine dimensions + velocity + analyst conviction + momentum.
         var (date, stalenessCutoff) = ResolveDates(null);
 
         var candidateIds = candidates.Select(c => c.StockId).ToList();
         var candidateDataTask = Query.GetActiveByIdsWithLatestData(candidateIds, date, stalenessCutoff, cancellationToken);
         var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        await Task.WhenAll(candidateDataTask, rsRatingsTask);
+        var analystConvictionTask = GetAnalystConviction(50, cancellationToken);
+        var rankingMomentumTask = GetRankingMomentum(100, cancellationToken);
+        await Task.WhenAll(candidateDataTask, rsRatingsTask, analystConvictionTask, rankingMomentumTask);
 
         var rsRatings = rsRatingsTask.Result;
         var candidateDataLookup = candidateDataTask.Result.ToDictionary(d => d.Stock.Id);
@@ -696,13 +1228,23 @@ internal sealed class StockAnalysisService(
             if (rsRatings.TryGetValue(data.Stock.Id, out var rs))
                 data.RsRating = rs;
 
+        // Build lookups for cross-metric scoring
+        var analystConvictionLookup = analystConvictionTask.Result.ToDictionary(a => a.StockId);
+        var momentumLookup = rankingMomentumTask.Result.ToDictionary(m => m.StockId);
+
         double BestConvictionScore(StockSummaryResult r)
         {
             var overall = r.Scores.EffectiveScore ?? 0;
             var analyst = r.Scores.AnalystConvictionScore ?? overall * 0.7;
             var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
             var velBonus = Math.Max(0, velocity) * 0.5;
-            return overall * 0.55 + analyst * 0.30 + velBonus;
+
+            // Bonus from Analyst Conviction tab score (0–100 → 0–10 bonus)
+            var acBonus = analystConvictionLookup.TryGetValue(r.StockId, out var ac) ? ac.ConvictionScore * 0.1 : 0;
+            // Bonus from Ranking Momentum tab score (0–100 → 0–10 bonus)
+            var rmBonus = momentumLookup.TryGetValue(r.StockId, out var rm) ? rm.MomentumScore * 0.1 : 0;
+
+            return overall * 0.50 + analyst * 0.25 + velBonus + acBonus + rmBonus;
         }
 
         double bestConviction = -1;
@@ -752,6 +1294,94 @@ internal sealed class StockAnalysisService(
             OpportunityScore: opportunityScore,
             AdjustedConvictionScore: adjustedConviction,
             ConvictionModifiers: modifiers);
+    }
+
+    public async Task<List<ConvictionLeaderEntry>> GetConvictionLeaders(int topN, CancellationToken cancellationToken)
+    {
+        topN = Math.Clamp(topN, 5, 50);
+
+        // Load all three data sources in parallel
+        var scoreHistoryTask = ScoreHistoryQuery.GetLatestPerStockAsync(cancellationToken: cancellationToken);
+        var analystConvictionTask = GetAnalystConviction(100, cancellationToken);
+        var rankingMomentumTask = GetRankingMomentum(200, cancellationToken);
+        await Task.WhenAll(scoreHistoryTask, analystConvictionTask, rankingMomentumTask);
+
+        var scoreHistory = scoreHistoryTask.Result;
+        var analystConviction = analystConvictionTask.Result.ToDictionary(a => a.StockId);
+        var rankingMomentum = rankingMomentumTask.Result.ToDictionary(m => m.StockId);
+
+        // Also load 7d velocity from score history
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var history7d = await ScoreHistoryQuery.GetClosestPastPerStockAsync(
+            today.AddDays(-7), searchWindowDays: 7, cancellationToken: cancellationToken);
+
+        // Candidates: must have OverallScore AND appear in at least one other list
+        var results = new List<ConvictionLeaderEntry>();
+
+        foreach (var (stockId, current) in scoreHistory)
+        {
+            if (current.FinalScore is not > 0) continue;
+
+            var hasAc = analystConviction.TryGetValue(stockId, out var ac);
+            var hasRm = rankingMomentum.TryGetValue(stockId, out var rm);
+
+            // Must appear in at least one of the two additional lists
+            if (!hasAc && !hasRm) continue;
+
+            var metricCount = 1 + (hasAc ? 1 : 0) + (hasRm ? 1 : 0);
+
+            // Weights: Overall 40%, AnalystConviction 30%, Momentum 20%, Velocity 10%
+            var overallNorm = current.FinalScore.Value;
+            var acNorm = hasAc ? ac!.ConvictionScore : 0;
+            var rmNorm = hasRm ? rm!.MomentumScore : 0;
+
+            // Velocity: delta from 7d ago
+            double velocity7d = 0;
+            if (history7d.TryGetValue(stockId, out var prior) && prior.FinalScore.HasValue)
+                velocity7d = current.FinalScore.Value - prior.FinalScore.Value;
+
+            var velBonus = Math.Clamp(velocity7d * 0.5, -5, 10);
+
+            var composite = overallNorm * 0.40
+                          + acNorm * 0.30
+                          + rmNorm * 0.20
+                          + velBonus;
+
+            // Star analyst bonus
+            if (hasAc && ac!.HasStarAnalyst)
+                composite *= 1.08;
+
+            // Penny stock penalty
+            var price = hasRm ? rm!.CurrentPrice : (hasAc ? ac!.CurrentPrice : null);
+            if (price is > 0 and < 10m)
+                composite *= 0.6;
+
+            // Get symbol/name from whichever source has it
+            var symbol = hasRm ? rm!.Symbol : ac!.Symbol;
+            var name = hasRm ? rm!.Name : ac!.Name;
+            var sector = hasRm ? rm!.Sector : null;
+
+            results.Add(new ConvictionLeaderEntry
+            {
+                StockId = stockId,
+                Symbol = symbol,
+                Name = name,
+                Sector = sector,
+                CurrentPrice = price,
+                CompositeScore = Math.Round(Math.Clamp(composite, 0, 100), 1),
+                OverallScore = Math.Round(overallNorm, 1),
+                AnalystConvictionScore = hasAc ? Math.Round(acNorm, 1) : null,
+                MomentumScore = hasRm ? Math.Round(rmNorm, 1) : null,
+                Velocity7d = velocity7d != 0 ? Math.Round(velocity7d, 1) : null,
+                HasStarAnalyst = hasAc && ac!.HasStarAnalyst,
+                MetricCount = metricCount,
+            });
+        }
+
+        return results
+            .OrderByDescending(r => r.CompositeScore)
+            .Take(topN)
+            .ToList();
     }
 
     private static string BuildProfileLabel(InvestmentProfile p) =>
@@ -942,7 +1572,7 @@ internal sealed class StockAnalysisService(
         StockAnalysisData data,
         Dictionary<int, Data.Abstractions.Entities.StockScoreHistory> history,
         double velocityThreshold,
-        List<(DateOnly Date, int Buy, int Hold, int Sell)> rawConsensusHistory,
+        List<(DateOnly Date, int StrongBuy, int Buy, int Hold, int Sell, int StrongSell)> rawConsensusHistory,
         List<Data.Abstractions.Entities.StockPrice> recentPrices,
         double? relativeReturn7d)
     {
@@ -1157,7 +1787,7 @@ internal sealed class StockAnalysisService(
     /// Returns at most 13 weekly points (≈ 90 days).
     /// </summary>
     private static IReadOnlyList<ConsensusHistoryPoint> BuildConsensusHistory(
-        List<(DateOnly Date, int Buy, int Hold, int Sell)> raw)
+        List<(DateOnly Date, int StrongBuy, int Buy, int Hold, int Sell, int StrongSell)> raw)
     {
         if (raw.Count == 0) return [];
 
@@ -1166,7 +1796,7 @@ internal sealed class StockAnalysisService(
             .Select(g =>
             {
                 var latest = g.OrderByDescending(r => r.Date).First();
-                return new ConsensusHistoryPoint(g.Key, latest.Buy, latest.Hold, latest.Sell);
+                return new ConsensusHistoryPoint(g.Key, latest.StrongBuy, latest.Buy, latest.Hold, latest.Sell, latest.StrongSell);
             })
             .OrderBy(p => p.WeekStart)
             .ToList();

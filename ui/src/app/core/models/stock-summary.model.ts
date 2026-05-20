@@ -115,6 +115,53 @@ export interface AnalystLeaderboardEntry {
   recentPicks: AnalystPickedStock[];
 }
 
+/** Shape returned by GET /api/analysis/analyst-conviction — per-stock analyst conviction scoring */
+export interface StockAnalystConviction {
+  stockId: number;
+  symbol: string;
+  name: string;
+  convictionScore: number;
+  overallScore: number | null;
+  hasStarAnalyst: boolean;
+  qualifyingAnalystCount: number;
+  avgPriceTargetUpsidePercent: number | null;
+  upgradeCount: number;
+  priceTargetRaiseCount: number;
+  currentPrice: number | null;
+  analysts: AnalystConvictionCard[];
+  priceHistory: PricePoint[];
+}
+
+export interface AnalystConvictionCard {
+  analystName: string;
+  analystFirm: string | null;
+  successRate: number | null;
+  avgReturn: number | null;
+  qualityScore: number;
+  iterations: AnalystConvictionRating[];
+  totalContribution: number;
+}
+
+export interface AnalystConvictionRating {
+  ratingDate: string;
+  newRating: string;
+  action: string | null;
+  priceTarget: number | null;
+  previousPriceTarget: number | null;
+  recencyWeight: number | null;
+  priceTargetUpsidePoints: number;
+  recommendationPoints: number;
+  ratingShiftPoints: number;
+  totalWeightedContribution: number;
+  priceAtRating: number | null;
+  isPriorContext: boolean;
+}
+
+export interface PricePoint {
+  date: string;
+  close: number;
+}
+
 /** Shape returned by GET /api/analysis/risers */
 export interface StockRiser {
   stockId: number;
@@ -209,4 +256,39 @@ export interface ConvictionPickResult {
   adjustedConvictionScore: number | null;
   /** Episodic bonus/penalty chips. Empty in legacy path. */
   convictionModifiers: ConvictionModifier[];
+}
+
+/** Ranking Momentum dashboard entry — tracks TipRanks/Zacks rank trajectory over 4 weeks. */
+export interface RankingMomentumEntry {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string | null;
+  currentPrice: number | null;
+  overallScore: number | null;
+  momentumScore: number;
+  tipRanksScores: (number | null)[];
+  zacksRanks: (number | null)[];
+  priceReturnPercent: number | null;
+  marketReturnPercent: number | null;
+  relativeReturnPercent: number | null;
+  tipRanksComponent: number;
+  zacksComponent: number;
+  deltaComponent: number;
+  priceComponent: number;
+}
+
+export interface ConvictionLeaderEntry {
+  stockId: number;
+  symbol: string;
+  name: string;
+  sector: string | null;
+  currentPrice: number | null;
+  compositeScore: number;
+  overallScore: number;
+  analystConvictionScore: number | null;
+  momentumScore: number | null;
+  velocity7d: number | null;
+  hasStarAnalyst: boolean;
+  metricCount: number;
 }

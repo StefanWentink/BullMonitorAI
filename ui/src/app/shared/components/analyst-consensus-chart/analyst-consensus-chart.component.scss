@@ -7,9 +7,11 @@
   max-height: 220px;
 }
 
+.bar-strong-buy { fill: #1b5e20; }
 .bar-buy  { fill: #43a047; }
 .bar-hold { fill: #ffa726; }
 .bar-sell { fill: #e53935; }
+.bar-strong-sell { fill: #7f0000; }
 
 .axis-label { font-size: 9px; fill: #888; }
 .x-label    { font-size: 9px; fill: #666; }

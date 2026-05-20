@@ -62,7 +62,7 @@ public interface IStockAnalysisQuery
     /// Prefers <c>TipRanksConsensusSnapshots</c> (long-history weekly data from stocks_extra.analysts.consensus.month.all[])
     /// and falls back to daily <c>TipRanksRatings</c> snapshots when no consensus rows exist.
     /// </summary>
-    Task<List<(DateOnly Date, int Buy, int Hold, int Sell)>> GetConsensusHistory(
+    Task<List<(DateOnly Date, int StrongBuy, int Buy, int Hold, int Sell, int StrongSell)>> GetConsensusHistory(
         int stockId,
         DateOnly cutoff,
         CancellationToken cancellationToken);
@@ -82,5 +82,38 @@ public interface IStockAnalysisQuery
     /// </summary>
     Task<List<(string AnalystName, string Symbol, string Name, decimal? PriceTarget, decimal? PreviousPriceTarget, DateOnly RatingDate, string NewRating)>> GetAnalystRecentBuyPicks(
         DateOnly cutoff,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns all <c>TipRanksAnalystRating</c> rows from qualifying analysts (SR ≥ 0.60, AR ≥ 0.30)
+    /// since <paramref name="cutoff"/>, joined with stock symbol/name.
+    /// Used by the analyst conviction scoring to compute per-stock aggregated scores.
+    /// </summary>
+    Task<List<(int StockId, string Symbol, string Name, string AnalystName, string? AnalystFirm,
+        DateOnly RatingDate, string NewRating, string? Action,
+        decimal? PriceTarget, decimal? PreviousPriceTarget,
+        double? SuccessRate, double? AvgReturn)>> GetQualifyingAnalystRatings(
+        DateOnly cutoff,
+        double minSuccessRate,
+        double minAvgReturn,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the closest available closing price for each (StockId, Date) pair.
+    /// Looks within ±3 days of each requested date.
+    /// Used to resolve "price at rating date" for analyst conviction scoring.
+    /// </summary>
+    Task<Dictionary<(int StockId, DateOnly Date), decimal>> GetPricesNearDates(
+        IReadOnlyCollection<(int StockId, DateOnly Date)> requests,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns weekly ranking snapshots (TipRanks SmartScore + Zacks Rank + closing price)
+    /// for all active stocks, picking the closest available data point to each requested Monday.
+    /// Used by the Ranking Momentum dashboard.
+    /// </summary>
+    Task<List<(int StockId, string Symbol, string Name, string? Sector,
+        DateOnly WeekDate, int? SmartScore, byte? ZacksRank, decimal? Price)>> GetWeeklyRankingSnapshots(
+        IReadOnlyList<DateOnly> mondays,
         CancellationToken cancellationToken);
 }

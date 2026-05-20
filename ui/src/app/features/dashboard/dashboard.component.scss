@@ -410,6 +410,68 @@
 
 .macro-divider { margin: 10px 0; }
 
+// ─── Gauge bar styles ───
+.macro-gauge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.macro-gauge-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #90a4ae;
+  min-width: 120px;
+  flex-shrink: 0;
+}
+
+.macro-gauge-bar {
+  position: relative;
+  display: flex;
+  height: 10px;
+  flex: 1;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: default;
+}
+
+.gauge-zone {
+  height: 100%;
+}
+
+.gauge-red    { background: rgba(255, 82, 82, 0.5); }
+.gauge-orange { background: rgba(255, 215, 64, 0.45); }
+.gauge-green  { background: rgba(105, 240, 174, 0.45); }
+
+.gauge-slider {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.gauge-slider-knob {
+  width: 8px;
+  height: 16px;
+  background: #fff;
+  border-radius: 3px;
+  box-shadow: 0 0 4px rgba(0,0,0,0.6);
+}
+
+.macro-gauge-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-width: 52px;
+  text-align: right;
+
+  &.regime-mini-signal--ok      { color: #69f0ae; }
+  &.regime-mini-signal--caution { color: #ffd740; }
+  &.regime-mini-signal--bearish { color: #ff5252; }
+}
+
 .macro-history-btn {
   margin-left: auto;
   opacity: 0.55;
@@ -1796,4 +1858,319 @@ mat-divider { opacity: 0.3; }
   &--loading {
     color: #555;
   }
+}
+
+// ── Analyst Conviction tab ────────────────────────────────────────────────────
+
+.conviction-stock-name {
+  font-weight: 400;
+  color: #90a4ae;
+  font-size: 0.7rem;
+  margin-left: 4px;
+}
+
+.conviction-symbol {
+  cursor: pointer;
+  &:hover { text-decoration: underline; color: #80deea; }
+}
+
+.star-analyst {
+  font-size: 0.75rem;
+  margin-left: 4px;
+}
+
+.best-bet-row {
+  background: rgba(255, 215, 0, 0.06);
+  td { font-weight: 600; }
+}
+
+.best-bet-icon {
+  color: #ffd740;
+  font-size: 1.1rem;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.dim { opacity: 0.35; }
+
+// ─── Conviction Leaders accordion panels ───
+.leader-detail-panels {
+  display: flex;
+  gap: 16px;
+  padding: 12px 8px;
+  flex-wrap: wrap;
+}
+
+.leader-panel {
+  flex: 1;
+  min-width: 220px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.06);
+
+  &--empty { opacity: 0.5; }
+}
+
+.leader-panel__title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #b0bec5;
+}
+
+.leader-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 6px 12px;
+}
+
+.leader-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leader-kv__label {
+  font-size: 0.68rem;
+  color: #78909c;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.leader-pillars {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.leader-pillar-chip {
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  background: rgba(128, 222, 234, 0.12);
+  border-radius: 4px;
+  color: #80deea;
+}
+
+.leader-analyst-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.leader-analyst-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.leader-analyst-mini__name {
+  font-weight: 500;
+  min-width: 100px;
+}
+
+.leader-analyst-mini__contrib {
+  color: #69f0ae;
+  font-weight: 500;
+}
+
+.leader-momentum-components {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+
+  span {
+    padding: 2px 6px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+  }
+}
+
+.conviction-sparkline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  margin-bottom: 8px;
+
+  .sparkline-svg {
+    width: 200px;
+    height: 40px;
+  }
+  .sparkline-label {
+    font-size: 0.6rem;
+    color: #78909c;
+  }
+}
+
+.conviction-analyst-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.conviction-card {
+  background: rgba(38, 50, 56, 0.8);
+  border: 1px solid rgba(0, 188, 212, 0.15);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.72rem;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+
+  &__name {
+    font-weight: 700;
+    color: #eceff1;
+    font-size: 0.78rem;
+  }
+
+  &__firm {
+    color: #78909c;
+    font-size: 0.65rem;
+  }
+
+  &__stats {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.65rem;
+    color: #90a4ae;
+
+    span {
+      background: rgba(255,255,255,.04);
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+  }
+
+  &__iterations {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__footer {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,.06);
+    font-size: 0.65rem;
+  }
+
+  &__contribution {
+    color: #80deea;
+    font-weight: 600;
+  }
+}
+
+.conviction-iteration {
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,.02);
+
+  &--prior {
+    opacity: 0.55;
+    border-left: 2px solid #78909c;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__date {
+    font-size: 0.65rem;
+    color: #78909c;
+    min-width: 70px;
+  }
+
+  &__rating {
+    font-weight: 600;
+    &.rating-buy, &[class*="buy"] { color: #69f0ae; }
+    &.rating-hold, &[class*="hold"] { color: #ffd740; }
+    &.rating-sell, &[class*="sell"] { color: #ef5350; }
+  }
+
+  &__pt {
+    color: #80deea;
+    .pt-prev { color: #78909c; font-size: 0.6rem; margin-left: 2px; }
+  }
+
+  &__price {
+    color: #90a4ae;
+    font-size: 0.6rem;
+    margin-left: auto;
+  }
+
+  &__scores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 0.6rem;
+    color: #90a4ae;
+
+    span {
+      background: rgba(255,255,255,.04);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .conviction-weight { color: #ffd740; }
+    .conviction-total { color: #80deea; font-weight: 600; }
+  }
+
+  &__context-label {
+    font-size: 0.6rem;
+    color: #78909c;
+    font-style: italic;
+    margin-top: 2px;
+  }
+}
+
+// ── Ranking Momentum tab ─────────────────────────────────────────────────────
+.momentum-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+
+  th, td { padding: 4px 8px; white-space: nowrap; }
+  th { color: #90a4ae; font-weight: 500; text-align: left; border-bottom: 1px solid #37474f; }
+  .num-col { text-align: right; }
+}
+
+.sparkline-cell {
+  display: flex;
+  gap: 3px;
+  justify-content: flex-end;
+}
+
+.rank-dot {
+  display: inline-block;
+  width: 18px;
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 3px;
+  padding: 1px 2px;
+
+  &--good { background: rgba(105, 240, 174, 0.2); color: #69f0ae; }
+  &--mid  { background: rgba(255, 167, 38, 0.15); color: #ffa726; }
+  &--bad  { background: rgba(255, 82, 82, 0.15); color: #ff5252; }
 }

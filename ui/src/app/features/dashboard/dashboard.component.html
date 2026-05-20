@@ -570,140 +570,218 @@
           }
         </mat-tab>
 
-        <!-- ── Tab 3: Analyst Leaderboard ─────────────────────────────────── -->
-        <mat-tab label="Analyst Leaderboard">          @if (leaderboardLoading()) {
+        <!-- ── Tab 3: Analyst Conviction (stock-centric) ──────────────────── -->
+        <mat-tab label="Analyst Conviction">
+          @if (analystConvictionLoading()) {
             <div class="signals-loading"><mat-spinner diameter="32" /></div>
           } @else {
             <div class="leaderboard-wrap">
               <table class="leaderboard-table">
                 <thead>
                   <tr>
-                    <th>Analyst</th>
-                    <th>Firm</th>
-                    <th class="num-col" matTooltip="Composite quality score (success rate × avg return)">Quality</th>
-                    <th class="num-col" matTooltip="% of calls that were profitable">SR %</th>
-                    <th class="num-col" matTooltip="Average return across all rated stocks">Avg Ret</th>
-                    <th class="num-col" matTooltip="Buy-equivalent ratings in last 90 days">Recent Buys</th>
-                    <th class="num-col" matTooltip="Distinct stocks rated">Stocks</th>
-                    <th class="num-col">Last Rating</th>
+                    <th>Stock</th>
+                    <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
+                    <th class="num-col" matTooltip="Current stock price">Price</th>
+                    <th class="num-col" matTooltip="Composite conviction score (0–100) from qualifying analysts">Score</th>
+                    <th class="num-col" matTooltip="Number of qualifying analysts (SR≥60%, AR≥30%)">Analysts</th>
+                    <th class="num-col" matTooltip="Average price target upside %">Avg PT ↑</th>
+                    <th class="num-col" matTooltip="Upgrades (hold/sell → buy) in 4-week window">Upgrades</th>
+                    <th class="num-col" matTooltip="Price target raises in 4-week window">PT Raises</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (a of leaderboard(); track a.analystName) {
-                    <tr class="analyst-row" (click)="toggleAnalyst(a.analystName)"
-                        [class.analyst-row-expanded]="isAnalystExpanded(a.analystName)">
+                  @for (c of analystConviction(); track c.symbol) {
+                    <tr class="analyst-row" (click)="toggleConvictionStock(c.symbol)"
+                        [class.analyst-row-expanded]="isConvictionExpanded(c.symbol)">
                       <td class="analyst-name">
-                        <mat-icon class="expand-icon">{{ isAnalystExpanded(a.analystName) ? 'expand_less' : 'expand_more' }}</mat-icon>
-                        {{ a.analystName }}
+                        <mat-icon class="expand-icon">{{ isConvictionExpanded(c.symbol) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                        <span class="cmd-symbol conviction-symbol" (click)="navigate(c.symbol, $event)">{{ c.symbol }}</span>
+                        <span class="cmd-name conviction-stock-name">{{ c.name }}</span>
+                        @if (c.hasStarAnalyst) {
+                          <span class="star-analyst" matTooltip="Has star analyst (≥5 stocks, quality ≥75)">⭐</span>
+                        }
                       </td>
-                      <td class="analyst-firm">{{ a.analystFirm ?? '—' }}</td>
                       <td class="num-col">
-                        <bm-score-badge [value]="a.qualityScore" tooltip="Quality Score" />
+                        @if (c.overallScore != null) {
+                          <bm-score-badge [value]="c.overallScore" tooltip="Overall Score (StockScoreHistory)" />
+                        } @else { — }
                       </td>
-                      <td class="num-col">{{ a.successRate != null ? (a.successRate | percent:'1.0-0') : '—' }}</td>
-                      <td class="num-col">{{ a.avgReturn != null ? (a.avgReturn | percent:'1.1-1') : '—' }}</td>
-                      <td class="num-col">{{ a.recentBuyCount }}</td>
-                      <td class="num-col">{{ a.stocksCount }}</td>
-                      <td class="num-col">{{ a.mostRecentRatingDate | date:'MMM d' }}</td>
+                      <td class="num-col">{{ c.currentPrice != null ? '$' + (c.currentPrice | number:'1.2-2') : '—' }}</td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="c.convictionScore" tooltip="Analyst Conviction Score" />
+                      </td>
+                      <td class="num-col">{{ c.qualifyingAnalystCount }}</td>
+                      <td class="num-col" [class.positive]="(c.avgPriceTargetUpsidePercent ?? 0) > 0">
+                        {{ c.avgPriceTargetUpsidePercent != null ? (c.avgPriceTargetUpsidePercent | number:'1.0-0') + '%' : '—' }}
+                      </td>
+                      <td class="num-col">{{ c.upgradeCount || '—' }}</td>
+                      <td class="num-col">{{ c.priceTargetRaiseCount || '—' }}</td>
                     </tr>
-                    @if (isAnalystExpanded(a.analystName)) {
+                    @if (isConvictionExpanded(c.symbol)) {
                       <tr class="picks-row">
                         <td colspan="8">
-                          @if (a.recentPicks.length === 0) {
-                            <div class="picks-empty">No picks recorded in the current window.</div>
-                          } @else {
-                            <div class="cmd-grid">
-                              @for (p of a.recentPicks; track p.symbol + p.ratingDate) {
-                                @let stock = stockMap().get(p.symbol);
-                                @let cp = stock?.currentPrice ?? null;
-                                @let upside = p.priceTarget != null && cp != null && cp > 0
-                                  ? (p.priceTarget - cp) / cp
-                                  : (stock?.analystUpsidePercent ?? null);
-                                @let ptRaise = p.previousPriceTarget == null || p.priceTarget == null || p.priceTarget >= p.previousPriceTarget;
-                                <div class="cmd-card" (click)="navigate(p.symbol, $event)">
-
-                                  <div class="cmd-card__top">
-                                    <div class="cmd-card__header">
-                                      <span class="cmd-symbol">{{ p.symbol }}</span>
-                                      <span class="cmd-upside"
-                                            [class.positive]="(upside ?? 0) > 0"
-                                            [class.negative]="(upside ?? 0) < 0">
-                                        {{ upside != null
-                                            ? ((upside > 0 ? '+' : '') + (upside * 100 | number:'1.0-0') + '%')
-                                            : '–' }}
-                                      </span>
-                                    </div>
-                                    <div class="cmd-name">{{ p.name }}</div>
-                                  </div>
-
-                                  @if (stock) {
-                                    <div class="cmd-bars">
-                                      @for (bar of [
-                                        { label: 'O', color: '#80deea', value: stock.scores.overallScore },
-                                        { label: 'M', color: '#ffd740', value: stock.scores.momentumScore },
-                                        { label: 'F', color: '#69f0ae', value: stock.scores.fundamentalScore },
-                                        { label: 'G', color: '#ce93d8', value: stock.scores.growthScore }
-                                      ]; track bar.label) {
-                                        <div class="cmd-bar-row">
-                                          <span class="cmd-bar-label">{{ bar.label }}</span>
-                                          <div class="cmd-bar-track">
-                                            <div class="cmd-bar-fill"
-                                                 [style.width.%]="bar.value ?? 0"
-                                                 [style.background]="bar.color">
-                                            </div>
-                                          </div>
-                                          <span class="cmd-bar-val" [style.color]="bar.color">
-                                            {{ bar.value != null ? (bar.value | number:'1.0-0') : '–' }}
-                                          </span>
-                                        </div>
-                                      }
-                                    </div>
-
-                                    <div class="cmd-footer">
-                                      <div class="cmd-chips">
-                                        @if (stock.scores.investmentProfile.isDiamond) {
-                                          <span class="cmd-chip cmd-chip--diamond">💎 Diamond</span>
-                                        }
-                                        @if (stock.scores.investmentProfile.isLongTermBuy && !stock.scores.investmentProfile.isDiamond) {
-                                          <span class="cmd-chip cmd-chip--compounder">🔁 Compounder</span>
-                                        }
-                                        @if (stock.scores.investmentProfile.isMediumTermBuy && !stock.scores.investmentProfile.isDiamond) {
-                                          <span class="cmd-chip cmd-chip--catalyst">⚡ Catalyst</span>
-                                        }
-                                        @if (stock.scores.investmentProfile.isQuickWin && !stock.scores.investmentProfile.isDiamond) {
-                                          <span class="cmd-chip cmd-chip--quickwin">🎯 Quick Win</span>
-                                        }
-                                        @if (stock.isTopAnalystPick) {
-                                          <span class="cmd-chip cmd-chip--top-analyst">⭐ Top Analyst</span>
-                                        }
-                                      </div>
-                                      <span class="cmd-advice" [class]="'advice-' + adviceClass(stock.scores.buyAdvice)">
-                                        {{ stock.scores.buyAdvice }}
-                                      </span>
-                                    </div>
-                                  }
-
-                                  <div class="cmd-analyst-footer">
-                                    <span class="cmd-analyst-name">
-                                      {{ p.newRating }}
-                                      @if (ptRaise && p.priceTarget != null) {
-                                        <span class="pt-raise-badge"
-                                              [matTooltip]="'PT $' + (p.priceTarget | number:'1.2-2') + (p.previousPriceTarget != null ? ' ▲ from $' + (p.previousPriceTarget | number:'1.2-2') : ' (new)')">▲ PT</span>
-                                      }
-                                    </span>
-                                    <span class="cmd-analyst-date">{{ p.ratingDate | date:'MMM d' }}</span>
-                                  </div>
-
-                                </div>
-                              }
+                          <!-- Mini price sparkline -->
+                          @if (c.priceHistory.length > 2) {
+                            <div class="conviction-sparkline">
+                              <svg viewBox="0 0 200 40" preserveAspectRatio="none" class="sparkline-svg">
+                                <polyline
+                                  fill="none"
+                                  stroke="#80deea"
+                                  stroke-width="1.5"
+                                  [attr.points]="sparklinePoints(c.priceHistory)"
+                                />
+                              </svg>
+                              <span class="sparkline-label">90d price</span>
                             </div>
                           }
+
+                          <!-- Analyst cards -->
+                          <div class="conviction-analyst-cards">
+                            @for (a of c.analysts; track a.analystName) {
+                              <div class="conviction-card">
+                                <div class="conviction-card__header">
+                                  <div class="conviction-card__name">{{ a.analystName }}</div>
+                                  <div class="conviction-card__firm">{{ a.analystFirm ?? '' }}</div>
+                                  <div class="conviction-card__stats">
+                                    <span matTooltip="Success Rate">SR {{ a.successRate != null ? (a.successRate * 100 | number:'1.0-0') + '%' : '—' }}</span>
+                                    <span matTooltip="Average Return">AR {{ a.avgReturn != null ? (a.avgReturn * 100 | number:'1.0-0') + '%' : '—' }}</span>
+                                    <bm-score-badge [value]="a.qualityScore" tooltip="Analyst Quality Score" />
+                                  </div>
+                                </div>
+
+                                <div class="conviction-card__iterations">
+                                  @for (r of a.iterations; track r.ratingDate) {
+                                    <div class="conviction-iteration" [class.conviction-iteration--prior]="r.isPriorContext">
+                                      <div class="conviction-iteration__row">
+                                        <span class="conviction-iteration__date">{{ r.ratingDate | date:'MMM d, y' }}</span>
+                                        <span class="conviction-iteration__rating" [class]="'rating-' + r.newRating.toLowerCase()">
+                                          {{ r.action ? r.action + ' → ' : '' }}{{ r.newRating }}
+                                        </span>
+                                        @if (r.priceTarget != null) {
+                                          <span class="conviction-iteration__pt">
+                                            PT ${{ r.priceTarget | number:'1.0-0' }}
+                                            @if (r.previousPriceTarget != null) {
+                                              <span class="pt-prev">(was ${{ r.previousPriceTarget | number:'1.0-0' }})</span>
+                                            }
+                                          </span>
+                                        }
+                                        @if (r.priceAtRating != null) {
+                                          <span class="conviction-iteration__price">&#64; ${{ r.priceAtRating | number:'1.2-2' }}</span>
+                                        }
+                                      </div>
+                                      @if (!r.isPriorContext) {
+                                        <div class="conviction-iteration__scores">
+                                          <span matTooltip="Price target upside (0–30)">PT↑ {{ r.priceTargetUpsidePoints | number:'1.0-0' }}</span>
+                                          <span matTooltip="Recommendation quality (-20 to +25)">Rec {{ r.recommendationPoints | number:'1.0-0' }}</span>
+                                          @if (r.ratingShiftPoints !== 0) {
+                                            <span matTooltip="Rating upgrade bonus (0–20)">↑ {{ r.ratingShiftPoints | number:'1.0-0' }}</span>
+                                          }
+                                          <span class="conviction-weight" matTooltip="Recency decay weight">×{{ r.recencyWeight | number:'1.2-2' }}</span>
+                                          <span class="conviction-total" matTooltip="Weighted contribution to stock score">= {{ r.totalWeightedContribution | number:'1.1-1' }}</span>
+                                        </div>
+                                      } @else {
+                                        <div class="conviction-iteration__context-label">prior context (not scored)</div>
+                                      }
+                                    </div>
+                                  }
+                                </div>
+
+                                <div class="conviction-card__footer">
+                                  <span class="conviction-card__contribution">Contribution: {{ a.totalContribution | number:'1.1-1' }}</span>
+                                </div>
+                              </div>
+                            }
+                          </div>
                         </td>
                       </tr>
                     }
                   }
-                  @if (leaderboard().length === 0) {
-                    <tr><td colspan="8" class="signal-empty">No analyst data — sync TipRanks ratings first.</td></tr>
+                  @if (analystConviction().length === 0) {
+                    <tr><td colspan="7" class="signal-empty">No qualifying analyst data — sync TipRanks ratings first.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </mat-tab>
+
+        <!-- ── Ranking Momentum tab ───────────────────────────────────────── -->
+        <mat-tab label="Ranking Momentum">
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">trending_up</mat-icon>
+            Ranking Momentum
+          </ng-template>
+
+          @if (rankingMomentumLoading()) {
+            <div class="tab-loading"><mat-spinner diameter="32" /></div>
+          } @else if (rankingMomentum().length === 0) {
+            <div class="tab-empty">No ranking momentum data available.</div>
+          } @else {
+            <div class="table-container">
+              <table class="momentum-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">#</th>
+                    <th>Symbol</th>
+                    <th>Name</th>
+                    <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
+                    <th class="num-col" matTooltip="Current stock price">Price</th>
+                    <th class="num-col" matTooltip="Composite momentum score (0–100)">Score</th>
+                    <th class="num-col" matTooltip="TipRanks SmartScore (1–10) for each of the last 4 weeks">TR Scores</th>
+                    <th class="num-col" matTooltip="Zacks Rank (1–5) for each of the last 4 weeks">Zacks</th>
+                    <th class="num-col" matTooltip="4-week price return vs SPY">Rel. Return</th>
+                    <th class="num-col" matTooltip="TipRanks component (0–40)">TR</th>
+                    <th class="num-col" matTooltip="Zacks component (0–40)">ZR</th>
+                    <th class="num-col" matTooltip="Delta/trajectory component (-30 to +30)">Δ</th>
+                    <th class="num-col" matTooltip="Price relative component (-20 to +20)">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of rankingMomentum(); track r.symbol; let i = $index) {
+                    <tr class="data-row" (click)="navigate(r.symbol, $event)">
+                      <td class="num-col rank-col">{{ i + 1 }}</td>
+                      <td class="symbol-col">{{ r.symbol }}</td>
+                      <td class="name-col">{{ r.name }}</td>
+                      <td class="num-col">
+                        @if (r.overallScore != null) {
+                          <bm-score-badge [value]="r.overallScore" tooltip="Overall Score (StockScoreHistory)" />
+                        } @else { — }
+                      </td>
+                      <td class="num-col">{{ r.currentPrice != null ? '$' + (r.currentPrice | number:'1.2-2') : '–' }}</td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="r.momentumScore" tooltip="Ranking Momentum Score" />
+                      </td>
+                      <td class="num-col sparkline-cell">
+                        @for (s of r.tipRanksScores; track $index) {
+                          <span class="rank-dot" [class.rank-dot--good]="s != null && s >= 7"
+                                [class.rank-dot--mid]="s != null && s >= 4 && s < 7"
+                                [class.rank-dot--bad]="s != null && s < 4">
+                            {{ s ?? '–' }}
+                          </span>
+                        }
+                      </td>
+                      <td class="num-col sparkline-cell">
+                        @for (z of r.zacksRanks; track $index) {
+                          <span class="rank-dot" [class.rank-dot--good]="z != null && z <= 2"
+                                [class.rank-dot--mid]="z != null && z === 3"
+                                [class.rank-dot--bad]="z != null && z >= 4">
+                            {{ z ?? '–' }}
+                          </span>
+                        }
+                      </td>
+                      <td class="num-col" [class.positive]="r.relativeReturnPercent != null && r.relativeReturnPercent > 0"
+                          [class.negative]="r.relativeReturnPercent != null && r.relativeReturnPercent < 0">
+                        {{ r.relativeReturnPercent != null ? (r.relativeReturnPercent > 0 ? '+' : '') + (r.relativeReturnPercent | number:'1.1-1') + '%' : '–' }}
+                      </td>
+                      <td class="num-col">{{ r.tipRanksComponent | number:'1.0-0' }}</td>
+                      <td class="num-col">{{ r.zacksComponent | number:'1.0-0' }}</td>
+                      <td class="num-col" [class.positive]="r.deltaComponent > 0" [class.negative]="r.deltaComponent < 0">
+                        {{ r.deltaComponent > 0 ? '+' : '' }}{{ r.deltaComponent | number:'1.0-0' }}
+                      </td>
+                      <td class="num-col" [class.positive]="r.priceComponent > 0" [class.negative]="r.priceComponent < 0">
+                        {{ r.priceComponent > 0 ? '+' : '' }}{{ r.priceComponent | number:'1.0-0' }}
+                      </td>
+                    </tr>
                   }
                 </tbody>
               </table>
@@ -761,6 +839,221 @@
                         </span>
                       </td>
                     </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </mat-tab>
+
+        <mat-tab label="Conviction Leaders">
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">military_tech</mat-icon>
+            Conviction Leaders
+          </ng-template>
+
+          @if (convictionLeadersLoading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (convictionLeaders().length === 0 && convictionLeadersLoaded()) {
+            <p class="empty-msg">No conviction leaders found — ensure score snapshots, analyst ratings, and ranking data are synced.</p>
+          } @else if (!convictionLeadersLoaded()) {
+            <p class="empty-msg">Switch to this tab to load conviction leaders.</p>
+          } @else {
+            <div class="leaderboard-wrap">
+              <table class="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">#</th>
+                    <th>Stock</th>
+                    <th class="num-col">Price</th>
+                    <th class="num-col" matTooltip="Blended composite across Overall + Analyst + Momentum">Composite</th>
+                    <th class="num-col" matTooltip="Ring engine overall score">Overall</th>
+                    <th class="num-col" matTooltip="Analyst Conviction score">Analyst</th>
+                    <th class="num-col" matTooltip="Ranking Momentum score">Momentum</th>
+                    <th class="num-col" matTooltip="7-day score velocity">Vel</th>
+                    <th class="num-col">#</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (l of convictionLeaders(); track l.symbol; let i = $index) {
+                    <tr class="analyst-row" [class.best-bet-row]="i === 0"
+                        [class.analyst-row-expanded]="isLeaderExpanded(l.symbol)"
+                        (click)="toggleLeaderExpand(l.symbol)">
+                      <td class="num-col rank-col">
+                        @if (i === 0) { <mat-icon class="best-bet-icon" matTooltip="Best Bet">workspace_premium</mat-icon> }
+                        @else { {{ i + 1 }} }
+                      </td>
+                      <td class="analyst-name">
+                        <mat-icon class="expand-icon">{{ isLeaderExpanded(l.symbol) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                        <span class="cmd-symbol conviction-symbol" (click)="navigate(l.symbol, $event)">{{ l.symbol }}</span>
+                        <span class="cmd-name conviction-stock-name">{{ l.name }}</span>
+                        @if (l.hasStarAnalyst) { <span class="star-analyst" matTooltip="Star analyst (≥5 stocks, quality ≥75)">⭐</span> }
+                      </td>
+                      <td class="num-col">{{ l.currentPrice != null ? '$' + (l.currentPrice | number:'1.2-2') : '–' }}</td>
+                      <td class="num-col"><bm-score-badge [value]="l.compositeScore" tooltip="Composite" /></td>
+                      <td class="num-col"><bm-score-badge [value]="l.overallScore" tooltip="Overall" /></td>
+                      <td class="num-col">
+                        @if (l.analystConvictionScore != null) { <bm-score-badge [value]="l.analystConvictionScore" tooltip="Analyst Conviction" /> }
+                        @else { <span class="dim">–</span> }
+                      </td>
+                      <td class="num-col">
+                        @if (l.momentumScore != null) { <bm-score-badge [value]="l.momentumScore" tooltip="Momentum" /> }
+                        @else { <span class="dim">–</span> }
+                      </td>
+                      <td class="num-col" [class.positive]="(l.velocity7d ?? 0) > 0" [class.negative]="(l.velocity7d ?? 0) < 0">
+                        {{ l.velocity7d != null ? (l.velocity7d > 0 ? '+' : '') + (l.velocity7d | number:'1.1-1') : '–' }}
+                      </td>
+                      <td class="num-col dim">{{ l.metricCount }}/3</td>
+                    </tr>
+
+                    <!-- ─── Expanded accordion panel ─── -->
+                    @if (isLeaderExpanded(l.symbol)) {
+                      <tr class="picks-row">
+                        <td colspan="9">
+                          <div class="leader-detail-panels">
+
+                            <!-- ─ Scorecard Summary ─ -->
+                            @if (stockMap().get(l.symbol); as s) {
+                              <div class="leader-panel">
+                                <div class="leader-panel__title">📊 Scorecard</div>
+                                <div class="leader-panel__grid">
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">Advice</span>
+                                    <span class="advice-chip" [class]="adviceClass(s.scores.buyAdvice)">{{ s.scores.buyAdvice }}</span>
+                                  </div>
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">Overall</span>
+                                    <bm-score-badge [value]="s.scores.overallScore ?? 0" tooltip="Overall Score" />
+                                  </div>
+                                  @if (s.scores.foundationScore != null) {
+                                    <div class="leader-kv">
+                                      <span class="leader-kv__label">Foundation</span>
+                                      <bm-score-badge [value]="s.scores.foundationScore" tooltip="Foundation (quality floor)" />
+                                    </div>
+                                  }
+                                  @if (s.scores.opportunityScore != null) {
+                                    <div class="leader-kv">
+                                      <span class="leader-kv__label">Opportunity</span>
+                                      <bm-score-badge [value]="s.scores.opportunityScore" tooltip="Opportunity (timing)" />
+                                    </div>
+                                  }
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">SmartScore</span>
+                                    <span>{{ s.smartScore ?? '–' }}</span>
+                                  </div>
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">Zacks</span>
+                                    <span>{{ s.zacksRank ?? '–' }}</span>
+                                  </div>
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">PT Upside</span>
+                                    <span [class.positive]="(s.analystUpsidePercent ?? 0) > 0">
+                                      {{ s.analystUpsidePercent != null ? (s.analystUpsidePercent | number:'1.0-0') + '%' : '–' }}
+                                    </span>
+                                  </div>
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">Vel 7d</span>
+                                    <span [class.positive]="(s.scoreVelocity7d ?? 0) > 0" [class.negative]="(s.scoreVelocity7d ?? 0) < 0">
+                                      {{ s.scoreVelocity7d != null ? (s.scoreVelocity7d > 0 ? '+' : '') + (s.scoreVelocity7d | number:'1.1-1') : '–' }}
+                                    </span>
+                                  </div>
+                                  <div class="leader-kv">
+                                    <span class="leader-kv__label">Vel 28d</span>
+                                    <span [class.positive]="(s.scoreVelocity28d ?? 0) > 0" [class.negative]="(s.scoreVelocity28d ?? 0) < 0">
+                                      {{ s.scoreVelocity28d != null ? (s.scoreVelocity28d > 0 ? '+' : '') + (s.scoreVelocity28d | number:'1.1-1') : '–' }}
+                                    </span>
+                                  </div>
+                                  @if (s.scores.shortInterestPercent != null) {
+                                    <div class="leader-kv">
+                                      <span class="leader-kv__label">Short %</span>
+                                      <span>{{ (s.scores.shortInterestPercent * 100 | number:'1.1-1') }}%</span>
+                                    </div>
+                                  }
+                                </div>
+                                @if (s.scores.fourPillar?.pillars?.length) {
+                                  <div class="leader-pillars">
+                                    @for (p of s.scores.fourPillar!.pillars; track p.name) {
+                                      <span class="leader-pillar-chip" [matTooltip]="p.name">
+                                        {{ p.name.substring(0, 3) }} {{ p.score | number:'1.0-0' }}
+                                      </span>
+                                    }
+                                  </div>
+                                }
+                              </div>
+                            }
+
+                            <!-- ─ Analyst Conviction Details ─ -->
+                            @if (getLeaderConviction(l.stockId); as ac) {
+                              <div class="leader-panel">
+                                <div class="leader-panel__title">🎯 Analyst Conviction <span class="dim">(score: {{ ac.convictionScore }})</span></div>
+                                <div class="leader-panel__grid">
+                                  <div class="leader-kv"><span class="leader-kv__label">Analysts</span><span>{{ ac.qualifyingAnalystCount }}</span></div>
+                                  <div class="leader-kv"><span class="leader-kv__label">Avg PT↑</span>
+                                    <span [class.positive]="(ac.avgPriceTargetUpsidePercent ?? 0) > 0">
+                                      {{ ac.avgPriceTargetUpsidePercent != null ? (ac.avgPriceTargetUpsidePercent | number:'1.0-0') + '%' : '–' }}
+                                    </span>
+                                  </div>
+                                  <div class="leader-kv"><span class="leader-kv__label">Upgrades</span><span>{{ ac.upgradeCount || '–' }}</span></div>
+                                  <div class="leader-kv"><span class="leader-kv__label">PT Raises</span><span>{{ ac.priceTargetRaiseCount || '–' }}</span></div>
+                                </div>
+                                @if (ac.analysts.length > 0) {
+                                  <div class="leader-analyst-list">
+                                    @for (a of ac.analysts.slice(0, 5); track a.analystName) {
+                                      <div class="leader-analyst-mini">
+                                        <span class="leader-analyst-mini__name">{{ a.analystName }}</span>
+                                        <span class="dim">{{ a.analystFirm }}</span>
+                                        <bm-score-badge [value]="a.qualityScore" tooltip="Quality" />
+                                        <span class="leader-analyst-mini__contrib">+{{ a.totalContribution | number:'1.1-1' }}</span>
+                                      </div>
+                                    }
+                                    @if (ac.analysts.length > 5) {
+                                      <div class="dim">+{{ ac.analysts.length - 5 }} more</div>
+                                    }
+                                  </div>
+                                }
+                              </div>
+                            } @else {
+                              <div class="leader-panel leader-panel--empty">
+                                <div class="leader-panel__title">🎯 Analyst Conviction</div>
+                                <div class="dim">Not in analyst conviction list</div>
+                              </div>
+                            }
+
+                            <!-- ─ Ranking Momentum Details ─ -->
+                            @if (getLeaderMomentum(l.stockId); as rm) {
+                              <div class="leader-panel">
+                                <div class="leader-panel__title">📈 Ranking Momentum <span class="dim">(score: {{ rm.momentumScore }})</span></div>
+                                <div class="leader-panel__grid">
+                                  <div class="leader-kv"><span class="leader-kv__label">TR Scores</span>
+                                    <span>{{ formatScoreTrajectory(rm.tipRanksScores) }}</span>
+                                  </div>
+                                  <div class="leader-kv"><span class="leader-kv__label">Zacks</span>
+                                    <span>{{ formatScoreTrajectory(rm.zacksRanks) }}</span>
+                                  </div>
+                                  <div class="leader-kv"><span class="leader-kv__label">Rel. Return</span>
+                                    <span [class.positive]="(rm.relativeReturnPercent ?? 0) > 0" [class.negative]="(rm.relativeReturnPercent ?? 0) < 0">
+                                      {{ rm.relativeReturnPercent != null ? (rm.relativeReturnPercent > 0 ? '+' : '') + (rm.relativeReturnPercent | number:'1.1-1') + '%' : '–' }}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div class="leader-momentum-components">
+                                  <span matTooltip="TipRanks component (0–40)">TR {{ rm.tipRanksComponent | number:'1.0-0' }}</span>
+                                  <span matTooltip="Zacks component (0–40)">ZR {{ rm.zacksComponent | number:'1.0-0' }}</span>
+                                  <span matTooltip="Delta/trajectory (-30 to +30)">Δ {{ rm.deltaComponent | number:'1.0-0' }}</span>
+                                  <span matTooltip="Price relative (-20 to +20)">P {{ rm.priceComponent | number:'1.0-0' }}</span>
+                                </div>
+                              </div>
+                            } @else {
+                              <div class="leader-panel leader-panel--empty">
+                                <div class="leader-panel__title">📈 Ranking Momentum</div>
+                                <div class="dim">Not in ranking momentum list</div>
+                              </div>
+                            }
+
+                          </div>
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
               </table>
@@ -909,55 +1202,82 @@
           } @else if (macro()) {
             <div class="macro-signals">
 
-              <div class="macro-signal-row">
-                <div class="macro-signal-label">
+              <!-- Yield Curve gauge -->
+              <div class="macro-gauge-row">
+                <div class="macro-gauge-label">
                   <mat-icon class="macro-signal-icon">show_chart</mat-icon>
                   Yield Curve
-                </div>
-                <div class="macro-signal-right">
-                  <span class="macro-signal-value"
-                       [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')">
-                    {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}
-                  </span>
                   @if (yieldCurveDelta() != null) {
                     <span class="macro-trend" [class]="macroTrendClass(yieldCurveDelta(), 'yc')"
                           matTooltip="30-day change">{{ macroTrendLabel(yieldCurveDelta(), 2) }}</span>
                   }
                 </div>
+                <div class="macro-gauge-bar"
+                     matTooltip="Value: {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}. Green > +0.25%, Orange ±0.25%, Red < -0.25%">
+                  <div class="gauge-zone gauge-red" [style.flex]="'0 0 31%'"></div>
+                  <div class="gauge-zone gauge-orange" [style.flex]="'0 0 13%'"></div>
+                  <div class="gauge-zone gauge-green" [style.flex]="'0 0 56%'"></div>
+                  @if (macro()!.yieldCurveSpread != null) {
+                    <div class="gauge-slider" [style.left]="macroGaugePosition(macro()!.yieldCurveSpread!, 'yc') + '%'">
+                      <div class="gauge-slider-knob"></div>
+                    </div>
+                  }
+                </div>
+                <span class="macro-gauge-value" [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')">
+                  {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}
+                </span>
               </div>
 
-              <div class="macro-signal-row">
-                <div class="macro-signal-label">
+              <!-- Fed Funds Rate gauge -->
+              <div class="macro-gauge-row">
+                <div class="macro-gauge-label">
                   <mat-icon class="macro-signal-icon">account_balance</mat-icon>
-                  Fed Funds Rate
-                </div>
-                <div class="macro-signal-right">
-                  <span class="macro-signal-value"
-                       [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')">
-                    {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}
-                  </span>
+                  Fed Funds
                   @if (fedFundsDelta() != null) {
                     <span class="macro-trend" [class]="macroTrendClass(fedFundsDelta(), 'ff')"
                           matTooltip="30-day change">{{ macroTrendLabel(fedFundsDelta(), 2) }}</span>
                   }
                 </div>
+                <div class="macro-gauge-bar"
+                     matTooltip="Value: {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}. Green < 3%, Orange 3–5%, Red > 5%">
+                  <div class="gauge-zone gauge-green" [style.flex]="'0 0 46%'"></div>
+                  <div class="gauge-zone gauge-orange" [style.flex]="'0 0 31%'"></div>
+                  <div class="gauge-zone gauge-red" [style.flex]="'0 0 23%'"></div>
+                  @if (macro()!.fedFundsRate != null) {
+                    <div class="gauge-slider" [style.left]="macroGaugePosition(macro()!.fedFundsRate!, 'ff') + '%'">
+                      <div class="gauge-slider-knob"></div>
+                    </div>
+                  }
+                </div>
+                <span class="macro-gauge-value" [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')">
+                  {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}
+                </span>
               </div>
 
-              <div class="macro-signal-row">
-                <div class="macro-signal-label">
+              <!-- VIX gauge -->
+              <div class="macro-gauge-row">
+                <div class="macro-gauge-label">
                   <mat-icon class="macro-signal-icon">electric_bolt</mat-icon>
-                  VIX (Fear Index)
-                </div>
-                <div class="macro-signal-right">
-                  <span class="macro-signal-value"
-                       [class]="macroSignalClass(macro()!.vixClose, 'vix')">
-                    {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}
-                  </span>
+                  VIX
                   @if (vixDelta() != null) {
                     <span class="macro-trend" [class]="macroTrendClass(vixDelta(), 'vix')"
                           matTooltip="30-day change">{{ macroTrendLabel(vixDelta(), 1) }}</span>
                   }
                 </div>
+                <div class="macro-gauge-bar"
+                     matTooltip="Value: {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}. Green < 18, Orange 18–25, Red > 25">
+                  <div class="gauge-zone gauge-green" [style.flex]="'0 0 27%'"></div>
+                  <div class="gauge-zone gauge-orange" [style.flex]="'0 0 23%'"></div>
+                  <div class="gauge-zone gauge-red" [style.flex]="'0 0 50%'"></div>
+                  @if (macro()!.vixClose != null) {
+                    <div class="gauge-slider" [style.left]="macroGaugePosition(macro()!.vixClose!, 'vix') + '%'">
+                      <div class="gauge-slider-knob"></div>
+                    </div>
+                  }
+                </div>
+                <span class="macro-gauge-value" [class]="macroSignalClass(macro()!.vixClose, 'vix')">
+                  {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}
+                </span>
               </div>
 
             </div>

@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { StockSummary, StockRiser, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult } from '../models/stock-summary.model';
+import { StockSummary, StockRiser, MomentumWatchEntry, MlLeaderboardEntry, ConvictionPickResult, StockAnalystConviction, RankingMomentumEntry, ConvictionLeaderEntry } from '../models/stock-summary.model';
 import { IndustryOption, SectorOption, ScoreHistoryPoint, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
 import { MacroRegime } from '../models/macro.model';
@@ -58,6 +58,24 @@ export class StockAnalysisService {
   getAnalystLeaderboard(topN = 25): Observable<import('../models/stock-summary.model').AnalystLeaderboardEntry[]> {
     const params = new HttpParams().set('topN', topN.toString());
     return this.http.get<import('../models/stock-summary.model').AnalystLeaderboardEntry[]>(`${this.base}/analysis/analyst-leaderboard`, { params })
+      .pipe(catchError(() => of([])));
+  }
+
+  getAnalystConviction(topN = 30): Observable<StockAnalystConviction[]> {
+    const params = new HttpParams().set('topN', topN.toString());
+    return this.http.get<StockAnalystConviction[]>(`${this.base}/analysis/analyst-conviction`, { params })
+      .pipe(catchError(() => of([])));
+  }
+
+  getRankingMomentum(topN = 100): Observable<RankingMomentumEntry[]> {
+    const params = new HttpParams().set('topN', topN.toString());
+    return this.http.get<RankingMomentumEntry[]>(`${this.base}/analysis/ranking-momentum`, { params })
+      .pipe(catchError(() => of([])));
+  }
+
+  getConvictionLeaders(topN = 25): Observable<ConvictionLeaderEntry[]> {
+    const params = new HttpParams().set('topN', topN.toString());
+    return this.http.get<ConvictionLeaderEntry[]>(`${this.base}/analysis/conviction-leaders`, { params })
       .pipe(catchError(() => of([])));
   }
 

@@ -137,6 +137,7 @@ internal sealed class TipRanksTimeSeriesService(
         var withId = incoming.Where(r => r.ExternalId is not null).ToList();
         if (withId.Count == 0) return [];
 
+        // Dedup by ExternalId (primary key from TipRanks)
         var existingCommand = new QueryCommand<TipRanksAnalystRating, string>
         {
             Projection = x => x.ExternalId!
@@ -147,8 +148,22 @@ internal sealed class TipRanksTimeSeriesService(
         var existingIds = (await AnalystRatingQuery.Get(existingCommand, cancellationToken))
             .ToHashSet(StringComparer.Ordinal);
 
+        // Also dedup by natural key (StockId, AnalystName, Date, NewRating) to catch
+        // duplicate events that TipRanks sends with different ExternalIds on successive syncs.
+        var naturalKeyCommand = new QueryCommand<TipRanksAnalystRating, (string AnalystName, DateOnly Date, string NewRating)>
+        {
+            Projection = x => new ValueTuple<string, DateOnly, string>(x.AnalystName!, x.Date, x.NewRating)
+        };
+        naturalKeyCommand.AddCondition(x => x.StockId == stockId && x.AnalystName != null);
+        if (watermark.HasValue)
+            naturalKeyCommand.AddCondition(x => x.Date >= watermark.Value);
+        var existingNaturalKeys = (await AnalystRatingQuery.Get(naturalKeyCommand, cancellationToken))
+            .ToHashSet();
+
         return withId
             .Where(r => !existingIds.Contains(r.ExternalId!))
+            .Where(r => r.AnalystName is null || !existingNaturalKeys.Contains((r.AnalystName, r.Date, r.NewRating)))
+            .DistinctBy(r => (r.AnalystName, r.Date, r.NewRating))
             .Select(r => new TipRanksAnalystRating
             {
                 StockId = stockId,

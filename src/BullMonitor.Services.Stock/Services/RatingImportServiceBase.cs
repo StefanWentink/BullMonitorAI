@@ -53,7 +53,7 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
     /// Override for providers that only need infrequent syncs, e.g.
     /// <c>DateTimeProvider.Today.AddDays(-14)</c> for FINRA short-interest data.
     /// </summary>
-    protected virtual DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDay;
+    protected virtual DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDayAfterTwo;
 
     /// <summary>
     /// Returns the set of stock IDs that <see cref="SyncAll"/> should skip without calling

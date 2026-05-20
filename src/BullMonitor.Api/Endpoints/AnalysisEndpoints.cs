@@ -68,9 +68,13 @@ internal static class AnalysisEndpoints
             .WithName("GetDiamondStocks")
             .WithSummary("Returns all active stocks currently qualifying as Diamond (QuickWin + at least one long/medium-term horizon). Ordered by OverallScore descending.");
 
-        group.MapGet("/analyst-leaderboard", GetAnalystLeaderboardAsync)
-            .WithName("GetAnalystLeaderboard")
-            .WithSummary("Returns top analysts ranked by quality score (success rate × average return). Groups across all TipRanks analyst rating events.");
+        group.MapGet("/analyst-conviction", GetAnalystConvictionAsync)
+            .WithName("GetAnalystConviction")
+            .WithSummary("Returns stocks ranked by aggregated analyst conviction score from qualifying analysts (SR ≥ 60%, AR ≥ 30%). 4-week recency-weighted scoring window with full traceability per analyst contribution.");
+
+        group.MapGet("/ranking-momentum", GetRankingMomentumAsync)
+            .WithName("GetRankingMomentum")
+            .WithSummary("Returns stocks ranked by TipRanks/Zacks rank trajectory over 4 weeks with price-relative context and recency-weighted deltas.");
 
         group.MapGet("/momentum-watch", GetMomentumWatchAsync)
             .WithName("GetMomentumWatch")
@@ -83,6 +87,10 @@ internal static class AnalysisEndpoints
         group.MapGet("/conviction-pick", GetConvictionPickAsync)
             .WithName("GetConvictionPick")
             .WithSummary("Returns the single highest-conviction stock recommendation for the next 3 months, scored by combining OverallScore, ML forward momentum and analyst conviction. Includes human-readable reasoning bullets explaining why this is the best bet.");
+
+        group.MapGet("/conviction-leaders", GetConvictionLeadersAsync)
+            .WithName("GetConvictionLeaders")
+            .WithSummary("Returns top-N stocks that score well across all three metrics: Overall Score (ring engine), Analyst Conviction, and Ranking Momentum. The #1 entry is the Best Bet.");
 
         group.MapGet("/earnings-watch", GetEarningsWatchAsync)
             .WithName("GetEarningsWatch")
@@ -268,7 +276,8 @@ internal static class AnalysisEndpoints
         bool overwrite = false)
     {
         const string key = "scoring";
-        var minimumDate = new DateOnly(2024, 12, 30);
+        //var minimumDate = new DateOnly(2024, 12, 30);
+        var minimumDate = new DateOnly(2025, 05, 12);
         var startDate = from is null || from < minimumDate ? minimumDate : from.Value;
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -295,11 +304,17 @@ internal static class AnalysisEndpoints
     private static IResult GetScoringProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());
 
-    private static async Task<IResult> GetAnalystLeaderboardAsync(
+    private static async Task<IResult> GetAnalystConvictionAsync(
         ISender sender,
         CancellationToken cancellationToken,
-        int topN = 50)
-        => Results.Ok(await sender.Send(new GetAnalystLeaderboardQuery(topN), cancellationToken));
+        int topN = 100)
+        => Results.Ok(await sender.Send(new GetAnalystConvictionQuery(topN), cancellationToken));
+
+    private static async Task<IResult> GetRankingMomentumAsync(
+        ISender sender,
+        CancellationToken cancellationToken,
+        int topN = 100)
+        => Results.Ok(await sender.Send(new GetRankingMomentumQuery(topN), cancellationToken));
 
     private static async Task<IResult> GetMomentumWatchAsync(
         ISender sender,
@@ -323,6 +338,14 @@ internal static class AnalysisEndpoints
             : Results.Ok(result);
     }
 
+    private static async Task<IResult> GetConvictionLeadersAsync(
+        ISender sender,
+        int topN = 25,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await sender.Send(new GetConvictionLeadersQuery(topN), cancellationToken);
+        return Results.Ok(result);
+    }
     private static async Task<IResult> GetEarningsWatchAsync(
         ISender sender,
         CancellationToken cancellationToken,

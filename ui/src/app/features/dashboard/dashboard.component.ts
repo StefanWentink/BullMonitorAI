@@ -25,7 +25,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, AnalystLeaderboardEntry, MlLeaderboardEntry, ConvictionPickResult } from '../../core/models/stock-summary.model';
+import { StockSummary, AnalystLeaderboardEntry, MlLeaderboardEntry, ConvictionPickResult, StockAnalystConviction, RankingMomentumEntry, ConvictionLeaderEntry } from '../../core/models/stock-summary.model';
 import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -229,9 +229,22 @@ export class DashboardComponent implements OnInit {
   readonly expandedAnalysts   = signal<Set<string>>(new Set());
   readonly stockMap           = computed(() => new Map(this.allStocks().map(s => [s.symbol, s])));
 
+  readonly analystConviction        = signal<StockAnalystConviction[]>([]);
+  readonly analystConvictionLoading = signal(false);
+  readonly analystConvictionLoaded  = signal(false);
+  readonly expandedConviction       = signal<Set<string>>(new Set());
+
   readonly mlLeaderboard        = signal<MlLeaderboardEntry[]>([]);
   readonly mlLeaderboardLoading = signal(false);
   readonly mlLeaderboardLoaded  = signal(false);
+
+  readonly rankingMomentum        = signal<RankingMomentumEntry[]>([]);
+  readonly rankingMomentumLoading = signal(false);
+  readonly rankingMomentumLoaded  = signal(false);
+
+  readonly convictionLeaders        = signal<ConvictionLeaderEntry[]>([]);
+  readonly convictionLeadersLoading = signal(false);
+  readonly convictionLeadersLoaded  = signal(false);
 
   readonly convictionPick        = signal<ConvictionPickResult | null>(null);
   readonly convictionPickLoading = signal(false);
@@ -454,7 +467,7 @@ export class DashboardComponent implements OnInit {
     this.loadRateThenPortfolio();
     this.loadMacro();
     this.loadStats();
-    this.loadLeaderboard();
+    this.loadAnalystConviction();
     this.loadConvictionPick();
   }
 
@@ -498,14 +511,77 @@ export class DashboardComponent implements OnInit {
       });
   }
 
-  private loadLeaderboard(): void {
-    this.leaderboardLoading.set(true);
-    this.svc.getAnalystLeaderboard(500)
+
+
+  private loadAnalystConviction(): void {
+    this.analystConvictionLoading.set(true);
+    this.svc.getAnalystConviction(100)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: data => { this.leaderboard.set(data); this.leaderboardLoading.set(false); this.leaderboardLoaded.set(true); },
-        error: ()  => { this.leaderboardLoading.set(false); },
+        next: data => { this.analystConviction.set(data); this.analystConvictionLoading.set(false); this.analystConvictionLoaded.set(true); },
+        error: ()  => { this.analystConvictionLoading.set(false); },
       });
+  }
+
+  private loadRankingMomentum(): void {
+    this.rankingMomentumLoading.set(true);
+    this.svc.getRankingMomentum(100)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.rankingMomentum.set(data); this.rankingMomentumLoading.set(false); this.rankingMomentumLoaded.set(true); },
+        error: ()  => { this.rankingMomentumLoading.set(false); },
+      });
+  }
+
+  private loadConvictionLeaders(): void {
+    this.convictionLeadersLoading.set(true);
+    this.svc.getConvictionLeaders(25)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => { this.convictionLeaders.set(data); this.convictionLeadersLoading.set(false); this.convictionLeadersLoaded.set(true); },
+        error: ()  => { this.convictionLeadersLoading.set(false); },
+      });
+    // Also ensure analyst conviction and momentum data is loaded for the expanded details
+    if (this.analystConviction().length === 0) this.loadAnalystConviction();
+    if (!this.rankingMomentumLoaded()) { this.rankingMomentumLoaded.set(true); this.loadRankingMomentum(); }
+  }
+
+  private expandedLeaders = new Set<string>();
+  toggleLeaderExpand(symbol: string): void {
+    if (this.expandedLeaders.has(symbol)) this.expandedLeaders.delete(symbol);
+    else this.expandedLeaders.add(symbol);
+  }
+  isLeaderExpanded(symbol: string): boolean { return this.expandedLeaders.has(symbol); }
+
+  getLeaderConviction(stockId: number): StockAnalystConviction | undefined {
+    return this.analystConviction().find(a => a.stockId === stockId);
+  }
+  getLeaderMomentum(stockId: number): RankingMomentumEntry | undefined {
+    return this.rankingMomentum().find(m => m.stockId === stockId);
+  }
+
+  formatScoreTrajectory(values: (number | null)[]): string {
+    return values.map(v => v != null ? String(v) : '–').join(' → ');
+  }
+  toggleConvictionStock(symbol: string): void {
+    const s = new Set(this.expandedConviction());
+    s.has(symbol) ? s.delete(symbol) : s.add(symbol);
+    this.expandedConviction.set(s);
+  }
+
+  isConvictionExpanded(symbol: string): boolean {
+    return this.expandedConviction().has(symbol);
+  }
+
+  sparklinePoints(prices: { close: number }[]): string {
+    if (prices.length < 2) return '';
+    const closes = prices.map(p => p.close);
+    const min = Math.min(...closes);
+    const max = Math.max(...closes);
+    const range = max - min || 1;
+    return prices.map((p, i) =>
+      `${(i / (prices.length - 1)) * 200},${38 - ((p.close - min) / range) * 36}`
+    ).join(' ');
   }
 
   toggleAnalyst(name: string): void {
@@ -662,6 +738,22 @@ export class DashboardComponent implements OnInit {
     /* vix */             return value > 25    ? 'regime-mini-signal--bearish' : value > 18   ? 'regime-mini-signal--caution' : 'regime-mini-signal--ok';
   }
 
+  /** Returns 0–100 position along the gauge bar for the slider knob. */
+  macroGaugePosition(value: number, series: 'yc' | 'ff' | 'vix'): number {
+    let pct: number;
+    if (series === 'yc') {
+      // Range: -1.5 to +2.5 → 0–100%
+      pct = ((value - (-1.5)) / (2.5 - (-1.5))) * 100;
+    } else if (series === 'ff') {
+      // Range: 0 to 6.5 → 0–100%
+      pct = (value / 6.5) * 100;
+    } else {
+      // VIX range: 10 to 40 → 0–100%
+      pct = ((value - 10) / (40 - 10)) * 100;
+    }
+    return Math.max(1, Math.min(99, pct));
+  }
+
   yieldCurveLabel(spread: number | null): string {
     if (spread == null) return 'YC: –';
     if (spread < -0.5)  return `YC ${spread.toFixed(2)}% ▼`;
@@ -725,9 +817,17 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 3 && !this.mlLeaderboardLoaded()) {
+    if (index === 3 && !this.rankingMomentumLoaded()) {
+      this.rankingMomentumLoaded.set(true);
+      this.loadRankingMomentum();
+    }
+    if (index === 4 && !this.mlLeaderboardLoaded()) {
       this.mlLeaderboardLoaded.set(true);
       this.loadMlLeaderboard();
+    }
+    if (index === 5 && !this.convictionLeadersLoaded()) {
+      this.convictionLeadersLoaded.set(true);
+      this.loadConvictionLeaders();
     }
   }
 

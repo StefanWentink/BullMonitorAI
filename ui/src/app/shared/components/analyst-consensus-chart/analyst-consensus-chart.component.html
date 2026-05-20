@@ -11,21 +11,31 @@
 
   <!-- Stacked bars -->
   @for (b of bars(); track b.x) {
-    <g [matTooltip]="'Week of ' + b.label + '  —  Buy: ' + b.buyCount + '  ·  Hold: ' + b.holdCount + '  ·  Sell: ' + b.sellCount + '  (total: ' + b.total + ')'">
-      <!-- Buy (green, top) -->
+    <g [matTooltip]="'Week of ' + b.label + '  —  Strong Buy: ' + b.strongBuyCount + '  ·  Buy: ' + b.buyCount + '  ·  Hold: ' + b.holdCount + '  ·  Sell: ' + b.sellCount + '  ·  Strong Sell: ' + b.strongSellCount + '  (total: ' + b.total + ')'">
+      <!-- Strong Buy (dark green, top) -->
+      @if (b.strongBuyH > 0) {
+        <rect [attr.x]="b.x" [attr.y]="b.strongBuyY" [attr.width]="b.w" [attr.height]="b.strongBuyH"
+              class="bar-strong-buy" rx="2" />
+      }
+      <!-- Buy (green) -->
       @if (b.buyH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.buyY" [attr.width]="b.w" [attr.height]="b.buyH"
-              class="bar-buy" rx="2" />
+              class="bar-buy" />
       }
       <!-- Hold (amber, middle) -->
       @if (b.holdH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.holdY" [attr.width]="b.w" [attr.height]="b.holdH"
               class="bar-hold" />
       }
-      <!-- Sell (red, bottom) -->
+      <!-- Sell (red) -->
       @if (b.sellH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.sellY" [attr.width]="b.w" [attr.height]="b.sellH"
-              class="bar-sell" rx="2" />
+              class="bar-sell" />
+      }
+      <!-- Strong Sell (dark red, bottom) -->
+      @if (b.strongSellH > 0) {
+        <rect [attr.x]="b.x" [attr.y]="b.strongSellY" [attr.width]="b.w" [attr.height]="b.strongSellH"
+              class="bar-strong-sell" rx="2" />
       }
     </g>
     <!-- X label row 1 — every other label if crowded -->
@@ -36,11 +46,15 @@
     }
   }
 
-  <!-- Legend row 2 (below x-labels) -->
-  <rect x="44" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-buy" />
-  <text x="55" [attr.y]="12 + 160 + 42" class="legend-label">Buy</text>
-  <rect x="88" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-hold" />
-  <text x="99" [attr.y]="12 + 160 + 42" class="legend-label">Hold</text>
-  <rect x="136" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-sell" />
-  <text x="147" [attr.y]="12 + 160 + 42" class="legend-label">Sell</text>
+  <!-- Legend -->
+  <rect x="44" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-strong-buy" />
+  <text x="55" [attr.y]="12 + 160 + 42" class="legend-label">Strong Buy</text>
+  <rect x="120" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-buy" />
+  <text x="131" [attr.y]="12 + 160 + 42" class="legend-label">Buy</text>
+  <rect x="162" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-hold" />
+  <text x="173" [attr.y]="12 + 160 + 42" class="legend-label">Hold</text>
+  <rect x="207" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-sell" />
+  <text x="218" [attr.y]="12 + 160 + 42" class="legend-label">Sell</text>
+  <rect x="249" [attr.y]="12 + 160 + 34" width="8" height="8" class="bar-strong-sell" />
+  <text x="260" [attr.y]="12 + 160 + 42" class="legend-label">Strong Sell</text>
 </svg>

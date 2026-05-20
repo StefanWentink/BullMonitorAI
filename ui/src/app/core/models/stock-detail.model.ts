@@ -342,9 +342,11 @@ export interface StockDetail {
 
 export interface ConsensusHistoryPoint {
   weekStart: string;
+  strongBuyCount: number;
   buyCount: number;
   holdCount: number;
   sellCount: number;
+  strongSellCount: number;
 }
 
 export interface InsiderTransactionPoint {

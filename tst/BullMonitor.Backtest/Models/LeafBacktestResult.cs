@@ -28,6 +28,14 @@ internal sealed record LeafQuintileResult(
     double? Q1HitRate,
     /// <summary>Average excess returns for each quintile [Q1..Q5].</summary>
     IReadOnlyList<double?> QuintileReturns,
+    /// <summary>Average excess return for top decile (top 10% of signal).</summary>
+    double? D1ExcessReturn,
+    /// <summary>Average excess return for bottom decile (bottom 10% of signal).</summary>
+    double? D10ExcessReturn,
+    /// <summary>D1 − D10 spread: concentration of edge in top 10%.</summary>
+    double? D1Spread,
+    /// <summary>Hit rate: fraction of D1 (top 10%) stocks that beat the universe median.</summary>
+    double? D1HitRate,
     /// <summary>Forward horizon in weeks (4, 8, or 12).</summary>
     int HorizonWeeks);
 

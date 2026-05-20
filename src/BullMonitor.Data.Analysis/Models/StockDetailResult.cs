@@ -3,7 +3,7 @@ using BullMonitor.Data.Abstractions.Entities;
 namespace BullMonitor.Data.Analysis.Models;
 
 /// <summary>Weekly analyst consensus snapshot for the consensus trend chart.</summary>
-public record ConsensusHistoryPoint(DateOnly WeekStart, int BuyCount, int HoldCount, int SellCount);
+public record ConsensusHistoryPoint(DateOnly WeekStart, int StrongBuyCount, int BuyCount, int HoldCount, int SellCount, int StrongSellCount);
 
 /// <summary>Single data point for Zacks rank / SmartScore historical charts.</summary>
 public record RatingHistoryPoint(DateOnly Date, double? Value);

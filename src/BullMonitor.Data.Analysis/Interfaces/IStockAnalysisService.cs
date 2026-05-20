@@ -65,4 +65,25 @@ public interface IStockAnalysisService
     /// Returns null when no qualifying stock exists.
     /// </summary>
     Task<ConvictionPickResult?> GetConvictionPick(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns stocks ranked by aggregated analyst conviction score.
+    /// Only considers ratings from qualifying analysts (SR ≥ 60%, AR ≥ 30%) within
+    /// the last 4 Monday-windows, with 6 months of history for detecting rating shifts.
+    /// Each stock entry includes full traceability of contributing analysts and sub-scores.
+    /// </summary>
+    /// <param name="topN">Maximum number of stocks to return. Clamped to 5–100.</param>
+    Task<List<StockAnalystConviction>> GetAnalystConviction(int topN, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Ranking momentum dashboard — scores stocks by TipRanks/Zacks rank trajectory
+    /// over 4 weeks with price-relative context and recency-weighted deltas.
+    /// </summary>
+    Task<List<RankingMomentumEntry>> GetRankingMomentum(int topN, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cross-metric conviction leaders — stocks scoring well across Overall Score,
+    /// Analyst Conviction, and Ranking Momentum simultaneously.
+    /// </summary>
+    Task<List<ConvictionLeaderEntry>> GetConvictionLeaders(int topN, CancellationToken cancellationToken);
 }

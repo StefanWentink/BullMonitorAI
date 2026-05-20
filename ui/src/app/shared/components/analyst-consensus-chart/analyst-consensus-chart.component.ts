@@ -6,7 +6,13 @@ const L = 40, R = 8, T = 12, B = 52;
 const W = 520, CH = 160;
 const SVG_H = T + CH + B;
 
-interface WeekBar { x: number; w: number; buyH: number; holdH: number; sellH: number; buyY: number; holdY: number; sellY: number; total: number; label: string; buyCount: number; holdCount: number; sellCount: number; }
+interface WeekBar {
+  x: number; w: number;
+  strongBuyH: number; buyH: number; holdH: number; sellH: number; strongSellH: number;
+  strongBuyY: number; buyY: number; holdY: number; sellY: number; strongSellY: number;
+  total: number; label: string;
+  strongBuyCount: number; buyCount: number; holdCount: number; sellCount: number; strongSellCount: number;
+}
 
 @Component({
   selector: 'bm-analyst-consensus-chart',
@@ -25,36 +31,40 @@ export class AnalystConsensusChartComponent {
     const pts = this.points();
     if (pts.length === 0) return [];
 
-    const maxTotal = Math.max(...pts.map(p => p.buyCount + p.holdCount + p.sellCount), 1);
+    const maxTotal = Math.max(...pts.map(p => p.strongBuyCount + p.buyCount + p.holdCount + p.sellCount + p.strongSellCount), 1);
     const n  = pts.length;
     const cw = W - L - R;
     const gap = cw / n;
     const bw  = Math.max(6, Math.floor(gap * 0.65));
 
     return pts.map((p, i) => {
-      const total = p.buyCount + p.holdCount + p.sellCount;
+      const total = p.strongBuyCount + p.buyCount + p.holdCount + p.sellCount + p.strongSellCount;
       const cx = L + gap * i + gap / 2;
 
+      const strongBuyH  = (p.strongBuyCount  / maxTotal) * CH;
       const buyH  = (p.buyCount  / maxTotal) * CH;
       const holdH = (p.holdCount / maxTotal) * CH;
       const sellH = (p.sellCount / maxTotal) * CH;
+      const strongSellH = (p.strongSellCount / maxTotal) * CH;
 
-      // Stacked: sell at bottom, hold in middle, buy on top
-      const sellY = T + CH - sellH;
+      // Stacked bottom-up: strongSell, sell, hold, buy, strongBuy
+      const strongSellY = T + CH - strongSellH;
+      const sellY = strongSellY - sellH;
       const holdY = sellY - holdH;
       const buyY  = holdY - buyH;
+      const strongBuyY = buyY - strongBuyH;
 
       const date = new Date(p.weekStart);
       const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      return { x: cx - bw / 2, w: bw, buyH, holdH, sellH, buyY, holdY, sellY, total, label, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount };
+      return { x: cx - bw / 2, w: bw, strongBuyH, buyH, holdH, sellH, strongSellH, strongBuyY, buyY, holdY, sellY, strongSellY, total, label, strongBuyCount: p.strongBuyCount, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount, strongSellCount: p.strongSellCount };
     });
   });
 
   readonly yGridLines = computed(() => {
     const pts = this.points();
     if (pts.length === 0) return [];
-    const maxTotal = Math.max(...pts.map(p => p.buyCount + p.holdCount + p.sellCount), 1);
+    const maxTotal = Math.max(...pts.map(p => p.strongBuyCount + p.buyCount + p.holdCount + p.sellCount + p.strongSellCount), 1);
     const step = Math.ceil(maxTotal / 4);
     const lines: { y: number; label: string }[] = [];
     for (let v = step; v <= maxTotal; v += step) {

@@ -2,6 +2,7 @@ using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Extensions;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Data.Abstractions.Models;
+using BullMonitor.Data.EF.Extensions;
 using Microsoft.EntityFrameworkCore;
 using stockEntity = BullMonitor.Data.Abstractions.Entities.Stock;
 
@@ -110,7 +111,7 @@ internal sealed class StockAnalysisQuery(
         IQueryable<stockEntity> query = db
             .Stocks
             .AsNoTracking()
-            .Where(s => stockIds.Contains(s.Id));
+            .Where(stockIds.ConstantContains<stockEntity, int>(s => s.Id));
 
         var stocks = await BuildIntervalQuery(query, lower, upper).ToListAsync(cancellationToken);
 
@@ -169,7 +170,7 @@ internal sealed class StockAnalysisQuery(
 
     // ── Helpers ───────────────────────────────────────────────────────────────────
 
-    public async Task<List<(DateOnly Date, int Buy, int Hold, int Sell)>> GetConsensusHistory(
+    public async Task<List<(DateOnly Date, int StrongBuy, int Buy, int Hold, int Sell, int StrongSell)>> GetConsensusHistory(
         int stockId,
         DateOnly cutoff,
         CancellationToken cancellationToken)
@@ -182,13 +183,13 @@ internal sealed class StockAnalysisQuery(
             .AsNoTracking()
             .Where(s => s.StockId == stockId && !s.IsTopAnalysts && s.Date >= cutoff)
             .OrderBy(s => s.Date)
-            .Select(s => new { s.Date, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount })
+            .Select(s => new { s.Date, s.StrongBuyCount, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount, s.StrongSellCount })
             .ToListAsync(cancellationToken);
 
         if (snapshots.Count > 0)
-            return snapshots.Select(s => (s.Date, s.Buy, s.Hold, s.Sell)).ToList();
+            return snapshots.Select(s => (s.Date, s.StrongBuyCount, s.Buy, s.Hold, s.Sell, s.StrongSellCount)).ToList();
 
-        // Fallback: daily TipRanksRating snapshots (typically ≤ 90-day window)
+        // Fallback: daily TipRanksRating snapshots (typically ≤ 90-day window) — no strong buy/sell split available
         var rows = await db.TipRanksRatings
             .AsNoTracking()
             .Where(t => t.StockId == stockId && t.Date >= cutoff)
@@ -202,7 +203,7 @@ internal sealed class StockAnalysisQuery(
             })
             .ToListAsync(cancellationToken);
 
-        return rows.Select(r => (r.Date, r.Buy, r.Hold, r.Sell)).ToList();
+        return rows.Select(r => (r.Date, 0, r.Buy, r.Hold, r.Sell, 0)).ToList();
     }
 
     /// <summary>
@@ -403,5 +404,172 @@ internal sealed class StockAnalysisQuery(
         return rows
             .Select(r => (r.AnalystName, r.Symbol, r.Name, r.PriceTarget, r.PreviousPriceTarget, r.RatingDate, r.NewRating!))
             .ToList();
+    }
+
+    public async Task<List<(int StockId, string Symbol, string Name, string AnalystName, string? AnalystFirm,
+        DateOnly RatingDate, string NewRating, string? Action,
+        decimal? PriceTarget, decimal? PreviousPriceTarget,
+        double? SuccessRate, double? AvgReturn)>> GetQualifyingAnalystRatings(
+        DateOnly cutoff,
+        double minSuccessRate,
+        double minAvgReturn,
+        CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var rows = await db.TipRanksAnalystRatings
+            .AsNoTracking()
+            .Where(r => r.AnalystName != null
+                     && r.Date >= cutoff
+                     && r.NewRating != null
+                     && r.AnalystSuccessRate != null
+                     && r.AnalystAvgReturn != null
+                     && r.AnalystSuccessRate >= minSuccessRate
+                     && r.AnalystAvgReturn >= minAvgReturn)
+            .Select(r => new
+            {
+                r.StockId,
+                r.Stock.Symbol,
+                r.Stock.Name,
+                AnalystName = r.AnalystName!,
+                r.AnalystFirm,
+                RatingDate = r.Date,
+                NewRating = r.NewRating!,
+                r.Action,
+                r.PriceTarget,
+                r.PreviousPriceTarget,
+                r.AnalystSuccessRate,
+                r.AnalystAvgReturn,
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .Select(r => (r.StockId, r.Symbol, r.Name, r.AnalystName, r.AnalystFirm,
+                r.RatingDate, r.NewRating, r.Action,
+                r.PriceTarget, r.PreviousPriceTarget,
+                r.AnalystSuccessRate, r.AnalystAvgReturn))
+            .ToList();
+    }
+
+    public async Task<Dictionary<(int StockId, DateOnly Date), decimal>> GetPricesNearDates(
+        IReadOnlyCollection<(int StockId, DateOnly Date)> requests,
+        CancellationToken cancellationToken)
+    {
+        if (requests.Count == 0)
+            return [];
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        // Build a window of ±3 days for each request
+        var stockIds = requests.Select(r => r.StockId).Distinct().ToList();
+        var minDate = requests.Min(r => r.Date).AddDays(-3);
+        var maxDate = requests.Max(r => r.Date).AddDays(3);
+
+        var prices = await db.StockPrices
+            .AsNoTracking()
+            .Where(stockIds.ConstantContains<BullMonitor.Data.Abstractions.Entities.StockPrice, int>(p => p.StockId))
+            .Where(p => p.Date >= minDate && p.Date <= maxDate)
+            .Select(p => new { p.StockId, p.Date, p.Close })
+            .ToListAsync(cancellationToken);
+
+        var pricesByStock = prices
+            .GroupBy(p => p.StockId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Date).ToList());
+
+        var result = new Dictionary<(int StockId, DateOnly Date), decimal>();
+
+        foreach (var (stockId, date) in requests)
+        {
+            if (!pricesByStock.TryGetValue(stockId, out var stockPrices))
+                continue;
+
+            // Find closest price within ±3 days
+            var closest = stockPrices
+                .MinBy(p => Math.Abs(p.Date.DayNumber - date.DayNumber));
+
+            if (closest is not null && Math.Abs(closest.Date.DayNumber - date.DayNumber) <= 3)
+                result[(stockId, date)] = closest.Close;
+        }
+
+        return result;
+    }
+
+    public async Task<List<(int StockId, string Symbol, string Name, string? Sector,
+        DateOnly WeekDate, int? SmartScore, byte? ZacksRank, decimal? Price)>> GetWeeklyRankingSnapshots(
+        IReadOnlyList<DateOnly> mondays,
+        CancellationToken cancellationToken)
+    {
+        if (mondays.Count == 0) return [];
+
+        await using var db = await DbContextFactory.Create(cancellationToken);
+        var earliest = mondays.Min().AddDays(-5);
+        var latest = mondays.Max().AddDays(5);
+
+        // Load all TipRanks snapshots in the date range
+        var tipRanksRows = await db.TipRanksRatings
+            .AsNoTracking()
+            .Where(t => t.Date >= earliest && t.Date <= latest && t.SmartScore != null)
+            .Select(t => new { t.StockId, t.Date, t.SmartScore })
+            .ToListAsync(cancellationToken);
+
+        // Load all Zacks snapshots in the date range
+        var zacksRows = await db.ZacksSnapshots
+            .AsNoTracking()
+            .Where(z => z.Date >= earliest && z.Date <= latest && z.ZacksRank != null)
+            .Select(z => new { z.StockId, z.Date, z.ZacksRank })
+            .ToListAsync(cancellationToken);
+
+        // Load closing prices near each Monday
+        var priceRows = await db.StockPrices
+            .AsNoTracking()
+            .Where(p => p.Date >= earliest && p.Date <= latest)
+            .Select(p => new { p.StockId, p.Date, p.Close })
+            .ToListAsync(cancellationToken);
+
+        // Load active stocks with sector info
+        var stocks = await db.Stocks
+            .AsNoTracking()
+            .Where(s => s.IsActive)
+            .Select(s => new { s.Id, s.Symbol, s.Name, Sector = s.Industry.Sector.Name })
+            .ToListAsync(cancellationToken);
+
+        var stockMap = stocks.ToDictionary(s => s.Id);
+
+        // For each Monday, find closest data point within ±3 days per stock
+        var result = new List<(int, string, string, string?, DateOnly, int?, byte?, decimal?)>();
+
+        var tipByStock = tipRanksRows.GroupBy(t => t.StockId).ToDictionary(g => g.Key, g => g.ToList());
+        var zacksByStock = zacksRows.GroupBy(z => z.StockId).ToDictionary(g => g.Key, g => g.ToList());
+        var pricesByStock = priceRows.GroupBy(p => p.StockId).ToDictionary(g => g.Key, g => g.ToList());
+
+        foreach (var stock in stocks)
+        {
+            var tipList = tipByStock.GetValueOrDefault(stock.Id);
+            var zacksList = zacksByStock.GetValueOrDefault(stock.Id);
+            var priceList = pricesByStock.GetValueOrDefault(stock.Id);
+
+            foreach (var monday in mondays)
+            {
+                var smartScore = tipList?
+                    .Where(t => Math.Abs(t.Date.DayNumber - monday.DayNumber) <= 3)
+                    .MinBy(t => Math.Abs(t.Date.DayNumber - monday.DayNumber))
+                    ?.SmartScore;
+
+                var zacksRank = zacksList?
+                    .Where(z => Math.Abs(z.Date.DayNumber - monday.DayNumber) <= 3)
+                    .MinBy(z => Math.Abs(z.Date.DayNumber - monday.DayNumber))
+                    ?.ZacksRank;
+
+                var price = priceList?
+                    .Where(p => Math.Abs(p.Date.DayNumber - monday.DayNumber) <= 3)
+                    .MinBy(p => Math.Abs(p.Date.DayNumber - monday.DayNumber))
+                    ?.Close;
+
+                if (smartScore is not null || zacksRank is not null)
+                    result.Add((stock.Id, stock.Symbol, stock.Name, (string?)stock.Sector, monday, smartScore, zacksRank, price));
+            }
+        }
+
+        return result;
     }
 }

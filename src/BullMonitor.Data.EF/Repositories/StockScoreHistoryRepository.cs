@@ -1,6 +1,7 @@
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
+using BullMonitor.Data.EF.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace BullMonitor.Data.EF.Repositories;
@@ -26,7 +27,8 @@ internal sealed class StockScoreHistoryRepository(
         var stockIds     = snapshots.Select(s => s.StockId).ToList();
 
         await db.Set<StockScoreHistory>()
-            .Where(h => h.SnapshotDate == snapshotDate && stockIds.Contains(h.StockId))
+            .Where(h => h.SnapshotDate == snapshotDate)
+            .Where(stockIds.ConstantContains<StockScoreHistory, int>(h => h.StockId))
             .ExecuteDeleteAsync(cancellationToken);
 
         await db.Set<StockScoreHistory>().AddRangeAsync(snapshots, cancellationToken);
@@ -45,7 +47,8 @@ internal sealed class StockScoreHistoryRepository(
         var stockIds     = snapshots.Select(s => s.StockId).ToList();
 
         var existingIds = await db.Set<StockScoreHistory>()
-            .Where(h => h.SnapshotDate == snapshotDate && stockIds.Contains(h.StockId))
+            .Where(h => h.SnapshotDate == snapshotDate)
+            .Where(stockIds.ConstantContains<StockScoreHistory, int>(h => h.StockId))
             .Select(h => h.StockId)
             .ToHashSetAsync(cancellationToken);
 

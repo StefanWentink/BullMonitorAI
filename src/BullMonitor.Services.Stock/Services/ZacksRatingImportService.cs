@@ -38,7 +38,7 @@ internal sealed class ZacksRatingImportService(
     // a new snapshot is fetched even when the trading day hasn't advanced yet
     // (e.g. syncing on Saturday still has Friday as MostRecentTradingDay, but we
     // want a fresh row every day the sync runs).
-    protected override DateOnly MinFreshDate => DateTimeProvider.Today;
+    protected override DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDayAfterTwo;
 
     protected override async Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)

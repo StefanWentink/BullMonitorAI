@@ -18,9 +18,12 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
     private long _cacheExpiryTicks;
     private DateOnly _cachedToday;
     private DateOnly _cachedMostRecentWorkingDay;
+    private DateOnly _cachedMostRecentWorkingDayAfterTwo;
     private readonly Lock _lock = new();
 
     public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+
+    public DateTimeOffset DutchNow => DateTimeOffset.UtcNow.ToTimeZoneFromUtc(TimeZoneInfoUtilities.DutchTimeZoneInfo);
 
     public DateOnly Today
     {
@@ -30,6 +33,11 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
     public DateOnly MostRecentTradingDay
     {
         get { EnsureCacheFresh(); return _cachedMostRecentWorkingDay; }
+    }
+
+    public DateOnly MostRecentTradingDayAfterTwo
+    {
+        get { EnsureCacheFresh(); return _cachedMostRecentWorkingDayAfterTwo; }
     }
 
     private void EnsureCacheFresh()
@@ -43,21 +51,26 @@ public sealed class SystemDateTimeProvider : IDateTimeProvider
             if (now.Ticks < _cacheExpiryTicks) return; // another thread beat us
 
             _cachedToday = DateOnly.FromDateTime(now.UtcDateTime);
-            _cachedMostRecentWorkingDay = ComputeMostRecentWorkingDay(now);
+            _cachedMostRecentWorkingDay = ComputeMostRecentWorkingDay(now, 24);
+            _cachedMostRecentWorkingDayAfterTwo = ComputeMostRecentWorkingDay(now, 14);
             Volatile.Write(ref _cacheExpiryTicks, now.Add(CacheDuration).Ticks);
         }
     }
 
-    private static DateOnly ComputeMostRecentWorkingDay(DateTimeOffset utcNow)
+    private static DateOnly ComputeMostRecentWorkingDay(DateTimeOffset utcNow, int hourOfDay)
     {
         // After US market close (~22:00 Dutch / 16:00 ET) today's data is available,
         // so today counts as the most recent trading day.
         // Before that cutoff, the most recent complete trading day is yesterday.
         // Using 22:00 Dutch time aligns with US-market providers (TipRanks, Zacks, Finviz).
         var dutchHour = utcNow.ToTimeZoneFromUtc(TimeZoneInfoUtilities.DutchTimeZoneInfo).Hour;
-        var todayCounts = dutchHour >= 22;
 
-        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(todayCounts ? 0 : -1);
+        var minusDays = hourOfDay / 24;
+        hourOfDay %= 24;
+
+        var todayCounts = dutchHour >= hourOfDay;
+
+        var candidate = DateOnly.FromDateTime(utcNow.UtcDateTime).AddDays(todayCounts ? -minusDays : -minusDays - 1);
         while (candidate.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             candidate = candidate.AddDays(-1);
         return candidate;
