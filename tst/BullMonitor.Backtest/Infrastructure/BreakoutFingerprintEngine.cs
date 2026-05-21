@@ -276,7 +276,7 @@ internal sealed class BreakoutFingerprintEngine(IFactory<BullMonitorDbContext> D
             .Where(kv => kv.Value.Scores.Count >= 10)
             .Select(kv =>
             {
-                var (pillar, scoreList, deltaList, nullCount, topLevel, topDelta) = kv.Value;
+                var (pillar, scoreList, deltaList, nullCount, topLevel, _) = kv.Value;
                 var totalEvents = scoreList.Count + nullCount;
                 var eventCount = scoreList.Count;
 

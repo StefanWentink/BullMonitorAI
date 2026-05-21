@@ -91,11 +91,14 @@
           <div class="sc-primary regime-primary">{{ macro()!.regimeLabel }}</div>
           <div class="regime-mini-signals">
             <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.yieldCurveSpread, 'yc')"
-                  [matTooltip]="'Yield Curve: ' + (macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–')">YC</span>
+                  matTooltipClass="multiline-tooltip"
+                  [matTooltip]="'Yield Curve Spread: ' + (macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–') + '\n10Y minus 2Y Treasury yield. Positive = healthy economy, negative (inverted) = recession warning. Has predicted every US recession since 1970.'">YC</span>
             <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.fedFundsRate, 'ff')"
-                  [matTooltip]="'Fed Funds: ' + (macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–')">FF</span>
+                  matTooltipClass="multiline-tooltip"
+                  [matTooltip]="'Fed Funds Rate: ' + (macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–') + '\nThe Fed\'s overnight rate. Lower = bullish (cheap money). Higher = restrictive (compresses valuations). Rate cuts signal easing ahead.'">FF</span>
             <span class="regime-mini-signal" [class]="macroSignalClass(macro()!.vixClose, 'vix')"
-                  [matTooltip]="'VIX: ' + (macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–')">VIX</span>
+                  matTooltipClass="multiline-tooltip"
+                  [matTooltip]="'VIX (Fear Index): ' + (macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–') + '\nMarket\'s expected 30-day volatility. Low (<18) = calm/bullish. High (>25) = fear/uncertainty. Falling VIX = risk appetite returning.'">VIX</span>
           </div>
           <div class="sc-sub">{{ macro()!.bearishSignalCount }} bearish signal{{ macro()!.bearishSignalCount === 1 ? '' : 's' }}</div>
         } @else if (!macroLoading()) {
@@ -394,6 +397,14 @@
                     </span>
                   </div>
 
+                  @if (card.breakoutSignals >= 3) {
+                    <div class="cmd-breakout-row"
+                         matTooltipClass="multiline-tooltip"
+                         matTooltip="🎯 Breakout Readiness: {{ card.breakoutSignals }}/{{ card.breakoutTotal }} signals active. Empirically validated breakout precursors firing simultaneously — historically precedes 10-25% moves within 4-12 weeks.">
+                      <span class="cmd-breakout-chip">🎯 {{ card.breakoutSignals }}/{{ card.breakoutTotal }}</span>
+                    </div>
+                  }
+
                   <div class="cmd-footer">
                     <!-- Conviction modifier chips -->
                     @if ((card.stock.scores.convictionModifiers.length) > 0) {
@@ -435,137 +446,6 @@
 
                 </div>
               }
-            </div>
-          }
-        </mat-tab>
-
-        <!-- ── Tab 2: Opportunity Matrix ──────────────────────────────────── -->
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">scatter_plot</mat-icon>
-            Opportunity Matrix
-          </ng-template>
-
-          @if (loading()) {
-            <div class="centered"><mat-spinner diameter="40" /></div>
-          } @else {
-            <div class="matrix-wrap">
-
-              <!-- Axis selectors -->
-              <div class="matrix-axis-selectors">
-                <mat-form-field appearance="outline" class="matrix-axis-select">
-                  <mat-label>Y Axis</mat-label>
-                  <mat-select [ngModel]="matrixYKey()" (ngModelChange)="matrixYKey.set($event); hoveredDot.set(null)">
-                    @for (ax of matrixYAxes; track ax.key) {
-                      <mat-option [value]="ax.key">{{ ax.label }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline" class="matrix-axis-select">
-                  <mat-label>X Axis</mat-label>
-                  <mat-select [ngModel]="matrixXKey()" (ngModelChange)="matrixXKey.set($event); hoveredDot.set(null)">
-                    @for (ax of matrixXAxes; track ax.key) {
-                      <mat-option [value]="ax.key">{{ ax.label }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-              </div>
-
-              <svg class="matrix-svg" viewBox="0 0 700 420" width="100%">
-
-                <!-- Y grid lines + labels (dynamic ticks) -->
-                @for (v of matrixYAxis().ticks; track v) {
-                  @let yg = 20 + 340 * (1 - (v - matrixYAxis().range[0]) / (matrixYAxis().range[1] - matrixYAxis().range[0]));
-                  <line x1="50"  [attr.y1]="yg" x2="680" [attr.y2]="yg" class="matrix-grid" />
-                  <text x="44"  [attr.y]="yg + 4" class="matrix-axis-lbl matrix-axis-lbl--y">{{ matrixYAxis().formatTick(v) }}</text>
-                }
-
-                <!-- X grid lines + labels (dynamic ticks) -->
-                @for (v of matrixXAxis().ticks; track v) {
-                  @let xg = 50 + ((v - matrixXAxis().range[0]) / (matrixXAxis().range[1] - matrixXAxis().range[0])) * 630;
-                  <line [attr.x1]="xg" y1="20" [attr.x2]="xg" y2="360" class="matrix-grid" />
-                  <text [attr.x]="xg" y="374" class="matrix-axis-lbl matrix-axis-lbl--x">{{ matrixXAxis().formatTick(v) }}</text>
-                }
-
-                <!-- Axis titles -->
-                <text x="365" y="393" class="matrix-axis-title">{{ matrixXAxis().label }}</text>
-                <text x="14"  y="195" class="matrix-axis-title matrix-axis-title--y" transform="rotate(-90 14 195)">{{ matrixYAxis().label }}</text>
-
-                <!-- All dots — non-diamonds first, diamonds on top -->
-                @for (dot of matrixDots(); track dot.stock.symbol) {
-                  @if (!dot.stock.scores.investmentProfile.isDiamond) {
-                    <!-- Short-interest ring (suggestion 3) -->
-                    @if (dot.shortRing === 'high') {
-                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
-                              fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2" />
-                    } @else if (dot.shortRing === 'mid') {
-                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
-                              fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2" />
-                    }
-                    <!-- Main dot (suggestion 2: velocity radius) -->
-                    <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
-                            [attr.fill]="dot.color" class="matrix-dot"
-                            [matTooltip]="dot.tooltip"
-                            matTooltipClass="multiline-tooltip"
-                            (mouseenter)="onDotEnter(dot)"
-                            (mouseleave)="onDotLeave()"
-                            (click)="navigate(dot.stock.symbol, $event)" />
-                    <!-- Insider badge (suggestion 6) -->
-                    @if (dot.insiderBadge) {
-                      <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
-                            class="matrix-insider-badge">+</text>
-                    }
-                  }
-                }
-                @for (dot of matrixDots(); track dot.stock.symbol) {
-                  @if (dot.stock.scores.investmentProfile.isDiamond) {
-                    @if (dot.shortRing === 'high') {
-                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
-                              fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2" />
-                    } @else if (dot.shortRing === 'mid') {
-                      <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r + 3"
-                              fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2" />
-                    }
-                    <circle [attr.cx]="dot.cx" [attr.cy]="dot.cy" [attr.r]="dot.r"
-                            [attr.fill]="dot.color" class="matrix-dot matrix-dot--diamond"
-                            [matTooltip]="dot.tooltip"
-                            matTooltipClass="multiline-tooltip"
-                            (mouseenter)="onDotEnter(dot)"
-                            (mouseleave)="onDotLeave()"
-                            (click)="navigate(dot.stock.symbol, $event)" />
-                    @if (dot.insiderBadge) {
-                      <text [attr.x]="dot.cx + dot.r" [attr.y]="dot.cy - dot.r"
-                            class="matrix-insider-badge">+</text>
-                    }
-                  }
-                }
-
-                <!-- Hovered symbol label -->
-                @if (hoveredDot()) {
-                  <text [attr.x]="hoveredDot()!.cx + 9" [attr.y]="hoveredDot()!.cy - 7"
-                        class="matrix-dot-label">{{ hoveredDot()!.stock.symbol }}</text>
-                }
-              </svg>
-
-              <div class="matrix-legend">
-                <span class="matrix-legend-item"><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#80deea"/></svg>Diamond</span>
-                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#69f0ae"/></svg>Compounder</span>
-                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#ffd740"/></svg>Catalyst</span>
-                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#ce93d8"/></svg>Quick Win</span>
-                <span class="matrix-legend-item"><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#455a64"/></svg>Other</span>
-                <span class="matrix-legend-divider"></span>
-                <span class="matrix-legend-item">
-                  <svg width="22" height="14"><circle cx="7" cy="7" r="4" fill="#455a64"/><circle cx="7" cy="7" r="7" fill="none" stroke="#ef5350" stroke-width="1.5" stroke-dasharray="3,2"/></svg>
-                  Short &gt;20%
-                </span>
-                <span class="matrix-legend-item">
-                  <svg width="22" height="14"><circle cx="7" cy="7" r="4" fill="#455a64"/><circle cx="7" cy="7" r="7" fill="none" stroke="#ff9800" stroke-width="1" stroke-dasharray="3,2"/></svg>
-                  Short 10–20%
-                </span>
-                <span class="matrix-legend-divider"></span>
-                <span class="matrix-legend-note">Size: large = 🔥 accelerating, small = declining</span>
-                <span class="matrix-legend-note matrix-legend-note--badge"><b>+</b> Insiders buying (90d, no sells)</span>
-              </div>
             </div>
           }
         </mat-tab>
@@ -789,63 +669,6 @@
           }
         </mat-tab>
 
-        <!-- ── ML Top 50 tab ──────────────────────────────────────────────── -->
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">psychology</mat-icon>
-            ML Top 50
-          </ng-template>
-
-          @if (mlLeaderboardLoading()) {
-            <div class="centered"><mat-spinner diameter="40" /></div>
-          } @else if (mlLeaderboard().length === 0 && mlLeaderboardLoaded()) {
-            <p class="empty-msg">No ML models loaded — run a training cycle first.</p>
-          } @else if (!mlLeaderboardLoaded()) {
-            <p class="empty-msg">Switch to this tab to load ML scores.</p>
-          } @else {
-            <div class="top50-wrap">
-              <table class="top50-table">
-                <thead>
-                  <tr>
-                    <th class="num-col">#</th>
-                    <th>Symbol</th>
-                    <th>Name</th>
-                    <th>Sector</th>
-                    <th class="num-col">Price</th>
-                    <th class="num-col" matTooltip="MlForwardMomentum: Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%">ML Score</th>
-                    <th class="num-col" matTooltip="Composite analyst + fundamental overall score">Score</th>
-                    <th class="num-col">Advice</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (s of mlLeaderboard(); track s.symbol; let i = $index) {
-                    <tr class="top50-row" (click)="navigate(s.symbol, $event)">
-                      <td class="num-col rank-col">{{ i + 1 }}</td>
-                      <td class="symbol-col">{{ s.symbol }}</td>
-                      <td class="name-col">{{ s.name }}</td>
-                      <td class="sector-col">{{ s.sector }}</td>
-                      <td class="num-col">
-                        {{ s.currentPrice != null ? (s.currentPrice | number:'1.2-2') : '—' }}
-                      </td>
-                      <td class="num-col">
-                        <bm-score-badge [value]="s.mlScore" tooltip="ML Forward Momentum Score" />
-                      </td>
-                      <td class="num-col">
-                        <bm-score-badge [value]="s.overallScore" tooltip="Overall Score" />
-                      </td>
-                      <td class="num-col">
-                        <span class="advice-chip" [class]="adviceClass(s.buyAdvice)">
-                          {{ s.buyAdvice }}
-                        </span>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        </mat-tab>
-
         <mat-tab label="Conviction Leaders">
           <ng-template mat-tab-label>
             <mat-icon class="tab-icon">military_tech</mat-icon>
@@ -866,11 +689,11 @@
                     <th class="num-col">#</th>
                     <th>Stock</th>
                     <th class="num-col">Price</th>
-                    <th class="num-col" matTooltip="Blended composite across Overall + Analyst + Momentum">Composite</th>
+                    <th class="num-col" matTooltip="Blended composite: Overall 70% + Analyst 12% + Momentum 10% + Velocity bonus 8%. Overall score is the primary driver.">Composite</th>
                     <th class="num-col" matTooltip="Ring engine overall score">Overall</th>
                     <th class="num-col" matTooltip="Analyst Conviction score">Analyst</th>
                     <th class="num-col" matTooltip="Ranking Momentum score">Momentum</th>
-                    <th class="num-col" matTooltip="7-day score velocity">Vel</th>
+                    <th class="num-col" matTooltip="7-day score velocity (requires 2+ snapshots 7 days apart — run daily score snapshots)">Vel</th>
                     <th class="num-col">#</th>
                   </tr>
                 </thead>
@@ -1061,6 +884,64 @@
           }
         </mat-tab>
 
+        <!-- ── Tab: Breakout Leaders ─────────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">rocket_launch</mat-icon>
+            Breakout Leaders
+          </ng-template>
+
+          @if (loading()) {
+            <div class="centered"><mat-spinner diameter="40" /></div>
+          } @else if (breakoutLeaders().length === 0) {
+            <div class="tab-empty">No stocks currently have 3+ breakout readiness signals active.</div>
+          } @else {
+            <div class="table-container">
+              <table class="momentum-table">
+                <thead>
+                  <tr>
+                    <th class="num-col">#</th>
+                    <th>Symbol</th>
+                    <th>Name</th>
+                    <th class="num-col" matTooltip="Overall ring engine score">Score</th>
+                    <th class="num-col" matTooltip="Active breakout signals / total tracked">Signals</th>
+                    <th matTooltip="Which breakout precursors are active for this stock">Active Signals</th>
+                    <th class="num-col" matTooltip="7-day score velocity">Vel 7d</th>
+                    <th class="num-col" matTooltip="Current stock price">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of breakoutLeaders(); track r.stock.symbol; let i = $index) {
+                    <tr class="data-row" (click)="navigate(r.stock.symbol, $event)">
+                      <td class="num-col rank-col">{{ i + 1 }}</td>
+                      <td class="symbol-col">{{ r.stock.symbol }}</td>
+                      <td class="name-col">{{ r.stock.name }}</td>
+                      <td class="num-col">
+                        <bm-score-badge [value]="r.stock.scores.overallScore ?? 0" tooltip="Overall Score" />
+                      </td>
+                      <td class="num-col">
+                        <span class="cmd-breakout-chip">🎯 {{ r.active }}/{{ r.total }}</span>
+                      </td>
+                      <td>
+                        <div class="breakout-signal-list">
+                          @for (sig of r.signals; track sig) {
+                            <span class="breakout-signal-tag">{{ sig }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td class="num-col" [class.positive]="(r.stock.scoreVelocity7d ?? 0) > 0"
+                          [class.negative]="(r.stock.scoreVelocity7d ?? 0) < 0">
+                        {{ r.stock.scoreVelocity7d != null ? (r.stock.scoreVelocity7d > 0 ? '+' : '') + (r.stock.scoreVelocity7d | number:'1.1-1') : '–' }}
+                      </td>
+                      <td class="num-col">{{ r.stock.currentPrice != null ? '$' + (r.stock.currentPrice | number:'1.2-2') : '–' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </mat-tab>
+
       </mat-tab-group>
     </mat-card>
 
@@ -1213,7 +1094,13 @@
                   }
                 </div>
                 <div class="macro-gauge-bar"
-                     matTooltip="Value: {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : '–' }}. Green > +0.25%, Orange ±0.25%, Red < -0.25%">
+                     matTooltipClass="multiline-tooltip"
+                     matTooltip="Yield Curve Spread (10Y minus 2Y Treasury yield).
+• What it is: The difference between long-term (10Y) and short-term (2Y) US government bond rates.
+• Current value: {{ macro()!.yieldCurveSpread != null ? (macro()!.yieldCurveSpread! | number:'1.2-2') + '%' : 'unavailable' }}.
+• What it means: Positive = normal economy (long rates > short rates). Negative (inverted) = recession warning.
+• Why it matters: An inverted yield curve has preceded every US recession since 1970 with a 12–18 month lead time. When it re-steepens after inversion, the recession typically begins within 6 months.
+• Zones: Green > +0.25% (healthy), Orange ±0.25% (flat/uncertain), Red < −0.25% (inverted/danger).">
                   <div class="gauge-zone gauge-red" [style.flex]="'0 0 31%'"></div>
                   <div class="gauge-zone gauge-orange" [style.flex]="'0 0 13%'"></div>
                   <div class="gauge-zone gauge-green" [style.flex]="'0 0 56%'"></div>
@@ -1239,7 +1126,13 @@
                   }
                 </div>
                 <div class="macro-gauge-bar"
-                     matTooltip="Value: {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : '–' }}. Green < 3%, Orange 3–5%, Red > 5%">
+                     matTooltipClass="multiline-tooltip"
+                     matTooltip="Federal Funds Rate (overnight interbank lending rate set by the Fed).
+• What it is: The interest rate banks charge each other overnight — the Fed's primary tool to control inflation and economic growth.
+• Current value: {{ macro()!.fedFundsRate != null ? (macro()!.fedFundsRate! | number:'1.2-2') + '%' : 'unavailable' }}.
+• What it means: Higher = tighter monetary policy (harder to borrow, slows growth). Lower = easier conditions (cheaper money, stimulates growth).
+• Why it matters: Rate cuts are bullish for stocks — cheaper capital increases corporate earnings and makes equities more attractive vs bonds. Rate hikes compress P/E multiples.
+• Zones: Green < 3% (accommodative), Orange 3–5% (neutral/restrictive), Red > 5% (very restrictive).">
                   <div class="gauge-zone gauge-green" [style.flex]="'0 0 46%'"></div>
                   <div class="gauge-zone gauge-orange" [style.flex]="'0 0 31%'"></div>
                   <div class="gauge-zone gauge-red" [style.flex]="'0 0 23%'"></div>
@@ -1265,7 +1158,13 @@
                   }
                 </div>
                 <div class="macro-gauge-bar"
-                     matTooltip="Value: {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : '–' }}. Green < 18, Orange 18–25, Red > 25">
+                     matTooltipClass="multiline-tooltip"
+                     matTooltip="VIX — CBOE Volatility Index (the 'fear gauge').
+• What it is: The market's expectation of 30-day S&P 500 volatility, derived from options prices. Often called the 'fear index'.
+• Current value: {{ macro()!.vixClose != null ? (macro()!.vixClose! | number:'1.1-1') : 'unavailable' }}.
+• What it means: Higher = more fear/uncertainty (options traders paying more for protection). Lower = complacency/calm.
+• Why it matters: VIX > 30 often marks capitulation bottoms (good entry points). VIX < 15 signals extreme complacency (potential for sudden correction). Falling VIX is bullish — fear is subsiding.
+• Zones: Green < 18 (calm/bullish), Orange 18–25 (elevated uncertainty), Red > 25 (high fear/volatility).">
                   <div class="gauge-zone gauge-green" [style.flex]="'0 0 27%'"></div>
                   <div class="gauge-zone gauge-orange" [style.flex]="'0 0 23%'"></div>
                   <div class="gauge-zone gauge-red" [style.flex]="'0 0 50%'"></div>

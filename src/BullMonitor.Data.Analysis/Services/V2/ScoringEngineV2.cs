@@ -26,7 +26,6 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 /// </summary>
 internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
 {
-    private StockAnalysisOptions Options => OptionsAccessor.Value;
     // ── Pillar weights (from EPIC.md) ────────────────────────────────────────
 
     private const double FoundationWeight = 0.15;
@@ -377,15 +376,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? dilutionRate = em?.DilutionRate is double dr ? InverseSigmoid(dr, 0, 15) : null;
 
         return BuildSubpillar("ShareholderReturns", "Shareholder Returns", "Dividends, buybacks, share dilution, and per-share value creation — how profits flow back to shareholders.", 5, [
-            ("DividendYield", divYield, 0.15),
-            ("DividendConsistency", divConsistency, 0.24),
-            ("DividendGrowth", divGrowth, 0.30),
-            ("BuybackPresence", buybackPresence, 0.26),
+            ("DividendYield", divYield, 0.12),
+            ("DividendConsistency", divConsistency, 0.30),
+            ("DividendGrowth", divGrowth, 0.25),
+            ("BuybackPresence", buybackPresence, 0.23),
             ("BuybackMagnitude", buybackMagnitude, 0.00),
             ("ShareholdersEquityPerShare", equityPerShare, 0.00),
             ("TangibleBookPerShare", tangibleBookPerShare, 0.00),
             ("NetIncomePerShare", netIncomePerShare, 0.00),
-            ("DilutionRate", dilutionRate, 0.05),
+            ("DilutionRate", dilutionRate, 0.10),
         ]);
     }
 
@@ -457,13 +456,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? topConsensusRating = latestTop is not null ? MapConsensusRating(latestTop) : null;
 
         return BuildSubpillar("AnalystConsensus", "Analyst Consensus", "Buy/hold/sell distribution from all and top-rated analysts, quality-weighted consensus.", 0, [
-            ("AllAnalystConsensus", consensusRating, 0.12),
-            ("TopAnalystConsensus", topConsensusRating, 0.14),
-            ("QualityWeightedConsensus", qualityWeighted, 0.16),
-            ("AllBuyDominance", allBuyDominance, 0.14),
-            ("BestBuyDominance", bestBuyDominance, 0.16),
-            ("AllSellAbsence", sellAbsence, 0.14),
-            ("BestSellAbsence", bestSellAbsence, 0.14),
+            ("AllAnalystConsensus", consensusRating, 0.08),
+            ("TopAnalystConsensus", topConsensusRating, 0.10),
+            ("QualityWeightedConsensus", qualityWeighted, 0.12),
+            ("AllBuyDominance", allBuyDominance, 0.10),
+            ("BestBuyDominance", bestBuyDominance, 0.12),
+            ("AllSellAbsence", sellAbsence, 0.24),
+            ("BestSellAbsence", bestSellAbsence, 0.24),
         ]);
     }
 
@@ -530,9 +529,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? aiVal = tr?.AiValuationScore.HasValue == true ? Math.Clamp((tr.AiValuationScore.Value - 1) / 9.0, 0, 1) : null;
 
         return BuildSubpillar("CompositeScores", "Composite Scores", "Third-party composite ratings: TipRanks SmartScore and Zacks Rank — proven monotonic predictors.", 2, [
-            ("SmartScore", smartScore, 0.55),
+            ("SmartScore", smartScore, 0.45),
             ("AiScore", aiScore, 0.00),
-            ("ZacksRank", zacksRank, 0.45),
+            ("ZacksRank", zacksRank, 0.55),
             ("AiFinancialScore", aiFin, 0.00),
             ("AiTechnicalScore", aiTech, 0.00),
             ("AiValuationScore", aiVal, 0.00),
@@ -593,8 +592,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("InformativeBuyRatio", informativeRatio, 0.00),
             ("BuyDollarMagnitude", dollarMagnitude, 0.00),
             ("RecentInsiderBuy30D", recentBuy, 0.00),
-            ("InsiderConsensus90D", insiderConsensus, 1.00),
-            ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.00),
+            ("InsiderConsensus90D", insiderConsensus, 0.70),
+            ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.30),
         ]);
     }
 
@@ -741,9 +740,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
 
         return BuildSubpillar("ShortInterest", "Short Interest", "Short float percentage, days to cover, and daily short volume ratio — lower is better.", 8, [
-            ("ShortFloat", shortFloat, 0.40),
-            ("DaysToCover", daysToCover, 0.30),
-            ("ShortVolumeRatio5D", shortVolumeRatio, 0.30),
+            ("ShortFloat", shortFloat, 0.50),
+            ("DaysToCover", daysToCover, 0.40),
+            ("ShortVolumeRatio5D", shortVolumeRatio, 0.10),
         ]);
     }
 
@@ -903,10 +902,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? upgradeRatio = upgrades + downgrades > 0 ? (double)upgrades / (upgrades + downgrades) : null;
 
         return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in buy/sell analyst ratios, sell count decline, and recent upgrade-to-downgrade ratio.", 0, [
-            ("AllBuyTrend", allBuyTrend, 0.25),
-            ("TopBuyTrend", topBuyTrend, 0.25),
-            ("SellDeclineTrend", sellDecline, 0.20),
-            ("UpgradeRatio90D", upgradeRatio, 0.30),
+            ("AllBuyTrend", allBuyTrend, 0.20),
+            ("TopBuyTrend", topBuyTrend, 0.20),
+            ("SellDeclineTrend", sellDecline, 0.35),
+            ("UpgradeRatio90D", upgradeRatio, 0.25),
         ]);
     }
 
@@ -1183,10 +1182,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? revenueGrowthAccel6Q = em?.RevenueGrowthAcceleration6Q is double rga ? Sigmoid(rga, 0, 15) : null;
 
         return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "EPS surprise trend slope, revenue growth acceleration, beat streak, and EDGAR growth inflection.", 9, [
-            ("EpsSurpriseTrend", surpriseTrend, 0.40),
-            ("RevenueAcceleration", revAccel, 0.25),
-            ("BeatStreak", beatStreak, 0.25),
-            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.10),
+            ("EpsSurpriseTrend", surpriseTrend, 0.35),
+            ("RevenueAcceleration", revAccel, 0.20),
+            ("BeatStreak", beatStreak, 0.30),
+            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.15),
         ]);
     }
 
@@ -1284,7 +1283,6 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
     private static ScoreDimension? ComputeQualityRanking(StockAnalysisData data)
     {
-        var tr = data.LatestTipRanks;
         var qr = GetLatestQuarterlyRatio(data);
 
         // Fundamental score relative
@@ -1551,7 +1549,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         ["MediaBullishRatio"]           = 0.30,
 
         // Tier 3: solid confirmation signals — max boost 22-28%
-        ["BeatStreak"]                  = 0.26,
+        ["BeatStreak"]                  = 0.28,
         ["FinraShortChange"]            = 0.24,
         ["PegRatio"]                    = 0.22,
         ["Momentum6M"]                  = 0.22,
@@ -1561,6 +1559,11 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         ["RSRating"]                    = 0.20,
         ["GrossMarginTrend"]            = 0.20,
         ["NetMarginSlope8Q"]            = 0.20,
+        ["AllSellAbsence"]              = 0.20,
+        ["BestSellAbsence"]             = 0.20,
+        ["SellDeclineTrend"]            = 0.20,
+        ["DividendConsistency"]         = 0.18,
+        ["InsiderConsensus90D"]         = 0.18,
         ["SmartScoreDelta"]             = 0.18,
         ["EpsGrowthAcceleration"]       = 0.16,
         ["BuyRatioTrend"]               = 0.16,

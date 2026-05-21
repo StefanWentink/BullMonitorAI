@@ -2,77 +2,34 @@
 
 ## North Star
 
-> **Q1** — "I have 500 euros this month. Which stock should I buy now?"  
-> **Q2** — "I own these positions. Which should I sell today, and what should I replace it with?"  
+> **Q1** — "I have 500 euros this month. Which stock should I buy now?"
+> **Q2** — "I own these positions. Which should I sell today, and what should I replace it with?"
 > **Q3** — "Does the engine actually work? Prove it."
 
 ---
 
 ## How We Work
 
-### Document roles
-
 | Document | Purpose | Update cadence |
 |---|---|---|
-| **ROADMAP.md** (this file) | Vision, methodology, architecture snapshot, ground rules, completed-phase archive | When vision or rules change |
-| **BACKLOG.md** | All open work — scannable summary table at top, detailed specs below. Single source of truth for planning. | Every session — status, estimates, new ideas |
+| **ROADMAP.md** (this file) | Vision, architecture snapshot, what's next | When vision or direction changes |
+| **BACKLOG.md** | All open work — summary table + detailed specs | Every session |
+| `.github/instructions/copilot-workflow.instructions.md` | Iteration protocol & behavioral rules | When process changes |
 
-### Workflow
-
-1. **Capture** — Every idea goes into BACKLOG.md immediately, even if just a one-liner. Status: `New`.
-2. **Refine** — Before starting work, flesh out: problem statement, scope sketch, dependencies, effort estimate, acceptance criteria.
-3. **Plan** — Pick epics for the next sprint based on the priority table. Move status to `Planned`.
-4. **Execute** — Work the epic. Status: `In Progress`. Interleave CR steps when touching related code.
-5. **Validate** — Build green, tests pass, acceptance criteria met. Status: `Done`. Move to archive.
-
-### Iteration protocol
-
-1. **Announce** — State goal, steps, and approach for the current task. Reference roadmap/backlog and explain *why this task is important now*. Ask questions if unclear.
-2. **Align** — User gives pointers, answers, clarifications. May loop until aligned.
-3. **Look-ahead** — Before executing: identify the *next* story. Ask questions for it so user can think/type while work proceeds.
-4. **Execute** — Do the current task. Report what was done.
-5. **Confirm** — User tests and confirms.
-6. **Repeat** — Announce next task + ask follow-ups for the one after.
-
-### Change documentation
-
-For every non-trivial scoring or architecture change, document:
-- **Functional rationale** — Why did we do it? What problem does it solve for the user?
-- **Technical rationale** — Why did we implement it this way? What alternatives were considered?
-- **Expected effect** — Concrete example showing before/after impact.
-
-### Epic anatomy (in BACKLOG.md)
+### Epic Structure (in BACKLOG.md)
 
 ```
-Summary table row: ID | Title | Type | Impact | Effort | Risk | Status | Dependencies
-Detail section:    Problem → Goal → Scope sketch → Acceptance criteria → Notes
+Summary row: ID | Title | Type | Impact | Effort | Risk | Status | Dependencies
+Detail:      Problem → Goal → Scope sketch → Acceptance criteria → Notes
 ```
 
-### Types
+### Conventions
 
-| Code | Meaning |
+| Dimension | Values |
 |---|---|
-| **SCR** | Scoring engine quality |
-| **VAL** | Validation / backtesting / proof |
-| **FUN** | Functional feature (user-facing) |
-| **ARC** | Architecture / infrastructure |
-| **AES** | Aesthetic / UX / frontend |
-| **TEC** | Tech debt / code health |
-
-### Effort (T-shirt)
-
-| Size | Meaning |
-|---|---|
-| **XS** | < 2 hours |
-| **S** | Half day |
-| **M** | 1–2 days |
-| **L** | 3–5 days |
-| **XL** | 1–2 weeks |
-
-### Status flow
-
-`New` → `Refined` → `Planned` → `In Progress` → `Done`  
-Blocked items: `Blocked (reason)`
+| **Types** | SCR (scoring), VAL (validation), FUN (feature), ARC (architecture), AES (UX), TEC (tech debt) |
+| **Effort** | XS (<2h), S (half day), M (1–2d), L (3–5d), XL (1–2w) |
+| **Status** | `New` → `Refined` → `Planned` → `In Progress` → `Done` · `Blocked (reason)` |
 
 ---
 

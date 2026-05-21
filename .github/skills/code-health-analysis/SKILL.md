@@ -1,7 +1,7 @@
 ---
 name: code-health-analysis
 description: Codebase architecture analysis — tooling, metrics, duplication detection, structural improvement methodology, and cleaning routines
-version: 2.0.0
+version: 3.0.0
 ---
 
 # Code Health & Architecture Analysis
@@ -11,6 +11,49 @@ version: 2.0.0
 **Measure before changing.** Never refactor speculatively. Every structural change must be justified by a metric (complexity, duplication ratio, coupling score, I/O round-trip count, or profiling data).
 
 **Order matters.** Cleanups must follow a dependency-safe order: dead code first, then extractions, then structural changes, then complexity reduction, then cosmetic fixes. Doing them out of order creates merge conflicts and wasted work.
+
+---
+
+## Full CR Sequence
+
+| Step | Name | Gate |
+|---|---|---|
+| **CR-0** | Analyze & Document Baseline | Baseline doc committed |
+| **CR-0.5** | Documentation Restructure | No duplicate content, every doc has single owner |
+| **CR-1** | Dead Code Removal | Build succeeds, warning count drops |
+| **CR-2** | Architecture Violations | Zero violations on re-scan |
+| **CR-3** | Extract Duplications | Zero similar-behavior patterns (not just exact duplicates) |
+| **CR-4** | Structural Changes | CA1506 reduced, no method >100 LOC |
+| **CR-5** | Complexity Hotspots | Zero methods CC>25 |
+| **CR-6** | Remaining Warnings | Fix all low-hanging fruit, then **lower the threshold** for next round |
+| **CR-7** | Verify & Document | Before/after comparison committed |
+| **CR-7.5** | Awesome-Copilot Review | Decision documented |
+
+### Progressive Tightening (CR-6)
+
+Each CR round must lower the warning ceiling. Track in the baseline doc:
+
+| Round | Threshold |
+|---|---|
+| Round 1 | <300 |
+| Round 2 | <100 |
+| Round 3 | <50 |
+| Round 4 | 0 ← **current** |
+| Round 5+ | 0 (maintain) |
+
+### Method Size Guidance (CR-4)
+
+- **Hard cap**: No single method >100 LOC
+- **Target**: Methods should be ≤50 LOC; 50–100 requires justification (e.g., pure scoring curve with many leaves)
+- **God-class signal**: Any file >800 LOC should be evaluated for decomposition
+
+### Duplication Scope (CR-3)
+
+"Duplication" includes:
+- Exact method copies (trivial)
+- **Similar behavioral patterns** — methods doing the same logical steps with different types/parameters
+- Repeated structural patterns (e.g., multiple services doing fetch → validate → map → persist with minor variations)
+- Extract shared behavior into base classes, generic helpers, or strategy patterns
 
 ---
 

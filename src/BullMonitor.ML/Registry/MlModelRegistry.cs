@@ -67,9 +67,9 @@ public sealed class MlModelRegistry(
 
         // ── Group 3: Penny cohort badges ──────────────────────────────────────
         // Used as flags/badges only — not in the weighted score.
-        // Surprise finding: $3–$20 cohort trains as a valid "breakout stock" tier — not contaminated.
-        // penny_1to10_200pct AUC dropped 0.80→0.77 this run due to very sparse positives (775/331K, pos% 0.2%);
-        // high between-run variance — demoted to watch list, kept for ultra-low-priced coverage only.
+        // The $3–$20 cohort trains as a valid "breakout stock" tier.
+        // Note: penny_1to10_200pct has high between-run variance (AUC 0.80→0.77, pos% 0.2%)
+        // due to very sparse positives — demoted to watch list, kept for ultra-low-priced coverage.
         new PennyCohortStrategy(minPrice: 1m, maxPrice: 10m, threshold: 2.00), // penny_1to10_200pct  (AUC 0.798, pos% 0.2) ← PennyCohortMlContributor w=0.20 — ultra-low-price signal
         new PennyCohortStrategy(minPrice: 3m, maxPrice:  8m, threshold: 0.75), // penny_3to8_75pct    (AUC 0.783, pos% 1.3) ← PennyCohortMlContributor w=0.30 — near-penny breakout
         new PennyCohortStrategy(minPrice: 8m, maxPrice: 20m, threshold: 0.50), // penny_8to20_50pct   (AUC 0.826, pos% 1.3) ← PennyCohortMlContributor w=0.50 — best penny model

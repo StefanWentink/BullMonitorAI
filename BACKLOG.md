@@ -21,7 +21,7 @@
 | **E-13** | Entry timing optimiser | FUN | 🟡 Med | M | Med | New | E-02 |
 | **E-14** | Portfolio correlation guard | FUN | 🟢 Low | S | Low | New | — |
 | **E-15** | Dip investigation engine | FUN | 🟡 Med | L | Med | New | E-02 |
-| **E-16** | Codebase cleaning (CR-2 → CR-6) | TEC | 🟡 Med | L | Low | In Progress | — |
+| **E-16** | Codebase cleaning (CR Round 4) | TEC | 🟡 Med | S | Low | ✅ Done | — |
 | **E-17** | I/O & query pattern audit | ARC | 🟡 Med | M | Low | New | E-16 (CR-3) |
 | **E-18** | Service boundary separation — API / Worker split | ARC | 🟡 Med | L | Med | New | — |
 | **E-19** | News / text interpretation (NLP) | SCR | 🟡 Med | XL | High | New | E-02 |
@@ -273,17 +273,13 @@ Classify dips: sector rotation, earnings miss, macro event, or idiosyncratic. "B
 
 ---
 
-### E-16. Codebase Cleaning (CR-2 → CR-6)
-**Type**: TEC | **Impact**: Med | **Effort**: L | **Risk**: Low | **Status**: In Progress
+### E-16. Codebase Cleaning (CR Round 4)
+**Type**: TEC | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: ✅ Done
 
-CR-0 and CR-1 complete (893→189 warnings). Remaining:
-- **CR-2**: Extract utility duplications (OlsSlope, ParseDate, ConsensusHelper)
-- **CR-3**: Decompose god classes (StockAnalysisService → 4 services)
-- **CR-4**: Complexity hotspots (top 10, target CC < 25)
-- **CR-5**: Remaining warnings (S6580, S3358, S1199, CS8669)
-- **CR-6**: Verify & document
+CR-0 through CR-7 complete. Final state: **0 warnings** across all 34 projects.
 
-Current: 189 warnings. Target: < 100.
+This round fixed: S125×4, S1144×2, S1481×4, S1186×4, NU1504×2 projects.
+CR-2 through CR-6 gates passed with no action required (prior rounds had already resolved).
 
 ---
 
@@ -297,61 +293,17 @@ Trace recalculation DB patterns, over-fetching, batch write opportunities. Profi
 ### E-18. Service Boundary Separation — API / Worker Split
 **Type**: ARC | **Impact**: 🟡 Med | **Effort**: L | **Risk**: Med | **Status**: New
 
-**Problem**: The single `BullMonitor.Api` process runs portal reads, sync orchestration, and ML training on the same thread pool, memory space, and DB connection pool. ML training (159K+ rows, LightGBM tree building) saturates CPU and memory, causing portal HTTP requests to queue and stock detail pages to take 5-10+ seconds. Sync parallelism (6 concurrent Zacks/Finviz requests) further competes for DB connections.
+**Problem**: Single process runs portal reads + sync + ML training on same thread pool. ML saturates CPU, portal pages queue to 5-10s.
 
-**Goal**: Split into two processes — a read-only **API** for the portal and a **Worker** for sync + ML training — so they don't compete for resources. The current monolith should continue to work as a single process during development; the split is an operational change, not a rewrite.
+**Goal**: Split into read-only API + Worker for sync/ML.
 
-**Design decisions**:
-- **Two processes, not three**: Sync and ML training don't run simultaneously (both manually triggered), so separating them adds complexity without benefit. A third process only makes sense with automated scheduling.
-- **No MediatR**: Use the existing `BullMonitor.Application.Mediator` pattern for in-process communication. For cross-process triggers (API telling Worker to sync), use a minimal HTTP trigger endpoint on the Worker or a shared `Channel<T>` / queue.
-- **No service bus yet**: Start with HTTP triggers between API and Worker. Upgrade to Azure Service Bus / MassTransit only if physical deployment to separate machines is needed.
-- **Aspire orchestration**: Both services registered in `BullMonitor.AppHost` for local dev with shared dashboard, health checks, and tracing.
-- **Database**: Shared SQL Server connection string. Worker uses heavier batched writes; API uses read-optimised queries. No separate read replica needed at current scale.
-
-**Current endpoint classification**:
-
-| Boundary | Endpoint Group | Endpoints | Notes |
-|---|---|---|---|
-| **Portal (API)** | `/api/analysis/*` | 10 GET | Read-only scoring, leaderboard, conviction picks |
-| | `/api/stocks/*` | 4 GET | Stock lookup |
-| | `/api/portfolio/*` | 9 GET/POST/DELETE | Portfolio management (read + write, but lightweight) |
-| | `/api/refs/*` | 2 GET | Reference data |
-| | `/api/rates/*` | 2 GET | Exchange rates |
-| | `/api/macro/*` | 1 GET | Macro regime |
-| | `/api/ml/models` | 1 GET | Model listing (read-only) |
-| | `/api/ml/predict/{ticker}` | 1 GET | Inference (uses loaded model.zip, fast) |
-| | `/api/ml/status` | 1 GET | Model status |
-| **Worker** | `/api/sync/*` | 16 POST + 1 GET | All sync triggers + progress |
-| | `/api/ml/train*` | 3 POST | ML training triggers + status |
-| | `/api/seed/*` | 1 POST | Database seeding |
-
-**Sub-stories**:
-
-| ID | Title | Effort | Description |
-|---|---|---|---|
-| **E-18.1** | Create `BullMonitor.Worker` project | S | New `WebApplication` project with minimal API. References: `Services.Stock`, `ML`, `Data.EF`. Runs on separate port (e.g. 5002). Registers `SyncEndpoints`, `MlEndpoints` (train), `SeedEndpoints`. |
-| **E-18.2** | Trim `BullMonitor.Api` | S | Remove sync/ML-training service registrations and endpoints from Api. Keep ML model loading for inference (`MlForwardMomentumContributor` etc). Remove `StartupSyncService`. |
-| **E-18.3** | Aspire AppHost orchestration | S | Register both Api and Worker in `BullMonitor.AppHost`. Shared SQL Server connection. Health checks on both. Aspire dashboard shows both services. |
-| **E-18.4** | Frontend proxy routing | S | Angular `proxy.conf.json` routes `/api/sync/*` and `/api/ml/train*` to Worker port. Or: Worker exposes its own CORS origin. |
-| **E-18.5** | Sync progress from Worker | XS | Frontend sync progress panel calls Worker's `/api/sync/progress` instead of Api. Or: Api proxies to Worker. |
-| **E-18.6** | ML training session from Worker | XS | `MlTrainingSession` singleton moves to Worker. Frontend ML admin page calls Worker for train-all/train-status. |
-
-**Prerequisites**:
-- None blocking. Current architecture is already clean: stateless singletons, `IFactory<DbContext>`, no scoped dependencies. The split is a DI registration + hosting change, not a refactor.
-
-**What this does NOT include** (deferred):
-- Automated sync scheduling (background `PeriodicTimer`) — separate story
-- Service bus / message queue between Api and Worker — only if needed for deployment topology
-- Redis cache invalidation across processes — separate story (currently in-memory `IDistributedCache`)
-- Read replica / separate DB — not needed at current scale
+**Design**: See [`.github/docs/architecture/E-18-service-boundary-design.md`](.github/docs/architecture/E-18-service-boundary-design.md) for endpoint classification, sub-stories, and decisions.
 
 **Acceptance criteria**:
-- [ ] Worker process runs sync and ML training independently
-- [ ] Api process serves portal reads without CPU/memory competition from sync/ML
-- [ ] Stock detail page response time < 1s during ML training on Worker
-- [ ] Both services visible in Aspire dashboard with health checks
-- [ ] Frontend continues to work with both services running
-- [ ] Single-process fallback: Api can still run everything (for simple dev setups)
+- [ ] Worker runs sync and ML independently
+- [ ] Stock detail < 1s during ML training on Worker
+- [ ] Both services in Aspire dashboard
+- [ ] Single-process fallback for dev
 
 ---
 
@@ -424,91 +376,16 @@ On hold. EOD is the current decision horizon. Revisit if sell-signal automation 
 ### E-24. Weekly Compaction of Snapshot Tables
 **Type**: TEC | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
 
-**Problem**: `TipRanksRating` and `ZacksRating` snapshots are stored daily (when synced), but within a single week the values barely change. For historical weeks this creates 5–7 near-identical rows per stock per week with no analytical value. It clutters the database and makes weekly-granularity queries more complex than necessary.
+**Problem**: Daily `TipRanksRating`/`ZacksRating` snapshots create 5–7 near-identical rows per stock per week for historical data.
 
-**Proposal**: For each completed week (Monday–Sunday), keep only the first record of that week and set its date to the Monday. Drop the rest. The current (running) week is never compacted — all daily records are preserved until the week completes.
+**Goal**: Keep one record per stock per completed week (set to Monday). Never touch the running week.
 
-**Tradeoff acknowledged**: Setting the date to Monday when the actual first record was e.g. Wednesday is a small temporal lie (max 4 days). This is negligible for weekly analysis and the query cleanliness benefit outweighs it.
-
-**Scope sketch**:
-- Compaction job: runs once per week (e.g. Monday morning) for the *previous* week only.
-- For each stock in the previous week: find the earliest snapshot, update its date to Monday, delete the rest.
-- Never touches the current week.
-- Run as a one-time migration for all historical weeks, then scheduled weekly going forward.
-- Consider adding a `IsCompacted` flag or audit log so the operation is idempotent.
-
-**Tables affected**:
-- `TipRanksRating` (daily snapshots)
-- `ZacksRating` (daily snapshots, when synced)
-
-**Implementation approach**:
-
-The approach follows the existing QueryService pattern — no raw SQL, no EF bulk hacks. Both `TipRanksRating` and `ZacksRating` get the same treatment.
-
-**Step 1 — QueryService: discover weeks with work**
-
-Add to `TipRanksQueryService` and `ZacksQueryService`:
-
-```csharp
-Task<List<DateOnly>> GetNonMondayDatesExcludingCurrentWeek(CancellationToken cancellationToken);
-```
-
-Returns `SELECT DISTINCT Date FROM [Table] WHERE DATEPART(dw, Date) != 2 AND Date < @thisMonday`.
-Lightweight call — just dates, no joins. The result tells us which weeks have rows to compact.
-Group the dates by ISO week to get the set of mondays that need processing.
-
-**Step 2 — QueryService: get compactable records for a week**
-
-```csharp
-Task<List<CompactionCandidate>> GetCompactionCandidates(
-    DateOnly weekMonday, CancellationToken cancellationToken);
-```
-
-Where `CompactionCandidate` is:
-```csharp
-record CompactionCandidate(int StockId, List<(Guid Id, DateOnly Date)> Records);
-```
-
-Query: all records in `[monday, monday+7)`, grouped by StockId, **but only groups that have at least one non-Monday date**. Return the Id + Date pairs per stock.
-
-**Step 3 — CompactionService: simple decision tree**
-
-For each `CompactionCandidate` (per stock per week):
-1. If any record is already on Monday → **keep that one**, delete all others.
-2. If none is on Monday → **update the earliest record's Date to Monday**, delete all others.
-
-This is a straightforward EF operation per week: load the Ids, call `Remove` on the extras, `Update` the keeper if needed, `SaveChanges` once per week batch.
-
-**Step 4 — Orchestration**
-
-`SnapshotCompactionService` in `BullMonitor.Services.Stock`:
-- `CompactAll(CancellationToken)` — calls Step 1 to discover weeks, then loops Step 2 + Step 3 per week.
-- `CompactPreviousWeek(CancellationToken)` — shortcut: only processes last week's Monday.
-
-Endpoints in SyncWorker:
-- `POST /sync/compact-snapshots` — fires `CompactPreviousWeek`.
-- `POST /sync/compact-snapshots/all` — fires `CompactAll` (one-time historical cleanup).
-
-**Design notes**:
-- No auto-schedule initially. Trigger manually or via GitHub Actions cron.
-- Idempotent: Step 1 returns nothing when all dates are already Monday → no-op.
-- Logs rows deleted/updated per table per week for audit.
-- Current week is excluded at the query level (Step 1 filter: `Date < @thisMonday`).
-- We continue syncing daily — compaction is a retroactive storage optimization only.
-
-**Why this approach over raw SQL**:
-- Stays within QueryService conventions (testable, consistent with codebase).
-- Step 1 is cheap (distinct dates only), Step 2 loads only the compactable subset.
-- EF delete/update for a single week is a small batch (~stocks × ~5 rows = manageable).
-- No raw SQL maintenance burden, no bypassing change tracking for a non-performance-critical job.
+**Design**: See [`.github/docs/architecture/E-24-snapshot-compaction-design.md`](.github/docs/architecture/E-24-snapshot-compaction-design.md) for implementation steps and decisions.
 
 **Acceptance criteria**:
-- [ ] Compaction job implemented for completed weeks only
-- [ ] Historical one-time compaction runs successfully
-- [ ] Current week is never touched
-- [ ] Weekly granularity queries become simpler (GROUP BY week → direct Monday lookup)
-- [ ] No data loss for the running week
-- [ ] Dry-run mode available for initial validation
+- [ ] Compaction for completed weeks only
+- [ ] Current week never touched
+- [ ] Idempotent, with dry-run mode
 - [ ] Rows-deleted logged per table per week
 
 ---

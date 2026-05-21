@@ -46,8 +46,6 @@ internal static class DataAvailability
         if (dependencies.HasFlag(DataDependency.Zacks))
             earliest = Max(earliest, new DateOnly(2026, 3, 29));
         if (dependencies.HasFlag(DataDependency.Finviz))
-            // Temporary override
-            //earliest = Max(earliest, new DateOnly(2026, 5, 1));
             earliest = Max(earliest, new DateOnly(2026, 4, 1));
 
         return earliest;

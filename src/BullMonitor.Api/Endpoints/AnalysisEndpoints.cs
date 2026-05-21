@@ -80,10 +80,6 @@ internal static class AnalysisEndpoints
             .WithName("GetMomentumWatch")
             .WithSummary("Returns stocks with strong upward momentum signals: SmartScore lift, Zacks rank improvement, PT velocity from quality analysts, analyst consensus shift, EPS beat streak, short-squeeze setup. Ordered by composite MomentumScore descending.");
 
-        group.MapGet("/ml-leaderboard", GetMlLeaderboardAsync)
-            .WithName("GetMlLeaderboard")
-            .WithSummary("Returns the top-N stocks ranked by MlForwardMomentum score — the composite probability (Outperformer 50% + MarketRelative 20% + ConsensusMomentum 30%) that each stock will be a top-quintile 28-day relative performer. Returns empty when no trained models are on disk.");
-
         group.MapGet("/conviction-pick", GetConvictionPickAsync)
             .WithName("GetConvictionPick")
             .WithSummary("Returns the single highest-conviction stock recommendation for the next 3 months, scored by combining OverallScore, ML forward momentum and analyst conviction. Includes human-readable reasoning bullets explaining why this is the best bet.");
@@ -276,8 +272,7 @@ internal static class AnalysisEndpoints
         bool overwrite = false)
     {
         const string key = "scoring";
-        //var minimumDate = new DateOnly(2024, 12, 30);
-        var minimumDate = new DateOnly(2025, 05, 12);
+        var minimumDate = new DateOnly(2024, 12, 30);
         var startDate = from is null || from < minimumDate ? minimumDate : from.Value;
         var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -321,12 +316,6 @@ internal static class AnalysisEndpoints
         CancellationToken cancellationToken,
         int topN = 50)
         => Results.Ok(await sender.Send(new GetMomentumWatchQuery(Math.Clamp(topN, 5, 100)), cancellationToken));
-
-    private static async Task<IResult> GetMlLeaderboardAsync(
-        ISender sender,
-        CancellationToken cancellationToken,
-        int topN = 50)
-        => Results.Ok(await sender.Send(new GetMlLeaderboardQuery(topN), cancellationToken));
 
     private static async Task<IResult> GetConvictionPickAsync(
         ISender sender,

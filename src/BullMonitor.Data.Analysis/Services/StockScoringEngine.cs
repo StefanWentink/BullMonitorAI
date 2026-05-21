@@ -586,50 +586,6 @@ internal static class StockScoringEngine
     //   Catalyst    : analyst + growth + momentum + execution for medium-term plays
     //   Momentum    : price trend + conviction + sentiment + execution for quick wins
 
-    private static (double? Compounder, double? Catalyst, double? MomentumProfile) ComputeProfileScores(
-        ScoreDimension? conviction,
-        ScoreDimension? momentum,
-        ScoreDimension? fundamental,
-        ScoreDimension? growth,
-        ScoreDimension? sentiment,
-        ScoreDimension? execution) => (
-            // Compounder: quality + growth story for long-term holders.
-            // aiInsight removed; its 0.15 weight redistributed to fundamental (+0.10) and execution (+0.05).
-            ProfileScore((fundamental?.Score, 0.35), (growth?.Score, 0.25), (conviction?.Score, 0.20),
-                         (execution?.Score, 0.15), (sentiment?.Score, 0.05)),
-            // Catalyst: analyst + growth + momentum + execution for medium-term plays.
-            ProfileScore((conviction?.Score, 0.30), (growth?.Score, 0.25), (momentum?.Score, 0.20),
-                         (execution?.Score, 0.15), (sentiment?.Score, 0.10)),
-            // Momentum profile: price trend + conviction + sentiment + execution for quick wins.
-            ProfileScore((momentum?.Score, 0.40), (conviction?.Score, 0.25),
-                         (sentiment?.Score, 0.20), (execution?.Score, 0.15)));
-
-    /// <summary>
-    /// Weighted average of score/weight pairs with the same convex coverage penalty as
-    /// <see cref="WeightedDimensionScore"/>: <c>1 − (missingFraction)^1.5</c>.
-    /// Returns null when all inputs are null.
-    /// </summary>
-    private static double? ProfileScore(params (double? Score, double Weight)[] inputs)
-    {
-        var totalWeight = 0.0;
-        var coveredWeight = 0.0;
-        var weightedSum = 0.0;
-
-        foreach (var (score, weight) in inputs)
-        {
-            totalWeight += weight;
-            if (score.HasValue)
-            {
-                coveredWeight += weight;
-                weightedSum += weight * score.Value;
-            }
-        }
-
-        if (coveredWeight < double.Epsilon) return null;
-        var missingFraction = (totalWeight - coveredWeight) / totalWeight;
-        return Math.Round(weightedSum / coveredWeight * (1.0 - Math.Pow(missingFraction, 1.5)), 1);
-    }
-
     // ── Core helpers ──────────────────────────────────────────────────────────────
 
     /// <summary>Creates a leaf <see cref="ScoreDimension"/> with Score on the 0–100 scale.</summary>

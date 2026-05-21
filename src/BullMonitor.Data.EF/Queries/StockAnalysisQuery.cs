@@ -533,8 +533,6 @@ internal sealed class StockAnalysisQuery(
             .Select(s => new { s.Id, s.Symbol, s.Name, Sector = s.Industry.Sector.Name })
             .ToListAsync(cancellationToken);
 
-        var stockMap = stocks.ToDictionary(s => s.Id);
-
         // For each Monday, find closest data point within ±3 days per stock
         var result = new List<(int, string, string, string?, DateOnly, int?, byte?, decimal?)>();
 

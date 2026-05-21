@@ -82,7 +82,7 @@ public sealed class SkipPeriodLeafBacktestScenarios(BacktestDbFixture Fixture, I
         Directory.CreateDirectory(outputDir);
 
         WriteCsv(results, Path.Combine(outputDir, $"SkipPeriod_{label}_Quintiles.csv"));
-        var mdPath = WriteMarkdown(results, observationCount, deltaWeeks, Path.Combine(outputDir, $"SkipPeriod_{label}_Summary.md"));
+        WriteMarkdown(results, observationCount, deltaWeeks, Path.Combine(outputDir, $"SkipPeriod_{label}_Summary.md"));
 
         Output.WriteLine($"\nResults written to: {outputDir}");
         Output.WriteLine("");

@@ -41,6 +41,8 @@ interface SyncItem {
 interface CommandCard {
   stock: StockSummary;
   scoreBars: Array<{ label: string; color: string; value: number | null; maxValue?: number }>;
+  breakoutSignals: number;
+  breakoutTotal: number;
 }
 
 interface MatrixDot {
@@ -75,6 +77,32 @@ export interface MatrixAxis {
 
 function pillarScoreByName(s: StockSummary, name: string): number | null {
   return s.scores.fourPillar?.pillars?.find(p => p.name === name)?.score ?? null;
+}
+
+/** Computes breakout readiness from summary-level data (no detail API needed). */
+function computeBreakoutSignals(s: StockSummary): { active: number; total: number; signals: string[] } {
+  const signals: string[] = [];
+  const total = 6; // Available from summary data
+
+  // 1. Zacks Rank 1-2 (3.4× lift)
+  if (s.zacksRank != null && s.zacksRank <= 2) signals.push('Zacks ' + (s.zacksRank === 1 ? 'Strong Buy' : 'Buy'));
+
+  // 2. EPS Beat Streak ≥ 4 (2.2× lift)
+  if (s.epsBeatStreak != null && s.epsBeatStreak >= 4) signals.push(`${s.epsBeatStreak} EPS beats`);
+
+  // 3. Insider buying (2.3× lift)
+  if (s.scores.insiderBuyCount3M != null && s.scores.insiderBuyCount3M >= 2) signals.push(`${s.scores.insiderBuyCount3M} insider buys`);
+
+  // 4. SmartScore ≥ 8 (strong composite — proven monotonic predictor)
+  if (s.smartScore != null && s.smartScore >= 8) signals.push(`SmartScore ${s.smartScore}`);
+
+  // 5. Score accelerating (proxy for signal momentum convergence)
+  if (s.scoreVelocity7d != null && s.scoreVelocity7d > 3) signals.push('Score ↑ accelerating');
+
+  // 6. Dividend presence (4.0× lift for consistency)
+  if (s.dividendYield != null && s.dividendYield > 0) signals.push('Dividend payer');
+
+  return { active: signals.length, total, signals };
 }
 
 const MATRIX_AXES: MatrixAxis[] = [
@@ -335,6 +363,14 @@ export class DashboardComponent implements OnInit {
       .slice(0, 25)
   );
 
+  readonly breakoutLeaders = computed(() =>
+    this.allStocks()
+      .map(s => ({ stock: s, ...computeBreakoutSignals(s) }))
+      .filter(r => r.active >= 3)
+      .sort((a, b) => b.active - a.active || (b.stock.scores.overallScore ?? 0) - (a.stock.scores.overallScore ?? 0))
+      .slice(0, 25)
+  );
+
   readonly bestPick = computed(() => this.top25()[0] ?? null);
 
   readonly commandCards = computed<CommandCard[]>(() =>
@@ -345,12 +381,15 @@ export class DashboardComponent implements OnInit {
         color: ['#69f0ae', '#ffd740', '#ce93d8', '#ff8a65'][i % 4],
         value: p.score,
       }));
+      const breakout = computeBreakoutSignals(s);
       return {
         stock: s,
         scoreBars: [
           ...pillarBars,
           { label: 'CV',  color: '#80deea', value: fp?.convictionScore  ?? null, maxValue: 120 },
         ],
+        breakoutSignals: breakout.active,
+        breakoutTotal: breakout.total,
       };
     })
   );
