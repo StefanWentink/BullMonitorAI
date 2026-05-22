@@ -34,4 +34,12 @@ internal sealed class FinraShortVolumeDailyService(IEntityQuery<FinraShortVolume
         command.AddCondition(r => r.StockId == stockId && tradeDates.Contains(r.Date));
         return await Query.Get(command, cancellationToken);
     }
+
+    public async Task<FinraShortVolumeDaily?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<FinraShortVolumeDaily>();
+        command.AddCondition(r => r.StockId == stockId);
+        command.AddOrder(true, r => r.SyncDate);
+        return await Query.First(command, cancellationToken);
+    }
 }

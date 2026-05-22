@@ -21,4 +21,12 @@ internal sealed class FinvizSnapshotService(IEntityQuery<FinvizSnapshot> query)
         command.AddCondition(s => s.Date >= date);
         return [.. await query.Get(command, cancellationToken)];
     }
+
+    public async Task<FinvizSnapshot?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<FinvizSnapshot>();
+        command.AddCondition(s => s.StockId == stockId);
+        command.AddOrder(true, s => s.Date);
+        return await query.First(command, cancellationToken);
+    }
 }

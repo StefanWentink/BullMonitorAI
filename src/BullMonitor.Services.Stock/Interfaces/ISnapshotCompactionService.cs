@@ -25,5 +25,6 @@ public interface ISnapshotCompactionService
 /// <param name="TipRanksDeleted">Total TipRanksRating records deleted.</param>
 /// <param name="ZacksDeleted">Total ZacksRating records deleted.</param>
 /// <param name="FinvizDeleted">Total FinvizSnapshot records deleted.</param>
+/// <param name="ConsensusDeleted">Total TipRanksConsensusSnapshot records deleted.</param>
 /// <param name="WeeksProcessed">Number of distinct weeks that had compaction work.</param>
-public record SnapshotCompactionResult(int TipRanksDeleted, int ZacksDeleted, int FinvizDeleted, int WeeksProcessed);
+public record SnapshotCompactionResult(int TipRanksDeleted, int ZacksDeleted, int FinvizDeleted, int ConsensusDeleted, int WeeksProcessed);

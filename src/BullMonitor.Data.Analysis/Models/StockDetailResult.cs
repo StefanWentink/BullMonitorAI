@@ -8,6 +8,15 @@ public record ConsensusHistoryPoint(DateOnly WeekStart, int StrongBuyCount, int 
 /// <summary>Single data point for Zacks rank / SmartScore historical charts.</summary>
 public record RatingHistoryPoint(DateOnly Date, double? Value);
 
+/// <summary>Weekly AI scores snapshot (TipRanks AI composite + sub-scores).</summary>
+public record AiScoreHistoryPoint(DateOnly Date, double? AiScore, double? AiFinancial, double? AiTechnical, double? AiValuation);
+
+/// <summary>Weekly analyst count snapshot (All analysts + Best analysts B/H/S).</summary>
+public record AnalystCountHistoryPoint(DateOnly Date, int Buy, int Hold, int Sell, int? BestBuy, int? BestHold, int? BestSell);
+
+/// <summary>Weekly news/sentiment snapshot.</summary>
+public record SentimentHistoryPoint(DateOnly Date, double? SentimentScore, double? BuzzRatio);
+
 /// <summary>
 /// Full analysis result used for single-stock detail views.
 /// Scores are represented as a self-describing <see cref="ScoreDimension"/> tree so the
@@ -138,6 +147,26 @@ public class StockDetailResult
 
     /// <summary>TipRanks SmartScore history (1–10, higher is better), oldest-first, up to 6 months back.</summary>
     public IReadOnlyList<RatingHistoryPoint> SmartScoreHistory { get; init; } = [];
+
+    /// <summary>Trailing P/E ratio history (weekly), oldest-first, up to 6 months. Null values filtered out.</summary>
+    public IReadOnlyList<RatingHistoryPoint> PeHistory { get; init; } = [];
+
+    /// <summary>Short interest as % of float, weekly, oldest-first, up to 6 months. Tracks squeeze buildup/unwind.</summary>
+    public IReadOnlyList<RatingHistoryPoint> ShortInterestHistory { get; init; } = [];
+
+    /// <summary>Dividend yield history (weekly), oldest-first, up to 6 months.</summary>
+    public IReadOnlyList<RatingHistoryPoint> DividendYieldHistory { get; init; } = [];
+
+    // ── Mini trend series (last 10 weeks from TipRanksRating snapshots) ────────────
+
+    /// <summary>AI scores over time (composite + financial/technical/valuation), last 10 weeks.</summary>
+    public IReadOnlyList<AiScoreHistoryPoint> AiScoreHistory { get; init; } = [];
+
+    /// <summary>Analyst B/H/S counts over time (all + best analysts), last 10 weeks.</summary>
+    public IReadOnlyList<AnalystCountHistoryPoint> AnalystCountHistory { get; init; } = [];
+
+    /// <summary>News sentiment + buzz ratio over time, last 10 weeks.</summary>
+    public IReadOnlyList<SentimentHistoryPoint> SentimentHistory { get; init; } = [];
 
     // ── Sell analysis ──────────────────────────────────────────────────────────────
 

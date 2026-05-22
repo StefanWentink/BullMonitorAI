@@ -49,6 +49,23 @@ internal sealed class TipRanksRatingImportService(
     protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateOnly date)
         => data.ToRatingEntity(stockId, date);
 
+    protected override bool IsEquivalentSnapshot(TipRanksRating? latest, TipRanksRating incoming)
+    {
+        if (latest is null) return false;
+
+        return latest.SmartScore == incoming.SmartScore
+            && latest.AnalystBuyCount == incoming.AnalystBuyCount
+            && latest.AnalystHoldCount == incoming.AnalystHoldCount
+            && latest.AnalystSellCount == incoming.AnalystSellCount
+            && latest.AnalystPriceTarget == incoming.AnalystPriceTarget
+            && latest.BestAnalystBuyCount == incoming.BestAnalystBuyCount
+            && latest.BestAnalystHoldCount == incoming.BestAnalystHoldCount
+            && latest.BestAnalystSellCount == incoming.BestAnalystSellCount
+            && latest.BestAnalystPriceTarget == incoming.BestAnalystPriceTarget
+            && latest.AiScore == incoming.AiScore
+            && latest.TechnicalScore == incoming.TechnicalScore;
+    }
+
     // Insert real OHLCV bars from TipRanks PriceHistory (sourced from stock-aianalyst payload).
     // Only bars newer than the latest stored price are inserted — no flat snapshot bars.
     protected override async Task AlsoSync(

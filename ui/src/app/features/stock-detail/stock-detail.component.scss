@@ -1364,3 +1364,101 @@
   .pillar-analysis-layout { flex-direction: column; }
   .pillar-radars-col { flex: 1; max-width: 100%; position: static; }
 }
+
+// ── Trend indicators (E-26) ──────────────────────────────────────────────────
+.trend-arrow { font-size: 0.85rem; vertical-align: middle; margin-left: 2px; }
+.rising-marker { font-size: 0.75rem; margin-left: 3px; }
+.chart-skeleton { padding: 2rem; text-align: center; color: #78909c; font-size: 0.85rem; }
+
+// ── Freshness badge (E-26 F26.10) ───────────────────────────────────────────
+.header-footer-right { margin-left: auto; }
+.freshness-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 500;
+}
+.freshness--fresh { background: rgba(105,240,174,0.12); color: #69f0ae; }
+.freshness--stale { background: rgba(255,215,64,0.12); color: #ffd740; }
+.freshness--old   { background: rgba(255,82,82,0.12); color: #ff5252; }
+
+// ── Key Charts grid (2-column, individual load) ──────────────────────────────
+.key-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.chart-card--half { min-height: 200px; }
+@media (max-width: 900px) {
+  .key-charts-grid { grid-template-columns: 1fr; }
+}
+
+// ── Mini-trends grid (signal sparklines) ─────────────────────────────────────
+.mini-trends-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.mini-trend-card {
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; padding: 0.5rem 0.6rem;
+}
+.mini-trend-title {
+  font-size: 0.7rem; font-weight: 600; color: #90a4ae;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;
+}
+
+// ── Narrative dual-card layout (E-26) ───────────────────────────────────────
+.narrative-dual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+@media (max-width: 768px) { .narrative-dual-grid { grid-template-columns: 1fr; } }
+
+.narrative-card {
+  border-radius: 8px; overflow: hidden;
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+}
+.narrative-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.5rem 0.75rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.narrative-card-header--bull { background: rgba(105,240,174,0.08); color: #69f0ae; }
+.narrative-card-header--bear { background: rgba(255,82,82,0.08); color: #ff5252; }
+.narrative-card-count { font-size: 0.85rem; font-weight: 700; }
+.narrative-card-body { padding: 0.5rem 0; }
+
+.narrative-row {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.75rem; font-size: 0.8rem; cursor: default;
+  transition: background 0.12s;
+  &:hover { background: rgba(255,255,255,0.03); }
+}
+.narrative-row--empty { color: #546e7a; font-style: italic; }
+.narrative-row-icon { flex-shrink: 0; width: 16px; text-align: center; font-size: 0.75rem; }
+.narrative-row-icon--strength { color: #69f0ae; }
+.narrative-row-icon--catalyst { color: #80deea; }
+.narrative-row-icon--warning  { color: #ffd740; }
+.narrative-row-icon--sell     { color: #ff5252; }
+
+.narrative-row-score {
+  font-size: 0.65rem; font-weight: 700; min-width: 20px; height: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 3px; padding: 0 3px; flex-shrink: 0;
+  background: rgba(255,255,255,0.08);
+}
+.narrative-row-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #cfd8dc; }
+.narrative-row-pillar {
+  font-size: 0.6rem; padding: 1px 4px; border-radius: 3px; flex-shrink: 0;
+  background: rgba(255,255,255,0.05); color: #78909c; text-transform: capitalize;
+}
+
+.narrative-metrics-row {
+  display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.5rem 1rem;
+}
+.narrative-metric-chip {
+  font-size: 0.72rem; padding: 3px 8px; border-radius: 4px;
+  background: rgba(144,164,174,0.08); color: #90a4ae; cursor: default;
+}

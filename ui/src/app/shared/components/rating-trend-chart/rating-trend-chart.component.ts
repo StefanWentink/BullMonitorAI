@@ -67,6 +67,8 @@ export class RatingTrendChartComponent {
   readonly maxVal  = input<number>(10);
   /** When true, lower values are "better" (e.g. Zacks rank). Used only for color tinting. */
   readonly invertColors = input<boolean>(false);
+  /** When true, invert the Y-axis so lower values appear at the top (e.g. Zacks 1=top, 5=bottom). */
+  readonly invertY = input<boolean>(false);
 
   readonly svgW = W;
   readonly svgH = H;
@@ -79,9 +81,12 @@ export class RatingTrendChartComponent {
 
     const lo = this.minVal(), hi = this.maxVal();
     const range = hi - lo || 1;
+    const invert = this.invertY();
 
     const toX = (i: number) => PL + (i / (pts.length - 1)) * CW;
-    const toY = (v: number) => PT + CH - ((v - lo) / range) * CH;
+    const toY = (v: number) => invert
+      ? PT + ((v - lo) / range) * CH   // inverted: low value = top
+      : PT + CH - ((v - lo) / range) * CH;
 
     const dots: Dot[] = pts.map((p, i) => ({
       x: toX(i),

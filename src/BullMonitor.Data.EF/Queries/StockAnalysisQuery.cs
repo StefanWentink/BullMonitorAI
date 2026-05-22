@@ -177,20 +177,16 @@ internal sealed class StockAnalysisQuery(
     {
         await using var db = await DbContextFactory.Create(cancellationToken);
 
-        // Prefer long-history weekly consensus snapshots (stocks_extra.analysts.consensus.month.all[])
-        // which can span years. IsTopAnalysts == false = "all analysts" series.
-        var snapshots = await db.TipRanksConsensusSnapshots
+        // Long-history monthly consensus snapshots (stocks_extra.analysts.consensus.month.all[])
+        var monthlySnapshots = await db.TipRanksConsensusSnapshots
             .AsNoTracking()
             .Where(s => s.StockId == stockId && !s.IsTopAnalysts && s.Date >= cutoff)
             .OrderBy(s => s.Date)
             .Select(s => new { s.Date, s.StrongBuyCount, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount, s.StrongSellCount })
             .ToListAsync(cancellationToken);
 
-        if (snapshots.Count > 0)
-            return snapshots.Select(s => (s.Date, s.StrongBuyCount, s.Buy, s.Hold, s.Sell, s.StrongSellCount)).ToList();
-
-        // Fallback: daily TipRanksRating snapshots (typically ≤ 90-day window) — no strong buy/sell split available
-        var rows = await db.TipRanksRatings
+        // Weekly TipRanksRating snapshots — more frequent but no strong buy/sell split
+        var weeklyRows = await db.TipRanksRatings
             .AsNoTracking()
             .Where(t => t.StockId == stockId && t.Date >= cutoff)
             .OrderBy(t => t.Date)
@@ -203,7 +199,27 @@ internal sealed class StockAnalysisQuery(
             })
             .ToListAsync(cancellationToken);
 
-        return rows.Select(r => (r.Date, 0, r.Buy, r.Hold, r.Sell, 0)).ToList();
+        // Merge: use monthly snapshots as base, fill gaps with weekly rating data
+        var result = new List<(DateOnly Date, int StrongBuy, int Buy, int Hold, int Sell, int StrongSell)>();
+
+        // Add monthly snapshots (have strong buy/sell breakdown)
+        var monthlyDates = new HashSet<DateOnly>();
+        foreach (var s in monthlySnapshots)
+        {
+            result.Add((s.Date, s.StrongBuyCount, s.Buy, s.Hold, s.Sell, s.StrongSellCount));
+            monthlyDates.Add(s.Date);
+        }
+
+        // Add weekly rows that don't overlap with monthly dates (within 3 days tolerance)
+        foreach (var r in weeklyRows)
+        {
+            if (!monthlyDates.Any(m => Math.Abs(m.DayNumber - r.Date.DayNumber) <= 3))
+                result.Add((r.Date, 0, r.Buy, r.Hold, r.Sell, 0));
+        }
+
+        return result.Count > 0
+            ? [.. result.OrderBy(r => r.Date)]
+            : [];
     }
 
     /// <summary>

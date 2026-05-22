@@ -37,4 +37,12 @@ internal sealed class EdgarFundamentalService(IEntityQuery<EdgarFundamental> que
         var tuples = await query.Get(command, cancellationToken);
         return tuples.Select(t => (t.Concept, t.PeriodEnd, t.Form)).ToHashSet();
     }
+
+    public async Task<EdgarFundamental?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<EdgarFundamental>();
+        command.AddCondition(e => e.StockId == stockId);
+        command.AddOrder(true, e => e.Date);
+        return await query.First(command, cancellationToken);
+    }
 }

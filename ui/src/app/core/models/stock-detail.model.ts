@@ -263,6 +263,30 @@ export interface RatingHistoryPoint {
   value: number | null;
 }
 
+export interface AiScoreHistoryPoint {
+  date: string;
+  aiScore: number | null;
+  aiFinancial: number | null;
+  aiTechnical: number | null;
+  aiValuation: number | null;
+}
+
+export interface AnalystCountHistoryPoint {
+  date: string;
+  buy: number;
+  hold: number;
+  sell: number;
+  bestBuy: number | null;
+  bestHold: number | null;
+  bestSell: number | null;
+}
+
+export interface SentimentHistoryPoint {
+  date: string;
+  sentimentScore: number | null;
+  buzzRatio: number | null;
+}
+
 /** One drug pipeline entry from TipRanks for healthcare/biotech stocks. */
 export interface DrugPipelineEntry {
   name: string | null;
@@ -331,6 +355,18 @@ export interface StockDetail {
   analystPtSeries: AnalystPtSeriesPoint[];
   zacksRankHistory: RatingHistoryPoint[];
   smartScoreHistory: RatingHistoryPoint[];
+  /** Trailing P/E ratio over time (weekly, up to 6 months). */
+  peHistory: RatingHistoryPoint[];
+  /** Short interest % of float over time (weekly, up to 6 months). */
+  shortInterestHistory: RatingHistoryPoint[];
+  /** Dividend yield over time (weekly, up to 6 months). */
+  dividendYieldHistory: RatingHistoryPoint[];
+  /** AI scores over time (last 10 weeks). */
+  aiScoreHistory: AiScoreHistoryPoint[];
+  /** Analyst B/H/S counts over time (all + best, last 10 weeks). */
+  analystCountHistory: AnalystCountHistoryPoint[];
+  /** News sentiment + buzz over time (last 10 weeks). */
+  sentimentHistory: SentimentHistoryPoint[];
   sellAnalysis: SellAnalysis | null;
   /** Pre-evaluated strength and warning signals — no threshold logic needed in the frontend. */
   stockInsights: StockInsightItem[];

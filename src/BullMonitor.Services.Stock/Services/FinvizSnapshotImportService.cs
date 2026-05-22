@@ -39,4 +39,21 @@ internal sealed class FinvizSnapshotImportService(
 
     protected override FinvizSnapshot ToEntity(FinvizSnapshotData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
+
+    protected override bool IsEquivalentSnapshot(FinvizSnapshot? latest, FinvizSnapshot incoming)
+    {
+        if (latest is null) return false;
+
+        // Compare fundamental signals (not price/volume which change daily)
+        return latest.PeRatio == incoming.PeRatio
+            && latest.ForwardPeRatio == incoming.ForwardPeRatio
+            && latest.PegRatio == incoming.PegRatio
+            && latest.EpsThisYearGrowth == incoming.EpsThisYearGrowth
+            && latest.EpsNextYearGrowth == incoming.EpsNextYearGrowth
+            && latest.EpsNext5YearGrowth == incoming.EpsNext5YearGrowth
+            && latest.GrossMargin == incoming.GrossMargin
+            && latest.OperatingMargin == incoming.OperatingMargin
+            && latest.ReturnOnEquity == incoming.ReturnOnEquity
+            && latest.DebtToEquity == incoming.DebtToEquity;
+    }
 }

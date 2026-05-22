@@ -13,4 +13,10 @@ public interface IRatingQueryService<T>
     /// Used by <c>SyncAll</c> to pre-filter the universe in a single query instead of N individual checks.
     /// </summary>
     Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns the most recent entity for a stock, or <see langword="null"/> if none exists.
+    /// Used by sync deduplication to compare incoming data against the last stored snapshot.
+    /// </summary>
+    Task<T?> GetLatestAsync(int stockId, CancellationToken cancellationToken);
 }

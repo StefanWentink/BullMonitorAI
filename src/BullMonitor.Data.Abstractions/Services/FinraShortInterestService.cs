@@ -48,4 +48,12 @@ internal sealed class FinraShortInterestService(IEntityQuery<FinraShortInterest>
         command.AddCondition(r => r.StockId == stockId && settlementDates.Contains(r.Date));
         return await Query.Get(command, cancellationToken);
     }
+
+    public async Task<FinraShortInterest?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<FinraShortInterest>();
+        command.AddCondition(r => r.StockId == stockId);
+        command.AddOrder(true, r => r.SyncDate);
+        return await Query.First(command, cancellationToken);
+    }
 }

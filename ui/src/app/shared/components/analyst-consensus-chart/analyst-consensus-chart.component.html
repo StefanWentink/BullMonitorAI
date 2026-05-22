@@ -38,8 +38,8 @@
               class="bar-strong-sell" rx="2" />
       }
     </g>
-    <!-- X label row 1 — every other label if crowded -->
-    @if (bars().length <= 8 || bars().indexOf(b) % 2 === 0) {
+    <!-- X label — show only when month changes -->
+    @if (isNewMonth(bars().indexOf(b))) {
       <text [attr.x]="b.x + b.w / 2" [attr.y]="12 + 160 + 16" text-anchor="middle" class="x-label">
         {{ b.label }}
       </text>

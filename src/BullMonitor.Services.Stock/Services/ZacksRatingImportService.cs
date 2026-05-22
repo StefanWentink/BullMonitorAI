@@ -48,4 +48,17 @@ internal sealed class ZacksRatingImportService(
 
     protected override ZacksRating ToEntity(ZacksData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);
+
+    protected override bool IsEquivalentSnapshot(ZacksRating? latest, ZacksRating incoming)
+    {
+        if (latest is null) return false;
+
+        return latest.ZacksRank == incoming.ZacksRank
+            && latest.EpsCurrentYearEstimate == incoming.EpsCurrentYearEstimate
+            && latest.EpsNextYearEstimate == incoming.EpsNextYearEstimate
+            && latest.EpsLatestSurprise == incoming.EpsLatestSurprise
+            && latest.NextEarningsDate == incoming.NextEarningsDate
+            && latest.ForwardPeRatio == incoming.ForwardPeRatio
+            && latest.DividendYield == incoming.DividendYield;
+    }
 }

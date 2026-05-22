@@ -1,9 +1,6 @@
-@if (loading()) {
-  <div class="centered"><mat-spinner /></div>
-} @else if (error()) {
+@if (error()) {
   <div class="error">{{ error() }}</div>
 } @else {
-@let s = stock()!;
 
 <div class="detail-page">
 
@@ -11,6 +8,20 @@
   <a mat-button routerLink="/stocks" class="back-btn">
     <mat-icon>arrow_back</mat-icon> All Stocks
   </a>
+
+  @if (loading()) {
+    <!-- Skeleton: show symbol immediately while data loads -->
+    <mat-card class="header-card">
+      <div class="header-layout">
+        <div class="header-identity">
+          <h1 class="symbol">{{ symbol() }}</h1>
+          <p class="company-name">Loading…</p>
+        </div>
+        <div class="score-hero"><mat-spinner diameter="40" /></div>
+      </div>
+    </mat-card>
+  } @else {
+  @let s = stock()!;
 
   <!-- ── Header card ── -->
   <mat-card class="header-card">
@@ -67,44 +78,53 @@
         }
       </div>
 
-      <!-- Metrics — two rows: Pricing + Signals -->
+      <!-- Metrics — compact, alive layout -->
       <div class="header-metrics-grouped">
         <div class="metric-group">
-          <span class="metric-group-label">Pricing</span>
+          <span class="metric-group-label">Price &amp; Trend</span>
           <div class="metric-row">
             <div class="metric"
-                 matTooltip="Most recent closing price from the price table, or Zacks Last if no price record"
+                 matTooltip="Most recent closing price"
                  matTooltipPosition="above">
-              <span class="metric-label">Current</span>
+              <span class="metric-label">Price</span>
               <span class="metric-value price">
                 {{ s.currentPrice != null ? '$' + (s.currentPrice | number:'1.2-2') : '–' }}
               </span>
             </div>
             <div class="metric"
-                 [matTooltip]="'Unweighted consensus of ' + s.analystCount + ' analyst' + (s.analystCount !== 1 ? 's' : '') + ' — before coverage discount'"
+                 matTooltip="Price change over the last ~7 trading days"
                  matTooltipPosition="above">
-              <span class="metric-label">Target <small class="analyst-count">({{ s.analystCount }})</small></span>
-              <span class="metric-value">
-                {{ s.analystPriceTarget != null ? '$' + (s.analystPriceTarget | number:'1.2-2') : '–' }}
+              <span class="metric-label">7d</span>
+              <span class="metric-value"
+                    [class.positive]="(priceReturn7d() ?? 0) > 0"
+                    [class.negative]="(priceReturn7d() ?? 0) < 0">
+                @if (priceReturn7d() != null) {
+                  {{ priceReturn7d()! > 0 ? '+' : '' }}{{ priceReturn7d()! | number:'1.1-1' }}%
+                  <mat-icon inline class="trend-arrow">{{ priceReturn7d()! > 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
+                } @else { – }
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Quality × recency weighted consensus — each analyst's PT is weighted by historical accuracy and decay over time"
+                 matTooltip="Price change over the last ~28 trading days"
                  matTooltipPosition="above">
-              <span class="metric-label">Expected</span>
+              <span class="metric-label">28d</span>
+              <span class="metric-value"
+                    [class.positive]="(priceReturn28d() ?? 0) > 0"
+                    [class.negative]="(priceReturn28d() ?? 0) < 0">
+                @if (priceReturn28d() != null) {
+                  {{ priceReturn28d()! > 0 ? '+' : '' }}{{ priceReturn28d()! | number:'1.1-1' }}%
+                  <mat-icon inline class="trend-arrow">{{ priceReturn28d()! > 0 ? 'trending_up' : 'trending_down' }}</mat-icon>
+                } @else { – }
+              </span>
+            </div>
+            <div class="metric"
+                 matTooltip="Quality × recency weighted consensus target vs current price"
+                 matTooltipPosition="above">
+              <span class="metric-label">Upside</span>
               <span class="metric-value"
                     [class.positive]="(s.meta.expectedUpsidePercentage ?? 0) > 0"
                     [class.negative]="(s.meta.expectedUpsidePercentage ?? 0) < 0">
-                {{ s.meta.expectedPrice != null ? '$' + (s.meta.expectedPrice | number:'1.2-2') : '–' }}
-                <small>{{ s.meta.expectedUpsidePercentage != null ? '(' + (s.meta.expectedUpsidePercentage | percent:'1.1-1') + ')' : '' }}</small>
-              </span>
-            </div>
-            <div class="metric"
-                 matTooltip="Annual dividend yield. Sweet spot 2–6%; above 8% may signal financial stress. Source: Zacks preferred, TipRanks fallback."
-                 matTooltipPosition="above">
-              <span class="metric-label">Div. Yield</span>
-              <span class="metric-value">
-                {{ s.dividendYield != null ? (s.dividendYield | percent:'1.2-2') : '–' }}
+                {{ s.meta.expectedUpsidePercentage != null ? (s.meta.expectedUpsidePercentage | percent:'1.0-0') : '–' }}
               </span>
             </div>
           </div>
@@ -114,37 +134,66 @@
           <span class="metric-group-label">Signals</span>
           <div class="metric-row">
             <div class="metric"
-                 matTooltip="Zacks proprietary rank based on earnings estimate revisions: 1=Strong Buy, 5=Strong Sell"
+                 matTooltip="Zacks Rank 1=Strong Buy … 5=Strong Sell. Based on earnings estimate revisions."
                  matTooltipPosition="above">
-              <span class="metric-label">Zacks Rank</span>
+              <span class="metric-label">Zacks</span>
               <span class="metric-value" [class]="'rank-' + s.zacksRank">
-                @if (s.zacksRank) { #{{ s.zacksRank }} } @else { – }
+                @if (s.zacksRank) {
+                  #{{ s.zacksRank }}
+                  @if (zacksRankImproved() === true) { <mat-icon inline class="trend-arrow positive">arrow_upward</mat-icon> }
+                  @else if (zacksRankImproved() === false) { <mat-icon inline class="trend-arrow negative">arrow_downward</mat-icon> }
+                } @else { – }
               </span>
             </div>
             <div class="metric"
-                 matTooltip="TipRanks SmartScore 1–10 blending analyst consensus, insider activity, news and blogger sentiment. 8+ historically outperforms."
+                 matTooltip="TipRanks SmartScore 1–10. 8+ historically outperforms."
                  matTooltipPosition="above">
-              <span class="metric-label">SmartScore</span>
+              <span class="metric-label">Smart</span>
               <span class="metric-value" [class]="s.smartScore != null && s.smartScore >= 8 ? 'score-strong-buy' : s.smartScore != null && s.smartScore <= 4 ? 'score-strong-sell' : ''">
-                {{ s.smartScore != null ? s.smartScore + ' / 10' : '–' }}
+                @if (s.smartScore != null) {
+                  {{ s.smartScore }}
+                  @if (smartScoreImproved() === true) { <mat-icon inline class="trend-arrow positive">arrow_upward</mat-icon> }
+                  @else if (smartScoreImproved() === false) { <mat-icon inline class="trend-arrow negative">arrow_downward</mat-icon> }
+                } @else { – }
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Relative Strength Rating (0–100): percentile rank of 12-month price return vs all tracked stocks. 80+ = top-quintile market leader."
+                 matTooltip="Relative Strength percentile (0–100) vs all stocks. 80+ = leader."
                  matTooltipPosition="above">
-              <span class="metric-label">RS Rating</span>
+              <span class="metric-label">RS</span>
               <span class="metric-value {{ scoreClass(rsRating()) }}">
                 {{ rsRating() != null ? (rsRating()! | number:'1.0-0') : '–' }}
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Raw analyst consensus upside relative to current price (before coverage discount)"
+                 matTooltip="Score velocity: week-over-week score change. Positive = improving."
                  matTooltipPosition="above">
-              <span class="metric-label">Analyst Upside</span>
+              <span class="metric-label">Velocity</span>
               <span class="metric-value"
-                    [class.positive]="(s.analystUpsidePercent ?? 0) > 0"
-                    [class.negative]="(s.analystUpsidePercent ?? 0) < 0">
-                {{ s.analystUpsidePercent != null ? (s.analystUpsidePercent | percent:'1.1-1') : '–' }}
+                    [class.positive]="(s.meta.scoreVelocity ?? 0) > 0"
+                    [class.negative]="(s.meta.scoreVelocity ?? 0) < 0">
+                @if (s.meta.scoreVelocity != null) {
+                  {{ s.meta.scoreVelocity! > 0 ? '+' : '' }}{{ s.meta.scoreVelocity! | number:'1.1-1' }}
+                  @if (s.meta.isAccelerating) { <span class="rising-marker">🔥</span> }
+                } @else { – }
+              </span>
+            </div>
+            <div class="metric"
+                 matTooltip="Trailing P/E ratio. Low = cheap, high = expensive or high-growth."
+                 matTooltipPosition="above">
+              <span class="metric-label">P/E</span>
+              <span class="metric-value">
+                {{ peRatio() != null ? (peRatio()! | number:'1.0-1') : '–' }}
+              </span>
+            </div>
+            <div class="metric"
+                 matTooltip="Year-over-year revenue growth rate."
+                 matTooltipPosition="above">
+              <span class="metric-label">Rev. Gr.</span>
+              <span class="metric-value"
+                    [class.positive]="(revenueGrowth() ?? 0) > 0"
+                    [class.negative]="(revenueGrowth() ?? 0) < 0">
+                {{ revenueGrowth() != null ? (revenueGrowth()! > 0 ? '+' : '') + (revenueGrowth()! | number:'1.0-1') + '%' : '–' }}
               </span>
             </div>
           </div>
@@ -252,14 +301,19 @@
           </span>
         }
       </div>
-      <span class="data-dates">
-        Zacks: {{ s.zacksDataDate ?? '–' }} &nbsp;|&nbsp;
-        TipRanks: {{ s.tipRanksDataDate ?? '–' }} &nbsp;|&nbsp;
-        Price: {{ s.priceDataDate ?? '–' }} &nbsp;|&nbsp;
-        FINRA: {{ s.finraDataDate ?? '–' }}
-        @if (s.edgarDataDate) { &nbsp;|&nbsp; EDGAR: {{ s.edgarDataDate }} }
-        @if (s.finvizDataDate) { &nbsp;|&nbsp; Finviz: {{ s.finvizDataDate }} }
-      </span>
+      <div class="header-footer-right">
+        @if (dataAgeHours() != null) {
+          <span class="freshness-badge"
+                [class.freshness--fresh]="dataAgeHours()! <= 24"
+                [class.freshness--stale]="dataAgeHours()! > 24 && dataAgeHours()! <= 72"
+                [class.freshness--old]="dataAgeHours()! > 72"
+                [matTooltip]="'Most recent data is ' + dataAgeHours() + 'h old'"
+                matTooltipPosition="above">
+            <mat-icon inline>schedule</mat-icon>
+            {{ dataAgeHours()! <= 24 ? 'Fresh' : dataAgeHours()! <= 72 ? (dataAgeHours()! | number:'1.0-0') + 'h ago' : (dataAgeHours()! / 24 | number:'1.0-0') + 'd ago' }}
+          </span>
+        }
+      </div>
     </div>
   </mat-card>
 
@@ -574,173 +628,9 @@
     </mat-card>
   }
 
-  <!-- ── Score History card (always visible) ── -->
-  @if (scoreHistory().length > 1) {
-    <mat-card class="chart-card score-history-card">
-      <div class="score-history-card-header">
-        <span class="score-history-card-title">Score History — Last 90 Days</span>
-        <span class="score-history-card-legend">Final Score &middot; Foundation &middot; Current Signal &middot; Signal Momentum &middot; Relative Positioning</span>
-      </div>
-      <bm-score-history-chart [points]="scoreHistory()" />
-    </mat-card>
-  }
-
-  <!-- ── Price Chart (always visible) ── -->
-  <mat-card class="chart-card">
-    <div class="chart-header">
-      <h2 class="section-title" style="margin:0">Price History</h2>
-      <div class="day-selector">
-        @for (d of dayOptions; track d) {
-          <button mat-button class="day-btn" [class.active]="selectedDays() === d"
-                  (click)="loadPriceHistory(d)">{{ d }}d</button>
-        }
-      </div>
-    </div>
-    @if (priceLoading()) {
-      <div class="chart-spinner"><mat-spinner diameter="28" /></div>
-    } @else {
-      <bm-price-chart
-        [prices]="priceHistory()"
-        [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
-        [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
-        [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
-        [ptSeries]="ptSeriesForPriceChart()"
-        [scores]="scoreBarItems()"
-      />
-    }
-  </mat-card>
-
-  <!-- ── Analyst Price Target History (full-width, always visible when data exists) ── -->
-  @if (analystRatings().length > 0) {
-    <mat-card class="chart-card analyst-pt-card">
-      <div class="chart-header">
-        <h2 class="section-title" style="margin:0">Analyst Price Targets</h2>
-        <span class="chart-subtitle-inline">Each dot = one analyst event &nbsp;·&nbsp; color = rating &nbsp;·&nbsp; size = success rate &nbsp;·&nbsp; hover for details</span>
-      </div>
-      <bm-analyst-pt-chart
-        [ratings]="analystRatings()"
-        [ptSeries]="analystPtSeries()"
-        [price]="stock()?.currentPrice ?? null"
-        [priceHistory]="priceHistory()" />
-    </mat-card>
-  }
-
-
-  <!-- ── Stock Narrative ── -->
-  <div class="collapsible-section">
-    <div class="collapsible-section-header" (click)="togglePanel('strengths')">
-      <div class="panel-header-left">
-        <h2 class="section-title">Stock Narrative</h2>
-        @if (strengthPoints().length > 0) {
-          <span class="panel-badge panel-badge--strength">{{ strengthPoints().length }} strengths</span>
-        }
-        @if (catalystPoints().length > 0) {
-          <span class="panel-badge panel-badge--catalyst">{{ catalystPoints().length }} catalysts</span>
-        }
-        @if (concernPoints().length > 0) {
-          <span class="panel-badge panel-badge--warning">{{ concernPoints().length }} concerns</span>
-        }
-        @if (sellSignalPoints().length > 0) {
-          <span class="panel-badge panel-badge--sell">{{ sellSignalPoints().length }} sell signals</span>
-        }
-      </div>
-      <mat-icon class="toggle-icon">{{ isPanelOpen('strengths') ? 'expand_less' : 'expand_more' }}</mat-icon>
-    </div>
-    @if (isPanelOpen('strengths')) {
-      @if (narrativeItems().length === 0) {
-        <p class="sw-empty">No signals identified — enable the four-pillar engine and add more provider data to generate insights.</p>
-      } @else {
-        <div class="sw-columns">
-          @if (strengthPoints().length > 0) {
-            <div class="sw-group">
-              <div class="sw-group-header sw-group-header--strength">✓ Strengths</div>
-              <div class="sw-group-body">
-                @for (item of strengthPoints(); track item.headline) {
-                  <div class="sw-item sw-item--strength">
-                    <mat-icon class="sw-icon">check_circle_outline</mat-icon>
-                    <div class="sw-text">
-                      <span class="sw-main">{{ item.headline }}</span>
-                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
-                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-          @if (catalystPoints().length > 0) {
-            <div class="sw-group">
-              <div class="sw-group-header sw-group-header--catalyst">⚡ Catalysts</div>
-              <div class="sw-group-body">
-                @for (item of catalystPoints(); track item.headline) {
-                  <div class="sw-item sw-item--catalyst">
-                    <mat-icon class="sw-icon">bolt</mat-icon>
-                    <div class="sw-text">
-                      <span class="sw-main">{{ item.headline }}</span>
-                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
-                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-          @if (concernPoints().length > 0) {
-            <div class="sw-group">
-              <div class="sw-group-header sw-group-header--warning">⚠ Concerns</div>
-              <div class="sw-group-body">
-                @for (item of concernPoints(); track item.headline) {
-                  <div class="sw-item sw-item--warning">
-                    <mat-icon class="sw-icon">warning_amber</mat-icon>
-                    <div class="sw-text">
-                      <span class="sw-main">{{ item.headline }}</span>
-                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
-                      @if (item.pillar) { <span class="sw-pillar-tag">{{ item.pillar }}</span> }
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-          @if (sellSignalPoints().length > 0) {
-            <div class="sw-group">
-              <div class="sw-group-header sw-group-header--sell">🛑 Sell Signals</div>
-              <div class="sw-group-body">
-                @for (item of sellSignalPoints(); track item.headline) {
-                  <div class="sw-item sw-item--sell">
-                    <mat-icon class="sw-icon">cancel</mat-icon>
-                    <div class="sw-text">
-                      <span class="sw-main">{{ item.headline }}</span>
-                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-          @if (metricPoints().length > 0) {
-            <div class="sw-group">
-              <div class="sw-group-header sw-group-header--metric">📊 Key Metrics</div>
-              <div class="sw-group-body">
-                @for (item of metricPoints(); track item.headline) {
-                  <div class="sw-item sw-item--metric">
-                    <mat-icon class="sw-icon">analytics</mat-icon>
-                    <div class="sw-text">
-                      <span class="sw-main">{{ item.headline }}</span>
-                      @if (item.detail) { <span class="sw-detail">{{ item.detail }}</span> }
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-        </div>
-      }
-    }
-  </div>
-
-  <!-- ── My Position ── -->
-  <div class="collapsible-section" [class.collapsible-section--alert]="isOwned() && shouldSell()">
+  <!-- ── My Position (only shown when owned) ── -->
+  @if (isOwned()) {
+  <div class="collapsible-section" [class.collapsible-section--alert]="shouldSell()">
     <div class="collapsible-section-header" (click)="togglePanel('position')">
       <div class="panel-header-left">
         <h2 class="section-title">My Position</h2>
@@ -941,6 +831,294 @@
   }
     }
   </div>
+  }
+
+  <!-- ── Stock Narrative (dual-card layout) ── -->
+  <div class="collapsible-section">
+    <div class="collapsible-section-header" (click)="togglePanel('strengths')">
+      <div class="panel-header-left">
+        <h2 class="section-title">Stock Narrative</h2>
+        @if (strengthPoints().length + catalystPoints().length > 0) {
+          <span class="panel-badge panel-badge--strength">{{ strengthPoints().length + catalystPoints().length }} bullish</span>
+        }
+        @if (concernPoints().length + sellSignalPoints().length > 0) {
+          <span class="panel-badge panel-badge--warning">{{ concernPoints().length + sellSignalPoints().length }} bearish</span>
+        }
+      </div>
+      <mat-icon class="toggle-icon">{{ isPanelOpen('strengths') ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </div>
+    @if (isPanelOpen('strengths')) {
+      @if (narrativeItems().length === 0) {
+        <p class="sw-empty">No signals identified — enable the four-pillar engine and add more provider data to generate insights.</p>
+      } @else {
+        <div class="narrative-dual-grid">
+          <!-- Bullish card -->
+          <mat-card class="narrative-card narrative-card--bull">
+            <div class="narrative-card-header narrative-card-header--bull">
+              <span class="narrative-card-title">Bullish Signals</span>
+              <span class="narrative-card-count">{{ strengthPoints().length + catalystPoints().length }}</span>
+            </div>
+            <div class="narrative-card-body">
+              @for (item of strengthPoints(); track item.headline) {
+                <div class="narrative-row"
+                     [matTooltip]="item.detail ?? ''" matTooltipPosition="right">
+                  <span class="narrative-row-icon narrative-row-icon--strength">✓</span>
+                  @if (pillarScoreFor(item.pillar); as ps) {
+                    <span class="narrative-row-score" [class]="pillarBarClass(ps)">{{ ps | number:'1.0-0' }}</span>
+                  }
+                  <span class="narrative-row-text">{{ item.headline }}</span>
+                  @if (item.pillar) { <span class="narrative-row-pillar">{{ item.pillar }}</span> }
+                </div>
+              }
+              @for (item of catalystPoints(); track item.headline) {
+                <div class="narrative-row"
+                     [matTooltip]="item.detail ?? ''" matTooltipPosition="right">
+                  <span class="narrative-row-icon narrative-row-icon--catalyst">⚡</span>
+                  @if (pillarScoreFor(item.pillar); as ps) {
+                    <span class="narrative-row-score" [class]="pillarBarClass(ps)">{{ ps | number:'1.0-0' }}</span>
+                  }
+                  <span class="narrative-row-text">{{ item.headline }}</span>
+                  @if (item.pillar) { <span class="narrative-row-pillar">{{ item.pillar }}</span> }
+                </div>
+              }
+              @if (strengthPoints().length + catalystPoints().length === 0) {
+                <div class="narrative-row narrative-row--empty">No bullish signals</div>
+              }
+            </div>
+          </mat-card>
+
+          <!-- Bearish card -->
+          <mat-card class="narrative-card narrative-card--bear">
+            <div class="narrative-card-header narrative-card-header--bear">
+              <span class="narrative-card-title">Bearish Signals</span>
+              <span class="narrative-card-count">{{ concernPoints().length + sellSignalPoints().length }}</span>
+            </div>
+            <div class="narrative-card-body">
+              @for (item of sellSignalPoints(); track item.headline) {
+                <div class="narrative-row"
+                     [matTooltip]="item.detail ?? ''" matTooltipPosition="right">
+                  <span class="narrative-row-icon narrative-row-icon--sell">🛑</span>
+                  <span class="narrative-row-text">{{ item.headline }}</span>
+                </div>
+              }
+              @for (item of concernPoints(); track item.headline) {
+                <div class="narrative-row"
+                     [matTooltip]="item.detail ?? ''" matTooltipPosition="right">
+                  <span class="narrative-row-icon narrative-row-icon--warning">⚠</span>
+                  @if (pillarScoreFor(item.pillar); as ps) {
+                    <span class="narrative-row-score" [class]="pillarBarClass(ps)">{{ ps | number:'1.0-0' }}</span>
+                  }
+                  <span class="narrative-row-text">{{ item.headline }}</span>
+                  @if (item.pillar) { <span class="narrative-row-pillar">{{ item.pillar }}</span> }
+                </div>
+              }
+              @if (concernPoints().length + sellSignalPoints().length === 0) {
+                <div class="narrative-row narrative-row--empty">No bearish signals</div>
+              }
+            </div>
+          </mat-card>
+        </div>
+
+        <!-- Metrics row (full width, below the dual cards) -->
+        @if (metricPoints().length > 0) {
+          <div class="narrative-metrics-row">
+            @for (item of metricPoints(); track item.headline) {
+              <div class="narrative-metric-chip"
+                   [matTooltip]="item.detail ?? ''" matTooltipPosition="above">
+                {{ item.headline }}
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- ── Score History + Analyst Price Targets (side by side) ── -->
+  <div class="key-charts-grid">
+    @if (scoreHistory().length > 1) {
+      <mat-card class="chart-card chart-card--half score-history-card">
+        <div class="score-history-card-header">
+          <span class="score-history-card-title">Score History — 90 Days</span>
+        </div>
+        <bm-score-history-chart [points]="scoreHistory()" />
+      </mat-card>
+    }
+    @if (analystRatings().length > 0) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half analyst-pt-card">
+          <div class="chart-header">
+            <h2 class="section-title" style="margin:0;font-size:0.85rem">Analyst Price Targets</h2>
+          </div>
+          <bm-analyst-pt-chart
+            [ratings]="analystRatings()"
+            [ptSeries]="analystPtSeries()"
+            [price]="stock()?.currentPrice ?? null"
+            [priceHistory]="priceHistory()" />
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading analyst chart…</div></mat-card>
+      }
+    }
+  </div>
+
+  <!-- ── Price Chart (always visible) ── -->
+  <mat-card class="chart-card">
+    <div class="chart-header">
+      <h2 class="section-title" style="margin:0">Price History</h2>
+      <div class="day-selector">
+        @for (d of dayOptions; track d) {
+          <button mat-button class="day-btn" [class.active]="selectedDays() === d"
+                  (click)="loadPriceHistory(d)">{{ d }}d</button>
+        }
+      </div>
+    </div>
+    @if (priceLoading()) {
+      <div class="chart-spinner"><mat-spinner diameter="28" /></div>
+    } @else {
+      <bm-price-chart
+        [prices]="priceHistory()"
+        [sma21]="stock()?.latestTipRanks?.technicalSma21 ?? null"
+        [sma50]="stock()?.latestTipRanks?.technicalSma50 ?? null"
+        [sma200]="stock()?.latestTipRanks?.technicalSma200 ?? null"
+        [ptSeries]="ptSeriesForPriceChart()"
+        [scores]="scoreBarItems()"
+      />
+    }
+  </mat-card>
+
+  <!-- ── Key Charts (individually deferred, at-a-glance trend views) ── -->
+  <div class="key-charts-grid">
+    @if (earningsHistory().length > 0) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="chart-panel-header">EPS History — Estimate vs Actual</div>
+          <p class="chart-subtitle">Grey = estimate · Green = beat · Red = miss · Dashed = forecast</p>
+          <bm-eps-chart [quarters]="earningsHistory()" />
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading EPS chart…</div></mat-card>
+      }
+    }
+    @if (consensusHistory().length > 0) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="chart-panel-header">Analyst Consensus History</div>
+          <p class="chart-subtitle">Weekly Buy / Hold / Sell counts (up to 2 years)</p>
+          <bm-analyst-consensus-chart [points]="consensusHistory()" />
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading consensus chart…</div></mat-card>
+      }
+    }
+    @if (insiderTransactions().length > 0) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="chart-panel-header">Insider Transactions — Net Weekly Shares (90d)</div>
+          <p class="chart-subtitle">Green = net buying · Red = net selling · Hover for names</p>
+          <bm-insider-transaction-chart [transactions]="insiderTransactions()" />
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading insider chart…</div></mat-card>
+      }
+    }
+    @if (zacksRankHistory().length > 1 || smartScoreHistory().length > 1) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="rating-history-row">
+            @if (zacksRankHistory().length > 1) {
+              <div class="rating-history-panel">
+                <div class="chart-panel-header">Zacks Rank History</div>
+                <p class="chart-subtitle">1 = Strong Buy (top) · 5 = Strong Sell (bottom)</p>
+                <bm-rating-trend-chart
+                  [points]="zacksRankHistory()"
+                  [minVal]="1"
+                  [maxVal]="5"
+                  [invertColors]="true"
+                  [invertY]="true" />
+              </div>
+            }
+            @if (smartScoreHistory().length > 1) {
+              <div class="rating-history-panel">
+                <div class="chart-panel-header">SmartScore History</div>
+                <p class="chart-subtitle">1–10 (higher is better)</p>
+                <bm-rating-trend-chart
+                  [points]="smartScoreHistory()"
+                  [minVal]="1"
+                  [maxVal]="10"
+                  [invertColors]="false" />
+              </div>
+            }
+          </div>
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading rating trends…</div></mat-card>
+      }
+    }
+    @if (peHistory().length > 1 || shortInterestHistory().length > 1) {
+      @defer (on viewport) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="rating-history-row">
+            @if (peHistory().length > 1) {
+              <div class="rating-history-panel">
+                <div class="chart-panel-header">P/E Ratio Trend</div>
+                <p class="chart-subtitle">Trailing P/E over 6 months</p>
+                <bm-rating-trend-chart
+                  [points]="peHistory()"
+                  [minVal]="0"
+                  [maxVal]="60"
+                  [invertColors]="true" />
+              </div>
+            }
+            @if (shortInterestHistory().length > 1) {
+              <div class="rating-history-panel">
+                <div class="chart-panel-header">Short Interest %</div>
+                <p class="chart-subtitle">% of float shorted (rising = pressure)</p>
+                <bm-rating-trend-chart
+                  [points]="shortInterestHistory()"
+                  [minVal]="0"
+                  [maxVal]="30"
+                  [invertColors]="true" />
+              </div>
+            }
+          </div>
+        </mat-card>
+      } @placeholder {
+        <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading valuation trends…</div></mat-card>
+      }
+    }
+  </div>
+
+  <!-- ── Signal Trends (mini sparklines, last 10 weeks) ── -->
+  @if (aiScoreHistory().length > 1 || analystCountHistory().length > 1 || sentimentHistory().length > 1) {
+    <div class="mini-trends-grid">
+      @if (aiScoreHistory().length > 1) {
+        <div class="mini-trend-card">
+          <div class="mini-trend-title">AI Scores</div>
+          <bm-mini-trend-chart [data]="aiScoreTrend()" />
+        </div>
+      }
+      @if (analystCountHistory().length > 1) {
+        <div class="mini-trend-card">
+          <div class="mini-trend-title">All Analysts (B/H/S)</div>
+          <bm-mini-trend-chart [data]="analystCountTrend()" />
+        </div>
+      }
+      @if (bestAnalystCountTrend().dates.length > 1) {
+        <div class="mini-trend-card">
+          <div class="mini-trend-title">Best Analysts (B/H/S)</div>
+          <bm-mini-trend-chart [data]="bestAnalystCountTrend()" />
+        </div>
+      }
+      @if (sentimentHistory().length > 1) {
+        <div class="mini-trend-card">
+          <div class="mini-trend-title">News Sentiment</div>
+          <bm-mini-trend-chart [data]="sentimentTrend()" />
+        </div>
+      }
+    </div>
+  }
+
 
   <!-- ── Better Alternatives ── -->
   @if (isOwned()) {
@@ -1286,12 +1464,13 @@
           @if (zacksRankHistory().length > 1) {
             <div class="rating-history-panel">
               <div class="chart-panel-header">Zacks Rank History</div>
-              <p class="chart-subtitle">1 = Strong Buy · 5 = Strong Sell (lower is better, up to 6 months)</p>
+              <p class="chart-subtitle">1 = Strong Buy (top) · 5 = Strong Sell (bottom)</p>
               <bm-rating-trend-chart
                 [points]="zacksRankHistory()"
                 [minVal]="1"
                 [maxVal]="5"
-                [invertColors]="true" />
+                [invertColors]="true"
+                [invertY]="true" />
             </div>
           }
           @if (smartScoreHistory().length > 1) {
@@ -1514,6 +1693,7 @@
   </div>
     }
   </div>
+  } <!-- end @else (not loading) -->
 </div>
 
 }

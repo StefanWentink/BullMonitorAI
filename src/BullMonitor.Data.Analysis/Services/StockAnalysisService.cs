@@ -1778,6 +1778,40 @@ internal sealed class StockAnalysisService(
                 .Where(t => t.SmartScore.HasValue)
                 .OrderBy(t => t.Date)
                 .Select(t => new RatingHistoryPoint(t.Date, (double)t.SmartScore!.Value))],
+            PeHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.Pe.HasValue)
+                .OrderBy(t => t.Date)
+                .Select(t => new RatingHistoryPoint(t.Date, t.Pe!.Value))],
+            ShortInterestHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.ShortInterestPercent.HasValue)
+                .OrderBy(t => t.Date)
+                .Select(t => new RatingHistoryPoint(t.Date, (double)t.ShortInterestPercent!.Value * 100))],
+            DividendYieldHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.Yield.HasValue)
+                .OrderBy(t => t.Date)
+                .Select(t => new RatingHistoryPoint(t.Date, t.Yield!.Value))],
+            AiScoreHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.AiScore.HasValue)
+                .OrderBy(t => t.Date)
+                .TakeLast(10)
+                .Select(t => new AiScoreHistoryPoint(t.Date, (double?)t.AiScore, (double?)t.AiFinancialScore, (double?)t.AiTechnicalScore, (double?)t.AiValuationScore))],
+            AnalystCountHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.AnalystBuyCount.HasValue)
+                .OrderBy(t => t.Date)
+                .TakeLast(10)
+                .Select(t => new AnalystCountHistoryPoint(
+                    t.Date,
+                    t.AnalystBuyCount ?? 0,
+                    t.AnalystHoldCount ?? 0,
+                    t.AnalystSellCount ?? 0,
+                    t.BestAnalystBuyCount,
+                    t.BestAnalystHoldCount,
+                    t.BestAnalystSellCount))],
+            SentimentHistory = [.. data.TipRanksRatingHistory
+                .Where(t => t.NewsSentimentScore.HasValue)
+                .OrderBy(t => t.Date)
+                .TakeLast(10)
+                .Select(t => new SentimentHistoryPoint(t.Date, t.NewsSentimentScore, t.NewsBuzzRatio))],
             SellAnalysis = sellAnalysis,
             DrugPipeline = data.DrugPipeline,
             StockInsights = ScoringEngine.ComputeInsights(

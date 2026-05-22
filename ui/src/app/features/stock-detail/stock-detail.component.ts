@@ -42,6 +42,7 @@ import { InsiderTransactionChartComponent } from '../../shared/components/inside
 import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-chart/analyst-pt-chart.component';
 import { AnalystRating, AnalystPtSeriesPoint, RatingHistoryPoint } from '../../core/models/stock-detail.model';
 import { RatingTrendChartComponent } from '../../shared/components/rating-trend-chart/rating-trend-chart.component';
+import { MiniTrendChartComponent, MiniTrendInput } from '../../shared/components/mini-trend-chart/mini-trend-chart.component';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -61,6 +62,7 @@ import { RatingTrendChartComponent } from '../../shared/components/rating-trend-
     InsiderTransactionChartComponent,
     AnalystPtChartComponent,
     RatingTrendChartComponent,
+    MiniTrendChartComponent,
     MatExpansionModule,
   ],
   templateUrl: './stock-detail.component.html',
@@ -250,6 +252,82 @@ export class StockDetailComponent implements OnInit {
   );
 
   readonly rsRating = computed(() => this.stock()?.meta?.rsRating ?? null);
+
+  /** Whether Zacks Rank improved (lower = better) compared to previous snapshot. null = unchanged or no data. */
+  readonly zacksRankImproved = computed<boolean | null>(() => {
+    const history = this.zacksRankHistory();
+    if (history.length < 2) return null;
+    const latest = history[history.length - 1].value;
+    const prev = history[history.length - 2].value;
+    if (latest == null || prev == null || latest === prev) return null;
+    return latest < prev; // lower rank = better
+  });
+
+  /** Whether SmartScore improved compared to previous snapshot. null = unchanged or no data. */
+  readonly smartScoreImproved = computed<boolean | null>(() => {
+    const history = this.smartScoreHistory();
+    if (history.length < 2) return null;
+    const latest = history[history.length - 1].value;
+    const prev = history[history.length - 2].value;
+    if (latest == null || prev == null || latest === prev) return null;
+    return latest > prev; // higher = better
+  });
+
+  /** Revenue growth from TipRanks (percentage). */
+  readonly revenueGrowth = computed<number | null>(() => {
+    const rg = this.stock()?.latestTipRanks?.revenueGrowth;
+    return rg != null ? +(rg * 100).toFixed(1) : null;
+  });
+
+  /** Trailing P/E ratio. */
+  readonly peRatio = computed<number | null>(() => this.stock()?.latestTipRanks?.pe ?? null);
+
+  /** Data freshness: hours since most recent data date across all providers. */
+  readonly dataAgeHours = computed<number | null>(() => {
+    const s = this.stock();
+    if (!s) return null;
+    const dates = [s.zacksDataDate, s.tipRanksDataDate, s.priceDataDate, s.finraDataDate]
+      .filter((d): d is string => d != null)
+      .map(d => new Date(d).getTime());
+    if (dates.length === 0) return null;
+    const mostRecent = Math.max(...dates);
+    return Math.round((Date.now() - mostRecent) / 3600000);
+  });
+
+  /** 7-day price return percentage (computed from price history). */
+  readonly priceReturn7d = computed<number | null>(() => {
+    const prices = this.priceHistory();
+    if (prices.length < 2) return null;
+    const latest = prices[prices.length - 1];
+    const target = prices.find((_, i) => i >= prices.length - 6) ?? prices[0];
+    // Find the price ~7 days ago
+    const latestDate = new Date(latest.date);
+    let best: StockPricePoint | null = null;
+    for (const p of prices) {
+      const diff = (latestDate.getTime() - new Date(p.date).getTime()) / 86400000;
+      if (diff >= 5 && diff <= 9) { best = p; break; }
+    }
+    if (!best) best = prices.length > 5 ? prices[prices.length - 6] : null;
+    if (!best || best.close === 0) return null;
+    return ((latest.close - best.close) / best.close) * 100;
+  });
+
+  /** 28-day price return percentage (computed from price history). */
+  readonly priceReturn28d = computed<number | null>(() => {
+    const prices = this.priceHistory();
+    if (prices.length < 10) return null;
+    const latest = prices[prices.length - 1];
+    const latestDate = new Date(latest.date);
+    let best: StockPricePoint | null = null;
+    for (const p of prices) {
+      const diff = (latestDate.getTime() - new Date(p.date).getTime()) / 86400000;
+      if (diff >= 25 && diff <= 31) { best = p; break; }
+    }
+    if (!best) best = prices.length > 20 ? prices[prices.length - 21] : null;
+    if (!best || best.close === 0) return null;
+    return ((latest.close - best.close) / best.close) * 100;
+  });
+
   readonly earningsHistory = computed(() => this.stock()?.earningsHistory ?? []);
   readonly isDiamond           = computed(() => this.stock()?.investmentProfile?.isDiamond ?? false);
   readonly isSqueezeSetup      = computed(() => this.stock()?.investmentProfile?.isSqueezeSetup ?? false);
@@ -274,6 +352,66 @@ export class StockDetailComponent implements OnInit {
   readonly analystPtSeries      = computed<AnalystPtSeriesPoint[]>(() => this.stock()?.analystPtSeries ?? []);
   readonly zacksRankHistory     = computed<RatingHistoryPoint[]>(() => this.stock()?.zacksRankHistory ?? []);
   readonly smartScoreHistory    = computed<RatingHistoryPoint[]>(() => this.stock()?.smartScoreHistory ?? []);
+  readonly peHistory            = computed<RatingHistoryPoint[]>(() => this.stock()?.peHistory ?? []);
+  readonly shortInterestHistory = computed<RatingHistoryPoint[]>(() => this.stock()?.shortInterestHistory ?? []);
+  readonly dividendYieldHistory = computed<RatingHistoryPoint[]>(() => this.stock()?.dividendYieldHistory ?? []);
+  readonly aiScoreHistory       = computed(() => this.stock()?.aiScoreHistory ?? []);
+  readonly analystCountHistory  = computed(() => this.stock()?.analystCountHistory ?? []);
+  readonly sentimentHistory     = computed(() => this.stock()?.sentimentHistory ?? []);
+
+  /** Mini-trend: AI scores (composite, financial, technical, valuation). */
+  readonly aiScoreTrend = computed<MiniTrendInput>(() => {
+    const pts = this.aiScoreHistory();
+    return {
+      dates: pts.map(p => p.date),
+      series: [
+        { label: 'AI', color: '#80cbc4', values: pts.map(p => p.aiScore) },
+        { label: 'Financial', color: '#a5d6a7', values: pts.map(p => p.aiFinancial) },
+        { label: 'Technical', color: '#90caf9', values: pts.map(p => p.aiTechnical) },
+        { label: 'Valuation', color: '#ce93d8', values: pts.map(p => p.aiValuation) },
+      ],
+    };
+  });
+
+  /** Mini-trend: Analyst B/H/S counts (all analysts). */
+  readonly analystCountTrend = computed<MiniTrendInput>(() => {
+    const pts = this.analystCountHistory();
+    return {
+      dates: pts.map(p => p.date),
+      series: [
+        { label: 'Buy', color: '#66bb6a', values: pts.map(p => p.buy) },
+        { label: 'Hold', color: '#ffa726', values: pts.map(p => p.hold) },
+        { label: 'Sell', color: '#ef5350', values: pts.map(p => p.sell) },
+      ],
+    };
+  });
+
+  /** Mini-trend: Best-analyst B/H/S counts. */
+  readonly bestAnalystCountTrend = computed<MiniTrendInput>(() => {
+    const pts = this.analystCountHistory();
+    const hasBest = pts.some(p => p.bestBuy != null);
+    if (!hasBest) return { dates: [], series: [] };
+    return {
+      dates: pts.map(p => p.date),
+      series: [
+        { label: 'Buy', color: '#66bb6a', values: pts.map(p => p.bestBuy) },
+        { label: 'Hold', color: '#ffa726', values: pts.map(p => p.bestHold) },
+        { label: 'Sell', color: '#ef5350', values: pts.map(p => p.bestSell) },
+      ],
+    };
+  });
+
+  /** Mini-trend: News sentiment + buzz ratio. */
+  readonly sentimentTrend = computed<MiniTrendInput>(() => {
+    const pts = this.sentimentHistory();
+    return {
+      dates: pts.map(p => p.date),
+      series: [
+        { label: 'Sentiment', color: '#4fc3f7', values: pts.map(p => p.sentimentScore) },
+        { label: 'Buzz', color: '#ffab91', values: pts.map(p => p.buzzRatio) },
+      ],
+    };
+  });
 
   /**
    * Quality-weighted analyst PT for each trading day in priceHistory.
@@ -327,13 +465,31 @@ export class StockDetailComponent implements OnInit {
   readonly foundationVelocity  = computed(() => this.stock()?.meta?.foundationVelocity  ?? null);
   readonly opportunityVelocity = computed(() => this.stock()?.meta?.opportunityVelocity ?? null);
 
+  /** Map pillar name → score for narrative badge display. */
+  readonly pillarScoreMap = computed<Record<string, number | null>>(() => {
+    const fp = this.fourPillar();
+    if (!fp?.pillars?.length) return {};
+    const map: Record<string, number | null> = {};
+    for (const p of fp.pillars) {
+      map[p.name.toLowerCase()] = p.score;
+      map[p.label.toLowerCase()] = p.score;
+    }
+    return map;
+  });
+
+  /** Get pillar score for a narrative item's pillar tag. */
+  pillarScoreFor(pillar: string | null): number | null {
+    if (!pillar) return null;
+    return this.pillarScoreMap()[pillar.toLowerCase()] ?? null;
+  }
+
   readonly scoreHistory        = signal<ScoreHistoryPoint[]>([]);
   readonly scoreHistoryLoading = signal(false);
 
   // ── Collapsible panels ────────────────────────────────────────────────────
   private readonly _panels = signal<Record<string, boolean>>({
     diamond: false, squeeze: false, riser: false,
-    strengths: false, position: false, alternatives: true, foundation: true, opportunity: true, providers: true,
+    strengths: true, position: false, alternatives: true, foundation: false, opportunity: false, providers: false,
   });
 
   togglePanel(key: string): void {
@@ -341,6 +497,7 @@ export class StockDetailComponent implements OnInit {
   }
 
   isPanelOpen(key: string): boolean {
+    if (key === 'position') return this.isOwned() || (this._panels()[key] ?? false);
     return this._panels()[key] ?? true;
   }
 

@@ -8,13 +8,15 @@ using Microsoft.Extensions.Logging;
 namespace BullMonitor.Services.Stock.Services;
 
 /// <summary>
-/// Orchestrates weekly compaction of TipRanksRating, ZacksRating, and FinvizSnapshot tables.
+/// Orchestrates weekly compaction of TipRanksRating, ZacksRating, FinvizSnapshot,
+/// and TipRanksConsensusSnapshot tables. Runs tables in parallel for throughput.
 /// Delegates the actual query + delete logic to <see cref="IRatingCompactionService{T}"/>.
 /// </summary>
 internal sealed class SnapshotCompactionService(
     IRatingCompactionService<TipRanksRating> TipRanksCompaction,
     IRatingCompactionService<ZacksRating> ZacksCompaction,
     IRatingCompactionService<FinvizSnapshot> FinvizCompaction,
+    IRatingCompactionService<TipRanksConsensusSnapshot> ConsensusCompaction,
     IDateTimeProvider DateTimeProvider,
     ILogger<SnapshotCompactionService> Logger)
     : ISnapshotCompactionService
@@ -26,16 +28,20 @@ internal sealed class SnapshotCompactionService(
 
         Logger.LogInformation("Compacting snapshots for previous week: {Monday}", previousMonday);
 
-        var tipRanksDeleted = await TipRanksCompaction.CompactWeek(previousMonday, cancellationToken);
-        var zacksDeleted = await ZacksCompaction.CompactWeek(previousMonday, cancellationToken);
-        var finvizDeleted = await FinvizCompaction.CompactWeek(previousMonday, cancellationToken);
+        // Run all tables in parallel — each uses its own DbContext scope
+        var tipRanksTask = TipRanksCompaction.CompactWeek(previousMonday, cancellationToken);
+        var zacksTask = ZacksCompaction.CompactWeek(previousMonday, cancellationToken);
+        var finvizTask = FinvizCompaction.CompactWeek(previousMonday, cancellationToken);
+        var consensusTask = ConsensusCompaction.CompactWeek(previousMonday, cancellationToken);
 
-        var totalDeleted = tipRanksDeleted + zacksDeleted + finvizDeleted;
-        var result = new SnapshotCompactionResult(tipRanksDeleted, zacksDeleted, finvizDeleted, totalDeleted > 0 ? 1 : 0);
+        await Task.WhenAll(tipRanksTask, zacksTask, finvizTask, consensusTask);
+
+        var totalDeleted = tipRanksTask.Result + zacksTask.Result + finvizTask.Result + consensusTask.Result;
+        var result = new SnapshotCompactionResult(tipRanksTask.Result, zacksTask.Result, finvizTask.Result, consensusTask.Result, totalDeleted > 0 ? 1 : 0);
 
         Logger.LogInformation(
-            "Compaction complete for {Monday}: TipRanks={TipRanks}, Zacks={Zacks}, Finviz={Finviz} deleted",
-            previousMonday, tipRanksDeleted, zacksDeleted, finvizDeleted);
+            "Compaction complete for {Monday}: TipRanks={TipRanks}, Zacks={Zacks}, Finviz={Finviz}, Consensus={Consensus} deleted",
+            previousMonday, tipRanksTask.Result, zacksTask.Result, finvizTask.Result, consensusTask.Result);
 
         return result;
     }
@@ -44,15 +50,19 @@ internal sealed class SnapshotCompactionService(
     {
         var stopwatch = Stopwatch.StartNew();
 
-        // Discover all weeks with non-Monday dates from all tables
-        var tipRanksDates = await TipRanksCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
-        var zacksDates = await ZacksCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
-        var finvizDates = await FinvizCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
+        // Discover all weeks with non-Monday dates from all tables (in parallel)
+        var tipRanksDatesTask = TipRanksCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
+        var zacksDatesTask = ZacksCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
+        var finvizDatesTask = FinvizCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
+        var consensusDatesTask = ConsensusCompaction.GetNonMondayDatesExcludingCurrentWeek(cancellationToken);
+
+        await Task.WhenAll(tipRanksDatesTask, zacksDatesTask, finvizDatesTask, consensusDatesTask);
 
         // Union all dates → determine the set of Mondays that need processing
-        var allMondays = tipRanksDates
-            .Concat(zacksDates)
-            .Concat(finvizDates)
+        var allMondays = tipRanksDatesTask.Result
+            .Concat(zacksDatesTask.Result)
+            .Concat(finvizDatesTask.Result)
+            .Concat(consensusDatesTask.Result)
             .Select(GetMondayOfWeek)
             .Distinct()
             .OrderBy(d => d)
@@ -61,7 +71,7 @@ internal sealed class SnapshotCompactionService(
         if (allMondays.Count == 0)
         {
             Logger.LogInformation("Snapshot compaction: all historical weeks are already compacted");
-            return new SnapshotCompactionResult(0, 0, 0, 0);
+            return new SnapshotCompactionResult(0, 0, 0, 0, 0);
         }
 
         Logger.LogInformation(
@@ -71,36 +81,39 @@ internal sealed class SnapshotCompactionService(
         var totalTipRanks = 0;
         var totalZacks = 0;
         var totalFinviz = 0;
+        var totalConsensus = 0;
 
         foreach (var monday in allMondays)
         {
-            totalTipRanks += await TipRanksCompaction.CompactWeek(monday, cancellationToken);
-            totalZacks += await ZacksCompaction.CompactWeek(monday, cancellationToken);
-            totalFinviz += await FinvizCompaction.CompactWeek(monday, cancellationToken);
+            // Run all tables in parallel per week
+            var t1 = TipRanksCompaction.CompactWeek(monday, cancellationToken);
+            var t2 = ZacksCompaction.CompactWeek(monday, cancellationToken);
+            var t3 = FinvizCompaction.CompactWeek(monday, cancellationToken);
+            var t4 = ConsensusCompaction.CompactWeek(monday, cancellationToken);
+
+            await Task.WhenAll(t1, t2, t3, t4);
+
+            totalTipRanks += t1.Result;
+            totalZacks += t2.Result;
+            totalFinviz += t3.Result;
+            totalConsensus += t4.Result;
         }
 
         stopwatch.Stop();
 
         Logger.LogInformation(
-            "Snapshot compaction complete: {Weeks} weeks, TipRanks={TipRanks}, Zacks={Zacks}, Finviz={Finviz} deleted in {Elapsed}",
-            allMondays.Count, totalTipRanks, totalZacks, totalFinviz, stopwatch.Elapsed);
+            "Snapshot compaction complete: {Weeks} weeks, TipRanks={TipRanks}, Zacks={Zacks}, Finviz={Finviz}, Consensus={Consensus} deleted in {Elapsed}",
+            allMondays.Count, totalTipRanks, totalZacks, totalFinviz, totalConsensus, stopwatch.Elapsed);
 
-        return new SnapshotCompactionResult(totalTipRanks, totalZacks, totalFinviz, allMondays.Count);
+        return new SnapshotCompactionResult(totalTipRanks, totalZacks, totalFinviz, totalConsensus, allMondays.Count);
     }
 
-    /// <summary>
-    /// Returns the Monday of the previous week (relative to <paramref name="today"/>).
-    /// </summary>
     private static DateOnly GetPreviousMonday(DateOnly today)
     {
         var thisMonday = GetMondayOfWeek(today);
         return thisMonday.AddDays(-7);
     }
 
-    /// <summary>
-    /// Returns the Monday of the ISO week containing <paramref name="date"/>.
-    /// ISO 8601: Monday is day 1 of the week.
-    /// </summary>
     private static DateOnly GetMondayOfWeek(DateOnly date)
     {
         var dayOfWeek = date.DayOfWeek;

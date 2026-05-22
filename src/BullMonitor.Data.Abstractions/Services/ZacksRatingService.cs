@@ -21,4 +21,12 @@ internal sealed class ZacksRatingService(IEntityQuery<ZacksRating> query)
         command.AddCondition(s => s.Date >= date);
         return [.. await query.Get(command, cancellationToken)];
     }
+
+    public async Task<ZacksRating?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<ZacksRating>();
+        command.AddCondition(s => s.StockId == stockId);
+        command.AddOrder(true, s => s.Date);
+        return await query.First(command, cancellationToken);
+    }
 }

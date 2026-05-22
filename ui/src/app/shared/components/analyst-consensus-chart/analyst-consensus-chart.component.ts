@@ -55,7 +55,7 @@ export class AnalystConsensusChartComponent {
       const strongBuyY = buyY - strongBuyH;
 
       const date = new Date(p.weekStart);
-      const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const label = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 
       return { x: cx - bw / 2, w: bw, strongBuyH, buyH, holdH, sellH, strongSellH, strongBuyY, buyY, holdY, sellY, strongSellY, total, label, strongBuyCount: p.strongBuyCount, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount, strongSellCount: p.strongSellCount };
     });
@@ -72,4 +72,12 @@ export class AnalystConsensusChartComponent {
     }
     return lines;
   });
+
+  /** Show x-label only at the first bar of each new month. */
+  isNewMonth(index: number): boolean {
+    const b = this.bars();
+    if (index < 0 || index >= b.length) return false;
+    if (index === 0) return true;
+    return b[index].label !== b[index - 1].label;
+  }
 }

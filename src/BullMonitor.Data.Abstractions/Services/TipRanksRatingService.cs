@@ -21,4 +21,12 @@ internal sealed class TipRanksRatingService(IEntityQuery<TipRanksRating> query)
         command.AddCondition(s => s.Date >= date);
         return [.. await query.Get(command, cancellationToken)];
     }
+
+    public async Task<TipRanksRating?> GetLatestAsync(int stockId, CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<TipRanksRating>();
+        command.AddCondition(s => s.StockId == stockId);
+        command.AddOrder(true, s => s.Date);
+        return await query.First(command, cancellationToken);
+    }
 }

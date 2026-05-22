@@ -1,3 +1,4 @@
+using System.Globalization;
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
@@ -74,6 +75,14 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
     /// concurrent calls, i.e. each call resolves its own DbContext scope.
     /// </summary>
     protected virtual int MaxDegreeOfParallelism => 1;
+
+    /// <summary>
+    /// Compares the incoming entity against the most recently stored snapshot.
+    /// When <see langword="true"/>, the insert is skipped (deduplication).
+    /// Default: <see langword="false"/> (always insert). Override in derived services
+    /// to compare signal fields and skip when unchanged.
+    /// </summary>
+    protected virtual bool IsEquivalentSnapshot(TEntity? latest, TEntity incoming) => false;
 
     public virtual async Task<StockImportResult> SyncAll(CancellationToken cancellationToken)
     {
@@ -194,9 +203,32 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
 
         if (entity is not null)
         {
+            // Deduplication: skip insert if incoming snapshot has identical signals to the latest stored record
+            // AND the latest record is from the same ISO week. Always store at least one snapshot per week
+            // to preserve week-over-week delta calculations.
+            var latest = await RatingQueryService.GetLatestAsync(stock.Id, cancellationToken);
+            var isSameWeek = latest is IStockDateEntity dated
+                && ISOWeek.GetYear(today.ToDateTime(default)) == ISOWeek.GetYear(dated.Date.ToDateTime(default))
+                && ISOWeek.GetWeekOfYear(today.ToDateTime(default)) == ISOWeek.GetWeekOfYear(dated.Date.ToDateTime(default));
+
+            // When this is the first snapshot of the week, anchor the date to Monday
+            // so weekly deltas always compare Monday-to-Monday regardless of actual sync day.
+            if (!isSameWeek && entity is IStockDateEntity weeklyEntity)
+            {
+                var monday = DateOnly.FromDateTime(
+                    ISOWeek.ToDateTime(ISOWeek.GetYear(today.ToDateTime(default)), ISOWeek.GetWeekOfYear(today.ToDateTime(default)), DayOfWeek.Monday));
+                weeklyEntity.Date = monday;
+            }
+
+            if (isSameWeek && IsEquivalentSnapshot(latest, entity))
+            {
+                Logger.LogDebug(
+                    "{Provider} rating for {Symbol} is unchanged this week — skipping insert (dedup)",
+                    ExternalDataProvider.ProviderName, stock.Symbol);
+            }
             // Guard against concurrent sync runs: skip if a record for today was already
             // inserted by a parallel invocation that started before this one finished.
-            if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, today, cancellationToken))
+            else if (await RatingQueryService.HasRatingOnOrAfter(stock.Id, today, cancellationToken))
             {
                 Logger.LogDebug(
                     "{Provider} rating for {Symbol} already exists for today — skipping duplicate insert",
