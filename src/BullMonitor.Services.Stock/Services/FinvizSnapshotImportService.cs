@@ -33,9 +33,9 @@ internal sealed class FinvizSnapshotImportService(
 {
     protected override int MaxDegreeOfParallelism => 6;
 
-    protected override async Task<ExternalApiRequest?> BuildRequestAsync(
+    protected override Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)
-        => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);
+        => Task.FromResult<ExternalApiRequest?>(ExternalApiRequest.For(symbol));
 
     protected override FinvizSnapshot ToEntity(FinvizSnapshotData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);

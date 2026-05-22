@@ -23,9 +23,10 @@ public class StockAnalysisOptions
     /// How long (in minutes) to cache the full ranked-stocks list (GET /api/analysis).
     /// Scoring all active stocks is expensive (~60 s for 7k+ stocks); caching the result
     /// prevents repeated full-universe scoring on every dashboard page load.
-    /// Default: 20 minutes.
+    /// Invalidated explicitly by sync/snapshot completion via cache key removal.
+    /// Default: 480 minutes (8 hours — data only changes 1x/day).
     /// </summary>
-    public int RankedStocksCacheDurationMinutes { get; set; } = 20;
+    public int RankedStocksCacheDurationMinutes { get; set; } = 480;
 
     /// <summary>
     /// Minimum persisted OverallScore a stock must have (from the most recent score-history snapshot)

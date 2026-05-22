@@ -48,7 +48,11 @@ public static class ServiceDefaultsExtensions
             {
                 tracing
                     .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation();
+                    .AddHttpClientInstrumentation()
+                    .AddSource("Microsoft.EntityFrameworkCore")
+                    .AddSource("BullMonitor.Scoring")
+                    .AddSource("BullMonitor.Sync")
+                    .AddSource("BullMonitor.Query");
             });
 
         builder.AddOpenTelemetryExporters();

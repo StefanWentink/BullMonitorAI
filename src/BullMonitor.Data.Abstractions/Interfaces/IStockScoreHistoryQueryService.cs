@@ -10,9 +10,9 @@ public interface IStockScoreHistoryQueryService
 {
     /// <summary>
     /// Returns the top <paramref name="take"/> stock IDs ranked by their most recent
-    /// <see cref="StockScoreHistory.ConvictionScore"/> descending, considering only
+    /// <see cref="StockScoreHistory.FinalScore"/> descending, considering only
     /// snapshots no older than <paramref name="maxAgeDays"/> calendar days.
-    /// Stocks without a <c>ConvictionScore</c> are excluded.
+    /// Stocks without a <c>FinalScore</c> are excluded.
     /// </summary>
     Task<List<int>> GetTopStockIdsAsync(
         int take,

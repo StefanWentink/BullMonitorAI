@@ -91,6 +91,48 @@ internal static class AnalysisEndpoints
         group.MapGet("/earnings-watch", GetEarningsWatchAsync)
             .WithName("GetEarningsWatch")
             .WithSummary("Returns stocks approaching earnings (DaysUntilEarnings \u2264 maxDays, default 14) with a configurable minimum EPS beat streak. Ordered by DaysUntilEarnings ascending, then ConvictionScore descending.");
+
+        group.MapGet("/ranked-fast", GetRankedStocksFastAsync)
+            .WithName("GetRankedStocksFast")
+            .WithSummary("Fast dashboard endpoint: returns pre-computed scores from StockScoreHistory. Single SQL query, no live scoring. Falls back to empty when no snapshots exist.");
+    }
+
+    private static async Task<IResult> GetRankedStocksFastAsync(
+        int page,
+        int pageSize,
+        IRankedStockSnapshotQuery snapshotQuery,
+        IDistributedCache cache,
+        CancellationToken cancellationToken)
+    {
+        var pageNum = Math.Max(1, page == 0 ? 1 : page);
+        var size = Math.Clamp(pageSize == 0 ? 50 : pageSize, 1, 200);
+
+        const string cacheKey = "ranked-snapshots:latest";
+        var cached = await cache.GetStringAsync(cacheKey, cancellationToken);
+        List<Data.Abstractions.Models.RankedStockSnapshot>? snapshots = null;
+
+        if (cached is not null)
+        {
+            snapshots = System.Text.Json.JsonSerializer.Deserialize<List<Data.Abstractions.Models.RankedStockSnapshot>>(cached);
+        }
+
+        if (snapshots is null or { Count: 0 })
+        {
+            snapshots = await snapshotQuery.GetRankedSnapshotsAsync(maxAgeDays: 7, cancellationToken);
+
+            if (snapshots.Count > 0)
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(snapshots);
+                await cache.SetStringAsync(cacheKey, json, new DistributedCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(8)
+                }, cancellationToken);
+            }
+        }
+
+        var total = snapshots.Count;
+        var items = snapshots.Skip((pageNum - 1) * size).Take(size).ToList();
+        return Results.Ok(new { total, page = pageNum, pageSize = size, items, computedAt = DateTimeOffset.UtcNow });
     }
 
     private static async Task<IResult> GetRankedStocksAsync(
@@ -244,6 +286,7 @@ internal static class AnalysisEndpoints
                 var today = DateOnly.FromDateTime(DateTime.UtcNow);
                 await cache.RemoveAsync($"ranked-stocks:{today:yyyy-MM-dd}", ct);
                 await cache.RemoveAsync($"ranked-stocks-fast:{today:yyyy-MM-dd}", ct);
+                await cache.RemoveAsync("ranked-snapshots:latest", ct);
                 progressService.Finish(key, $"Snapshot complete \u2014 {today}");
             },
             key, scopeFactory, progressService, lifetime);

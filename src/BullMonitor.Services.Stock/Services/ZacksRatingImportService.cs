@@ -31,7 +31,7 @@ internal sealed class ZacksRatingImportService(
         SyncProgress)
     , IZacksSnapshotImportService
 {
-    protected override int MaxDegreeOfParallelism => 6;
+    protected override int MaxDegreeOfParallelism => 8;
 
     // Zacks data (rank, EPS estimates) changes daily — sync once per calendar day,
     // not once per trading day. Using Today instead of MostRecentTradingDay ensures
@@ -40,9 +40,11 @@ internal sealed class ZacksRatingImportService(
     // want a fresh row every day the sync runs).
     protected override DateOnly MinFreshDate => DateTimeProvider.MostRecentTradingDayAfterTwo;
 
-    protected override async Task<ExternalApiRequest?> BuildRequestAsync(
+    protected override Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)
-        => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);
+        // Base class GetAlreadySyncedAsync already filters out fresh stocks before calling this.
+        // No need for per-stock IsFresh DB round-trip — just build the request.
+        => Task.FromResult<ExternalApiRequest?>(ExternalApiRequest.For(symbol));
 
     protected override ZacksRating ToEntity(ZacksData data, int stockId, DateOnly date)
         => data.ToEntity(stockId, date);

@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Models;
 
 namespace BullMonitor.Api.Contracts;
@@ -5,12 +6,20 @@ namespace BullMonitor.Api.Contracts;
 /// <summary>Payload for PATCH /api/stocks/{symbol}/industry.</summary>
 internal record UpdateIndustryRequest(int IndustryId);
 
-/// <summary>Paged response for GET /api/analysis.</summary>
+/// <summary>Paged response for GET /api/analysis (legacy full-scoring fallback).</summary>
 internal record RankedStocksResponse(
     int Total,
     int Page,
     int PageSize,
     IReadOnlyList<StockSummaryResult> Items,
+    DateTimeOffset ComputedAt);
+
+/// <summary>Paged response for GET /api/analysis (fast path from StockScoreHistory).</summary>
+internal record RankedSnapshotsResponse(
+    int Total,
+    int Page,
+    int PageSize,
+    IReadOnlyList<RankedStockSnapshot> Items,
     DateTimeOffset ComputedAt);
 
 /// <summary>Summary projection for stock list endpoints.</summary>

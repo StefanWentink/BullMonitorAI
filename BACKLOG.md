@@ -6,452 +6,279 @@
 
 ## 📊 Epic Summary
 
-| ID | Title | Type | Impact | Effort | Risk | Status | Dependencies |
-|---|---|---|---|---|---|---|---|
-| **E-01** | Absorb flags & signals into engine leaves | SCR | 🔴 High | L | Med | ✅ Done | — |
-| **E-02** | Timing & Environment pillar depth | SCR | 🔴 High | M | Low | New | E-01 |
-| **E-03** | PT development — single source of truth | SCR | 🟡 Med | M | Low | ✅ Done | — |
-| **E-04** | Better alternatives — multi-factor comparison | SCR | 🟡 Med | M | Low | New | E-01, E-02 |
-| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | Med | New | ≥6mo history | → [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md) |
-| **E-07** | ML model training & validation | VAL | 🔴 High | XL | High | Blocked (F1 ≈ 0) | E-06 | → [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md) |
-| **E-09** | Watchlist with entry targets | FUN | 🟡 Med | S | Low | New | — |
-| **E-10** | Price alert / notification integration | FUN | 🟡 Med | M | Med | New | — |
-| **E-11** | Stop-loss / profit protection reminders | FUN | 🟡 Med | S | Low | New | — |
-| **E-12** | Peer comparison within sector | FUN | 🟡 Med | M | Low | New | — |
-| **E-13** | Entry timing optimiser | FUN | 🟡 Med | M | Med | New | E-02 |
-| **E-14** | Portfolio correlation guard | FUN | 🟢 Low | S | Low | New | — |
-| **E-15** | Dip investigation engine | FUN | 🟡 Med | L | Med | New | E-02 |
-| **E-16** | Codebase cleaning (CR Round 4) | TEC | 🟡 Med | S | Low | ✅ Done | — |
-| **E-17** | I/O & query pattern audit | ARC | 🟡 Med | M | Low | New | E-16 (CR-3) |
-| **E-18** | Service boundary separation — API / Worker split | ARC | 🟡 Med | L | Med | New | — |
-| **E-19** | News / text interpretation (NLP) | SCR | 🟡 Med | XL | High | New | E-02 |
-| **E-21** | Orleans / actor-based architecture | ARC | 🟢 Low | XL | High | New | E-18 |
-| **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | Low | New | — |
-| **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | Low | New | — |
-| **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | Low | New | — |
+| ID | Title | Type | Impact | Effort | Status | Dependencies |
+|---|---|---|---|---|---|---|
+| **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Next** | — |
+| **E-26** | Dashboard redesign — clarity & correctness | UX | 🔴 High | M | New | E-25 (partial) |
+| **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | New | E-25, E-26 |
+| **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | New | — |
+| **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | New | — |
+| **E-02** | Timing & Environment pillar depth | SCR | 🟡 Med | M | New | — |
+| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | New | ≥6mo history |
+| **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | New | — |
 
-### Parked
+### Parked (revisit later or absorbed)
 
-| ID | Title | Reason | Revisit when |
-|---|---|---|---|
-| ~~E-05~~ | Foundation score calibration | Absorbed into E-01 | — |
-| ~~E-08~~ | Sector preference scoring | Confirmation bias risk. May return as sector comparison (informational, not a score modifier). | After E-12 (peer comparison) |
-| **E-20** | Real-time price monitoring | No use case at current EOD decision horizon | Sell-signal automation or intraday stop-loss |
+| ID | Title | Reason |
+|---|---|---|
+| ~~E-01~~ | Absorb flags into engine | ✅ Done |
+| ~~E-03~~ | PT single source of truth | ✅ Done |
+| ~~E-16~~ | CR Round 4 | ✅ Done |
+| ~~E-04~~ | Better alternatives | Depends on E-06 backtest proof. Low urgency. |
+| ~~E-07~~ | ML training | Blocked (F1≈0). Revisit after E-06. See [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md). |
+| ~~E-09~~ | Watchlist with entry targets | Nice-to-have. After core is fast + correct. |
+| ~~E-10~~ | Notifications | After E-26 proves what alerts matter. |
+| ~~E-11~~ | Stop-loss reminders | After portfolio layer matures. |
+| ~~E-12~~ | Peer comparison | Absorbed into E-27 (sector-relative strength). |
+| ~~E-13~~ | Entry timing optimiser | Speculative. After E-06 proves alpha. |
+| ~~E-14~~ | Portfolio correlation guard | Low value until portfolio matures. |
+| ~~E-15~~ | Dip investigation engine | Research-heavy. After E-27. |
+| ~~E-17~~ | I/O & query audit | Absorbed into E-25. |
+| ~~E-18~~ | Service boundary separation | Absorbed into E-25. |
+| ~~E-19~~ | NLP / news interpretation | Absorbed into E-27 (F27.5). |
+| ~~E-20~~ | Real-time price monitoring | No use case at EOD horizon. |
+| ~~E-21~~ | Orleans / actor model | XL effort, unclear benefit. |
 
 ---
 
-## 📋 Recommended Execution Order
+## 📋 Execution Order
 
 | # | Epic | Rationale |
 |---|---|---|
-| 1 | **E-01** Absorb flags into engine | Simplifies engine, reduces #1 complexity hotspot, prerequisite for E-02/E-04. Includes Foundation calibration (ex E-05). |
-| 2 | **E-03** PT false-positive guard | Quick win while in scoring code. Fixes known false signal. |
-| 3 | **E-22** EPS curve & beat pattern | High-value signal, data exists, no deps. Do while scoring brain is loaded. |
-| 4 | **E-23** Insider buy signal | Small, same scoring area. Completes insider picture. |
-| 5 | **E-02** Timing & Environment depth | Biggest remaining ceiling problem. Needs E-01 done. |
-| — | **E-16** CR-2–6 | Interleave throughout. Force dedicated pass before backtesting. |
-| 6 | **E-06** Backtesting | **Gate**: nothing after here is credible without proof. |
-| 7 | **E-04** Better alternatives | Backtest reveals if swap logic works. Fix after you can measure. |
-| 8 | **E-07** ML training | Stable scoring + backtest validation required. |
-| 9 | **E-09** Watchlist | Small, independent, high daily-use value. |
-| 10 | **E-11** Stop-loss reminders | Builds on portfolio layer. Small. |
-| 11 | **E-10** Notifications | Higher value once watchlist + stop-loss exist. |
-| 12 | **E-14** Portfolio correlation | Small, defensive. |
-| 13 | **E-12** Peer comparison | Nice-to-have, data exists. |
-| 14 | **E-13** Entry timing | Needs E-02. Medium complexity. |
-| 15 | **E-15** Dip investigation | Research-heavy. |
-| 16 | **E-17** I/O audit | When scaling matters. |
-| 17 | **E-18** Service boundaries | Architectural principle work. |
-| 18 | **E-19** NLP/news | Long-term research. |
-| 19 | **E-21** Orleans | Exploration / developer satisfaction. |
+| 1 | **E-25** Performance overhaul | System is unusably slow. Nothing else matters. |
+| 2 | **E-26** Dashboard redesign | Once fast, fix what's shown. |
+| 3 | **E-22** EPS curve & beat pattern | Quick scoring win. Data exists. |
+| 4 | **E-23** Insider buy signal | Small, same scoring area. |
+| 5 | **E-27** Strategic gap signals | New alpha after foundation is solid. |
+| 6 | **E-02** Timing & Environment depth | Pillar ceiling problem. |
+| 7 | **E-06** Backtesting | Gate: proves everything works. |
+| 8 | **E-24** Compaction | Housekeeping. |
 
 ---
 
 ## 📝 Epic Details
 
-### E-01. Absorb Flags & Signals into Engine Leaves ✅
-**Type**: SCR | **Impact**: High | **Effort**: L | **Risk**: Med | **Status**: ✅ Done
-
-**Completed**: 23 modifiers → 3 episodic (−87%). Coherence bridge replaces 5 cross-pillar modifiers with continuous ×[0.70, 1.15] multiplier. 7 redundant/duplicate modifiers removed. Foundation calibration: ValuationFloor weight already resolved by architecture (no change needed).
-
-**What changed**:
-- **Removed (7)**: TimingEdgeExpired, WeakFoundation, LosingRecognition (formula handles), InsiderCluster, DistributionDays (already leaves), PostEarningsCatalyst (intersection of existing leaves), AnalystCeiling (AnalystUpside leaf handles)
-- **Absorbed into CoherenceBridge (5)**: SqueezeSetup, TrendConfirmed, OverextensionRisk, MomentumDivergence, HostileEnvironment — now a single continuous multiplier applied multiplicatively before episodic additive modifiers
-- **Kept (3)**: FoundationRising, EarningsDue, FoundationFalling — genuinely episodic, time-bound events
-- **Tests**: 6 unit tests covering removal, bridge absorption, and episodic modifier behaviour
-
 ---
 
-### E-02. Timing & Environment Pillar Depth
-**Type**: SCR | **Impact**: High | **Effort**: M | **Risk**: Low | **Status**: New
+### E-25. Performance & Scalability Overhaul 🔥
+**Type**: TEC | **Impact**: 🔴 High | **Effort**: L | **Status**: **Next**
 
-**Problem**: Timing and Environment have only 3 sub-pillars each (vs 4 for Foundation/Trajectory). Timing ceiling is ~55.6 in practice. Compresses discriminating power.
+**Problem**: Everything is slow — page loads (5–15s during sync), sync itself (~45min sequential), scoring/recalculation (blocks API), snapshot compaction (not yet parallel). The entire pipeline from data ingestion to user-facing response needs optimization.
 
-**Scope sketch**:
-- Audit null-frequency vs curve-cap for each leaf.
-- Add 4th sub-pillar candidates: ML timing signal (DrawdownRisk/CatalystProbability) for Timing; macro/sector relative strength for Environment.
-- Review EarningsProximity — 90-day estimate may systematically produce low scores when earnings are far away.
-- Consider coverage-based floor lift when all sub-pillars agree.
+**Goal**: Sub-2s page loads. Sync under 10min. Recalculation doesn't block reads. Compaction runs in seconds not minutes. Every stage of the pipeline measured and improved.
+
+**Approach**: Profile first, then fix. Measure after each change. Rewrite entire services/queries if the bottleneck demands it.
+
+#### Features
+
+| ID | Feature | Description | Effort |
+|---|---|---|---|
+| **F25.1** | Profile & baseline | OpenTelemetry on API + sync + scoring + compaction. p50/p95. Top-5 slow queries. Top-5 slow sync steps. | S |
+| **F25.2** | Query projections | `.Include()` → `.Select()`. Priority: `StockAnalysisQuery`, `GetRankedStocks`. | M |
+| **F25.3** | Caching layer | `IMemoryCache` for scored results. Invalidate on sync/recalc completion. | S |
+| **F25.4** | API/Worker split | Read-only API + SyncWorker process. Aspire orchestration. Recalc runs in worker, never blocks API. | L |
+| **F25.5** | Index audit | Covering indexes for hot queries. Measure before/after. | S |
+| **F25.6** | Parallel sync | SemaphoreSlim degree=4–8. Batch provider calls. Target: 45min → 10min. | M |
+| **F25.7** | Frontend parallel + skeleton | `forkJoin` all calls. Shimmer loading. | S |
+| **F25.8** | EF pooling | `AddDbContextPool`. Command timeout audit. | S |
+| **F25.9** | Pagination | Server page size 25. Virtual scroll. | S |
+| **F25.10** | Scoring hot-path | Pre-materialise EDGAR. Eliminate per-stock scans. Batch recalculation. | M |
+| **F25.11** | Compact optimisation | Parallel compaction per table. Bulk DELETE instead of row-by-row. Target: minutes → seconds. | S |
+| **F25.12** | Sync deduplication | Skip writes when snapshot is identical to previous day. Reduces DB I/O by ~70%. | S |
+
+#### Execution flow
+```
+F25.1 (profile everything) → F25.5 (indexes) → F25.2 (projections) → F25.3 (caching)
+    → F25.4 (API/Worker split) → F25.6 (parallel sync) → F25.12 (dedup)
+F25.7 (frontend) — start in parallel with backend
+F25.10 (scoring) + F25.11 (compact) — after split is done
+F25.8, F25.9 — as profiling dictates
+```
 
 **Acceptance criteria**:
-- [ ] Both pillars have 4 sub-pillars
-- [ ] Timing ceiling reaches ≥70 for top stocks
-- [ ] Tests cover new leaves
+- [ ] Dashboard p95 < 2s
+- [ ] API unaffected during sync/recalc
+- [ ] Sync < 10min (from ~45min)
+- [ ] Recalculation doesn't block reads
+- [ ] Compaction runs in < 30s
+- [ ] No N+1 in top-10 endpoints
+- [ ] Cache with invalidation
+- [ ] Progressive frontend loading
 
 ---
 
-### E-03. PT Development — Single Source of Truth
-**Type**: SCR | **Impact**: Med | **Effort**: M *(upgraded from S — scope widened)* | **Risk**: Low | **Status**: ✅ Done
+### E-26. Dashboard Redesign — Clarity & Correctness
+**Type**: UX | **Impact**: 🔴 High | **Effort**: M | **Status**: New
 
-**Problem**: Price target development percentage is inflated by price drops (denominator effect). Additionally, PT consensus is computed in multiple places with different logic. Neither feeds the scoring engine directly. Same-analyst PT changes are not tracked — an analyst revising $100→$120→$140 shows as three unrelated events.
+**Problem**: Incorrect/stale info, dead elements, overlapping views. Doesn't answer Q1/Q2/Q3 clearly.
 
-**Goal**: Build a unified price target computation engine that produces multiple time series:
-1. **Raw consensus PT** (current TipRanks aggregate — unchanged)
-2. **Weighted PT** (quality × recency weighted using individual analyst ratings)
-3. **Top-analyst PT** (best-analyst subset from TipRanks `BestAnalyst*` fields)
+**Goal**: Each tab = ONE question. 5-second time-to-insight.
 
-All three become the single source of truth for scoring, detail panels, and charts.
+#### Features
 
-**Design decisions** (confirmed):
-- **All analysts included** in weighted PT (poor-coverage stocks would have no data otherwise). TopAnalyst is a separate series.
-- **Decay curve**: Smooth sigmoid fitted approximately through (30d → −45%, 60d → −75%, 90d → 0%). These are approximate guide points, not fixed constraints. The function should produce a natural-looking decay.
-- **Analyst quality weighting**: Existing `ComputeAnalystQualityScore(successRate, avgReturn)` already produces 0–100. Weight = QualityScore × DecayWeight(age).
-- **Same-analyst interpolation**: When analyst A changes PT from $120→$110 within 10 days, intermediate days interpolate linearly ($118 at d+2, $113 at d+7). This models gradual market digestion of revised targets. Only the latest PT per analyst contributes to the weighted average on any given day.
-- **Data requirement**: For a graph at period X, data from X−90 days is needed (decay lead-in).
-- **Metadata**: Raw and TopAnalyst series include analyst count. Weighted series includes a quality/coverage confidence metric — higher when more high-quality analysts cover the stock.
-- **PT Revision Purity**: `actualPtChange / totalGapChange` — near 1.0 = genuine revision, near 0.0 = denominator effect. Used to discount PT-based scoring leaves when gap is price-driven.
+| ID | Feature | Effort |
+|---|---|---|
+| **F26.1** | Dead code cleanup (component.ts) | S |
+| **F26.2** | Tab consolidation (max 4) | S |
+| **F26.3** | Data correctness audit | M |
+| **F26.4** | Q1 — "What to Buy" (top-15 + leaves + sparkline) | M |
+| **F26.5** | Q2 — "Deteriorating" (score drops + leaf decay) | M |
+| **F26.6** | Q3 — "Track Record" (4-week outcome + hit-rate) | M |
+| **F26.7** | Command cards (3 max: Pick, Mover, Alert) | S |
+| **F26.8** | Score breakdown drawer | M |
+| **F26.9** | Mobile responsive (375px) | S |
+| **F26.10** | Freshness indicator | S |
 
-**Implementation steps**:
-1. **`PriceTargetDecay.Weight(int ageDays)`** — smooth decay function (sigmoid/exponential blend). Pure static, unit-testable.
-2. **`PriceTargetEngine.ComputeWeightedTarget(IReadOnlyList<TipRanksAnalystRating> ratings, DateOnly referenceDate)`** — groups by analyst, takes latest PT per analyst, applies quality × decay weighting, handles same-analyst interpolation.
-3. **`PriceTargetEngine.ComputeTimeSeries(IReadOnlyList<TipRanksAnalystRating> ratings, DateOnly start, DateOnly end)`** — produces daily Raw/Weighted/TopAnalyst time series with metadata.
-4. **Wire into scoring**: Replace hardcoded `AnalystPriceTarget` usage in ModifierContext and EstimateRevisions with unified computation.
-5. **Wire into frontend**: Detail panel consumes the 3-series response. Show coverage confidence indicator when analyst count is low.
+**Principles**: One tab = one question. Top 15 not 500. Show the WHY. Freshness visible.
 
 **Acceptance criteria**:
-- [x] Single `PriceTargetEngine` used by scoring engine and detail panels
-- [x] Decay function with smooth sigmoid, unit-tested against approximate guide points
-- [x] Same-analyst PT changes interpolated linearly within 10-day window
-- [x] Three time series: Raw, Weighted, TopAnalyst — each with metadata
-- [x] Quality/coverage confidence metric on weighted series
-- [x] PT-based scoring leaves discounted when purity < 0.5
-- [x] At least 3 unit tests: decay curve shape, same-analyst interpolation, weighted vs raw divergence
+- [ ] Zero dead code
+- [ ] Max 4 tabs, each distinct
+- [ ] All values correct
+- [ ] Freshness always visible
+- [ ] Mobile-usable
 
 ---
 
-### E-04. Better Alternatives — Multi-Factor Comparison
-**Type**: SCR | **Impact**: Med | **Effort**: M | **Risk**: Low | **Status**: New
+### E-27. Strategic Gap Signals — New Alpha Sources 🧠
+**Type**: SCR | **Impact**: 🔴 High | **Effort**: XL | **Status**: New
 
-**Problem**: `ProactiveSwitchOpportunities` leans almost entirely on `velocity28d`. A stock with one good week looks like a great swap.
+**Problem**: System excels at "what analysts think" but blind to: smart money actions (options), management confidence (tone shifts), macro regime alignment, and volume-based institutional accumulation.
 
-**Scope sketch**:
-- Redesign comparison: score level gap + velocity difference + foundation floor + sector match.
-- "Swap confidence" score requiring candidate to be better on ≥2 of 3 axes (level, velocity, stability).
-- Trace `netBenefit` / `reason` computation and redesign.
+**Goal**: Add proven signals from Strategic Gap Analysis (Jul 2025). Each feature independent.
+
+> **Copilot startup context**: Implements the "What BullMonitor Is Missing" research. Current data: TipRanks (analysts, insiders, news, sentiment, SmartScore), Zacks (rank, EPS), EDGAR (financials, Piotroski), FINRA (short interest), Finviz (technicals, valuation), Polygon (prices), Fred (yield curve, VIX, fed funds). Gap: no sentiment velocity tracking, no macro conditioning, no volume accumulation signal, no options flow, no earnings call NLP, no peer contagion, no thesis-based sell signals. Academic backing documented per feature below.
+
+#### Features
+
+| ID | Feature | Signal | Data status | Effort |
+|---|---|---|---|---|
+| **F27.1** | Sentiment velocity (14D) | `SentimentScore` delta = acceleration | ✅ Already synced | S |
+| **F27.2** | Sector-relative strength | Stock 20D return − sector median | ✅ Finviz + prices | S |
+| **F27.9** | Buzz-sentiment divergence | High buzz + neutral sentiment = pre-breakout | ✅ Already synced | S |
+| **F27.3** | Volume accumulation (20D) | Net up-day vol, normalised 0–100 | ⚠️ Needs OHLCV history | M |
+| **F27.6** | Sell signal / thesis tracker | Top-3 leaves at buy → alert on degradation | ✅ ScoreHistory | M |
+| **F27.10** | Pre-earnings volume anomaly | Abnormal vol 3–5d before earnings | ⚠️ Volume + calendar | S |
+| **F27.4** | Macro regime multiplier | 0.85–1.15 pillar weight adjuster | ✅ Fred data | M |
+| **F27.8** | Peer contagion (5d lag) | Avg peer ForwardMomentum → spillover | ✅ Sector + scores | M |
+| **F27.5** | Earnings call confidence delta | LLM tone-shift scoring | ❌ Transcripts + OpenAI | L |
+| **F27.7** | Options flow signal | Unusual activity + P/C shift | ❌ Unusual Whales API | L |
+
+#### Research backing
+
+| Paper | Signal |
+|---|---|
+| Tetlock (2007) — media sentiment predicts returns | F27.1 |
+| Jegadeesh & Titman (1993) — relative momentum | F27.2 |
+| Chordia & Swaminathan (2000) — volume leads price | F27.3 |
+| Asness et al. (2013) — factor timing with macro | F27.4 |
+| Loughran & McDonald (2011) — textual analysis | F27.5 |
+| Easley et al. (1998) — informed trading in options | F27.7 |
+| Cohen & Frazzini (2008) — supply chain links | F27.8 |
+
+#### Phases
+```
+Phase A (existing data, immediate): F27.1, F27.2, F27.9
+Phase B (minor additions): F27.3, F27.6, F27.10
+Phase C (new logic): F27.4, F27.5, F27.8
+Phase D (paid API): F27.7
+```
 
 **Acceptance criteria**:
-- [ ] Comparison uses ≥3 factors
-- [ ] Swap confidence requires multi-axis superiority
-- [ ] Tests for edge cases (velocity spike without foundation)
+- [ ] ≥3 Phase A leaves integrated
+- [ ] Each leaf: unit test + null handling
+- [ ] Macro multiplier shifts weights
+- [ ] Thesis tracker stores buy-time snapshot
+- [ ] No external API for Phase A/B
 
 ---
 
-### ~~E-05. Foundation Score Calibration~~ → Absorbed into E-01
+### E-22. EPS Curve & Beat Pattern Scoring
+**Type**: SCR | **Impact**: 🔴 High | **Effort**: M | **Status**: New
 
----
+**Problem**: Engine doesn't model EPS growth curve shape or consistent beat patterns.
 
-### E-06. Historical Backtesting Framework
-**Type**: VAL | **Impact**: High | **Effort**: L | **Risk**: Med | **Status**: New
-
-> **Full detail**: [docs/BacktestResults/BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md)
-
-**Problem**: No empirical proof that the scoring engine produces alpha. No systematic way to verify whether following the engine's advice would have been profitable. Also required as validation harness before trusting ML contributions (E-07).
-
-**Goal**: Prove (or disprove) that the scoring system itself generates value. Separately: provide the validation infrastructure ML needs.
-
-**Design decisions** (from interview):
-- Entry signal = **ConvictionScore crossing a threshold**, not Diamond/StrongBuy labels (those are syntactic sugar, not decision drivers).
-- Multiple strategies tested side-by-side: pure quantitative (score ≥ X), top-N shortlist, pillar-filtered (e.g. Foundation ≥ 60 + Trajectory ≥ 60).
-- The "qualification panel" (why a stock qualifies — requirements vs actual scores) is the real decision tool. Consider surfacing per-trade qualification snapshots in backtest results.
-
-**Scope sketch**:
-- `BacktestEngine` (pure, no I/O): accepts score history + price history, applies entry/exit rules, produces trade log.
-- Entry strategies: score threshold, top-N ranked, pillar-floor combinations.
-- Exit rules: thesis-broken, score < floor, stop-loss, time-based.
-- Metrics: CAGR, Sharpe ratio, max drawdown, win rate, avg holding period.
-- `GET /api/analysis/backtest?strategy=threshold-75&period=12m` endpoint.
-- Compare against S&P 500 buy-and-hold.
-- Walk-forward validation: train 1–6, test 7–12, slide forward.
-- Per-trade snapshots: capture pillar scores at entry + exit for post-analysis.
+**Scope**: OLS slope (8 quarters). Shape scoring. Beat count overlay. Data: EDGAR.
 
 **Acceptance criteria**:
-- [ ] BacktestEngine produces trade log from historical data
-- [ ] ≥3 entry strategies testable (threshold, top-N, pillar-floor)
-- [ ] Per-trade qualification snapshot captured
-- [ ] Metrics endpoint returns CAGR + Sharpe + drawdown
-- [ ] Benchmark comparison included
-- [ ] Results usable as ML validation harness (E-07 can plug in)
-
----
-
-### E-07. ML Model Training & Validation
-**Type**: VAL | **Impact**: High | **Effort**: XL | **Risk**: High | **Status**: Blocked (F1 ≈ 0 — models unusable)
-
-> **Full detail**: [docs/ML/ML_BACKLOG.md](docs/ML/ML_BACKLOG.md)
-
-**Blocker — May 2026 Retrain Analysis**:
-All models were retrained (except explosive gains). The conclusion is that **ML currently provides near-zero practical value**:
-
-1. **F1 scores are catastrophically low** — the best outperformer model (AUC 0.771) has F1 = 0.0025, meaning it predicts "negative" for virtually every stock. The models exploit class imbalance (pos% 0.2–3.8%) rather than learning signal. A model that never predicts a positive outcome is useless for stock picking.
-2. **AUC is misleading** — with 96–99% negatives, AUC inflates from the massive true-negative pool. PR-AUC (precision-recall) would be the honest metric and is likely very low.
-3. **The few models that fire are marginal** — drawdown_risk (F1 0.099), conviction_decay (F1 0.052), streaks (F1 0.04) at least produce some positives but with likely very low precision.
-4. **No live validation loop** exists to prove whether positive predictions translate into actual returns.
-
-**ML was removed from the scoring engine** to stop injecting noise. The infrastructure (pipeline, features, registry, contributors) is preserved for when the blockers are resolved.
-
-**Unblock conditions**:
-- [ ] Fix class imbalance (SMOTE, upweighting, lower thresholds to 10–20% pos%, or switch to ranking objective)
-- [ ] Add PR-AUC to sidecar metrics as primary quality gate instead of ROC-AUC
-- [ ] Add live validation loop: track predictions vs outcomes over rolling 28d windows
-- [ ] E-06 backtesting framework in place to validate ML contribution empirically
-- [ ] At least one model achieves F1 ≥ 0.10 AND PR-AUC ≥ 0.15 before re-integration
-
----
-
-### ~~E-08. Sector/Industry Preference Scoring~~ → Parked
-
-Dropped: confirmation bias risk — engine should see what you don't. May return as informational sector comparison (not a score modifier) after E-12.
-
----
-
-### E-09.
-**Type**: FUN | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
-
-"I want MU but only below $100." Store target price per symbol, alert when price crosses down.
-
----
-
-### E-10. Price Alert / Notification Integration
-**Type**: FUN | **Impact**: Med | **Effort**: M | **Risk**: Med | **Status**: New
-
-When SellAnalysis flips to "Sell" or `SellConviction` hits High, push notification (SignalR or email).
-
----
-
-### E-11. Stop-Loss / Profit Protection Reminders
-**Type**: FUN | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
-
-Surface reminders when a held position drops below configurable % from peak. Advisory only.
-
----
-
-### E-12. Peer Comparison Within Sector
-**Type**: FUN | **Impact**: Med | **Effort**: M | **Risk**: Low | **Status**: New
-
-Side-by-side comparison of a stock against sector peers on all four pillars. Radar overlay.
-
----
-
-### E-13. Entry Timing Optimiser
-**Type**: FUN | **Impact**: Med | **Effort**: M | **Risk**: Med | **Status**: New
-
-Suggest optimal entry based on technical signals (RSI oversold, higher-low, accumulation phase). Advisory.
-
----
-
-### E-14. Portfolio Correlation Guard
-**Type**: FUN | **Impact**: Low | **Effort**: S | **Risk**: Low | **Status**: New
-
-Warn when adding a stock highly correlated with existing holdings. Concentration risk guard.
-
----
-
-### E-15. Dip Investigation Engine
-**Type**: FUN | **Impact**: Med | **Effort**: L | **Risk**: Med | **Status**: New
-
-Classify dips: sector rotation, earnings miss, macro event, or idiosyncratic. "Buy the dip" vs "avoid the knife."
-
----
-
-### E-16. Codebase Cleaning (CR Round 4)
-**Type**: TEC | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: ✅ Done
-
-CR-0 through CR-7 complete. Final state: **0 warnings** across all 34 projects.
-
-This round fixed: S125×4, S1144×2, S1481×4, S1186×4, NU1504×2 projects.
-CR-2 through CR-6 gates passed with no action required (prior rounds had already resolved).
-
----
-
-### E-17. I/O & Query Pattern Audit
-**Type**: ARC | **Impact**: Med | **Effort**: M | **Risk**: Low | **Status**: New
-
-Trace recalculation DB patterns, over-fetching, batch write opportunities. Profile EF SQL.
-
----
-
-### E-18. Service Boundary Separation — API / Worker Split
-**Type**: ARC | **Impact**: 🟡 Med | **Effort**: L | **Risk**: Med | **Status**: New
-
-**Problem**: Single process runs portal reads + sync + ML training on same thread pool. ML saturates CPU, portal pages queue to 5-10s.
-
-**Goal**: Split into read-only API + Worker for sync/ML.
-
-**Design**: See [`.github/docs/architecture/E-18-service-boundary-design.md`](.github/docs/architecture/E-18-service-boundary-design.md) for endpoint classification, sub-stories, and decisions.
-
-**Acceptance criteria**:
-- [ ] Worker runs sync and ML independently
-- [ ] Stock detail < 1s during ML training on Worker
-- [ ] Both services in Aspire dashboard
-- [ ] Single-process fallback for dev
-
----
-
-### E-19. News / Text Interpretation (NLP)
-**Type**: SCR | **Impact**: Med | **Effort**: XL | **Risk**: High | **Status**: New
-
-Parse earnings calls, news, SEC filings for sentiment. Significant research effort.
-
----
-
-### E-20. Real-Time Price Monitoring → Parked
-
-On hold. EOD is the current decision horizon. Revisit if sell-signal automation or intraday stop-loss becomes a use case. Could help protect held positions with timely sell alerts.
-
----
-
-### E-21. Orleans / Actor-Based Architecture
-**Type**: ARC | **Impact**: Low | **Effort**: XL | **Risk**: High | **Status**: New
-
-**Problem**: Batch recompute works today but is architecturally rigid. An actor model (each stock as a grain) enables reactive recalculation when new data arrives, natural state encapsulation, and distributed processing.
-
-**Honest motivation**: Also about developer satisfaction and exploring modern distributed patterns. That's a valid reason for a personal project.
-
-**Scope sketch**:
-- Model each stock as an Orleans grain with its own scoring lifecycle.
-- Event-driven: new TipRanks data → grain wakes up → recalculates → persists.
-- Supervisor grain for portfolio-wide operations (correlation, ranking).
-- Requires E-18 service boundaries first.
-
----
-
-### E-22. Generic Rising EPS Curve & Beat Pattern
-**Type**: SCR | **Impact**: High | **Effort**: M | **Risk**: Low | **Status**: New
-
-**Problem**: The engine doesn't explicitly model the shape of the EPS growth curve or reward consistent beat patterns. A stock with a smooth upward EPS curve + repeated beats is fundamentally different from one with volatile/flat earnings.
-
-**Scope sketch**:
-- Compute EPS trajectory slope over last 8 quarters (OLS or exponential fit).
-- Score the curve shape: smooth upward = high, volatile = medium, flat/declining = low.
-- Overlay beat pattern: count of beats in last 4–8 quarters. Consistent beats on a rising curve = strong signal.
-- Feed into Foundation or Trajectory pillar (or bridge between them).
-- Data source: EDGAR quarterly EPS already synced.
-
-**Acceptance criteria**:
-- [ ] EPS curve slope computed and scored
+- [ ] Curve slope scored
 - [ ] Beat consistency scored
-- [ ] Combined signal feeds into scoring engine
-- [ ] Test: rising EPS + 4/4 beats scores > flat EPS + 2/4 beats
+- [ ] Test: rising + 4/4 beats > flat + 2/4 beats
 
 ---
 
 ### E-23. Insider Trading Activity Signal
-**Type**: SCR | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
+**Type**: SCR | **Impact**: 🟡 Med | **Effort**: S | **Status**: New
 
-**Problem**: Insider buying (especially cluster buys from multiple executives) is a strong bullish signal that the engine currently only partially captures via `InsiderSellPressure` (which is sell-focused). Buying activity deserves its own positive signal.
+**Problem**: Insider buying only partially captured (sell-focused `InsiderSellPressure`).
 
-**Scope sketch**:
-- Compute insider buy intensity: count of distinct buyers × recency decay over 90d.
-- Cluster detection: ≥3 insiders buying within 14 days = "cluster buy" bonus.
-- Feed as positive signal (separate from the existing sell-pressure leaf which is negative).
-- Data source: TipRanks insider data already synced.
+**Scope**: Buy intensity (distinct buyers × decay 90d). Cluster (≥3 in 14d). Data: TipRanks.
 
 **Acceptance criteria**:
-- [ ] Insider buy intensity scored
-- [ ] Cluster buy detection implemented
-- [ ] Distinct from existing InsiderSellPressure (not double-counted)
+- [ ] Buy intensity scored
+- [ ] Cluster detection
+- [ ] Distinct from InsiderSellPressure
+
+---
+
+### E-02. Timing & Environment Pillar Depth
+**Type**: SCR | **Impact**: 🟡 Med | **Effort**: M | **Status**: New
+
+**Problem**: Both pillars have 3 sub-pillars. Timing ceiling ~55.6.
+
+**Scope**: Add 4th sub-pillar each. Fix EarningsProximity systematic low. Coverage floor lift.
+
+**Acceptance criteria**:
+- [ ] 4 sub-pillars each
+- [ ] Timing ceiling ≥70
+- [ ] Tests for new leaves
+
+---
+
+### E-06. Historical Backtesting Framework
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: L | **Status**: New
+
+> Detail: [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md)
+
+**Problem**: No proof scoring produces alpha.
+
+**Scope**: Pure `BacktestEngine` (no I/O). ≥3 strategies. CAGR/Sharpe/drawdown. S&P benchmark. Walk-forward.
+
+**Acceptance criteria**:
+- [ ] Trade log from history
+- [ ] ≥3 strategies
+- [ ] Benchmark comparison
+- [ ] Per-trade snapshot
 
 ---
 
 ### E-24. Weekly Compaction of Snapshot Tables
-**Type**: TEC | **Impact**: Med | **Effort**: S | **Risk**: Low | **Status**: New
+**Type**: TEC | **Impact**: 🟡 Med | **Effort**: S | **Status**: New
 
-**Problem**: Daily `TipRanksRating`/`ZacksRating` snapshots create 5–7 near-identical rows per stock per week for historical data.
+**Problem**: 5–7 identical daily rows per stock per week.
 
-**Goal**: Keep one record per stock per completed week (set to Monday). Never touch the running week.
+**Goal**: One per completed week. Current week untouched. Idempotent.
 
-**Design**: See [`.github/docs/architecture/E-24-snapshot-compaction-design.md`](.github/docs/architecture/E-24-snapshot-compaction-design.md) for implementation steps and decisions.
-
-**Acceptance criteria**:
-- [ ] Compaction for completed weeks only
-- [ ] Current week never touched
-- [ ] Idempotent, with dry-run mode
-- [ ] Rows-deleted logged per table per week
+> Design: [E-24-snapshot-compaction-design.md](.github/docs/architecture/E-24-snapshot-compaction-design.md)
 
 ---
 
 ## ✅ Completed Work Archive
 
 <details>
-<summary>Cleaning Routine — CR-0 & CR-1 (893→189 warnings)</summary>
+<summary>Completed Epics</summary>
 
-- CR-0: Baseline analysis — 893 warnings, 134 structural, 15+ duplicated methods, 14 UseRingEngine refs
-- CR-1: Dead code removal across 3 rounds:
-  - Round 1 (893→777): FMP entity/service/DI removal, UseRingEngine cleanup, complexity decomposition
-  - Round 2 (777→235): Wrapper inlining, unused locals, noise suppressions, DropFmpAndYahooRatings migration
-  - Round 3 (235→189): Intentional pattern suppressions, .editorconfig tuning
-- Legacy StockScoreHistory fields dropped (OverallScore, MomentumScore, FundamentalScore, GrowthScore, FoundationScore, OpportunityScore)
-- DropLegacyScoreHistoryColumns migration generated
-- Frontend aligned: ScoreHistoryPoint, sparkline, history chart all use convictionScore
+- **E-01** Absorb flags — 23 modifiers → 3 episodic (−87%). Coherence bridge.
+- **E-03** PT engine — decay curve, weighted/top-analyst series, purity metric.
+- **E-16** CR Round 4 — 0 warnings, 34 projects.
 </details>
 
 <details>
-<summary>Pillar Band Widening Sprint (S1–S8) ✅</summary>
+<summary>All prior work (pillars, signals, sync, features)</summary>
 
-- S1: ZacksRankDelta + SmartScoreTrajectory leaves
-- S2: ConvictionMomentum leaf (best-analyst Buy% delta)
-- S3: InsiderSellPressure leaf
-- S4: HigherLowPattern leaf
-- S5: ApplyQualityPremium (Foundation ceiling lift)
-- S6: ApplyTrajectoryCoherence (Trajectory floor drop)
-- S7: Environment cross-signal coherence modifier
-- S8: Leaf-level price context gates (FreshCatalysts, SentimentShift, InstitutionalRecognition, EstimateRevisions)
-</details>
-
-<details>
-<summary>Signal Quality & Trustworthiness (Q0a–Q0c) ✅</summary>
-
-- Q0a: PriceLag context guard (IsActivelyDeclining gate)
-- Q0b: ScoreVelocity28d relabelling + minimum-age gate
-- Q0c: Fixed OverallScore vs ConvictionScore field mismatch (EffectiveScore helper, all callers migrated)
-</details>
-
-<details>
-<summary>Sync Performance (Q1–Q3) ✅</summary>
-
-- Q1: Future-date staleness bug fixed (AddDays +1 → 0)
-- Q2: Sync worker split — dropped (Q1 was the real fix)
-- Q3: O(N×M) LINQ → HashSet in BulkFillFromPolygon
-</details>
-
-<details>
-<summary>Features Delivered ✅</summary>
-
-- Sector-relative scoring (SectorPercentile)
-- Score stability indicator (ScoreStability 0–100)
-- Earnings watch panel (DaysUntilEarnings + EpsBeatStreak endpoint)
-- Multi-currency P&L (USD/EUR with FX effect)
-- StockNarrativeEngine (replaced empty Strengths/Warnings panel)
-- Score history chart (6 toggleable series, ConvictionScore primary)
-- Portfolio dashboard (sell alerts, replacement counts, P&L)
-- ML pipeline scaffolding (9 contributors, 20+ strategies, walk-forward trainers)
-</details>
-
-<details>
-<summary>Architecture Analysis (#16) — Partially Complete</summary>
-
-- Phase 0 (tooling): ✅ Complete
-- Phase A (static analysis): ✅ Mostly complete (dependency graph still open)
-- Phase B (I/O audit): Open → tracked as E-17
-- Phase C (recommendations): Open → tracked as E-17
+- Pillar widening (S1–S8): ZacksRankDelta, SmartScoreTrajectory, ConvictionMomentum, InsiderSellPressure, HigherLowPattern, QualityPremium, TrajectoryCoherence, Environment coherence, leaf price-context gates
+- Signal quality: PriceLag guard, ScoreVelocity relabel, OverallScore→ConvictionScore fix
+- Sync: staleness bug, HashSet bulk fill
+- Features: sector scoring, stability indicator, narrative engine, score history chart, portfolio dashboard, ML pipeline (inactive)
+- CR: 893→0 warnings across 3 rounds
 </details>

@@ -27,4 +27,4 @@ PascalCase primary-constructor params, camelCase method params, no abbreviations
 
 ## Cleaning Routine
 
-CR-0 → CR-0.5 → CR-1 → CR-2 → CR-3 → CR-4 → CR-5 → CR-6 → CR-7 → CR-7.5. Never skip or reorder. Gates: no method >100 LOC, no similar-behavior duplication, CC≤25, progressive warning reduction each round. See `.github/skills/code-health-analysis/SKILL.md` for full methodology.
+See `.github/skills/code-health-analysis/SKILL.md` (v3.0) for full methodology and gates.

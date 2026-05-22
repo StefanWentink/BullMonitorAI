@@ -34,11 +34,17 @@ internal sealed class TipRanksRatingImportService(
         SyncProgress)
     , ITipRanksRatingImportService
 {
-    protected override int MaxDegreeOfParallelism => 2;
+    // Rate limiter enforces 30 req/min regardless of parallelism.
+    // With 13 HTTP calls per stock fired concurrently, 4 stocks means ~52 calls
+    // queued — the rate limiter serializes actual HTTP execution.
+    // Wall-clock benefit: DB writes + parsing overlap with HTTP wait time.
+    protected override int MaxDegreeOfParallelism => 4;
 
-    protected override async Task<ExternalApiRequest?> BuildRequestAsync(
+    protected override Task<ExternalApiRequest?> BuildRequestAsync(
         int stockId, string symbol, CancellationToken cancellationToken)
-        => await IsFresh(stockId, cancellationToken) ? null : ExternalApiRequest.For(symbol);
+        // Base class GetAlreadySyncedAsync already filters out fresh stocks before calling this.
+        // No need for per-stock IsFresh DB round-trip — just build the request.
+        => Task.FromResult<ExternalApiRequest?>(ExternalApiRequest.For(symbol));
 
     protected override TipRanksRating ToEntity(TipRanksData data, int stockId, DateOnly date)
         => data.ToRatingEntity(stockId, date);

@@ -300,7 +300,7 @@ internal sealed class StockAnalysisQuery(
                 .Where(e => e.PeriodStart <= upper)
                 .Where(e => e.FiscalPeriod != null)
                 .OrderByDescending(e => e.PeriodEnd)
-                //.Take(120)
+                .Take(120)
                 )
             .Include(s => s.FinvizSnapshots
                 .Where(f => f.Date <= upper)
