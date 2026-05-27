@@ -7,6 +7,7 @@ import { StockSummary, StockRiser, MomentumWatchEntry, MlLeaderboardEntry, Convi
 import { IndustryOption, SectorOption, ScoreHistoryPoint, StockDetail, StockPricePoint } from '../models/stock-detail.model';
 import { PagedStocks } from '../models/portfolio.model';
 import { MacroRegime } from '../models/macro.model';
+import { TrackRecordResult } from '../models/track-record.model';
 
 @Injectable({ providedIn: 'root' })
 export class StockAnalysisService {
@@ -127,6 +128,13 @@ export class StockAnalysisService {
 
   getMacroRegime(): Observable<MacroRegime | null> {
     return this.http.get<MacroRegime | null>(`${this.base}/macro/regime`).pipe(
+      catchError(() => of(null))
+    );
+  }
+
+  getTrackRecord(days?: number): Observable<TrackRecordResult | null> {
+    const params = days ? new HttpParams().set('days', days) : undefined;
+    return this.http.get<TrackRecordResult>(`${this.base}/analysis/track-record`, { params }).pipe(
       catchError(() => of(null))
     );
   }

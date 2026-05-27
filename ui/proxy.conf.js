@@ -29,6 +29,13 @@ module.exports = {
         changeOrigin: true,
         logLevel: "info"
     },
+    // Maintenance endpoints → SyncWorker
+    "/api/maintenance": {
+        target: syncTarget,
+        secure: false,
+        changeOrigin: true,
+        logLevel: "info"
+    },
     // ML training endpoints → MlWorker
     "/api/ml/train": {
         target: mlTarget,

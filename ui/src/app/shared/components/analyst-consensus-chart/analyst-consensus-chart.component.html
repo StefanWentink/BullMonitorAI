@@ -5,13 +5,13 @@
   <!-- Y-grid lines -->
   @for (g of yGridLines(); track g.y) {
     <line [attr.x1]="40" [attr.x2]="svgWidth - 8" [attr.y1]="g.y" [attr.y2]="g.y"
-          stroke="#e0e0e0" stroke-width="1" stroke-dasharray="3,3" />
+          stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3,3" />
     <text [attr.x]="36" [attr.y]="g.y + 4" text-anchor="end" class="axis-label">{{ g.label }}</text>
   }
 
   <!-- Stacked bars -->
-  @for (b of bars(); track b.x) {
-    <g [matTooltip]="'Week of ' + b.label + '  —  Strong Buy: ' + b.strongBuyCount + '  ·  Buy: ' + b.buyCount + '  ·  Hold: ' + b.holdCount + '  ·  Sell: ' + b.sellCount + '  ·  Strong Sell: ' + b.strongSellCount + '  (total: ' + b.total + ')'">
+  @for (b of bars(); track b.x; let i = $index) {
+    <g [matTooltip]="'Week of ' + b.weekLabel + '  —  Strong Buy: ' + b.strongBuyCount + '  ·  Buy: ' + b.buyCount + '  ·  Hold: ' + b.holdCount + '  ·  Sell: ' + b.sellCount + '  ·  Strong Sell: ' + b.strongSellCount + '  (total: ' + b.total + ')'">
       <!-- Strong Buy (dark green, top) -->
       @if (b.strongBuyH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.strongBuyY" [attr.width]="b.w" [attr.height]="b.strongBuyH"
@@ -20,17 +20,17 @@
       <!-- Buy (green) -->
       @if (b.buyH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.buyY" [attr.width]="b.w" [attr.height]="b.buyH"
-              class="bar-buy" />
+              class="bar-buy" rx="1" />
       }
       <!-- Hold (amber, middle) -->
       @if (b.holdH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.holdY" [attr.width]="b.w" [attr.height]="b.holdH"
-              class="bar-hold" />
+              class="bar-hold" rx="1" />
       }
       <!-- Sell (red) -->
       @if (b.sellH > 0) {
         <rect [attr.x]="b.x" [attr.y]="b.sellY" [attr.width]="b.w" [attr.height]="b.sellH"
-              class="bar-sell" />
+              class="bar-sell" rx="1" />
       }
       <!-- Strong Sell (dark red, bottom) -->
       @if (b.strongSellH > 0) {
@@ -39,9 +39,9 @@
       }
     </g>
     <!-- X label — show only when month changes -->
-    @if (isNewMonth(bars().indexOf(b))) {
+    @if (isNewMonth(i)) {
       <text [attr.x]="b.x + b.w / 2" [attr.y]="12 + 160 + 16" text-anchor="middle" class="x-label">
-        {{ b.label }}
+        {{ b.weekLabel }}
       </text>
     }
   }

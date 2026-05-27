@@ -178,12 +178,19 @@ internal sealed class StockAnalysisQuery(
         await using var db = await DbContextFactory.Create(cancellationToken);
 
         // Long-history monthly consensus snapshots (stocks_extra.analysts.consensus.month.all[])
-        var monthlySnapshots = await db.TipRanksConsensusSnapshots
+        var rawMonthly = await db.TipRanksConsensusSnapshots
             .AsNoTracking()
             .Where(s => s.StockId == stockId && !s.IsTopAnalysts && s.Date >= cutoff)
             .OrderBy(s => s.Date)
-            .Select(s => new { s.Date, s.StrongBuyCount, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount, s.StrongSellCount })
+            .Select(s => new { s.Id, s.Date, s.StrongBuyCount, Buy = s.BuyCount, Hold = s.HoldCount, Sell = s.SellCount, s.StrongSellCount })
             .ToListAsync(cancellationToken);
+
+        // Deduplicate by Date (keep highest Id per date) in memory
+        var monthlySnapshots = rawMonthly
+            .GroupBy(s => s.Date)
+            .Select(g => g.OrderByDescending(s => s.Id).First())
+            .OrderBy(s => s.Date)
+            .ToList();
 
         // Weekly TipRanksRating snapshots — more frequent but no strong buy/sell split
         var weeklyRows = await db.TipRanksRatings

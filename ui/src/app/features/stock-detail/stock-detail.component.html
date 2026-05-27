@@ -179,15 +179,17 @@
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Trailing P/E ratio. Low = cheap, high = expensive or high-growth."
+                 matTooltipClass="multiline-tooltip"
+                 [matTooltip]="peTooltip()"
                  matTooltipPosition="above">
               <span class="metric-label">P/E</span>
-              <span class="metric-value">
+              <span class="metric-value" [class]="peClass()">
                 {{ peRatio() != null ? (peRatio()! | number:'1.0-1') : '–' }}
               </span>
             </div>
             <div class="metric"
-                 matTooltip="Year-over-year revenue growth rate."
+                 matTooltipClass="multiline-tooltip"
+                 [matTooltip]="revGrowthTooltip()"
                  matTooltipPosition="above">
               <span class="metric-label">Rev. Gr.</span>
               <span class="metric-value"
@@ -844,6 +846,9 @@
         @if (concernPoints().length + sellSignalPoints().length > 0) {
           <span class="panel-badge panel-badge--warning">{{ concernPoints().length + sellSignalPoints().length }} bearish</span>
         }
+        @if (breakoutActiveCount() > 0) {
+          <span class="panel-badge panel-badge--breakout">{{ breakoutActiveCount() }}/6 Breakout</span>
+        }
       </div>
       <mat-icon class="toggle-icon">{{ isPanelOpen('strengths') ? 'expand_less' : 'expand_more' }}</mat-icon>
     </div>
@@ -918,6 +923,28 @@
             </div>
           </mat-card>
         </div>
+
+        <!-- Breakout Signals group -->
+        @if (breakoutSignals().length > 0) {
+          <mat-card class="narrative-card narrative-card--breakout">
+            <div class="narrative-card-header narrative-card-header--breakout">
+              <span class="narrative-card-title">🚀 Breakout Signals</span>
+              <span class="narrative-card-count">{{ breakoutActiveCount() }}/6</span>
+            </div>
+            <div class="narrative-card-body">
+              @for (sig of breakoutSignals(); track sig.name) {
+                <div class="narrative-row" [class.narrative-row--inactive]="!sig.active"
+                     [matTooltip]="'Threshold: ' + sig.threshold" matTooltipPosition="right">
+                  <span class="narrative-row-icon" [class.narrative-row-icon--active]="sig.active" [class.narrative-row-icon--inactive]="!sig.active">
+                    {{ sig.active ? '✓' : '○' }}
+                  </span>
+                  <span class="narrative-row-text">{{ sig.name }}</span>
+                  <span class="breakout-value" [class.breakout-value--active]="sig.active">{{ sig.value }}</span>
+                </div>
+              }
+            </div>
+          </mat-card>
+        }
 
         <!-- Metrics row (full width, below the dual cards) -->
         @if (metricPoints().length > 0) {
@@ -1062,12 +1089,16 @@
             @if (peHistory().length > 1) {
               <div class="rating-history-panel">
                 <div class="chart-panel-header">P/E Ratio Trend</div>
-                <p class="chart-subtitle">Trailing P/E over 6 months</p>
+                <p class="chart-subtitle">Trailing P/E over 6 months · dashed lines = market &amp; sector avg</p>
                 <bm-rating-trend-chart
                   [points]="peHistory()"
                   [minVal]="0"
-                  [maxVal]="60"
-                  [invertColors]="true" />
+                  [maxVal]="peChartMax()"
+                  [invertColors]="true"
+                  [referenceValue]="22"
+                  [referenceLabel]="'S&P 500'"
+                  [referenceValue2]="sectorAvgPe()"
+                  [referenceLabel2]="sectorShortLabel()" />
               </div>
             }
             @if (shortInterestHistory().length > 1) {
@@ -1089,36 +1120,52 @@
     }
   </div>
 
-  <!-- ── Signal Trends (mini sparklines, last 10 weeks) ── -->
+  <!-- ── Signal Trends (half-page panels, grouped by importance) ── -->
   @if (aiScoreHistory().length > 1 || analystCountHistory().length > 1 || sentimentHistory().length > 1) {
-    <div class="mini-trends-grid">
-      @if (aiScoreHistory().length > 1) {
-        <div class="mini-trend-card">
-          <div class="mini-trend-title">AI Scores</div>
-          <bm-mini-trend-chart [data]="aiScoreTrend()" />
+    @defer (on viewport) {
+      <!-- Row 1: AI Scores + News Sentiment (scoring inputs) -->
+      <mat-card class="chart-card chart-card--half">
+        <div class="rating-history-row">
+          @if (aiScoreHistory().length > 1) {
+            <div class="rating-history-panel">
+              <div class="chart-panel-header">AI Scores</div>
+              <p class="chart-subtitle">TipRanks AI Score (0–100, higher = more bullish signals)</p>
+              <bm-mini-trend-chart [data]="aiScoreTrend()" [fixedMin]="0" [fixedMax]="100" />
+            </div>
+          }
+          @if (sentimentHistory().length > 1) {
+            <div class="rating-history-panel">
+              <div class="chart-panel-header">News Sentiment &amp; Buzz</div>
+              <p class="chart-subtitle">Sentiment: tone of news (−5 bearish → +5 bullish) · Buzz: media volume (low &lt; 0.3 = under-the-radar)</p>
+              <bm-mini-trend-chart [data]="sentimentTrend()" />
+            </div>
+          }
         </div>
-      }
-      @if (analystCountHistory().length > 1) {
-        <div class="mini-trend-card">
-          <div class="mini-trend-title">All Analysts (B/H/S)</div>
-          <bm-mini-trend-chart [data]="analystCountTrend()" />
-        </div>
-      }
-      @if (bestAnalystCountTrend().dates.length > 1) {
-        <div class="mini-trend-card">
-          <div class="mini-trend-title">Best Analysts (B/H/S)</div>
-          <bm-mini-trend-chart [data]="bestAnalystCountTrend()" />
-        </div>
-      }
-      @if (sentimentHistory().length > 1) {
-        <div class="mini-trend-card">
-          <div class="mini-trend-title">News Sentiment</div>
-          <bm-mini-trend-chart [data]="sentimentTrend()" />
-        </div>
-      }
-    </div>
-  }
+      </mat-card>
 
+      <!-- Row 2: Analyst counts (conviction breadth) -->
+      @if (analystCountHistory().length > 1) {
+        <mat-card class="chart-card chart-card--half">
+          <div class="rating-history-row">
+            <div class="rating-history-panel">
+              <div class="chart-panel-header">All Analysts (B/H/S)</div>
+              <p class="chart-subtitle">Total analyst rating distribution over time — rising Buy count = strengthening consensus</p>
+              <bm-mini-bar-chart [data]="analystCountTrend()" />
+            </div>
+            @if (bestAnalystCountTrend().dates.length > 1) {
+              <div class="rating-history-panel">
+                <div class="chart-panel-header">Best Analysts (B/H/S)</div>
+                <p class="chart-subtitle">Top-ranked analysts only (high success rate) — stronger signal than "All"</p>
+                <bm-mini-bar-chart [data]="bestAnalystCountTrend()" />
+              </div>
+            }
+          </div>
+        </mat-card>
+      }
+    } @placeholder {
+      <mat-card class="chart-card chart-card--half"><div class="chart-skeleton">Loading signal trends…</div></mat-card>
+    }
+  }
 
   <!-- ── Better Alternatives ── -->
   @if (isOwned()) {

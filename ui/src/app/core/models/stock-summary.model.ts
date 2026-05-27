@@ -62,7 +62,9 @@ export interface StockSummary {
   exchange: string;
   currentPrice: number | null;
   zacksRank: number | null;
+  zacksRankPrior: number | null;
   smartScore: number | null;
+  smartScorePrior: number | null;
   dividendYield: number | null;
   analystPriceTarget: number | null;
   analystCount: number;
@@ -89,6 +91,36 @@ export interface StockSummary {
   daysUntilEarnings: number | null;
   /** Consecutive quarters beating EPS consensus. Null when no earnings history. */
   epsBeatStreak: number | null;
+  /** Number of active breakout signals (3 or 4). Null when < 3. */
+  breakoutSignalCount: number | null;
+  /** Names of active breakout signals from backend. Empty when < 3. */
+  breakoutSignals: string[];
+  /** 7-day price return percentage. Null when insufficient price history. */
+  priceReturn7d: number | null;
+  /** 28-day price return percentage. Null when insufficient price history. */
+  priceReturn28d: number | null;
+  /** SPY 7-day return percentage. Null when insufficient SPY price history. */
+  marketReturn7d: number | null;
+  /** SPY 28-day return percentage. Null when insufficient SPY price history. */
+  marketReturn28d: number | null;
+  /** Sector ETF 28-day return percentage. Null when sector ETF unmapped or insufficient data. */
+  sectorReturn28d: number | null;
+  /** Stock 7-day return minus SPY 7-day return (percentage points). */
+  relativeReturn7d: number | null;
+  /** Stock 28-day return minus SPY 28-day return (percentage points). */
+  relativeReturn28d: number | null;
+  /** True when relative 28d return < 15% — not broken out yet. */
+  isNotBrokenOut: boolean;
+  /** True when final week ≥ 40% of 4-week relative outperformance. */
+  isPriceAccelerating: boolean;
+  /** True when PT upside ≥ 15% OR (28d return ≥ 30% AND PT still positive). */
+  hasStrongPT: boolean;
+  /** True when 7d drop ≤ 5% AND 28d drop ≤ 10%. */
+  hasNoPriceDrops: boolean;
+  /** Short interest level: null, "mid" (10-20%), "high" (>20%). */
+  shortInterestLevel: string | null;
+  /** True when ≥ 3 insider buys in 3M AND zero sells. */
+  isInsiderAccumulating: boolean;
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */

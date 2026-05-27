@@ -51,4 +51,12 @@ export class SyncService {
   seedBenchmarks(): Observable<void> {
     return this.http.post<void>(`${this.base}/seed/benchmarks`, null);
   }
+
+  compactSnapshots(): Observable<void> {
+    return this.http.post<void>(`${this.base}/maintenance/compact-snapshots`, null);
+  }
+
+  compactAllSnapshots(): Observable<void> {
+    return this.http.post<void>(`${this.base}/maintenance/compact-snapshots/all`, null);
+  }
 }

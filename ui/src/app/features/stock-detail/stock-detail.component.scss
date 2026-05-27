@@ -9,7 +9,31 @@
 .back-btn { margin-bottom: -8px; }
 
 /* ── Chart card ── */
-.chart-card { padding: 16px 20px !important; background: #1e1e1e !important; }
+.chart-card {
+  padding: 16px 20px !important;
+  background: #1e1e1e !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 10px !important;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    border-color: rgba(128, 222, 234, 0.15) !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  &--half {
+    min-height: 200px;
+  }
+}
+
+.chart-skeleton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  color: #546e7a;
+  font-size: 0.82rem;
+}
 
 /* ── Four-Pillar Radar card ── */
 .pillar-radar-card {
@@ -1169,6 +1193,7 @@
   &--catalyst  { background: rgba(128,216,255,0.12); color: #80d8ff; }
   &--sell      { background: rgba(229,57,53,0.15);   color: #ef5350; }
   &--alert     { background: rgba(229,57,53,0.15);   color: #ef5350; }
+  &--breakout  { background: rgba(255,171,64,0.12);  color: #ffab40; }
   &--ok       { background: rgba(105,240,174,0.10); color: #69f0ae; }
   &--neutral  { background: rgba(144,164,174,0.10); color: #78909c; }
 }
@@ -1387,7 +1412,6 @@
   gap: 1rem;
   margin-bottom: 1rem;
 }
-.chart-card--half { min-height: 200px; }
 @media (max-width: 900px) {
   .key-charts-grid { grid-template-columns: 1fr; }
 }
@@ -1406,6 +1430,15 @@
 .mini-trend-title {
   font-size: 0.7rem; font-weight: 600; color: #90a4ae;
   text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px;
+  display: flex; align-items: center; gap: 4px;
+}
+
+.mini-trend-hint {
+  font-size: 0.65rem;
+  color: #546e7a;
+  cursor: help;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 // ── Narrative dual-card layout (E-26) ───────────────────────────────────────
@@ -1427,14 +1460,31 @@
 }
 .narrative-card-header--bull { background: rgba(105,240,174,0.08); color: #69f0ae; }
 .narrative-card-header--bear { background: rgba(255,82,82,0.08); color: #ff5252; }
+.narrative-card-header--breakout { background: rgba(255,171,64,0.08); color: #ffab40; }
 .narrative-card-count { font-size: 0.85rem; font-weight: 700; }
 .narrative-card-body { padding: 0.5rem 0; }
+
+.narrative-card--breakout {
+  grid-column: 1 / -1;
+}
 
 .narrative-row {
   display: flex; align-items: center; gap: 0.4rem;
   padding: 0.3rem 0.75rem; font-size: 0.8rem; cursor: default;
   transition: background 0.12s;
   &:hover { background: rgba(255,255,255,0.03); }
+  &--inactive { opacity: 0.45; }
+}
+
+.narrative-row-icon--active { color: #69f0ae; }
+.narrative-row-icon--inactive { color: #546e7a; }
+
+.breakout-value {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #607d8b;
+  &--active { color: #69f0ae; }
 }
 .narrative-row--empty { color: #546e7a; font-style: italic; }
 .narrative-row-icon { flex-shrink: 0; width: 16px; text-align: center; font-size: 0.75rem; }
@@ -1461,4 +1511,14 @@
 .narrative-metric-chip {
   font-size: 0.72rem; padding: 3px 8px; border-radius: 4px;
   background: rgba(144,164,174,0.08); color: #90a4ae; cursor: default;
+}
+
+// ── Mobile 375px ─────────────────────────────────────────────────────────────
+@media (max-width: 480px) {
+  .detail-header { padding: 12px; gap: 8px; }
+  .detail-header h2 { font-size: 1.1rem; }
+  .mini-trends-grid { grid-template-columns: 1fr; }
+  .narrative-dual-grid { padding: 0.5rem; gap: 0.5rem; }
+  .narrative-row { font-size: 0.72rem; padding: 0.25rem 0.5rem; }
+  .key-charts-grid { gap: 0.5rem; }
 }

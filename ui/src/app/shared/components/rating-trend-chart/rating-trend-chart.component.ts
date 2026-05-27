@@ -5,7 +5,7 @@ import { RatingHistoryPoint } from '../../../core/models/stock-detail.model';
 
 interface Dot { x: number; y: number; value: number; date: string; }
 
-const W = 400, H = 80, PL = 32, PR = 8, PT = 8, PB = 20;
+const W = 400, H = 120, PL = 32, PR = 8, PT = 8, PB = 20;
 const CW = W - PL - PR;
 const CH = H - PT - PB;
 
@@ -17,13 +17,26 @@ const CH = H - PT - PB;
   template: `
     <div class="rtc-wrap">
       @if (chartData().dots.length > 1) {
-        <svg [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH" class="rtc-svg" preserveAspectRatio="none">
+        <svg [attr.viewBox]="'0 0 ' + svgW + ' ' + svgH" class="rtc-svg" preserveAspectRatio="xMidYMid meet">
           <!-- grid lines -->
           @for (g of chartData().gridLines; track g.y) {
             <line [attr.x1]="pl" [attr.x2]="svgW - pr" [attr.y1]="g.y" [attr.y2]="g.y"
                   stroke="rgba(255,255,255,.06)" stroke-width="1"/>
             <text [attr.x]="pl - 4" [attr.y]="g.y + 3" text-anchor="end"
                   fill="rgba(255,255,255,.3)" font-size="9">{{ g.label }}</text>
+          }
+          <!-- reference line -->
+          @if (chartData().refLine; as ref) {
+            <line [attr.x1]="pl" [attr.x2]="svgW - pr" [attr.y1]="ref.y" [attr.y2]="ref.y"
+                  stroke="rgba(255,215,64,.4)" stroke-width="1" stroke-dasharray="4,3"/>
+            <text [attr.x]="svgW - pr" [attr.y]="ref.y - 3" text-anchor="end"
+                  fill="rgba(255,215,64,.6)" font-size="8">{{ ref.label }}</text>
+          }
+          @if (chartData().refLine2; as ref2) {
+            <line [attr.x1]="pl" [attr.x2]="svgW - pr" [attr.y1]="ref2.y" [attr.y2]="ref2.y"
+                  stroke="rgba(128,222,234,.4)" stroke-width="1" stroke-dasharray="3,4"/>
+            <text [attr.x]="pl + 4" [attr.y]="ref2.y - 3" text-anchor="start"
+                  fill="rgba(128,222,234,.6)" font-size="8">{{ ref2.label }}</text>
           }
           <!-- area -->
           <path [attr.d]="chartData().areaD" [attr.fill]="areaColor()" opacity=".15"/>
@@ -57,7 +70,7 @@ const CH = H - PT - PB;
   `,
   styles: [`
     .rtc-wrap { width: 100%; }
-    .rtc-svg  { width: 100%; height: 88px; display: block; overflow: visible; }
+    .rtc-svg  { width: 100%; display: block; overflow: visible; }
     .rtc-empty { font-size: 0.72rem; color: #546e7a; padding: 8px 0; }
   `],
 })
@@ -69,6 +82,14 @@ export class RatingTrendChartComponent {
   readonly invertColors = input<boolean>(false);
   /** When true, invert the Y-axis so lower values appear at the top (e.g. Zacks 1=top, 5=bottom). */
   readonly invertY = input<boolean>(false);
+  /** Optional reference line value (e.g. market average P/E of 22). */
+  readonly referenceValue = input<number | null>(null);
+  /** Label for the reference line. */
+  readonly referenceLabel = input<string | null>(null);
+  /** Optional second reference line (e.g. sector average). */
+  readonly referenceValue2 = input<number | null>(null);
+  /** Label for the second reference line. */
+  readonly referenceLabel2 = input<string | null>(null);
 
   readonly svgW = W;
   readonly svgH = H;
@@ -77,7 +98,7 @@ export class RatingTrendChartComponent {
 
   readonly chartData = computed(() => {
     const pts = this.points().filter(p => p.value != null);
-    if (pts.length < 2) return { dots: [], lineD: '', areaD: '', gridLines: [], xLabels: [], lastDot: null };
+    if (pts.length < 2) return { dots: [], lineD: '', areaD: '', gridLines: [], xLabels: [], lastDot: null, refLine: null, refLine2: null };
 
     const lo = this.minVal(), hi = this.maxVal();
     const range = hi - lo || 1;
@@ -119,7 +140,22 @@ export class RatingTrendChartComponent {
       .map(d => ({ x: d.x, label: d.date.slice(5) }));  // MM-DD
 
     const lastDot = dots[dots.length - 1];
-    return { dots, lineD, areaD, gridLines, xLabels, lastDot };
+
+    // Reference line (e.g. market average P/E)
+    const refVal = this.referenceValue();
+    const refLabel = this.referenceLabel();
+    const refLine = refVal != null && refVal >= lo && refVal <= hi
+      ? { y: toY(refVal), label: `${refLabel ?? ''} ${refVal}` }
+      : null;
+
+    // Second reference line (e.g. sector average)
+    const refVal2 = this.referenceValue2();
+    const refLabel2 = this.referenceLabel2();
+    const refLine2 = refVal2 != null && refVal2 >= lo && refVal2 <= hi
+      ? { y: toY(refVal2), label: `${refLabel2 ?? ''} ${refVal2}` }
+      : null;
+
+    return { dots, lineD, areaD, gridLines, xLabels, lastDot, refLine, refLine2 };
   });
 
   readonly lineColor = computed(() => {

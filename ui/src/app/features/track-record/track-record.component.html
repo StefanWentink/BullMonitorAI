@@ -1,0 +1,95 @@
+<div class="track-record-page">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h1 class="page-title">
+        <mat-icon>analytics</mat-icon>
+        Track Record
+      </h1>
+      <p class="page-subtitle">
+        Does the scoring engine predict returns? This page correlates historical conviction scores
+        with actual forward price performance across all stocks.
+      </p>
+    </div>
+
+    <div class="page-controls">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="days-select">
+        <mat-label>Lookback</mat-label>
+        <mat-select [value]="selectedDays()" (selectionChange)="onDaysChange($event.value)">
+          @for (d of dayOptions; track d) {
+            <mat-option [value]="d">{{ d }} days</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <mat-spinner diameter="40" />
+      <p>Computing track record across all stocks…</p>
+    </div>
+  } @else if (error()) {
+    <mat-card class="error-card">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ error() }}</span>
+      <button mat-button (click)="load()">Retry</button>
+    </mat-card>
+  } @else if (data()) {
+    @let d = data()!;
+    @if (d.totalObservations === 0) {
+      <mat-card class="empty-card">
+        <mat-icon>hourglass_empty</mat-icon>
+        <div class="empty-content">
+          <h3>Not enough history yet</h3>
+          <p>
+            The track record requires at least 28 days of score snapshots with corresponding price data.
+            Keep running daily snapshots and check back once you have 4+ weeks of history.
+          </p>
+        </div>
+      </mat-card>
+    } @else {
+      <!-- Verdict card -->
+      <mat-card class="verdict-card" [class.verdict--working]="isWorking()" [class.verdict--inconclusive]="!isWorking()">
+        <div class="verdict-icon">{{ isWorking() ? '✅' : '⚠️' }}</div>
+        <div class="verdict-text">
+          <h2 class="verdict-title">{{ isWorking() ? 'The Engine Is Working' : 'Inconclusive' }}</h2>
+          <p class="verdict-detail">
+            @if (isWorking()) {
+              High-score picks (≥70) produced positive returns {{ d.hitRate14d | number:'1.0-0' }}% of the time over 14 days.
+              The return gradient is monotonic: higher scores → better outcomes.
+            } @else {
+              Not enough separation between score buckets yet, or the sample size is too small.
+              More history will improve clarity.
+            }
+          </p>
+        </div>
+      </mat-card>
+
+      <!-- Main chart/table -->
+      <mat-card class="chart-card">
+        <bm-track-record-chart [data]="d" />
+      </mat-card>
+
+      <!-- Methodology -->
+      <mat-card class="methodology-card">
+        <div class="methodology-header" (click)="showMethodology = !showMethodology">
+          <mat-icon>info_outline</mat-icon>
+          <span>Methodology</span>
+          <mat-icon class="toggle-icon">{{ showMethodology ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </div>
+        @if (showMethodology) {
+          <div class="methodology-body">
+            <ul>
+              <li><strong>Universe</strong>: All stocks with a FinalScore snapshot in the selected lookback period</li>
+              <li><strong>Forward returns</strong>: Closing price at day +7/+14/+28 vs day 0 (±3 day tolerance for weekends/holidays)</li>
+              <li><strong>Exclusion</strong>: Most recent 28 days excluded (need forward price data)</li>
+              <li><strong>Hit rate</strong>: % of observations with score ≥70 that had positive forward returns</li>
+              <li><strong>Win%</strong>: Per-bucket % of observations with positive 14d returns</li>
+              <li><strong>No survivorship bias</strong>: All scored stocks included, not just those still actively tracked</li>
+            </ul>
+          </div>
+        }
+      </mat-card>
+    }
+  }
+</div>

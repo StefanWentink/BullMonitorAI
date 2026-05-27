@@ -4,11 +4,12 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- CS8669: nullable annotations in auto-generated EF migrations — safe to suppress project-wide -->
+    <!-- CS8669: nullable annotations in auto-generated EF migrations â€” safe to suppress project-wide -->
     <NoWarn>$(NoWarn);CS8669</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="BullMonitor.Api" />
     <InternalsVisibleTo Include="BullMonitor.Backtest" />
     <InternalsVisibleTo Include="BullMonitor.Data.EF.Tests" />
   </ItemGroup>
@@ -44,7 +45,7 @@
     <Folder Include="Interfaces\" />
   </ItemGroup>
 
-  <!-- Treat EF migrations and model snapshot as generated code — suppress analyzers -->
+  <!-- Treat EF migrations and model snapshot as generated code â€” suppress analyzers -->
   <ItemGroup>
     <Compile Update="Migrations\**\*.cs">
       <AutoGen>true</AutoGen>

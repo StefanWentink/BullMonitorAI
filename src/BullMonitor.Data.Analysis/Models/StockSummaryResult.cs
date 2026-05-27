@@ -24,8 +24,14 @@ public class StockSummaryResult
     /// <summary>Zacks proprietary rank: 1 = Strong Buy … 5 = Strong Sell.</summary>
     public byte? ZacksRank { get; init; }
 
+    /// <summary>Previous Zacks rank (from prior weekly snapshot). Null when no prior exists.</summary>
+    public byte? ZacksRankPrior { get; init; }
+
     /// <summary>TipRanks SmartScore: 1–10, higher is better.</summary>
     public int? SmartScore { get; init; }
+
+    /// <summary>Previous SmartScore (from prior weekly snapshot). Null when no prior exists.</summary>
+    public int? SmartScorePrior { get; init; }
 
     /// <summary>Annual dividend yield (Zacks preferred, TipRanks Yield as fallback).</summary>
     public decimal? DividendYield { get; init; }
@@ -100,6 +106,60 @@ public class StockSummaryResult
     public double? SectorPercentile { get; set; }
 
     /// <summary>
+    /// Number of active breakout signals (0–6) based on empirically validated fundamental indicators.
+    /// Only populated when ≥ 3 signals are active. Null otherwise.
+    /// </summary>
+    public int? BreakoutSignalCount { get; set; }
+
+    /// <summary>
+    /// Names of active breakout signals. Empty when fewer than 3 are active.
+    /// </summary>
+    public IReadOnlyList<string> BreakoutSignals { get; init; } = [];
+
+    // ── Price returns ───────────────────────────────────────────────────────────────
+
+    /// <summary>7-day price return percentage. Null when insufficient price history.</summary>
+    public double? PriceReturn7d { get; init; }
+
+    /// <summary>28-day price return percentage. Null when insufficient price history.</summary>
+    public double? PriceReturn28d { get; init; }
+
+    /// <summary>SPY 7-day return percentage. Null when insufficient SPY price history.</summary>
+    public double? MarketReturn7d { get; init; }
+
+    /// <summary>SPY 28-day return percentage. Null when insufficient SPY price history.</summary>
+    public double? MarketReturn28d { get; init; }
+
+    /// <summary>Sector ETF 28-day return percentage. Null when sector ETF unmapped or insufficient data.</summary>
+    public double? SectorReturn28d { get; init; }
+
+    /// <summary>Stock 7-day return minus SPY 7-day return (percentage points). Null when either is unavailable.</summary>
+    public double? RelativeReturn7d { get; init; }
+
+    /// <summary>Stock 28-day return minus SPY 28-day return (percentage points). Null when either is unavailable.</summary>
+    public double? RelativeReturn28d { get; init; }
+
+    // ── Pre-classified signals (business logic lives here, not in frontend) ─────────
+
+    /// <summary>True when relative 28d return is below 15% — stock hasn't broken out yet.</summary>
+    public bool IsNotBrokenOut { get; init; }
+
+    /// <summary>True when the final week accounts for ≥40% of 4-week relative outperformance.</summary>
+    public bool IsPriceAccelerating { get; init; }
+
+    /// <summary>True when PT upside ≥15% OR (28d return ≥30% AND PT still positive).</summary>
+    public bool HasStrongPT { get; init; }
+
+    /// <summary>True when 7d drop ≤5% AND 28d drop ≤10%.</summary>
+    public bool HasNoPriceDrops { get; init; }
+
+    /// <summary>Short interest classification: null (unavailable), "mid" (10-20%), "high" (>20%).</summary>
+    public string? ShortInterestLevel { get; init; }
+
+    /// <summary>True when ≥3 insider buys in 3 months AND zero insider sells — smart money accumulating.</summary>
+    public bool IsInsiderAccumulating { get; init; }
+
+    /// <summary>
     /// Returns a copy with FourPillar.SubScores stripped for slim API serialization.
     /// </summary>
     public StockSummaryResult WithSlimFourPillar() =>
@@ -114,7 +174,9 @@ public class StockSummaryResult
             Exchange = Exchange,
             CurrentPrice = CurrentPrice,
             ZacksRank = ZacksRank,
+            ZacksRankPrior = ZacksRankPrior,
             SmartScore = SmartScore,
+            SmartScorePrior = SmartScorePrior,
             DividendYield = DividendYield,
             AnalystUpsidePercent = AnalystUpsidePercent,
             AnalystPriceTarget = AnalystPriceTarget,
@@ -135,5 +197,20 @@ public class StockSummaryResult
             DaysUntilEarnings = DaysUntilEarnings,
             EpsBeatStreak = EpsBeatStreak,
             SectorPercentile = SectorPercentile,
+            BreakoutSignalCount = BreakoutSignalCount,
+            BreakoutSignals = BreakoutSignals,
+            PriceReturn7d = PriceReturn7d,
+            PriceReturn28d = PriceReturn28d,
+            MarketReturn7d = MarketReturn7d,
+            MarketReturn28d = MarketReturn28d,
+            SectorReturn28d = SectorReturn28d,
+            RelativeReturn7d = RelativeReturn7d,
+            RelativeReturn28d = RelativeReturn28d,
+            IsNotBrokenOut = IsNotBrokenOut,
+            IsPriceAccelerating = IsPriceAccelerating,
+            HasStrongPT = HasStrongPT,
+            HasNoPriceDrops = HasNoPriceDrops,
+            ShortInterestLevel = ShortInterestLevel,
+            IsInsiderAccumulating = IsInsiderAccumulating,
         };
 }

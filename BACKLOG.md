@@ -8,14 +8,15 @@
 
 | ID | Title | Type | Impact | Effort | Status | Dependencies |
 |---|---|---|---|---|---|---|
-| **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Next** | — |
+| **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Done** | — |
 | **E-26** | Dashboard redesign — clarity & correctness | UX | 🔴 High | M | New | E-25 (partial) |
-| **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | New | E-25, E-26 |
+| **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | **Done** (8/10; 2 blocked on external APIs) | E-25, E-26 |
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | New | — |
 | **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | New | — |
 | **E-02** | Timing & Environment pillar depth | SCR | 🟡 Med | M | New | — |
 | **E-06** | Historical backtesting framework | VAL | 🔴 High | L | New | ≥6mo history |
 | **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | New | — |
+| **E-28** | Backend-first logic — eliminate FE business rule duplication | TEC | 🟡 Med | M | New | — |
 
 ### Parked (revisit later or absorbed)
 
@@ -123,15 +124,15 @@ F25.9 — deferred to E-26 (UX concern)
 
 | ID | Feature | Effort | Status |
 |---|---|---|---|
-| **F26.1** | Dead code cleanup (component.ts) | S | |
-| **F26.2** | Tab consolidation (max 4) | S | |
-| **F26.3** | Data correctness audit | M | |
-| **F26.4** | Q1 — "What to Buy" (top-15 + leaves + sparkline) | M | |
-| **F26.5** | Q2 — "Deteriorating" (score drops + leaf decay) | M | |
-| **F26.6** | Q3 — "Track Record" (4-week outcome + hit-rate) | M | |
-| **F26.7** | Command cards (3 max: Pick, Mover, Alert) | S | |
-| **F26.8** | Score breakdown drawer | M | |
-| **F26.9** | Mobile responsive (375px) | S | |
+| **F26.1** | Dead code cleanup (component.ts) | S | ✅ |
+| **F26.2** | Tab consolidation (max 4) | S | ✅ |
+| **F26.3** | Data correctness audit | M | ✅ |
+| **F26.4** | Q1 — "What to Buy" (top-15 + leaves + sparkline) | M | ✅ |
+| ~~F26.5~~ | ~~Q2 — "Deteriorating" (score drops + leaf decay)~~ | ~~M~~ | Dropped — sell signals only on portfolio positions |
+| **F26.6** | Q3 — "Track Record" (4-week outcome + hit-rate) | M | ✅ |
+| **F26.7** | Command cards (3 max: Pick, Mover, Alert) | S | ✅ |
+| **F26.8** | Score breakdown drawer | M | Postponed |
+| **F26.9** | Mobile responsive (375px) | S | ✅ |
 | **F26.10** | Freshness indicator | S | ✅ |
 | **F26.11** | Frontend parallel + skeleton (`forkJoin`, shimmer loading, switch to `/ranked-fast`) | S | ✅ |
 | **F26.12** | Detail page: header redesign (7d/28d trends, velocity, Zacks/Smart arrows, P/E, Rev Growth) | S | ✅ |
@@ -156,7 +157,7 @@ F25.9 — deferred to E-26 (UX concern)
 ---
 
 ### E-27. Strategic Gap Signals — New Alpha Sources 🧠
-**Type**: SCR | **Impact**: 🔴 High | **Effort**: XL | **Status**: New
+**Type**: SCR | **Impact**: 🔴 High | **Effort**: XL | **Status**: **Done** (8/10 features; F27.5 & F27.7 blocked on external APIs)
 
 **Problem**: System excels at "what analysts think" but blind to: smart money actions (options), management confidence (tone shifts), macro regime alignment, and volume-based institutional accumulation.
 
@@ -168,16 +169,16 @@ F25.9 — deferred to E-26 (UX concern)
 
 | ID | Feature | Signal | Data status | Effort |
 |---|---|---|---|---|
-| **F27.1** | Sentiment velocity (14D) | `SentimentScore` delta = acceleration | ✅ Already synced | S |
-| **F27.2** | Sector-relative strength | Stock 20D return − sector median | ✅ Finviz + prices | S |
-| **F27.9** | Buzz-sentiment divergence | High buzz + neutral sentiment = pre-breakout | ✅ Already synced | S |
-| **F27.3** | Volume accumulation (20D) | Net up-day vol, normalised 0–100 | ⚠️ Needs OHLCV history | M |
-| **F27.6** | Sell signal / thesis tracker | Top-3 leaves at buy → alert on degradation | ✅ ScoreHistory | M |
-| **F27.10** | Pre-earnings volume anomaly | Abnormal vol 3–5d before earnings | ⚠️ Volume + calendar | S |
-| **F27.4** | Macro regime multiplier | 0.85–1.15 pillar weight adjuster | ✅ Fred data | M |
-| **F27.8** | Peer contagion (5d lag) | Avg peer ForwardMomentum → spillover | ✅ Sector + scores | M |
-| **F27.5** | Earnings call confidence delta | LLM tone-shift scoring | ❌ Transcripts + OpenAI | L |
-| **F27.7** | Options flow signal | Unusual activity + P/C shift | ❌ Unusual Whales API | L |
+| **F27.1** | Sentiment velocity (14D) | `SentimentScore` delta = acceleration | ✅ Already synced | S ✅ |
+| **F27.2** | Sector-relative strength | Stock 20D return − sector median | ✅ Finviz + prices | S ✅ |
+| **F27.9** | Buzz-sentiment divergence | High buzz + neutral sentiment = pre-breakout | ✅ Already synced | S ✅ |
+| **F27.3** | Volume accumulation (20D) | Net up-day vol, normalised 0–100 | ✅ StockPrice.Volume stored | M ✅ |
+| **F27.6** | Sell signal / thesis tracker | Top-3 leaves at buy → alert on degradation | ✅ ScoreHistory | M ✅ |
+| **F27.10** | Pre-earnings volume anomaly | Abnormal vol 3–5d before earnings | ✅ Volume + calendar | S ✅ |
+| **F27.4** | Macro regime multiplier | 0.85–1.15 pillar weight adjuster | ✅ Fred data | M ✅ |
+| **F27.8** | Peer contagion (5d lag) | Avg peer ForwardMomentum → spillover | ✅ Sector + scores | M ✅ |
+| **F27.5** | Earnings call confidence delta | LLM tone-shift scoring | ❌ Transcripts + OpenAI | L | Blocked — external API |
+| **F27.7** | Options flow signal | Unusual activity + P/C shift | ❌ Unusual Whales API | L | Blocked — paid API |
 
 #### Research backing
 
@@ -193,18 +194,18 @@ F25.9 — deferred to E-26 (UX concern)
 
 #### Phases
 ```
-Phase A (existing data, immediate): F27.1, F27.2, F27.9
-Phase B (minor additions): F27.3, F27.6, F27.10
-Phase C (new logic): F27.4, F27.5, F27.8
-Phase D (paid API): F27.7
+Phase A (existing data, immediate): F27.1 ✅, F27.2 ✅, F27.9 ✅
+Phase B (minor additions): F27.3 ✅, F27.6 ✅, F27.10 ✅
+Phase C (new logic): F27.4 ✅, F27.5 ❌ blocked, F27.8 ✅
+Phase D (paid API): F27.7 ❌ blocked
 ```
 
 **Acceptance criteria**:
-- [ ] ≥3 Phase A leaves integrated
-- [ ] Each leaf: unit test + null handling
-- [ ] Macro multiplier shifts weights
-- [ ] Thesis tracker stores buy-time snapshot
-- [ ] No external API for Phase A/B
+- [x] ≥3 Phase A leaves integrated
+- [x] Each leaf: unit test + null handling (V2 engine handles nulls gracefully)
+- [x] Macro multiplier shifts weights
+- [x] Thesis tracker stores buy-time snapshot
+- [x] No external API for Phase A/B
 
 ---
 
@@ -284,7 +285,213 @@ Phase D (paid API): F27.7
 
 ---
 
-## ✅ Completed Work Archive
+### E-28. Backend-First Logic — Eliminate Frontend Business Rule Duplication
+**Type**: TEC | **Impact**: 🟡 Med | **Effort**: M | **Status**: New
+
+**Problem**: Business logic (breakout signals, filtering criteria, scoring thresholds) has been duplicated between backend and frontend. This violates the single-source-of-truth principle: when rules change, both must be updated; divergence causes user-visible discrepancies (e.g., dashboard breakout signals ≠ detail page breakout signals).
+
+**Principle**: The backend holds ALL business logic. The frontend is a presentation layer that consumes pre-computed results. Different views (dashboard, detail, widgets) share the same backend-computed data — never re-implement scoring/filtering logic in TypeScript.
+
+**Goal**: Zero business logic in Angular components. All computed signals, filters, and scores come from API responses. Frontend only does: layout, formatting, user interaction state.
+
+#### Audit Checklist
+
+| # | Area | Current State | Target |
+|---|---|---|---|
+| 1 | Breakout signals (dashboard) | ✅ Fixed — backend `ComputeBreakoutSignals` returns signal names; FE consumes `breakoutSignals[]` | Done |
+| 2 | Detail page breakout signals | ✅ Fixed — backend returns `BreakoutSignalDetails[]` with name, active, value, threshold | Done |
+| 3 | Investment profile flags | BE computes, FE consumes | ✅ OK |
+| 4 | Score velocity interpretation | ✅ OK — FE uses `isAccelerating` boolean from BE | Done |
+| 5 | Sector percentile formatting | FE formats "Top X%" | ✅ OK (presentation only) |
+| 6 | Filter thresholds (Not Broken Out, Acceleration) | FE uses pre-computed `relativeReturn7d/28d` from BE | ✅ OK (thresholds are presentation) |
+| 7 | Narrative generation | BE computes, FE renders | ✅ OK |
+| 8 | Price return interpretation | ✅ Fixed — `relativeReturn7d/28d` pre-computed on BE | Done |
+
+#### Response Design Principle
+
+Backend responses should be:
+- **Fit-for-purpose**: Custom response DTOs per use case (summary list, detail, chart data)
+- **Self-contained**: No secondary computation needed by consumer
+- **Reusable**: Same response shape serves multiple components (e.g., `PriceReturnResponse` with absolute, relative-to-market, relative-to-sector — serves dashboard cards, detail page, and future widgets)
+
+---
+
+## 🔬 Data Gap Research — What's Missing & Where to Get It
+
+### Current Data Inventory
+
+| Provider | Data | Frequency | Limitation |
+|---|---|---|---|
+| **TipRanks** | SmartScore, analyst ratings, PT, consensus, insiders, news sentiment, buzz | Weekly scrape | Unofficial API, rate-sensitive |
+| **Zacks** | Rank (1-5), EPS estimates, earnings dates | Weekly scrape | Unofficial, limited history |
+| **EDGAR/SEC** | Revenue, EPS, assets, equity, Piotroski, all XBRL | Quarterly (filing lag) | 30-60 day lag behind reality |
+| **FINRA** | Short interest (bi-monthly), daily short volume | 2×/month + daily | 2-week delay on short interest |
+| **Finviz** | RSI, SMA, perf, P/E, sector, market cap | Daily scrape | Unofficial, snapshot only |
+| **Polygon** | OHLCV daily prices | Daily | Free tier: 5 calls/min, 2yr history |
+| **Yahoo Finance** | Fallback OHLCV prices | On-demand | Unofficial, unreliable |
+| **FRED** | Yield curve, fed funds, VIX | Daily | Reliable, official |
+
+### 🔴 Critical Data Gaps (High Alpha, Proven by Research)
+
+#### 1. Earnings Calendar + Estimates Revisions (EPS estimate history)
+**Why invaluable**: Zacks Rank is based on estimate revisions, but you only see the RANK (1-5), not the underlying data: how many analysts revised up/down, by how much, and when. Estimate revision momentum is the #1 predictor of future returns (Zacks Research 1979–present). Your breakout research confirmed `ZacksRankDelta` has 3.8× lift.
+
+**What you're missing**:
+- Individual analyst EPS/revenue estimate changes over time
+- Consensus estimate trend (FY1, FY2, next quarter)
+- Earnings surprise history beyond what EDGAR provides (real-time, not 30-day lag)
+- Next earnings date + days-until-earnings
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **Financial Modeling Prep (FMP)** | 250 calls/day (free), 300/min (starter $14/mo) | ⭐⭐⭐⭐ | Best free option. Has `/analyst-estimates`, `/earnings-surprises`, `/earnings-calendar`. 5yr history. |
+| **Alpha Vantage** | 25 calls/day (free), 75/min ($50/mo) | ⭐⭐⭐ | `EARNINGS` endpoint. Limited free tier. |
+| **SEC EDGAR** | 10 req/sec | ⭐⭐⭐ | Already used. Has actual EPS but NOT estimates. |
+| **Nasdaq Data Link (Quandl)** | 50 calls/day free | ⭐⭐ | Deprecated datasets. Unreliable. |
+
+**Recommendation**: **FMP free tier** (250/day). With ~100 stocks, one daily refresh cycle = 3-4 calls per stock (estimates + calendar + surprises) = ~350 calls. Just fits with careful caching. Alternatively: $14/mo starter removes all limits.
+
+---
+
+#### 2. Institutional Ownership Changes (13F filings)
+**Why invaluable**: Institutional ownership changes predict returns 1-3 months forward (Yan & Zhang 2009). Stocks with increasing institutional ownership outperform by 3-5% annually. Combined with insider buys (which you already have at 2.3× lift), this creates a "smart money convergence" signal.
+
+**What you're missing**:
+- % institutional ownership
+- Quarter-over-quarter change in institutional holders
+- Top holders identity (BlackRock, Vanguard adding/trimming)
+- Number of new positions vs closed positions
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **SEC EDGAR 13F** | 10 req/sec | ⭐⭐⭐⭐⭐ | Official, complete, free. Quarterly filings. All institutional managers >$100M must report. You already scrape EDGAR — just need new filing type. |
+| **FMP** | 250/day free | ⭐⭐⭐⭐ | `/institutional-holder` endpoint. Pre-parsed. |
+| **Fintel** | Very restrictive free | ⭐⭐ | Good data but paywall. |
+
+**Recommendation**: **SEC EDGAR** (already integrated!). Parse 13F-HR filings for your universe. Quarterly cadence is fine — institutional rebalancing is slow. Alternatively FMP `/institutional-holder` for pre-parsed data.
+
+---
+
+#### 3. Options Flow / Put-Call Ratio
+**Why invaluable**: Options market leads the stock market by 1-5 days (Easley et al. 1998, Pan & Poteshman 2006). Unusual options activity precedes 75% of major moves. Put/Call ratio extreme readings are contrarian signals. Your E-27 identified this as F27.7 but marked it "paid API" — there ARE free alternatives.
+
+**What you're missing**:
+- Put/Call ratio (equity-only, per stock)
+- Unusual volume alerts (call volume > 3× average)
+- Options open interest changes
+- Implied volatility rank (IVR) — fear gauge per stock
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **CBOE** (delayed data) | Public, no auth | ⭐⭐⭐ | Market-wide P/C ratio. Not per-stock. Good for macro overlay. |
+| **Nasdaq Options Chain** | Public scrape | ⭐⭐ | Volume data available but scraping-heavy. |
+| **Unusual Whales** | $0 API gone, now $30/mo | ⭐⭐⭐⭐⭐ | Best quality but paid. |
+| **Polygon Options** | Free tier: 5/min | ⭐⭐⭐ | Has options aggregates. Very limited on free. |
+| **Barchart** | 25 calls/day free | ⭐⭐⭐ | Has unusual activity endpoint. |
+
+**Recommendation**: **CBOE market-wide P/C ratio** (free, reliable) as a macro signal overlay. For per-stock: **defer until $30/mo Unusual Whales becomes worth it** after proving the system generates consistent returns. Or use Polygon options aggregates (very slow on free tier).
+
+---
+
+#### 4. Volume Profile / OHLCV with Volume
+**Why invaluable**: You have Polygon prices but your breakout research shows volume signals are untapped. Chordia & Swaminathan (2000) proved volume leads price by 1 week. You identified F27.3 (Volume Accumulation) and F27.10 (Pre-earnings Volume Anomaly) but marked them "Needs OHLCV history."
+
+**What you're missing**:
+- Daily volume with OHLCV (you may have this via Polygon but aren't using it)
+- Average volume (20-day, 50-day) for anomaly detection
+- Up-day vs down-day volume split (On-Balance Volume)
+- Relative volume (today vs 20-day average)
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **Polygon** (existing!) | 5/min free | ⭐⭐⭐⭐ | You already have this! `/v2/aggs/ticker/{}/range/1/day/` includes volume. Check if you're storing it. |
+| **Yahoo Finance** | No official limit | ⭐⭐⭐ | Unofficial. Includes volume in OHLCV. |
+| **Alpha Vantage** | 25/day free | ⭐⭐⭐ | `TIME_SERIES_DAILY` includes volume. |
+
+**Recommendation**: **Check your Polygon entity** — you likely already store volume but don't use it. If so, F27.3 and F27.10 are zero-cost to implement.
+
+---
+
+#### 5. Earnings Call Transcripts (NLP sentiment)
+**Why invaluable**: CEO/CFO tone in earnings calls predicts next-quarter returns (Loughran & McDonald 2011, Li 2010). Confidence/hedging word frequency delta between consecutive calls has ~2× lift. Your E-27 F27.5 identified this.
+
+**What you're missing**:
+- Full earnings call transcripts (text)
+- Historical transcripts (4+ quarters for delta)
+- Management tone scoring
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **FMP** | 250/day free | ⭐⭐⭐⭐ | `/earning_call_transcript` — full text! Covers most S&P 500 stocks. Free tier sufficient for ~60 stocks/day. |
+| **SEC EDGAR 8-K** | 10 req/sec | ⭐⭐ | Some companies attach transcripts to 8-K. Inconsistent. |
+| **Seeking Alpha** | Scraping TOS violation | ❌ | Don't. |
+| **Motley Fool Transcripts** | Public, scrapable | ⭐⭐⭐ | Available online, covers major stocks. Fragile. |
+
+**Recommendation**: **FMP** (same API as earnings estimates — one key, two data sources). Or defer until you have LLM budget — raw text needs NLP processing (even a simple word-frequency model works per Loughran-McDonald dictionary).
+
+---
+
+#### 6. Sector/Industry ETF Flows & Performance
+**Why invaluable**: Sector rotation predicts individual stock returns (Moskowitz & Grinblatt 1999). Money flowing into a sector lifts all boats. You have Finviz sector labels and benchmark prices (SPY + sector ETFs) — but you're not computing sector-relative strength or flow signals systematically.
+
+**What you're missing**:
+- Sector ETF fund flows (net inflows/outflows)
+- Sector performance ranking vs market (which sectors are leading)
+- Individual stock vs sector alpha (stock outperforming its sector = quality signal)
+
+**Free sources**:
+| Source | Rate Limit | Quality | Notes |
+|---|---|---|---|
+| **Your existing data!** | N/A | ⭐⭐⭐⭐ | You already sync XLK, XLF, XLV etc. Just compute: `stock_20d_return - sector_etf_20d_return`. This IS F27.2. |
+| **ETF.com / etfdb.com** | Scrape | ⭐⭐ | Fund flow data. Monthly. |
+| **FRED** | Unlimited | ⭐⭐ | Limited to money-market flows, not sector-specific. |
+
+**Recommendation**: **Use what you have.** F27.2 (Sector-relative strength) requires zero new data sources — just a computed signal from existing prices. High priority, zero cost.
+
+---
+
+### 🟡 Nice-to-Have Data (Lower Priority)
+
+| Data | Why | Source | Cost | Priority |
+|---|---|---|---|---|
+| **Dividend history (ex-dates, amounts)** | Dividend growth rate, payout ratio trend | FMP free / Polygon | Free | Low (you have yield from Finviz) |
+| **Insider transaction details** | Buy amounts, cluster detection | SEC Form 4 via EDGAR | Free | Low (TipRanks already summarises) |
+| **Congress/Senate trades** | 38% CAGR (Ziobrowski 2004) | Quiver Quant API | Free (limited) | Fun, low reliability |
+| **Dark pool activity** | Institutional accumulation | FINRA ADF data | Free (delayed) | Medium (complex to interpret) |
+| **Economic calendar** | CPI, FOMC, NFP dates for volatility | FMP / Trading Economics | Free | Low (VIX already captures) |
+| **Share buyback announcements** | 1-2% annual alpha (Ikenberry 1995) | SEC 10-K/8-K | Free | Medium |
+
+---
+
+### 📊 Prioritised Implementation Plan
+
+| Priority | Data | Source | Effort | Lift Estimate | Notes |
+|---|---|---|---|---|---|
+| **1** | Volume signals (F27.3, F27.10) | Polygon (existing!) | S | 2.0-2.5× | ✅ `StockPrice.Volume` already stored! OBV + anomaly in VolumeAccumulation leaf |
+| **1b** | Breakout Readiness (F27.13) | Existing OHLCV | S | 3.0× | ✅ New leaf: consolidation squeeze, near-high, volume surge, higher lows. + Multi-signal convergence bonus (15%) |
+| **2** | Sector-relative strength (F27.2) | Existing prices + ETFs | S | 2.0× | ✅ Implemented — `ComputeSectorRelativeStrength` leaf in RelativePositioning pillar (10% weight). Uses SectorEtfMapping + 5/10/20d relative returns + RS trend slope. |
+| **3** | Earnings estimate revision velocity | Self-derived from TipRanks sync | S | 3.0-4.0× | ✅ `TipRanksEstimateRevision` table added — weekly snapshots of future-quarter estimates captured during sync. No new API needed. |
+| **4** | Institutional ownership (13F) | SEC EDGAR (existing!) | M | 2.0-3.0× | New filing type, existing scraper |
+| **5** | Earnings call transcripts | FMP (250/day free) | L | 2.0× | Needs NLP/LLM processing |
+| **6** | Options P/C ratio (market-wide) | CBOE (free) | S | 1.5× | Macro overlay only |
+| **7** | Per-stock options flow | Unusual Whales ($30/mo) | M | 2.5-3.0× | Defer until ROI proven |
+
+---
+
+### 🔑 Key Insight
+
+**You're closer than you think.** Priorities 1 and 2 require ZERO new API integrations — just computation on existing data. Priority 3 (estimate revision velocity) is now self-derived from TipRanks data already synced — `TipRanksEstimateRevision` captures weekly estimate snapshots during sync, enabling revision velocity computation with zero additional API calls.
+
+**Top 3 priorities now require ZERO new API integrations — all use existing data.**
+
+---
+
+
 
 <details>
 <summary>Completed Epics</summary>

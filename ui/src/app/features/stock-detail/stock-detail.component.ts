@@ -43,6 +43,7 @@ import { AnalystPtChartComponent } from '../../shared/components/analyst-pt-char
 import { AnalystRating, AnalystPtSeriesPoint, RatingHistoryPoint } from '../../core/models/stock-detail.model';
 import { RatingTrendChartComponent } from '../../shared/components/rating-trend-chart/rating-trend-chart.component';
 import { MiniTrendChartComponent, MiniTrendInput } from '../../shared/components/mini-trend-chart/mini-trend-chart.component';
+import { MiniBarChartComponent } from '../../shared/components/mini-bar-chart/mini-bar-chart.component';
 
 @Component({
   selector: 'bm-stock-detail',
@@ -63,6 +64,7 @@ import { MiniTrendChartComponent, MiniTrendInput } from '../../shared/components
     AnalystPtChartComponent,
     RatingTrendChartComponent,
     MiniTrendChartComponent,
+    MiniBarChartComponent,
     MatExpansionModule,
   ],
   templateUrl: './stock-detail.component.html',
@@ -282,6 +284,121 @@ export class StockDetailComponent implements OnInit {
   /** Trailing P/E ratio. */
   readonly peRatio = computed<number | null>(() => this.stock()?.latestTipRanks?.pe ?? null);
 
+  /** P/E color class based on valuation zone. */
+  readonly peClass = computed(() => {
+    const pe = this.peRatio();
+    if (pe == null) return '';
+    if (pe < 0) return 'negative';
+    if (pe <= 15) return 'positive';        // cheap
+    if (pe <= 25) return '';                  // fair
+    return 'negative';                        // expensive
+  });
+
+  /** Educational tooltip for P/E ratio. */
+  peTooltip(): string {
+    const pe = this.peRatio();
+    const sector = this.stock()?.sector ?? 'Unknown';
+    let base = `P/E Ratio (Price-to-Earnings)
+How much investors pay per $1 of earnings.
+Current: ${pe != null ? pe.toFixed(1) : 'N/A'}
+
+Benchmarks:
+• S&P 500 average: ~22
+• < 15 = Value/cheap (or low-growth)
+• 15–25 = Fair value
+• 25–40 = Growth premium
+• > 40 = High-growth or speculative
+• Negative = Company losing money`;
+    if (sector !== 'Unknown') {
+      base += `\n\nSector: ${sector}`;
+      // Provide rough sector P/E ranges
+      const sectorHint = this.sectorPeHint(sector);
+      if (sectorHint) base += `\nTypical ${sector} P/E: ${sectorHint}`;
+    }
+    return base;
+  }
+
+  /** Educational tooltip for Revenue Growth. */
+  revGrowthTooltip(): string {
+    const rg = this.revenueGrowth();
+    const sector = this.stock()?.sector ?? 'Unknown';
+    let base = `Revenue Growth (Year-over-Year)
+How fast the company's sales are growing compared to last year.
+Current: ${rg != null ? (rg > 0 ? '+' : '') + rg.toFixed(1) + '%' : 'N/A'}
+
+Benchmarks:
+• > 25% = High-growth (SaaS, biotech)
+• 10–25% = Strong growth
+• 3–10% = Moderate/healthy
+• 0–3% = Stagnant
+• < 0% = Declining (red flag unless turnaround)
+
+Higher growth justifies higher P/E. A stock with 30% growth at 40× P/E may be cheaper than 5% growth at 20× P/E (PEG ratio logic).`;
+    if (sector !== 'Unknown') {
+      base += `\n\nSector: ${sector}`;
+    }
+    return base;
+  }
+
+  /** Rough sector P/E ranges for context. */
+  private sectorPeHint(sector: string): string | null {
+    const hints: Record<string, string> = {
+      'Technology': '25–40 (growth premium)',
+      'Healthcare': '20–35 (R&D intensive)',
+      'Financial Services': '10–18 (capital-heavy)',
+      'Consumer Cyclical': '15–25 (economic sensitive)',
+      'Consumer Defensive': '18–25 (stable, low-growth)',
+      'Industrials': '18–25 (cyclical)',
+      'Energy': '8–15 (commodity-driven)',
+      'Utilities': '15–20 (regulated, dividend)',
+      'Real Estate': '30–50 (FFO-based, P/E misleading)',
+      'Communication Services': '18–30 (mixed media/tech)',
+      'Basic Materials': '10–20 (commodity-driven)',
+    };
+    return hints[sector] ?? null;
+  }
+
+  /** Sector average P/E for chart reference line. */
+  readonly sectorAvgPe = computed<number | null>(() => {
+    const sector = this.stock()?.sector;
+    if (!sector) return null;
+    const avgs: Record<string, number> = {
+      'Technology': 30,
+      'Healthcare': 25,
+      'Financial Services': 14,
+      'Consumer Cyclical': 20,
+      'Consumer Defensive': 22,
+      'Industrials': 21,
+      'Energy': 12,
+      'Utilities': 17,
+      'Real Estate': 38,
+      'Communication Services': 22,
+      'Basic Materials': 15,
+    };
+    return avgs[sector] ?? null;
+  });
+
+  /** Short sector name for chart label. */
+  readonly sectorShortLabel = computed<string | null>(() => {
+    const sector = this.stock()?.sector;
+    if (!sector || sector === 'Unknown') return null;
+    const shorts: Record<string, string> = {
+      'Technology': 'Tech',
+      'Healthcare': 'Health',
+      'Financial Services': 'Fin',
+      'Consumer Cyclical': 'Cons.Cyc',
+      'Consumer Defensive': 'Cons.Def',
+      'Industrials': 'Ind',
+      'Energy': 'Energy',
+      'Utilities': 'Util',
+      'Real Estate': 'REIT',
+      'Communication Services': 'Comm',
+      'Basic Materials': 'Mats',
+    };
+    return shorts[sector] ?? sector.slice(0, 4);
+  });
+
+
   /** Data freshness: hours since most recent data date across all providers. */
   readonly dataAgeHours = computed<number | null>(() => {
     const s = this.stock();
@@ -353,6 +470,12 @@ export class StockDetailComponent implements OnInit {
   readonly zacksRankHistory     = computed<RatingHistoryPoint[]>(() => this.stock()?.zacksRankHistory ?? []);
   readonly smartScoreHistory    = computed<RatingHistoryPoint[]>(() => this.stock()?.smartScoreHistory ?? []);
   readonly peHistory            = computed<RatingHistoryPoint[]>(() => this.stock()?.peHistory ?? []);
+  readonly peChartMax           = computed(() => {
+    const pts = this.peHistory().filter(p => p.value != null);
+    if (pts.length === 0) return 60;
+    const max = Math.max(...pts.map(p => p.value!));
+    return Math.max(30, Math.ceil(max / 10) * 10 + 10); // round up to next 10, min 30
+  });
   readonly shortInterestHistory = computed<RatingHistoryPoint[]>(() => this.stock()?.shortInterestHistory ?? []);
   readonly dividendYieldHistory = computed<RatingHistoryPoint[]>(() => this.stock()?.dividendYieldHistory ?? []);
   readonly aiScoreHistory       = computed(() => this.stock()?.aiScoreHistory ?? []);
@@ -509,6 +632,15 @@ export class StockDetailComponent implements OnInit {
   readonly metricPoints   = computed(() => this.narrativeItems().filter(i => i.category === 'metric'));
   readonly sellSignalPoints = computed(() => this.narrativeItems().filter(i => i.category === 'sell_signal'));
   readonly warningPoints  = computed(() => this.narrativeItems().filter(i => i.severity === 'negative'));
+
+  // ── Breakout Signals ──────────────────────────────────────────────────────
+  readonly breakoutSignals = computed(() => {
+    const s = this.stock();
+    if (!s) return [];
+    return s.breakoutSignalDetails ?? [];
+  });
+
+  readonly breakoutActiveCount = computed(() => this.breakoutSignals().filter(s => s.active).length);
 
   /** Narrative items for a specific pillar. */
   narrativeForPillar(pillar: string): StockNarrativeItem[] {

@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { DecimalPipe, PercentPipe, DatePipe } from '@angular/common';
+import { DecimalPipe, DatePipe, SlicePipe } from '@angular/common';
 
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -25,7 +25,7 @@ import { SyncService } from '../../core/services/sync.service';
 import { ExchangeRateService, ExchangeRate } from '../../core/services/exchange-rate.service';
 import { MacroService } from '../../core/services/macro.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
-import { StockSummary, AnalystLeaderboardEntry, MlLeaderboardEntry, ConvictionPickResult, StockAnalystConviction, RankingMomentumEntry, ConvictionLeaderEntry } from '../../core/models/stock-summary.model';
+import { StockSummary, AnalystLeaderboardEntry, ConvictionPickResult, StockAnalystConviction, RankingMomentumEntry, ConvictionLeaderEntry } from '../../core/models/stock-summary.model';
 import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
@@ -36,13 +36,6 @@ interface SyncItem {
   label: string;
   description: string;
   icon: string;
-}
-
-interface CommandCard {
-  stock: StockSummary;
-  scoreBars: Array<{ label: string; color: string; value: number | null; maxValue?: number }>;
-  breakoutSignals: number;
-  breakoutTotal: number;
 }
 
 interface MatrixDot {
@@ -77,32 +70,6 @@ export interface MatrixAxis {
 
 function pillarScoreByName(s: StockSummary, name: string): number | null {
   return s.scores.fourPillar?.pillars?.find(p => p.name === name)?.score ?? null;
-}
-
-/** Computes breakout readiness from summary-level data (no detail API needed). */
-function computeBreakoutSignals(s: StockSummary): { active: number; total: number; signals: string[] } {
-  const signals: string[] = [];
-  const total = 6; // Available from summary data
-
-  // 1. Zacks Rank 1-2 (3.4× lift)
-  if (s.zacksRank != null && s.zacksRank <= 2) signals.push('Zacks ' + (s.zacksRank === 1 ? 'Strong Buy' : 'Buy'));
-
-  // 2. EPS Beat Streak ≥ 4 (2.2× lift)
-  if (s.epsBeatStreak != null && s.epsBeatStreak >= 4) signals.push(`${s.epsBeatStreak} EPS beats`);
-
-  // 3. Insider buying (2.3× lift)
-  if (s.scores.insiderBuyCount3M != null && s.scores.insiderBuyCount3M >= 2) signals.push(`${s.scores.insiderBuyCount3M} insider buys`);
-
-  // 4. SmartScore ≥ 8 (strong composite — proven monotonic predictor)
-  if (s.smartScore != null && s.smartScore >= 8) signals.push(`SmartScore ${s.smartScore}`);
-
-  // 5. Score accelerating (proxy for signal momentum convergence)
-  if (s.scoreVelocity7d != null && s.scoreVelocity7d > 3) signals.push('Score ↑ accelerating');
-
-  // 6. Dividend presence (4.0× lift for consistency)
-  if (s.dividendYield != null && s.dividendYield > 0) signals.push('Dividend payer');
-
-  return { active: signals.length, total, signals };
 }
 
 const MATRIX_AXES: MatrixAxis[] = [
@@ -196,7 +163,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
   selector: 'bm-dashboard',
   standalone: true,
   imports: [
-    DecimalPipe, PercentPipe, DatePipe,
+    DecimalPipe, DatePipe, SlicePipe,
     MatCardModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
@@ -262,10 +229,6 @@ export class DashboardComponent implements OnInit {
   readonly analystConvictionLoaded  = signal(false);
   readonly expandedConviction       = signal<Set<string>>(new Set());
 
-  readonly mlLeaderboard        = signal<MlLeaderboardEntry[]>([]);
-  readonly mlLeaderboardLoading = signal(false);
-  readonly mlLeaderboardLoaded  = signal(false);
-
   readonly rankingMomentum        = signal<RankingMomentumEntry[]>([]);
   readonly rankingMomentumLoading = signal(false);
   readonly rankingMomentumLoaded  = signal(false);
@@ -321,22 +284,62 @@ export class DashboardComponent implements OnInit {
   );
   readonly portfolioColumns  = ['sell', 'symbol', 'replacements', 'shares', 'avgBuy', 'costEur', 'valueEur', 'pnlUsd', 'pnlEur', 'fx', 'trend7d', 'trend30d'];
 
+  // ── Smart filters for Top Picks ───────────────────────────────────────────
+  readonly filterNotBrokenOut = signal(false);
+  readonly filterAccelerating = signal(false);
+  readonly filterTopPT = signal(false);
+  readonly filterNoPriceDrops = signal(false);
+  readonly filterTopSectors = signal(false);
+  readonly filterDiamonds = signal(false);
+
   // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
 
-  readonly top25 = computed(() =>
-    this.allStocks().slice(0, 25)
+  readonly top50 = computed(() =>
+    this.allStocks().slice(0, 100)
   );
 
-  readonly top50 = computed(() =>
-    this.mlLeaderboard()
-  );
+  readonly filteredTopPicks = computed(() => {
+    let list = this.top50();
+
+    if (this.filterNotBrokenOut()) {
+      list = list.filter(s => s.isNotBrokenOut);
+    }
+    if (this.filterAccelerating()) {
+      list = list.filter(s => s.isPriceAccelerating);
+    }
+    if (this.filterTopPT()) {
+      list = list.filter(s => s.hasStrongPT);
+    }
+    if (this.filterNoPriceDrops()) {
+      list = list.filter(s => s.hasNoPriceDrops);
+    }
+    if (this.filterTopSectors()) {
+      // Top 3 sectors by highest 28-day sector ETF return
+      const sectorReturns = new Map<string, number>();
+      for (const s of this.allStocks()) {
+        if (s.sectorReturn28d != null && !sectorReturns.has(s.sector)) {
+          sectorReturns.set(s.sector, s.sectorReturn28d);
+        }
+      }
+      const topSectors = [...sectorReturns.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(e => e[0]);
+      list = list.filter(s => topSectors.includes(s.sector));
+    }
+    if (this.filterDiamonds()) {
+      list = list.filter(s => s.scores.investmentProfile.isDiamond);
+    }
+
+    return list;
+  });
 
   readonly diamonds = computed(() =>
     this.allStocks()
       .filter(r => r.scores.investmentProfile.isDiamond)
       .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
                     - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
-      .slice(0, 25)
+      .slice(0, 50)
   );
 
   readonly catalystPlays = computed(() =>
@@ -344,7 +347,7 @@ export class DashboardComponent implements OnInit {
       .filter(r => r.scores.investmentProfile.isMediumTermBuy && !r.scores.investmentProfile.isDiamond)
       .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
                     - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
-      .slice(0, 25)
+      .slice(0, 50)
   );
 
   readonly compounders = computed(() =>
@@ -352,7 +355,7 @@ export class DashboardComponent implements OnInit {
       .filter(r => r.scores.investmentProfile.isLongTermBuy && !r.scores.investmentProfile.isDiamond)
       .sort((a, b) => (b.scores.foundationScore ?? b.scores.overallScore ?? -1)
                     - (a.scores.foundationScore ?? a.scores.overallScore ?? -1))
-      .slice(0, 25)
+      .slice(0, 50)
   );
 
   readonly quickWins = computed(() =>
@@ -360,39 +363,18 @@ export class DashboardComponent implements OnInit {
       .filter(r => r.scores.investmentProfile.isQuickWin && !r.scores.investmentProfile.isDiamond)
       .sort((a, b) => (b.scores.opportunityScore ?? b.scores.overallScore ?? -1)
                     - (a.scores.opportunityScore ?? a.scores.overallScore ?? -1))
-      .slice(0, 25)
+      .slice(0, 50)
   );
 
   readonly breakoutLeaders = computed(() =>
     this.allStocks()
-      .map(s => ({ stock: s, ...computeBreakoutSignals(s) }))
-      .filter(r => r.active >= 3)
+      .filter(s => s.breakoutSignalCount != null && s.breakoutSignalCount >= 3)
+      .map(s => ({ stock: s, active: s.breakoutSignalCount!, total: 6, signals: s.breakoutSignals }))
       .sort((a, b) => b.active - a.active || (b.stock.scores.overallScore ?? 0) - (a.stock.scores.overallScore ?? 0))
-      .slice(0, 25)
+      .slice(0, 50)
   );
 
-  readonly bestPick = computed(() => this.top25()[0] ?? null);
-
-  readonly commandCards = computed<CommandCard[]>(() =>
-    this.allStocks().slice(0, 24).map(s => {
-      const fp = s.scores.fourPillar;
-      const pillarBars = (fp?.pillars ?? []).map((p, i) => ({
-        label: p.label.substring(0, 2).toUpperCase(),
-        color: ['#69f0ae', '#ffd740', '#ce93d8', '#ff8a65'][i % 4],
-        value: p.score,
-      }));
-      const breakout = computeBreakoutSignals(s);
-      return {
-        stock: s,
-        scoreBars: [
-          ...pillarBars,
-          { label: 'CV',  color: '#80deea', value: fp?.convictionScore  ?? null, maxValue: 120 },
-        ],
-        breakoutSignals: breakout.active,
-        breakoutTotal: breakout.total,
-      };
-    })
-  );
+  readonly bestPick = computed(() => this.top50()[0] ?? null);
 
   readonly matrixDots = computed<MatrixDot[]>(() => {
     const plotW = 630, plotH = 340, L = 50, T = 20;
@@ -431,17 +413,12 @@ export class DashboardComponent implements OnInit {
           r = 4;
         }
 
-        // Suggestion 3: short-interest ring
+        // Suggestion 3: short-interest ring (pre-classified by backend)
         const si = s.scores.shortInterestPercent != null ? Number(s.scores.shortInterestPercent) : null;
-        const shortRing: MatrixDot['shortRing'] =
-          si == null       ? null :
-          si > 0.20        ? 'high' :
-          si > 0.10        ? 'mid'  : null;
+        const shortRing: MatrixDot['shortRing'] = s.shortInterestLevel as MatrixDot['shortRing'];
 
-        // Suggestion 6: insider badge
-        const insiderBadge =
-          (s.scores.insiderBuyCount3M ?? 0) > 2 &&
-          (s.scores.insiderSellCount3M ?? 0) === 0;
+        // Suggestion 6: insider badge (pre-classified by backend)
+        const insiderBadge = s.isInsiderAccumulating;
 
         // Suggestion 5: enriched tooltip
         const fp = s.scores.fourPillar;
@@ -479,9 +456,13 @@ export class DashboardComponent implements OnInit {
   ];
 
   readonly adviceClass = adviceClass;
+  readonly Math = Math;
 
   readonly recalcLoading = signal(false);
   readonly recalcMessage = signal<{ text: string; isError: boolean } | null>(null);
+
+  readonly compactLoading = signal(false);
+  readonly compactMessage = signal<{ text: string; isError: boolean } | null>(null);
 
   constructor() {
     effect(() => {
@@ -506,7 +487,6 @@ export class DashboardComponent implements OnInit {
     this.loadRateThenPortfolio();
     this.loadMacro();
     this.loadStats();
-    this.loadAnalystConviction();
     this.loadConvictionPick();
   }
 
@@ -619,8 +599,31 @@ export class DashboardComponent implements OnInit {
     const max = Math.max(...closes);
     const range = max - min || 1;
     return prices.map((p, i) =>
-      `${(i / (prices.length - 1)) * 200},${38 - ((p.close - min) / range) * 36}`
+      `${(i / (prices.length - 1)) * 200},${48 - ((p.close - min) / range) * 44}`
     ).join(' ');
+  }
+
+  sparklineMin(prices: { close: number }[]): number {
+    return Math.min(...prices.map(p => p.close));
+  }
+
+  sparklineMax(prices: { close: number }[]): number {
+    return Math.max(...prices.map(p => p.close));
+  }
+
+  getTopPtY(c: StockAnalystConviction): { y: number; pt: number } | null {
+    if (!c.analysts.length) return null;
+    const topAnalyst = c.analysts[0];
+    const latestWithPt = topAnalyst.iterations.find(i => i.priceTarget != null);
+    if (!latestWithPt?.priceTarget || c.priceHistory.length < 2) return null;
+
+    const pt = latestWithPt.priceTarget;
+    const closes = c.priceHistory.map(p => p.close);
+    const min = Math.min(...closes);
+    const max = Math.max(...closes, pt);
+    const range = max - min || 1;
+    const y = 48 - ((pt - min) / range) * 44;
+    return { y, pt };
   }
 
   toggleAnalyst(name: string): void {
@@ -719,22 +722,26 @@ export class DashboardComponent implements OnInit {
     let from: string;
     let to = today.toISOString().slice(0, 10);
 
-    if (period === 'week') {
-      const dow = today.getDay();
+    // Always align 'from' to a Monday (backend scores Mondays)
+    const toMonday = (d: Date): Date => {
+      const dow = d.getDay();
       const daysBack = dow === 0 ? 6 : dow - 1;
-      const monday = new Date(today);
-      monday.setDate(today.getDate() - daysBack);
-      from = monday.toISOString().slice(0, 10);
+      d.setDate(d.getDate() - daysBack);
+      return d;
+    };
+
+    if (period === 'week') {
+      from = toMonday(new Date(today)).toISOString().slice(0, 10);
     } else if (period === 'month') {
-      const month = new Date(today);
-      month.setDate(today.getDate() - 30);
-      from = month.toISOString().slice(0, 10);
+      const d = new Date(today);
+      d.setDate(today.getDate() - 30);
+      from = toMonday(d).toISOString().slice(0, 10);
     } else if (period === 'quarter') {
-      const quarter = new Date(today);
-      quarter.setDate(today.getDate() - 90);
-      from = quarter.toISOString().slice(0, 10);
+      const d = new Date(today);
+      d.setDate(today.getDate() - 90);
+      from = toMonday(d).toISOString().slice(0, 10);
     } else {
-      from = '2025-01-01';
+      from = '2024-12-30'; // First Monday aligned date
     }
 
     this.recalcLoading.set(true);
@@ -751,6 +758,42 @@ export class DashboardComponent implements OnInit {
           this.recalcMessage.set({ text: 'Recalculation failed — check API logs.', isError: true });
         },
       });
+  }
+
+  compact(scope: 'week' | 'all'): void {
+    this.compactLoading.set(true);
+    this.compactMessage.set(null);
+    const obs = scope === 'all'
+      ? this.syncSvc.compactAllSnapshots()
+      : this.syncSvc.compactSnapshots();
+    obs.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.compactMessage.set({ text: `Compact (${scope}) running…`, isError: false });
+          this.syncStateSvc.poll();
+          this.watchCompactProgress(scope === 'all' ? 'compact-snapshots-all' : 'compact-snapshots');
+        },
+        error: () => {
+          this.compactLoading.set(false);
+          this.compactMessage.set({ text: 'Compact failed — check API logs.', isError: true });
+        },
+      });
+  }
+
+  private watchCompactProgress(key: string): void {
+    const check = setInterval(() => {
+      const s = this.syncStateSvc.state()[key];
+      if (!s) return;
+      if (s.isRunning) {
+        const pct = s.total > 0 ? Math.round((s.completed / s.total) * 100) : 0;
+        this.compactMessage.set({ text: `Running… ${s.completed}/${s.total} (${pct}%)`, isError: false });
+      } else {
+        this.compactLoading.set(false);
+        const isErr = s.message?.toLowerCase().startsWith('error') ?? false;
+        this.compactMessage.set({ text: s.message ?? 'Completed', isError: isErr });
+        clearInterval(check);
+      }
+    }, 1500);
   }
 
   loadMacro(): void {
@@ -856,15 +899,14 @@ export class DashboardComponent implements OnInit {
   }
 
   onTabChange(index: number): void {
-    if (index === 3 && !this.rankingMomentumLoaded()) {
+    if (index === 1 && !this.analystConvictionLoaded()) {
+      this.loadAnalystConviction();
+    }
+    if (index === 2 && !this.rankingMomentumLoaded()) {
       this.rankingMomentumLoaded.set(true);
       this.loadRankingMomentum();
     }
-    if (index === 4 && !this.mlLeaderboardLoaded()) {
-      this.mlLeaderboardLoaded.set(true);
-      this.loadMlLeaderboard();
-    }
-    if (index === 5 && !this.convictionLeadersLoaded()) {
+    if (index === 3 && !this.convictionLeadersLoaded()) {
       this.convictionLeadersLoaded.set(true);
       this.loadConvictionLeaders();
     }
@@ -872,16 +914,6 @@ export class DashboardComponent implements OnInit {
 
   onDotEnter(dot: MatrixDot): void { this.hoveredDot.set(dot); }
   onDotLeave(): void { this.hoveredDot.set(null); }
-
-  private loadMlLeaderboard(): void {
-    this.mlLeaderboardLoading.set(true);
-    this.svc.getMlLeaderboard(50)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: data => { this.mlLeaderboard.set(data); this.mlLeaderboardLoading.set(false); },
-        error: ()  => { this.mlLeaderboardLoading.set(false); },
-      });
-  }
 
   navigate(symbol: string, event?: MouseEvent): void {
     if (event && (event.ctrlKey || event.metaKey)) {

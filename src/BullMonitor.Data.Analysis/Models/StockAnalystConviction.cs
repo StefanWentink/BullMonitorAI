@@ -1,9 +1,10 @@
 namespace BullMonitor.Data.Analysis.Models;
 
 /// <summary>
-/// Per-stock aggregation of recent analyst conviction signals from qualifying analysts
-/// (SuccessRate ≥ 60%, AvgReturn ≥ 30%). Scored using a 4-week exponential-decay window
-/// with sub-scores for price target upside, recommendation quality, and rating shifts.
+/// Per-stock aggregation of recent high-quality analyst signals.
+/// Triggered by analysts with quality &gt; 85 who recently (14 days) issued an
+/// Upgrade to Buy, Reiterated with PT raise, or Initiated coverage with Buy.
+/// Grouped per company with all other recent analysts shown for context.
 /// </summary>
 public sealed record StockAnalystConviction
 {

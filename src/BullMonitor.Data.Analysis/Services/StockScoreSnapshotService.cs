@@ -70,6 +70,32 @@ internal sealed class StockScoreSnapshotService(
             current = current.AddDays(7);
         }
 
+        // Always score "today" as the latest snapshot — this ensures the dashboard
+        // reads fresh scores even if there's a stale mid-week snapshot from a prior run.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        if (today > from.ToDayOfWeek(DayOfWeek.Monday))
+        {
+            // Score today (overwrite any existing stale snapshot for this date)
+            var todayCount = await SnapshotDateAsync(today, overwrite: true, cancellationToken);
+            rows.Add(todayCount);
+            completed++;
+            progress?.Report((completed, totalWeeks + 1));
+            Logger.LogDebug("Backfill latest (today) {Date}: {Count} stocks", today, todayCount);
+        }
+
+        // Always ensure the most recent snapshot date is recalculated with fresh data.
+        // This handles the case where a mid-week snapshot exists but wasn't touched by
+        // the Monday-based iteration above (e.g., Friday snapshot from a prior sync run).
+        var today2 = DateOnly.FromDateTime(DateTime.UtcNow);
+        var lastMondayFinal = today2.ToDayOfWeek(DayOfWeek.Monday);
+        if (today2 != lastMondayFinal && today2 > end)
+        {
+            // end was in the past but today is after it — score today too
+            var todayCount = await SnapshotDateAsync(today2, overwrite: true, cancellationToken);
+            rows.Add(todayCount);
+            Logger.LogDebug("Backfill catch-up today {Date}: {Count} stocks", today2, todayCount);
+        }
+
         Logger.LogInformation(
             "Score backfill complete: {Weeks} weeks, {Total} rows {Action}",
             rows.Count, rows.Sum(), overwrite ? "upserted" : "inserted (new only)");

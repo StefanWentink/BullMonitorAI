@@ -5,11 +5,11 @@
   <!-- Y-grid + zero line -->
   <line [attr.x1]="52" [attr.x2]="svgWidth - 8"
         [attr.y1]="chartData().zeroY" [attr.y2]="chartData().zeroY"
-        stroke="#9e9e9e" stroke-width="1.5" />
+        stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
 
   @for (g of chartData().gridLines; track g.y) {
     <line [attr.x1]="52" [attr.x2]="svgWidth - 8" [attr.y1]="g.y" [attr.y2]="g.y"
-          stroke="#e0e0e0" stroke-width="1" stroke-dasharray="3,3" />
+          stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3,3" />
     <text [attr.x]="48" [attr.y]="g.y + 4" text-anchor="end" class="axis-label">{{ g.label }}</text>
   }
 

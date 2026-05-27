@@ -23,6 +23,7 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<TipRanksAnalystRating> TipRanksAnalystRatings => Set<TipRanksAnalystRating>();
     public DbSet<TipRanksConsensusSnapshot> TipRanksConsensusSnapshots => Set<TipRanksConsensusSnapshot>();
     public DbSet<TipRanksEarningsRecord> TipRanksEarningsRecords => Set<TipRanksEarningsRecord>();
+    public DbSet<TipRanksEstimateRevision> TipRanksEstimateRevisions => Set<TipRanksEstimateRevision>();
     public DbSet<TipRanksInsiderTransaction> TipRanksInsiderTransactions => Set<TipRanksInsiderTransaction>();
     public DbSet<TipRanksInsiderMonthlySummary> TipRanksInsiderMonthlySummaries => Set<TipRanksInsiderMonthlySummary>();
     public DbSet<TipRanksKpi> TipRanksKpis => Set<TipRanksKpi>();
@@ -40,6 +41,7 @@ internal class BullMonitorDbContext(DbContextOptions<BullMonitorDbContext> optio
     public DbSet<FinraThresholdList> FinraThresholdLists => Set<FinraThresholdList>();
     public DbSet<EdgarFundamental> EdgarFundamentals => Set<EdgarFundamental>();
     public DbSet<FinvizSnapshot> FinvizSnapshots => Set<FinvizSnapshot>();
+    public DbSet<PositionThesisSnapshot> PositionThesisSnapshots => Set<PositionThesisSnapshot>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

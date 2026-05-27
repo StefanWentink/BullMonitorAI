@@ -43,8 +43,14 @@ public class StockDetailResult
     /// <summary>Zacks proprietary rank: 1 = Strong Buy … 5 = Strong Sell.</summary>
     public byte? ZacksRank { get; init; }
 
+    /// <summary>Previous Zacks rank (from prior weekly snapshot).</summary>
+    public byte? ZacksRankPrior { get; init; }
+
     /// <summary>TipRanks SmartScore: 1–10, higher is better.</summary>
     public int? SmartScore { get; init; }
+
+    /// <summary>Previous SmartScore (from prior weekly snapshot).</summary>
+    public int? SmartScorePrior { get; init; }
 
     /// <summary>Annual dividend yield (Zacks preferred, TipRanks Yield as fallback).</summary>
     public decimal? DividendYield { get; init; }
@@ -201,4 +207,15 @@ public class StockDetailResult
     /// Ordered by stage then compound name.
     /// </summary>
     public IReadOnlyList<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
+
+    // ── Breakout signals ───────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Breakout readiness signals with current value and activation threshold.
+    /// Based on empirically validated indicators (2.2–4.5× lift in backtest).
+    /// </summary>
+    public IReadOnlyList<BreakoutSignalDetail> BreakoutSignalDetails { get; init; } = [];
 }
+
+/// <summary>Single breakout signal with its current state, value, and threshold for display.</summary>
+public record BreakoutSignalDetail(string Name, bool Active, string Value, string Threshold);

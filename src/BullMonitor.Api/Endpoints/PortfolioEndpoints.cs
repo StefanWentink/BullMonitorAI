@@ -48,6 +48,10 @@ internal static class PortfolioEndpoints
         group.MapGet("/switch-opportunities", GetProactiveSwitchOpportunitiesAsync)
             .WithName("GetProactiveSwitchOpportunities")
             .WithSummary("Proactive scan: for every held position, the top upgrade candidates from the top 500 ranked stocks.");
+
+        group.MapGet("/thesis-alerts", GetThesisAlertsAsync)
+            .WithName("GetThesisAlerts")
+            .WithSummary("F27.6 — Thesis degradation alerts: positions where the original buy thesis has weakened.");
     }
 
     private static async Task<IResult> GetPositionHealthAsync(
@@ -95,6 +99,14 @@ internal static class PortfolioEndpoints
     {
         var results = await portfolioService.GetProactiveSwitchOpportunitiesAsync(cancellationToken);
         return Results.Ok(results);
+    }
+
+    private static async Task<IResult> GetThesisAlertsAsync(
+        IThesisTrackerService thesisTracker,
+        CancellationToken cancellationToken)
+    {
+        var alerts = await thesisTracker.EvaluateAllAsync(cancellationToken);
+        return Results.Ok(alerts);
     }
 
     private static async Task<IResult> GetPortfolioSummaryAsync(
@@ -188,6 +200,7 @@ internal static class PortfolioEndpoints
         IEntityQueryService<Stock> stockQuery,
         IEntityRepositoryService<StockTransaction> transactionRepo,
         IStockScoreHistoryQueryService scoreHistoryQuery,
+        IThesisTrackerService thesisTracker,
         CancellationToken cancellationToken)
     {
         var stockCommand = new QueryCommand<Stock>();
@@ -233,6 +246,25 @@ internal static class PortfolioEndpoints
         var created = await transactionRepo.Insert(entity, cancellationToken);
         var totalUsd = created.Quantity * created.PricePerShare;
         var totalEur = created.UsdEurRate.HasValue ? totalUsd * created.UsdEurRate.Value : (decimal?)null;
+
+        // F27.6 — Capture thesis on buy; close thesis on sell
+        var thesisDate = DateOnly.FromDateTime(created.TransactionDate);
+        if (created.Quantity > 0)
+        {
+            _ = Task.Run(async () =>
+            {
+                try { await thesisTracker.CaptureThesisAsync(stockId, created.PricePerShare, thesisDate, CancellationToken.None); }
+                catch { /* best-effort — don't fail the transaction */ }
+            });
+        }
+        else
+        {
+            _ = Task.Run(async () =>
+            {
+                try { await thesisTracker.CloseThesisAsync(stockId, thesisDate, CancellationToken.None); }
+                catch { /* best-effort */ }
+            });
+        }
 
         return Results.Created($"/api/portfolio/by-id/{stockId}", new
         {

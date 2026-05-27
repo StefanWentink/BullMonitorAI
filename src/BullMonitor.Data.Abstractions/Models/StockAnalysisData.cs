@@ -171,6 +171,19 @@ public record StockAnalysisData
     public EdgarMetrics? EdgarMetrics { get; init; }
 
     /// <summary>
+    /// Sector ETF price history (last 30 days, ascending). Used for sector-relative strength calculation (F27.2).
+    /// Null when sector mapping is unavailable or ETF prices not synced.
+    /// </summary>
+    public IReadOnlyList<StockPrice>? SectorEtfPrices { get; set; }
+
+    /// <summary>
+    /// Average 5-day price return of sector peers (excluding this stock), normalised 0–100.
+    /// Populated by StockAnalysisService after loading all stocks in the universe.
+    /// Null when fewer than 3 sector peers exist. Used by F27.8 Peer Contagion.
+    /// </summary>
+    public double? SectorPeerMomentum { get; set; }
+
+    /// <summary>
     /// Drug pipeline entries from TipRanks.  Populated only for single-stock detail queries
     /// (not in ranking/batch queries).  Empty list for non-healthcare stocks.
     /// </summary>
@@ -200,5 +213,14 @@ public record StockAnalysisData
 
     /// <summary>Last 90 days of blogger posts, most-recent-first.</summary>
     public IReadOnlyList<TipRanksBloggerPost> BloggerPosts { get; init; } = [];
+
+    // ── Macro context (F27.4) ────────────────────────────────────────────────
+
+    /// <summary>
+    /// Macro regime multiplier (0.85–1.15) pre-computed from FRED indicators (yield curve, VIX, fed funds).
+    /// Applied as a gate multiplier in the scoring engine. 1.0 = neutral market conditions.
+    /// Null when macro data is unavailable (falls back to 1.0).
+    /// </summary>
+    public double? MacroRegimeMultiplier { get; set; }
 }
 

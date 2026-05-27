@@ -10,7 +10,7 @@ interface WeekBar {
   x: number; w: number;
   strongBuyH: number; buyH: number; holdH: number; sellH: number; strongSellH: number;
   strongBuyY: number; buyY: number; holdY: number; sellY: number; strongSellY: number;
-  total: number; label: string;
+  total: number; label: string; weekLabel: string;
   strongBuyCount: number; buyCount: number; holdCount: number; sellCount: number; strongSellCount: number;
 }
 
@@ -56,8 +56,9 @@ export class AnalystConsensusChartComponent {
 
       const date = new Date(p.weekStart);
       const label = date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+      const weekLabel = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      return { x: cx - bw / 2, w: bw, strongBuyH, buyH, holdH, sellH, strongSellH, strongBuyY, buyY, holdY, sellY, strongSellY, total, label, strongBuyCount: p.strongBuyCount, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount, strongSellCount: p.strongSellCount };
+      return { x: cx - bw / 2, w: bw, strongBuyH, buyH, holdH, sellH, strongSellH, strongBuyY, buyY, holdY, sellY, strongSellY, total, label, weekLabel, strongBuyCount: p.strongBuyCount, buyCount: p.buyCount, holdCount: p.holdCount, sellCount: p.sellCount, strongSellCount: p.strongSellCount };
     });
   });
 

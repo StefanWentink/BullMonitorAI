@@ -56,6 +56,7 @@ app.UseCors();
 app.MapDefaultEndpoints();
 
 app.MapAnalysisEndpoints();
+app.MapTrackRecordEndpoints();
 app.MapStockEndpoints();
 app.MapPortfolioEndpoints();
 app.MapReferenceEndpoints();

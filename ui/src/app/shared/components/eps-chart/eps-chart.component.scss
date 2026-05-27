@@ -9,21 +9,19 @@
 }
 
 .grid-line {
-  stroke: var(--mat-sys-outline-variant, #ccc);
+  stroke: rgba(255, 255, 255, 0.08);
   stroke-width: 1;
   stroke-dasharray: 3 3;
-  opacity: 0.5;
 }
 
 .zero-line {
-  stroke: var(--mat-sys-outline, #888);
+  stroke: rgba(255, 255, 255, 0.2);
   stroke-width: 1.5;
-  opacity: 0.8;
 }
 
 .axis-label {
   font-size: 10px;
-  fill: var(--mat-sys-on-surface-variant, #666);
+  fill: #78909c;
   font-family: inherit;
 }
 

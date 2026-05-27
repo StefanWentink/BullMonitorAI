@@ -374,6 +374,15 @@ export interface StockDetail {
   narrative: StockNarrativeItem[];
   /** Drug pipeline entries from TipRanks. Non-empty only for healthcare/biotech stocks. */
   drugPipeline: DrugPipelineEntry[];
+  /** Breakout readiness signals with current value and threshold from backend. */
+  breakoutSignalDetails: BreakoutSignalDetail[];
+}
+
+export interface BreakoutSignalDetail {
+  name: string;
+  active: boolean;
+  value: string;
+  threshold: string;
 }
 
 export interface ConsensusHistoryPoint {

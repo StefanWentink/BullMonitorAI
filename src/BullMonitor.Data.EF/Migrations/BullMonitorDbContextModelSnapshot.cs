@@ -1328,6 +1328,46 @@ namespace BullMonitor.Data.EF.Migrations
                     b.ToTable("TipRanksEarningsRecords", (string)null);
                 });
 
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksEstimateRevision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("EpsEstimate")
+                        .HasColumnType("float");
+
+                    b.Property<int>("FiscalQuarter")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FiscalYear")
+                        .HasColumnType("int");
+
+                    b.Property<double?>("RevenueEstimate")
+                        .HasColumnType("float");
+
+                    b.Property<DateOnly>("SnapshotDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockId");
+
+                    b.HasIndex("StockId", "FiscalYear", "FiscalQuarter", "SnapshotDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TipRanksEstimateRevision_Unique");
+
+                    b.ToTable("TipRanksEstimateRevisions", (string)null);
+                });
+
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksHedgeFundActivity", b =>
                 {
                     b.Property<long>("Id")
@@ -2342,6 +2382,17 @@ namespace BullMonitor.Data.EF.Migrations
                 {
                     b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
                         .WithMany("EarningsRecords")
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.TipRanksEstimateRevision", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
                         .HasForeignKey("StockId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

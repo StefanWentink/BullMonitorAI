@@ -7,9 +7,9 @@
   max-height: 220px;
 }
 
-.bar-buy  { fill: #43a047; opacity: .85; }
-.bar-sell { fill: #e53935; opacity: .85; }
+.bar-buy  { fill: #66bb6a; opacity: .85; transition: opacity 0.2s; &:hover { opacity: 1; } }
+.bar-sell { fill: #ef5350; opacity: .85; transition: opacity 0.2s; &:hover { opacity: 1; } }
 
-.axis-label { font-size: 9px; fill: #888; }
-.x-label    { font-size: 9px; fill: #666; }
-.legend-label { font-size: 9px; fill: #555; }
+.axis-label   { font-size: 9px; fill: #78909c; }
+.x-label      { font-size: 9px; fill: #90a4ae; }
+.legend-label { font-size: 9px; fill: #b0bec5; }

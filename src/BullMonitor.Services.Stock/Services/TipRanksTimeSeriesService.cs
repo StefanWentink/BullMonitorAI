@@ -24,6 +24,8 @@ internal sealed class TipRanksTimeSeriesService(
     IEntityRepositoryService<TipRanksConsensusSnapshot> ConsensusRepo,
     IEntityQuery<TipRanksEarningsRecord> EarningsQuery,
     IEntityRepositoryService<TipRanksEarningsRecord> EarningsRepo,
+    IEntityQuery<TipRanksEstimateRevision> EstimateRevisionQuery,
+    IEntityRepositoryService<TipRanksEstimateRevision> EstimateRevisionRepo,
     IEntityQuery<TipRanksInsiderTransaction> InsiderQuery,
     IEntityRepositoryService<TipRanksInsiderTransaction> InsiderRepo,
     IEntityRepositoryService<TipRanksInsiderMonthlySummary> InsiderMonthlyRepo,
@@ -56,6 +58,7 @@ internal sealed class TipRanksTimeSeriesService(
         var analystTask = PrepareAnalystRatings(data.RatingEvents, stockId, watermarks.AnalystRatingMaxDate, cancellationToken);
         var consensusTask = PrepareConsensusSnapshots(data.ConsensusHistory, stockId, watermarks.ConsensusMaxDate, cancellationToken);
         var earningsTask = PrepareEarnings(data.EarningsCalendar, stockId, watermarks.EarningsMaxDate, cancellationToken);
+        var estimateRevisionTask = PrepareEstimateRevisions(data.EarningsCalendar, stockId, cancellationToken);
         var insiderTxTask = PrepareInsiderTransactions(data.InsiderTransactions, stockId, watermarks.InsiderTransactionMaxDate, cancellationToken);
         var bloggerTask = PrepareBloggerPosts(data.BloggerPosts, stockId, watermarks.BloggerPostMaxDate, cancellationToken);
         var drugTask = PrepareDrugPipeline(data.DrugPipeline, stockId, cancellationToken);
@@ -70,7 +73,7 @@ internal sealed class TipRanksTimeSeriesService(
         var buybacks = PrepareBuybacks(data.Buybacks, stockId, watermarks.BuybackMaxDate);
         var mediaCoverage = PrepareMediaCoverage(data.MediaCoverage, stockId, watermarks.MediaCoverageMaxDate);
 
-        await Task.WhenAll(analystTask, consensusTask, earningsTask, insiderTxTask, bloggerTask, drugTask, kpiTask, earningsQTask, optionsTask);
+        await Task.WhenAll(analystTask, consensusTask, earningsTask, estimateRevisionTask, insiderTxTask, bloggerTask, drugTask, kpiTask, earningsQTask, optionsTask);
 
         // Phase 2: Insert all non-empty lists in parallel (each uses its own DbContext).
         // Options are handled in Phase 1 via UpsertOptionsActivity (needs query + insert/update).
@@ -79,6 +82,7 @@ internal sealed class TipRanksTimeSeriesService(
         AddInsertTask(insertTasks, await analystTask, AnalystRatingRepo, "analyst-ratings", stockId, cancellationToken);
         AddInsertTask(insertTasks, await consensusTask, ConsensusRepo, "consensus", stockId, cancellationToken);
         AddInsertTask(insertTasks, await earningsTask, EarningsRepo, "earnings", stockId, cancellationToken);
+        AddInsertTask(insertTasks, await estimateRevisionTask, EstimateRevisionRepo, "estimate-revisions", stockId, cancellationToken);
         AddInsertTask(insertTasks, await insiderTxTask, InsiderRepo, "insider-tx", stockId, cancellationToken);
         AddInsertTask(insertTasks, insiderMonthly, InsiderMonthlyRepo, "insider-monthly", stockId, cancellationToken);
         AddInsertTask(insertTasks, hedgeFund, HedgeFundRepo, "hedge-fund", stockId, cancellationToken);
@@ -272,6 +276,54 @@ internal sealed class TipRanksTimeSeriesService(
                 RevenueEstimate = r.RevenueEstimate,
                 RevenueActual = r.RevenueActual,
                 RevenueSurprisePercent = Surprise(r.RevenueActual, r.RevenueEstimate),
+            })
+            .ToList();
+    }
+
+    /// <summary>
+    /// For future quarters (no actuals yet), snapshot the current consensus estimate
+    /// if no snapshot exists for this Monday. Enables estimate revision velocity computation.
+    /// </summary>
+    private async Task<List<TipRanksEstimateRevision>> PrepareEstimateRevisions(
+        IReadOnlyList<EarningsRecordData> incoming,
+        int stockId,
+        CancellationToken cancellationToken)
+    {
+        var futureQuarters = incoming
+            .Where(r => r.FiscalYear.HasValue && r.FiscalQuarter.HasValue
+                     && r.EpsActual is null
+                     && (r.EpsEstimate.HasValue || r.RevenueEstimate.HasValue))
+            .DistinctBy(r => (r.FiscalYear, r.FiscalQuarter))
+            .ToList();
+
+        if (futureQuarters.Count == 0) return [];
+
+        // Align to Monday for weekly dedup
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var monday = today.AddDays(-(int)today.DayOfWeek + (int)DayOfWeek.Monday);
+        if (today.DayOfWeek == DayOfWeek.Sunday) monday = monday.AddDays(-7);
+
+        // Check which (FY, FQ) already have a snapshot for this Monday
+        var revisionCommand = new QueryCommand<TipRanksEstimateRevision, (int FiscalYear, int FiscalQuarter)>
+        {
+            Projection = x => new ValueTuple<int, int>(x.FiscalYear, x.FiscalQuarter)
+        };
+        revisionCommand.AddCondition(x => x.StockId == stockId);
+        revisionCommand.AddCondition(x => x.SnapshotDate == monday);
+
+        var existingSnapshots = (await EstimateRevisionQuery.Get(revisionCommand, cancellationToken))
+            .ToHashSet();
+
+        return futureQuarters
+            .Where(r => !existingSnapshots.Contains((r.FiscalYear!.Value, r.FiscalQuarter!.Value)))
+            .Select(r => new TipRanksEstimateRevision
+            {
+                StockId = stockId,
+                FiscalYear = r.FiscalYear!.Value,
+                FiscalQuarter = r.FiscalQuarter!.Value,
+                SnapshotDate = monday,
+                EpsEstimate = r.EpsEstimate,
+                RevenueEstimate = r.RevenueEstimate,
             })
             .ToList();
     }

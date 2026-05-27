@@ -317,8 +317,8 @@
         <!-- ── Tab 1: Command Center ───────────────────────────────────────── -->
         <mat-tab>
           <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">dashboard</mat-icon>
-            Command Center
+            <mat-icon class="tab-icon">emoji_events</mat-icon>
+            Top Picks
           </ng-template>
 
           @if (loading()) {
@@ -338,135 +338,224 @@
                 <mat-icon>refresh</mat-icon>
               </button>
             </div>
-            <div class="cmd-grid">
-              @for (card of commandCards(); track card.stock.symbol) {
-                <div class="cmd-card" (click)="navigate(card.stock.symbol, $event)">
 
-                  <div class="cmd-card__top">
-                    <div class="cmd-card__header">
-                      <span class="cmd-symbol">{{ card.stock.symbol }}</span>
-                      <span class="cmd-upside"
-                            [class.positive]="(card.stock.analystUpsidePercent ?? 0) > 0"
-                            [class.negative]="(card.stock.analystUpsidePercent ?? 0) < 0">
-                        {{ card.stock.analystUpsidePercent != null
-                            ? ((card.stock.analystUpsidePercent > 0 ? '+' : '') + (card.stock.analystUpsidePercent * 100 | number:'1.0-0') + '%')
-                            : '–' }}
-                      </span>
-                    </div>
-                    <div class="cmd-name">{{ card.stock.name }}</div>
+            <!-- Smart Filters -->
+            <div class="pick-filters">
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterNotBrokenOut()"
+                      (click)="filterNotBrokenOut.set(!filterNotBrokenOut())"
+                      matTooltip="Show only stocks that haven't broken out yet (< 15% relative rise vs market in 28d)">
+                🎯 Not Broken Out
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterAccelerating()"
+                      (click)="filterAccelerating.set(!filterAccelerating())"
+                      matTooltip="Accelerating: final week accounts for ≥ 40% of 4-week relative outperformance vs market">
+                🚀 Accelerating
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterTopPT()"
+                      (click)="filterTopPT.set(!filterTopPT())"
+                      matTooltip="Only show stocks with analyst PT upside ≥ 15% (still positive even after a 30% price rise)">
+                📈 Top PT (15%+)
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterNoPriceDrops()"
+                      (click)="filterNoPriceDrops.set(!filterNoPriceDrops())"
+                      matTooltip="Exclude stocks that dropped > 5% in 7d or > 10% in 28d">
+                🛡️ No Drops
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterTopSectors()"
+                      (click)="filterTopSectors.set(!filterTopSectors())"
+                      matTooltip="Only show stocks from the top 3 sectors by 28-day ETF return">
+                🏆 Top Sectors
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="filterDiamonds()"
+                      (click)="filterDiamonds.set(!filterDiamonds())"
+                      matTooltip="Only show Diamond-rated stocks (all conviction gates passed)">
+                💎 Diamonds
+              </button>
+              @if (filteredTopPicks().length !== top50().length) {
+                <span class="pick-filter-count">{{ filteredTopPicks().length }} / {{ top50().length }}</span>
+              }
+            </div>
+
+            <div class="pick-cards-grid">
+              @for (s of filteredTopPicks(); track s.symbol; let i = $index) {
+                <div class="pick-card" (click)="navigate(s.symbol, $event)"
+                     [class.pick-card--diamond]="s.scores.investmentProfile.isDiamond"
+                     [class.pick-card--accelerating]="s.isAccelerating"
+                     [class.pick-card--broken-out]="(s.priceReturn28d ?? 0) >= 15">
+                  <div class="pick-card__rank">#{{ i + 1 }}</div>
+                  <div class="pick-card__header">
+                    <span class="pick-card__symbol">{{ s.symbol }}</span>
+                    <bm-score-badge [value]="s.scores.fourPillar?.convictionScore ?? s.scores.overallScore ?? 0"
+                                    tooltip="Conviction Score" />
                   </div>
-
-                  <div class="cmd-bars">
-                    @for (bar of card.scoreBars; track bar.label) {
-                      @let fillPct = bar.value != null ? (bar.value / (bar.maxValue ?? 100)) * 100 : 0;
-                      <div class="cmd-bar-row">
-                        <span class="cmd-bar-label">{{ bar.label }}</span>
-                        <div class="cmd-bar-track">
-                          <div class="cmd-bar-fill"
-                               [style.width.%]="fillPct > 100 ? 100 : fillPct"
-                               [style.background]="bar.color">
-                          </div>
-                        </div>
-                        <span class="cmd-bar-val" [style.color]="bar.color">
-                          {{ bar.value != null ? (bar.value | number:'1.0-0') : '–' }}
-                        </span>
-                      </div>
+                  <div class="pick-card__name">{{ s.name }}</div>
+                  <div class="pick-card__price">
+                    {{ s.currentPrice != null ? '$' + (s.currentPrice | number:'1.2-2') : '' }}
+                    @if (s.analystUpsidePercent != null) {
+                      <span class="pick-card__upside"
+                            [class.positive]="s.analystUpsidePercent > 0"
+                            [class.negative]="s.analystUpsidePercent < 0">
+                        PT {{ s.analystUpsidePercent >= 0 ? '↑' : '↓' }}{{ s.analystUpsidePercent * 100 | number:'1.0-0' }}%
+                      </span>
+                    }
+                    @if (s.priceReturn7d != null) {
+                      <span class="pick-card__price-change" [class.positive]="s.priceReturn7d > 0" [class.negative]="s.priceReturn7d < 0"
+                            matTooltip="7-day price change">
+                        7d {{ s.priceReturn7d > 0 ? '+' : '' }}{{ s.priceReturn7d | number:'1.1-1' }}%
+                      </span>
+                    }
+                    @if (s.priceReturn28d != null) {
+                      <span class="pick-card__price-change" [class.positive]="s.priceReturn28d > 0" [class.negative]="s.priceReturn28d < 0"
+                            matTooltip="28-day price change">
+                        28d {{ s.priceReturn28d > 0 ? '+' : '' }}{{ s.priceReturn28d | number:'1.1-1' }}%
+                      </span>
                     }
                   </div>
 
-                  <div class="cmd-rise-row" matTooltip="Score delta: point change over 7 and 28 days">
-                    <span class="cmd-rise-label">Δ</span>
-                    <span class="cmd-rise-val"
-                          [class.rise-up]="(card.stock.scoreVelocity7d ?? 0) > 0"
-                          [class.rise-down]="(card.stock.scoreVelocity7d ?? 0) < 0"
-                          matTooltip="Score change vs 7 days ago (points)">
-                      {{ card.stock.scoreVelocity7d != null
-                          ? ((card.stock.scoreVelocity7d > 0 ? '+' : '') + (card.stock.scoreVelocity7d | number:'1.1-1'))
-                          : '–' }}
-                      <span class="cmd-rise-window">Δ7d</span>
-                    </span>
-                    <span class="cmd-rise-sep">/</span>
-                    <span class="cmd-rise-val"
-                          [class.rise-up]="(card.stock.scoreVelocity28d ?? 0) > 0"
-                          [class.rise-down]="(card.stock.scoreVelocity28d ?? 0) < 0"
-                          matTooltip="Score change vs 28 days ago (points, not rate)">
-                      {{ card.stock.scoreVelocity28d != null
-                          ? ((card.stock.scoreVelocity28d > 0 ? '+' : '') + (card.stock.scoreVelocity28d | number:'1.1-1'))
-                          : '–' }}
-                      <span class="cmd-rise-window">Δ28d</span>
-                    </span>
+                  <!-- Active signal indicators -->
+                  <div class="pick-card__signals">
+                    @if (s.scores.investmentProfile.isDiamond) {
+                      <span class="signal-chip signal-chip--diamond" matTooltip="Diamond: top on both horizons">💎</span>
+                    } @else if (s.scores.investmentProfile.isMediumTermBuy) {
+                      <span class="signal-chip signal-chip--catalyst" matTooltip="Catalyst: 3-6 month setup">⚡</span>
+                    } @else if (s.scores.investmentProfile.isQuickWin) {
+                      <span class="signal-chip signal-chip--quickwin" matTooltip="Quick Win: momentum breakout">🎯</span>
+                    } @else if (s.scores.investmentProfile.isLongTermBuy) {
+                      <span class="signal-chip signal-chip--compounder" matTooltip="Long-term Compounder">🔁</span>
+                    }
+                    @if (s.isAccelerating) {
+                      <span class="signal-chip signal-chip--fire" matTooltip="Score accelerating">🔥</span>
+                    }
+                    @if (s.isTopAnalystPick) {
+                      <span class="signal-chip" matTooltip="Top analyst pick">⭐</span>
+                    }
+                    @if (s.scores.investmentProfile.hedgeFundAccumulating) {
+                      <span class="signal-chip" matTooltip="Hedge funds accumulating">🏦</span>
+                    }
+                    @if (s.scores.investmentProfile.isSqueezeSetup) {
+                      <span class="signal-chip signal-chip--squeeze" matTooltip="Consolidation squeeze">🚀</span>
+                    }
+                    @if ((s.epsBeatStreak ?? 0) >= 4) {
+                      <span class="signal-chip" matTooltip="EPS beat streak: {{ s.epsBeatStreak }}Q">🎰</span>
+                    }
+                    @if ((s.daysUntilEarnings ?? 999) <= 14) {
+                      <span class="signal-chip signal-chip--earnings" matTooltip="Earnings in {{ s.daysUntilEarnings }}d">📅</span>
+                    }
                   </div>
 
-                  @if (card.breakoutSignals >= 3) {
-                    <div class="cmd-breakout-row"
-                         matTooltipClass="multiline-tooltip"
-                         matTooltip="🎯 Breakout Readiness: {{ card.breakoutSignals }}/{{ card.breakoutTotal }} signals active. Empirically validated breakout precursors firing simultaneously — historically precedes 10-25% moves within 4-12 weeks.">
-                      <span class="cmd-breakout-chip">🎯 {{ card.breakoutSignals }}/{{ card.breakoutTotal }}</span>
-                    </div>
-                  }
+                  <!-- Key metrics row -->
+                  <div class="pick-card__metrics">
 
-                  <div class="cmd-footer">
-                    <!-- Conviction modifier chips -->
-                    @if ((card.stock.scores.convictionModifiers.length) > 0) {
-                      <div class="cmd-modifiers">
-                        @for (mod of card.stock.scores.convictionModifiers; track mod.key) {
-                          <span class="cmd-modifier"
-                                [class.cmd-modifier--bonus]="mod.isBonus"
-                                [class.cmd-modifier--malus]="mod.isMalus"
-                                [matTooltip]="mod.tooltip"
-                                matTooltipPosition="above">
-                            {{ mod.icon }} {{ mod.label }}
+                    @if (s.breakoutSignalCount != null) {
+                      <span class="metric metric--breakout" matTooltip="Breakout signals active: {{ s.breakoutSignalCount }}/6">
+                        🚀 {{ s.breakoutSignalCount }}/6
+                      </span>
+                    }
+                    @if (s.smartScore != null) {
+                      <span class="metric" matTooltip="TipRanks SmartScore{{ s.smartScorePrior != null ? ' (was ' + s.smartScorePrior + ')' : '' }}">
+                        TR {{ s.smartScore }}
+                        @if (s.smartScorePrior != null && s.smartScorePrior !== s.smartScore) {
+                          <span class="metric-arrow" [class.positive]="s.smartScore! > s.smartScorePrior!" [class.negative]="s.smartScore! < s.smartScorePrior!">
+                            {{ s.smartScore! > s.smartScorePrior! ? '▲' : '▼' }}
+                          </span>
+                        }
+                      </span>
+                    }
+                    @if (s.zacksRank != null) {
+                      <span class="metric" matTooltip="Zacks Rank{{ s.zacksRankPrior != null ? ' (was ' + s.zacksRankPrior + ')' : '' }}">
+                        ZR {{ s.zacksRank }}
+                        @if (s.zacksRankPrior != null && s.zacksRankPrior !== s.zacksRank) {
+                          <span class="metric-arrow" [class.positive]="s.zacksRank! < s.zacksRankPrior!" [class.negative]="s.zacksRank! > s.zacksRankPrior!">
+                            {{ s.zacksRank! < s.zacksRankPrior! ? '▲' : '▼' }}
+                          </span>
+                        }
+                      </span>
+                    }
+                    @if (s.sectorPercentile != null && s.sectorPercentile >= 90) {
+                      <span class="metric metric--top" matTooltip="Top {{ Math.max(1, Math.ceil(100 - s.sectorPercentile)) }}% in {{ s.sector }}">
+                        Top {{ Math.max(1, Math.ceil(100 - s.sectorPercentile)) }}%
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Pillar mini-bars with score delta -->
+                  @if (s.scores.fourPillar?.pillars?.length) {
+                    <div class="pick-card__pillars pick-card__pillars--stacked">
+                      @for (p of s.scores.fourPillar!.pillars; track p.name) {
+                        <div class="pillar-row" [matTooltip]="p.label + ': ' + (p.score ?? 0) + (p.velocity != null ? ' (' + (p.velocity > 0 ? '+' : '') + p.velocity.toFixed(1) + ')' : '')">
+                          <span class="pillar-row__label">{{ p.label | slice:0:3 }}</span>
+                          <div class="pillar-row__track">
+                            <div class="pillar-row__fill"
+                                 [style.width.%]="p.score ?? 0"
+                                 [class.pillar-row__fill--high]="(p.score ?? 0) >= 60"
+                                 [class.pillar-row__fill--mid]="(p.score ?? 0) >= 40 && (p.score ?? 0) < 60"
+                                 [class.pillar-row__fill--low]="(p.score ?? 0) < 40">
+                            </div>
+                          </div>
+                          <span class="pillar-row__value">{{ p.score ?? 0 | number:'1.0-0' }}</span>
+                          @if (p.velocity != null) {
+                            <span class="pillar-row__delta" [class.positive]="p.velocity > 0" [class.negative]="p.velocity < 0">
+                              {{ p.velocity > 0 ? '▲' : p.velocity < 0 ? '▼' : '–' }}{{ p.velocity | number:'1.0-1' }}
+                            </span>
+                          }
+                        </div>
+                      }
+                    </div>
+                    @if (s.scoreVelocity7d != null || s.scoreVelocity28d != null) {
+                      <div class="pick-card__score-velocity">
+                        @if (s.scoreVelocity7d != null) {
+                          <span class="metric metric--sm" [class.positive]="s.scoreVelocity7d > 0" [class.negative]="s.scoreVelocity7d < 0"
+                                matTooltip="Score change 7d">
+                            Δ7d {{ s.scoreVelocity7d > 0 ? '+' : '' }}{{ s.scoreVelocity7d | number:'1.1-1' }}
+                          </span>
+                        }
+                        @if (s.scoreVelocity28d != null) {
+                          <span class="metric metric--sm" [class.positive]="s.scoreVelocity28d > 0" [class.negative]="s.scoreVelocity28d < 0"
+                                matTooltip="Score change 28d">
+                            Δ28d {{ s.scoreVelocity28d > 0 ? '+' : '' }}{{ s.scoreVelocity28d | number:'1.1-1' }}
                           </span>
                         }
                       </div>
                     }
-                    <div class="cmd-footer-row">
-                    <div class="cmd-chips">
-                      @if (card.stock.scores.investmentProfile.isDiamond) {
-                        <span class="cmd-chip cmd-chip--diamond">💎 Diamond</span>
-                      }
-                      @if (card.stock.scores.investmentProfile.isLongTermBuy && !card.stock.scores.investmentProfile.isDiamond) {
-                        <span class="cmd-chip cmd-chip--compounder">🔁 Compounder</span>
-                      }
-                      @if (card.stock.scores.investmentProfile.isMediumTermBuy && !card.stock.scores.investmentProfile.isDiamond) {
-                        <span class="cmd-chip cmd-chip--catalyst">⚡ Catalyst</span>
-                      }
-                      @if (card.stock.scores.investmentProfile.isQuickWin && !card.stock.scores.investmentProfile.isDiamond) {
-                        <span class="cmd-chip cmd-chip--quickwin">🎯 Quick Win</span>
-                      }
-                      @if (card.stock.isTopAnalystPick) {
-                        <span class="cmd-chip cmd-chip--top-analyst" matTooltip="A top-rated analyst has a buy rating in the last 90 days">⭐ Top Analyst</span>
-                      }
-                    </div>
-                    <span class="cmd-advice" [class]="'advice-' + adviceClass(card.stock.scores.buyAdvice)">
-                      {{ card.stock.scores.buyAdvice }}
-                    </span>
-                    </div><!-- cmd-footer-row -->
-                  </div><!-- cmd-footer -->
+                  }
 
+                  <div class="pick-card__advice">
+                    <span class="cmd-advice" [class]="'advice-' + adviceClass(s.scores.buyAdvice)">
+                      {{ s.scores.buyAdvice }}
+                    </span>
+                  </div>
                 </div>
               }
             </div>
           }
         </mat-tab>
 
-        <!-- ── Tab 3: Analyst Conviction (stock-centric) ──────────────────── -->
+        <!-- ── Tab 2: Analyst Conviction (recent high-quality signals) ──── -->
         <mat-tab label="Analyst Conviction">
           @if (analystConvictionLoading()) {
             <div class="signals-loading"><mat-spinner diameter="32" /></div>
+          } @else if (!analystConvictionLoaded() && analystConviction().length === 0) {
+            <div class="tab-loading"><mat-spinner diameter="32" /></div>
           } @else {
             <div class="leaderboard-wrap">
+              <p class="tab-subtitle">Recent high-quality analyst actions (quality &gt; 85) — Upgrades to Buy, Reiterations with PT raise, or Initial Buy coverage in the last 14 days.</p>
               <table class="leaderboard-table">
                 <thead>
                   <tr>
                     <th>Stock</th>
                     <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
                     <th class="num-col" matTooltip="Current stock price">Price</th>
-                    <th class="num-col" matTooltip="Composite conviction score (0–100) from qualifying analysts">Score</th>
-                    <th class="num-col" matTooltip="Number of qualifying analysts (SR≥60%, AR≥30%)">Analysts</th>
+                    <th class="num-col" matTooltip="Signal strength score (0–100)">Signal</th>
+                    <th class="num-col" matTooltip="Number of analysts with recent activity on this stock">Analysts</th>
                     <th class="num-col" matTooltip="Average price target upside %">Avg PT ↑</th>
-                    <th class="num-col" matTooltip="Upgrades (hold/sell → buy) in 4-week window">Upgrades</th>
-                    <th class="num-col" matTooltip="Price target raises in 4-week window">PT Raises</th>
+                    <th class="num-col" matTooltip="Upgrades to Buy in last 14 days">Upgrades</th>
+                    <th class="num-col" matTooltip="Price target raises in last 14 days">PT Raises</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -500,10 +589,14 @@
                     @if (isConvictionExpanded(c.symbol)) {
                       <tr class="picks-row">
                         <td colspan="8">
-                          <!-- Mini price sparkline -->
+                          <!-- Mini price sparkline with PT reference and scale -->
                           @if (c.priceHistory.length > 2) {
                             <div class="conviction-sparkline">
-                              <svg viewBox="0 0 200 40" preserveAspectRatio="none" class="sparkline-svg">
+                              <svg viewBox="0 0 200 50" preserveAspectRatio="none" class="sparkline-svg">
+                                @if (getTopPtY(c); as ptInfo) {
+                                  <line x1="0" [attr.y1]="ptInfo.y" x2="200" [attr.y2]="ptInfo.y"
+                                        stroke="#ffab40" stroke-width="0.8" stroke-dasharray="3,2" />
+                                }
                                 <polyline
                                   fill="none"
                                   stroke="#80deea"
@@ -511,6 +604,11 @@
                                   [attr.points]="sparklinePoints(c.priceHistory)"
                                 />
                               </svg>
+                              <span class="sparkline-label-min">${{ sparklineMin(c.priceHistory) | number:'1.0-0' }}</span>
+                              <span class="sparkline-label-max">${{ sparklineMax(c.priceHistory) | number:'1.0-0' }}</span>
+                              @if (getTopPtY(c); as ptInfo) {
+                                <span class="sparkline-label-pt">PT ${{ ptInfo.pt | number:'1.0-0' }}</span>
+                              }
                               <span class="sparkline-label">90d price</span>
                             </div>
                           }
@@ -577,7 +675,7 @@
                     }
                   }
                   @if (analystConviction().length === 0) {
-                    <tr><td colspan="7" class="signal-empty">No qualifying analyst data — sync TipRanks ratings first.</td></tr>
+                    <tr><td colspan="8" class="signal-empty">No high-quality analyst signals in the last 14 days.</td></tr>
                   }
                 </tbody>
               </table>
@@ -586,86 +684,138 @@
         </mat-tab>
 
         <!-- ── Ranking Momentum tab ───────────────────────────────────────── -->
-        <mat-tab label="Ranking Momentum">
+        <mat-tab label="Momentum">
           <ng-template mat-tab-label>
             <mat-icon class="tab-icon">trending_up</mat-icon>
-            Ranking Momentum
+            Momentum
           </ng-template>
 
           @if (rankingMomentumLoading()) {
             <div class="tab-loading"><mat-spinner diameter="32" /></div>
-          } @else if (rankingMomentum().length === 0) {
-            <div class="tab-empty">No ranking momentum data available.</div>
+          } @else if (rankingMomentum().length === 0 && breakoutLeaders().length === 0) {
+            <div class="tab-empty">No momentum data available.</div>
           } @else {
-            <div class="table-container">
-              <table class="momentum-table">
-                <thead>
-                  <tr>
-                    <th class="num-col">#</th>
-                    <th>Symbol</th>
-                    <th>Name</th>
-                    <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
-                    <th class="num-col" matTooltip="Current stock price">Price</th>
-                    <th class="num-col" matTooltip="Composite momentum score (0–100)">Score</th>
-                    <th class="num-col" matTooltip="TipRanks SmartScore (1–10) for each of the last 4 weeks">TR Scores</th>
-                    <th class="num-col" matTooltip="Zacks Rank (1–5) for each of the last 4 weeks">Zacks</th>
-                    <th class="num-col" matTooltip="4-week price return vs SPY">Rel. Return</th>
-                    <th class="num-col" matTooltip="TipRanks component (0–40)">TR</th>
-                    <th class="num-col" matTooltip="Zacks component (0–40)">ZR</th>
-                    <th class="num-col" matTooltip="Delta/trajectory component (-30 to +30)">Δ</th>
-                    <th class="num-col" matTooltip="Price relative component (-20 to +20)">Price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of rankingMomentum(); track r.symbol; let i = $index) {
-                    <tr class="data-row" (click)="navigate(r.symbol, $event)">
-                      <td class="num-col rank-col">{{ i + 1 }}</td>
-                      <td class="symbol-col">{{ r.symbol }}</td>
-                      <td class="name-col">{{ r.name }}</td>
-                      <td class="num-col">
-                        @if (r.overallScore != null) {
-                          <bm-score-badge [value]="r.overallScore" tooltip="Overall Score (StockScoreHistory)" />
-                        } @else { — }
-                      </td>
-                      <td class="num-col">{{ r.currentPrice != null ? '$' + (r.currentPrice | number:'1.2-2') : '–' }}</td>
-                      <td class="num-col">
-                        <bm-score-badge [value]="r.momentumScore" tooltip="Ranking Momentum Score" />
-                      </td>
-                      <td class="num-col sparkline-cell">
-                        @for (s of r.tipRanksScores; track $index) {
-                          <span class="rank-dot" [class.rank-dot--good]="s != null && s >= 7"
-                                [class.rank-dot--mid]="s != null && s >= 4 && s < 7"
-                                [class.rank-dot--bad]="s != null && s < 4">
-                            {{ s ?? '–' }}
-                          </span>
-                        }
-                      </td>
-                      <td class="num-col sparkline-cell">
-                        @for (z of r.zacksRanks; track $index) {
-                          <span class="rank-dot" [class.rank-dot--good]="z != null && z <= 2"
-                                [class.rank-dot--mid]="z != null && z === 3"
-                                [class.rank-dot--bad]="z != null && z >= 4">
-                            {{ z ?? '–' }}
-                          </span>
-                        }
-                      </td>
-                      <td class="num-col" [class.positive]="r.relativeReturnPercent != null && r.relativeReturnPercent > 0"
-                          [class.negative]="r.relativeReturnPercent != null && r.relativeReturnPercent < 0">
-                        {{ r.relativeReturnPercent != null ? (r.relativeReturnPercent > 0 ? '+' : '') + (r.relativeReturnPercent | number:'1.1-1') + '%' : '–' }}
-                      </td>
-                      <td class="num-col">{{ r.tipRanksComponent | number:'1.0-0' }}</td>
-                      <td class="num-col">{{ r.zacksComponent | number:'1.0-0' }}</td>
-                      <td class="num-col" [class.positive]="r.deltaComponent > 0" [class.negative]="r.deltaComponent < 0">
-                        {{ r.deltaComponent > 0 ? '+' : '' }}{{ r.deltaComponent | number:'1.0-0' }}
-                      </td>
-                      <td class="num-col" [class.positive]="r.priceComponent > 0" [class.negative]="r.priceComponent < 0">
-                        {{ r.priceComponent > 0 ? '+' : '' }}{{ r.priceComponent | number:'1.0-0' }}
-                      </td>
+            <!-- Ranking Momentum section -->
+            @if (rankingMomentum().length > 0) {
+              <div class="momentum-section-header">📈 Ranking Momentum</div>
+              <div class="table-container">
+                <table class="momentum-table">
+                  <thead>
+                    <tr>
+                      <th class="num-col">#</th>
+                      <th>Symbol</th>
+                      <th>Name</th>
+                      <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
+                      <th class="num-col" matTooltip="Current stock price">Price</th>
+                      <th class="num-col" matTooltip="Composite momentum score (0–100)">Score</th>
+                      <th class="num-col" matTooltip="TipRanks SmartScore (1–10) for each of the last 4 weeks">TR Scores</th>
+                      <th class="num-col" matTooltip="Zacks Rank (1–5) for each of the last 4 weeks">Zacks</th>
+                      <th class="num-col" matTooltip="4-week price return vs SPY">Rel. Return</th>
+                      <th class="num-col" matTooltip="TipRanks component (0–40)">TR</th>
+                      <th class="num-col" matTooltip="Zacks component (0–40)">ZR</th>
+                      <th class="num-col" matTooltip="Delta/trajectory component (-30 to +30)">Δ</th>
+                      <th class="num-col" matTooltip="Price relative component (-20 to +20)">Price</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    @for (r of rankingMomentum(); track r.symbol; let i = $index) {
+                      <tr class="data-row" (click)="navigate(r.symbol, $event)">
+                        <td class="num-col rank-col">{{ i + 1 }}</td>
+                        <td class="symbol-col">{{ r.symbol }}</td>
+                        <td class="name-col">{{ r.name }}</td>
+                        <td class="num-col">
+                          @if (r.overallScore != null) {
+                            <bm-score-badge [value]="r.overallScore" tooltip="Overall Score (StockScoreHistory)" />
+                          } @else { — }
+                        </td>
+                        <td class="num-col">{{ r.currentPrice != null ? '$' + (r.currentPrice | number:'1.2-2') : '–' }}</td>
+                        <td class="num-col">
+                          <bm-score-badge [value]="r.momentumScore" tooltip="Ranking Momentum Score" />
+                        </td>
+                        <td class="num-col sparkline-cell">
+                          @for (s of r.tipRanksScores; track $index) {
+                            <span class="rank-dot" [class.rank-dot--good]="s != null && s >= 7"
+                                  [class.rank-dot--mid]="s != null && s >= 4 && s < 7"
+                                  [class.rank-dot--bad]="s != null && s < 4">
+                              {{ s ?? '–' }}
+                            </span>
+                          }
+                        </td>
+                        <td class="num-col sparkline-cell">
+                          @for (z of r.zacksRanks; track $index) {
+                            <span class="rank-dot" [class.rank-dot--good]="z != null && z <= 2"
+                                  [class.rank-dot--mid]="z != null && z === 3"
+                                  [class.rank-dot--bad]="z != null && z >= 4">
+                              {{ z ?? '–' }}
+                            </span>
+                          }
+                        </td>
+                        <td class="num-col" [class.positive]="r.relativeReturnPercent != null && r.relativeReturnPercent > 0"
+                            [class.negative]="r.relativeReturnPercent != null && r.relativeReturnPercent < 0">
+                          {{ r.relativeReturnPercent != null ? (r.relativeReturnPercent > 0 ? '+' : '') + (r.relativeReturnPercent | number:'1.1-1') + '%' : '–' }}
+                        </td>
+                        <td class="num-col">{{ r.tipRanksComponent | number:'1.0-0' }}</td>
+                        <td class="num-col">{{ r.zacksComponent | number:'1.0-0' }}</td>
+                        <td class="num-col" [class.positive]="r.deltaComponent > 0" [class.negative]="r.deltaComponent < 0">
+                          {{ r.deltaComponent > 0 ? '+' : '' }}{{ r.deltaComponent | number:'1.0-0' }}
+                        </td>
+                        <td class="num-col" [class.positive]="r.priceComponent > 0" [class.negative]="r.priceComponent < 0">
+                          {{ r.priceComponent > 0 ? '+' : '' }}{{ r.priceComponent | number:'1.0-0' }}
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <!-- Breakout Leaders section -->
+            @if (breakoutLeaders().length > 0) {
+              <div class="momentum-section-header">🚀 Breakout Leaders</div>
+              <div class="table-container">
+                <table class="momentum-table">
+                  <thead>
+                    <tr>
+                      <th class="num-col">#</th>
+                      <th>Symbol</th>
+                      <th>Name</th>
+                      <th class="num-col" matTooltip="Overall ring engine score">Score</th>
+                      <th class="num-col" matTooltip="Active breakout signals / total tracked">Signals</th>
+                      <th matTooltip="Which breakout precursors are active for this stock">Active Signals</th>
+                      <th class="num-col" matTooltip="7-day score velocity">Vel 7d</th>
+                      <th class="num-col" matTooltip="Current stock price">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of breakoutLeaders(); track r.stock.symbol; let i = $index) {
+                      <tr class="data-row" (click)="navigate(r.stock.symbol, $event)">
+                        <td class="num-col rank-col">{{ i + 1 }}</td>
+                        <td class="symbol-col">{{ r.stock.symbol }}</td>
+                        <td class="name-col">{{ r.stock.name }}</td>
+                        <td class="num-col">
+                          <bm-score-badge [value]="r.stock.scores.overallScore ?? 0" tooltip="Overall Score" />
+                        </td>
+                        <td class="num-col">
+                          <span class="cmd-breakout-chip">🎯 {{ r.active }}/{{ r.total }}</span>
+                        </td>
+                        <td>
+                          <div class="breakout-signal-list">
+                            @for (sig of r.signals; track sig) {
+                              <span class="breakout-signal-tag">{{ sig }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="num-col" [class.positive]="(r.stock.scoreVelocity7d ?? 0) > 0"
+                            [class.negative]="(r.stock.scoreVelocity7d ?? 0) < 0">
+                          {{ r.stock.scoreVelocity7d != null ? (r.stock.scoreVelocity7d > 0 ? '+' : '') + (r.stock.scoreVelocity7d | number:'1.1-1') : '–' }}
+                        </td>
+                        <td class="num-col">{{ r.stock.currentPrice != null ? '$' + (r.stock.currentPrice | number:'1.2-2') : '–' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
           }
         </mat-tab>
 
@@ -885,65 +1035,8 @@
         </mat-tab>
 
         <!-- ── Tab: Breakout Leaders ─────────────────────────────────────── -->
-        <mat-tab>
-          <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">rocket_launch</mat-icon>
-            Breakout Leaders
-          </ng-template>
-
-          @if (loading()) {
-            <div class="centered"><mat-spinner diameter="40" /></div>
-          } @else if (breakoutLeaders().length === 0) {
-            <div class="tab-empty">No stocks currently have 3+ breakout readiness signals active.</div>
-          } @else {
-            <div class="table-container">
-              <table class="momentum-table">
-                <thead>
-                  <tr>
-                    <th class="num-col">#</th>
-                    <th>Symbol</th>
-                    <th>Name</th>
-                    <th class="num-col" matTooltip="Overall ring engine score">Score</th>
-                    <th class="num-col" matTooltip="Active breakout signals / total tracked">Signals</th>
-                    <th matTooltip="Which breakout precursors are active for this stock">Active Signals</th>
-                    <th class="num-col" matTooltip="7-day score velocity">Vel 7d</th>
-                    <th class="num-col" matTooltip="Current stock price">Price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of breakoutLeaders(); track r.stock.symbol; let i = $index) {
-                    <tr class="data-row" (click)="navigate(r.stock.symbol, $event)">
-                      <td class="num-col rank-col">{{ i + 1 }}</td>
-                      <td class="symbol-col">{{ r.stock.symbol }}</td>
-                      <td class="name-col">{{ r.stock.name }}</td>
-                      <td class="num-col">
-                        <bm-score-badge [value]="r.stock.scores.overallScore ?? 0" tooltip="Overall Score" />
-                      </td>
-                      <td class="num-col">
-                        <span class="cmd-breakout-chip">🎯 {{ r.active }}/{{ r.total }}</span>
-                      </td>
-                      <td>
-                        <div class="breakout-signal-list">
-                          @for (sig of r.signals; track sig) {
-                            <span class="breakout-signal-tag">{{ sig }}</span>
-                          }
-                        </div>
-                      </td>
-                      <td class="num-col" [class.positive]="(r.stock.scoreVelocity7d ?? 0) > 0"
-                          [class.negative]="(r.stock.scoreVelocity7d ?? 0) < 0">
-                        {{ r.stock.scoreVelocity7d != null ? (r.stock.scoreVelocity7d > 0 ? '+' : '') + (r.stock.scoreVelocity7d | number:'1.1-1') : '–' }}
-                      </td>
-                      <td class="num-col">{{ r.stock.currentPrice != null ? '$' + (r.stock.currentPrice | number:'1.2-2') : '–' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-        </mat-tab>
-
-      </mat-tab-group>
-    </mat-card>
+          </mat-tab-group>
+        </mat-card>
 
     <!-- Right sidebar: Sync + Macro detail -->
     <div class="right-sidebar">
@@ -1051,8 +1144,46 @@
                 </button>
                 <button mat-stroked-button class="recalc-btn"
                         [disabled]="recalcLoading()" (click)="recalc('all')"
-                        matTooltip="Recalculate all scores from 2025-01-01 (slow)">
+                        matTooltip="Recalculate all scores from 2024-12-30 — all Mondays + today (slow)">
                   @if (recalcLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>all_inclusive</mat-icon> }
+                  All
+                </button>
+              </div>
+            </div>
+          </div>
+          <mat-divider class="recalc-divider" />
+          <div class="sync-row sync-row--recalc">
+            <mat-icon class="sync-provider-icon">cleaning_services</mat-icon>
+            <div class="sync-info">
+              <div class="sync-name">
+                Compact Snapshots
+                @if (compactMessage()) {
+                  <span class="recalc-inline-msg"
+                        [class.sync-msg--done]="!compactMessage()!.isError"
+                        [class.sync-msg--error]="compactMessage()!.isError">
+                    — {{ compactMessage()!.text }}
+                  </span>
+                }
+              </div>
+              <div class="sync-desc">Compress non-Monday snapshots to weekly (keeps Monday only)</div>
+              @if (compactLoading()) {
+                <div class="sync-progress">
+                  <mat-progress-bar mode="indeterminate" />
+                </div>
+              }
+              <div class="recalc-btn-row">
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="compactLoading()" (click)="compact('week')"
+                        matTooltip="Compact last week's snapshots to Monday-only">
+                  @if (compactLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
+                  @else { <mat-icon>compress</mat-icon> }
+                  Last Week
+                </button>
+                <button mat-stroked-button class="recalc-btn"
+                        [disabled]="compactLoading()" (click)="compact('all')"
+                        matTooltip="Compact ALL historical snapshots to Monday-only (excludes current week, safe to run anytime)">
+                  @if (compactLoading()) { <mat-spinner diameter="14" class="btn-spinner" /> }
                   @else { <mat-icon>all_inclusive</mat-icon> }
                   All
                 </button>

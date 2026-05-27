@@ -1,0 +1,72 @@
+<div class="track-record">
+  <div class="tr-summary">
+    <div class="tr-stat">
+      <span class="tr-stat-label">Observations</span>
+      <span class="tr-stat-value">{{ data().totalObservations | number:'1.0-0' }}</span>
+    </div>
+    <div class="tr-stat">
+      <span class="tr-stat-label">Period</span>
+      <span class="tr-stat-value">{{ data().earliestDate | slice:5 }} → {{ data().latestDate | slice:5 }}</span>
+    </div>
+    <div class="tr-stat tr-stat--highlight" matTooltip="% of high-score (≥70) picks that gained value within 7 days">
+      <span class="tr-stat-label">Hit Rate 7d</span>
+      <span class="tr-stat-value" [class.positive]="data().hitRate7d > 50">{{ data().hitRate7d | number:'1.1-1' }}%</span>
+    </div>
+    <div class="tr-stat tr-stat--highlight" matTooltip="% of high-score (≥70) picks that gained value within 14 days">
+      <span class="tr-stat-label">Hit Rate 14d</span>
+      <span class="tr-stat-value" [class.positive]="data().hitRate14d > 50">{{ data().hitRate14d | number:'1.1-1' }}%</span>
+    </div>
+    <div class="tr-stat tr-stat--highlight" matTooltip="% of high-score (≥70) picks that gained value within 28 days">
+      <span class="tr-stat-label">Hit Rate 28d</span>
+      <span class="tr-stat-value" [class.positive]="data().hitRate28d > 50">{{ data().hitRate28d | number:'1.1-1' }}%</span>
+    </div>
+  </div>
+
+  <table class="tr-table">
+    <thead>
+      <tr>
+        <th>Score Bucket</th>
+        <th class="num">Count</th>
+        <th>Avg 7d Return</th>
+        <th>Avg 14d Return</th>
+        <th>Avg 28d Return</th>
+        <th class="num">Win% 14d</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (b of data().buckets; track b.label) {
+        <tr>
+          <td class="bucket-label">{{ b.label }}</td>
+          <td class="num">{{ b.count | number:'1.0-0' }}</td>
+          <td>
+            <div class="bar-cell">
+              <div class="bar" [class]="barClass(b.avgReturn7d)" [style.width.%]="barWidth(b.avgReturn7d)"></div>
+              <span class="bar-value" [class.positive]="(b.avgReturn7d ?? 0) > 0" [class.negative]="(b.avgReturn7d ?? 0) < 0">
+                {{ b.avgReturn7d != null ? (b.avgReturn7d > 0 ? '+' : '') + (b.avgReturn7d | number:'1.2-2') + '%' : '–' }}
+              </span>
+            </div>
+          </td>
+          <td>
+            <div class="bar-cell">
+              <div class="bar" [class]="barClass(b.avgReturn14d)" [style.width.%]="barWidth(b.avgReturn14d)"></div>
+              <span class="bar-value" [class.positive]="(b.avgReturn14d ?? 0) > 0" [class.negative]="(b.avgReturn14d ?? 0) < 0">
+                {{ b.avgReturn14d != null ? (b.avgReturn14d > 0 ? '+' : '') + (b.avgReturn14d | number:'1.2-2') + '%' : '–' }}
+              </span>
+            </div>
+          </td>
+          <td>
+            <div class="bar-cell">
+              <div class="bar" [class]="barClass(b.avgReturn28d)" [style.width.%]="barWidth(b.avgReturn28d)"></div>
+              <span class="bar-value" [class.positive]="(b.avgReturn28d ?? 0) > 0" [class.negative]="(b.avgReturn28d ?? 0) < 0">
+                {{ b.avgReturn28d != null ? (b.avgReturn28d > 0 ? '+' : '') + (b.avgReturn28d | number:'1.2-2') + '%' : '–' }}
+              </span>
+            </div>
+          </td>
+          <td class="num" [class.positive]="b.winRate14d > 50" [class.negative]="b.winRate14d < 50">
+            {{ b.winRate14d | number:'1.0-0' }}%
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

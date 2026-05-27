@@ -705,14 +705,26 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? bloggerQualityWeighted = ComputeBloggerQualityWeighted(recentBloggers);
         double? bloggerConviction = ComputeBloggerConviction(recentBloggers);
 
-        return BuildSubpillar("NewsSentiment", "News & Media Sentiment", "Media bullish ratio (strongest short-term signal), news sentiment, and blogger conviction.", 7, [
-            ("NewsSentimentScore", newsSentiment, 0.16),
+        // F27.9 Buzz-Sentiment Divergence: high buzz + neutral/low sentiment = pre-breakout accumulation
+        // When buzz is elevated (>1.0 ratio) but sentiment is neutral (0.3–0.6), institutions are building positions
+        // before the narrative turns bullish. Score: buzz level × (1 - |sentiment - 0.5|)
+        double? buzzSentimentDivergence = null;
+        if (tr?.NewsBuzzRatio is > 0.5 && tr.NewsSentimentScore.HasValue)
+        {
+            var buzzStrength = Math.Min(tr.NewsBuzzRatio.Value / 2.0, 1.0); // 0→0, 2→1
+            var sentimentNeutrality = 1.0 - Math.Abs(tr.NewsSentimentScore.Value - 0.45) * 2.5; // peaks at 0.45
+            buzzSentimentDivergence = Math.Max(0, buzzStrength * Math.Max(0, sentimentNeutrality));
+        }
+
+        return BuildSubpillar("NewsSentiment", "News & Media Sentiment", "Media bullish ratio (strongest short-term signal), news sentiment, buzz-divergence pre-breakout, and blogger conviction.", 7, [
+            ("NewsSentimentScore", newsSentiment, 0.14),
             ("NewsBuzzRatio", newsBuzz, 0.00),
-            ("MediaBullishRatio", mediaBullish, 0.40),
-            ("MediaBearishAbsence", mediaBearishAbsence, 0.12),
-            ("BloggerBullishRatio", bloggerBullish, 0.15),
+            ("BuzzSentimentDivergence", buzzSentimentDivergence, 0.12),
+            ("MediaBullishRatio", mediaBullish, 0.36),
+            ("MediaBearishAbsence", mediaBearishAbsence, 0.10),
+            ("BloggerBullishRatio", bloggerBullish, 0.13),
             ("BloggerQualityWeighted", bloggerQualityWeighted, 0.00),
-            ("BloggerConviction", bloggerConviction, 0.17),
+            ("BloggerConviction", bloggerConviction, 0.15),
         ]);
     }
 
@@ -858,19 +870,25 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var priceMomentum = ComputePriceMomentum(data);
         var earningsMomentum = ComputeEarningsMomentum(data);
         var valuationMomentum = ComputeValuationMomentum(data);
+        var volumeAccumulation = ComputeVolumeAccumulation(data);
+        var breakoutReadiness = ComputeBreakoutReadiness(data);
+        var preEarningsVolume = ComputePreEarningsVolumeAnomaly(data);
 
         return AggregateSubpillars("SignalMomentum", "Signal Momentum", "Rate of change across all signals: are analysts, insiders, and the market getting more or less bullish?", 2, [
-            (consensusMomentum, 0.10),
-            (ptMomentum, 0.22),
-            (scoreMomentum, 0.06),
+            (consensusMomentum, 0.09),
+            (ptMomentum, 0.17),
+            (scoreMomentum, 0.05),
             (insiderMomentum, 0.05),
             (institutionalMomentum, 0.05),
             (optionsMomentum, 0.03),
             (sentimentMomentum, 0.03),
-            (shortMomentum, 0.06),
-            (priceMomentum, 0.16),
-            (earningsMomentum, 0.20),
+            (shortMomentum, 0.05),
+            (priceMomentum, 0.12),
+            (earningsMomentum, 0.15),
             (valuationMomentum, 0.04),
+            (volumeAccumulation, 0.06),
+            (breakoutReadiness, 0.07),
+            (preEarningsVolume, 0.04),
         ]);
     }
 
@@ -1071,8 +1089,20 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var latest = trHistory[0];
         var prior = trHistory[^1];
 
-        double? newsSentDelta = latest.NewsSentimentScore.HasValue && prior.NewsSentimentScore.HasValue
-            ? Sigmoid(latest.NewsSentimentScore.Value - prior.NewsSentimentScore.Value, 0, 5) : null;
+        // F27.1 — Sentiment Velocity 14D: compute delta using the oldest available snapshot
+        // in the history window (typically 7–14 days back). Tetlock (2007) shows sentiment
+        // acceleration predicts returns better than level.
+        double? newsSentDelta = null;
+        if (latest.NewsSentimentScore.HasValue)
+        {
+            // Find a snapshot ~14 days back (or the oldest available)
+            var target14d = trHistory.LastOrDefault(t => t.NewsSentimentScore.HasValue && t != latest);
+            if (target14d?.NewsSentimentScore.HasValue == true)
+            {
+                var delta = latest.NewsSentimentScore.Value - target14d.NewsSentimentScore.Value;
+                newsSentDelta = Sigmoid(delta, 0, 4);
+            }
+        }
 
         double? buzzDelta = latest.NewsBuzzRatio.HasValue && prior.NewsBuzzRatio.HasValue
             ? Sigmoid(latest.NewsBuzzRatio.Value - prior.NewsBuzzRatio.Value, 0, 3) : null;
@@ -1080,10 +1110,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? investorDelta = latest.InvestorChange7Days.HasValue
             ? Sigmoid(latest.InvestorChange7Days.Value, 0, 2) : null;
 
-        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment, buzz ratio, and retail investor flow vs prior snapshot.", 6, [
-            ("NewsSentimentDelta", newsSentDelta, 0.00),
-            ("BuzzDelta", buzzDelta, 0.40),
-            ("InvestorFlowDelta", investorDelta, 0.60),
+        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment (14D velocity), buzz ratio, and retail investor flow vs prior snapshot.", 6, [
+            ("SentimentVelocity14D", newsSentDelta, 0.30),
+            ("BuzzDelta", buzzDelta, 0.30),
+            ("InvestorFlowDelta", investorDelta, 0.40),
         ]);
     }
 
@@ -1143,6 +1173,230 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("PerfYear", perfYear, 0.12),
             ("MomentumAcceleration", momentumAccel, 0.15),
             ("RsRating", rsRating, 0.15),
+        ]);
+    }
+
+    // ── 3.9b Volume Accumulation (F27.3) ─────────────────────────────────────
+
+    /// <summary>
+    /// On-Balance Volume slope, relative volume, and up-day volume dominance.
+    /// Academic backing: Chordia &amp; Swaminathan (2000) — volume leads price by 1 week.
+    /// Breakout research: 2.0–2.5× lift for pre-breakout volume anomalies.
+    /// </summary>
+    private static ScoreDimension? ComputeVolumeAccumulation(StockAnalysisData data)
+    {
+        var prices = data.PriceHistory;
+        if (prices.Count < 10) return null;
+
+        // OBV: cumulative sum of signed volume (up-day = +vol, down-day = -vol)
+        // We compute the OBV slope over the last 20 days (normalised)
+        var ordered = prices.OrderBy(p => p.Date).ToList();
+        double obv = 0;
+        var obvSeries = new List<double>(ordered.Count);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            if (i > 0)
+            {
+                var change = ordered[i].Close - ordered[i - 1].Close;
+                obv += change > 0 ? (double)ordered[i].Volume
+                     : change < 0 ? -(double)ordered[i].Volume
+                     : 0;
+            }
+            obvSeries.Add(obv);
+        }
+
+        // Normalise OBV slope: positive = accumulation, negative = distribution
+        double? obvSlope = obvSeries.Count >= 5
+            ? CalculationUtilities.OlsSlope(obvSeries)
+            : null;
+        // Normalise by average volume to make cross-stock comparable
+        var avgVol = ordered.Average(p => (double)p.Volume);
+        double? obvSlopeNorm = obvSlope.HasValue && avgVol > 0
+            ? Sigmoid(obvSlope.Value / avgVol, 0, 3)
+            : null;
+
+        // Relative Volume: last 5 days avg vs last 20 days avg
+        // High relative volume on up-days = institutional buying
+        var last5 = ordered.TakeLast(5).ToList();
+        var last20 = ordered.TakeLast(Math.Min(20, ordered.Count)).ToList();
+        var avgVol5 = last5.Average(p => (double)p.Volume);
+        var avgVol20 = last20.Average(p => (double)p.Volume);
+        double? relativeVolume = avgVol20 > 0
+            ? Sigmoid((avgVol5 / avgVol20) - 1.0, 0, 2) // >1 = rising volume
+            : null;
+
+        // Up-day volume dominance: fraction of volume on up-days (last 20 days)
+        double totalUpVol = 0, totalDownVol = 0;
+        for (int i = 1; i < ordered.Count; i++)
+        {
+            if (ordered[i].Close > ordered[i - 1].Close)
+                totalUpVol += (double)ordered[i].Volume;
+            else if (ordered[i].Close < ordered[i - 1].Close)
+                totalDownVol += (double)ordered[i].Volume;
+        }
+        double? upVolDominance = (totalUpVol + totalDownVol) > 0
+            ? LinearCurve(totalUpVol / (totalUpVol + totalDownVol), 0.3, 0.7)
+            : null;
+
+        return BuildSubpillar("VolumeAccumulation", "Volume Accumulation",
+            "On-Balance Volume trend, relative volume surge, and up-day volume dominance. Rising volume on up-days = institutional buying.", 9, [
+            ("ObvSlopeNorm", obvSlopeNorm, 0.40),
+            ("RelativeVolume5v20", relativeVolume, 0.30),
+            ("UpVolumeDominance", upVolDominance, 0.30),
+        ]);
+    }
+
+    // ── 3.13 Breakout Readiness ──────────────────────────────────────────────
+
+    private static ScoreDimension? ComputeBreakoutReadiness(StockAnalysisData data)
+    {
+        var prices = data.PriceHistory;
+        if (prices.Count < 20) return null;
+
+        var ordered = prices.OrderBy(p => p.Date).ToList();
+
+        // 1. Consolidation Squeeze: ATR(5) / ATR(20) — low ratio = volatility contracting
+        double Atr(List<StockPrice> p, int start, int count)
+        {
+            double sum = 0;
+            for (int i = start; i < start + count && i < p.Count; i++)
+            {
+                var high = (double)p[i].High;
+                var low = (double)p[i].Low;
+                var prevClose = i > 0 ? (double)p[i - 1].Close : (double)p[i].Open;
+                var tr = Math.Max(high - low, Math.Max(Math.Abs(high - prevClose), Math.Abs(low - prevClose)));
+                sum += tr;
+            }
+            return sum / count;
+        }
+
+        var atr5 = Atr(ordered, ordered.Count - 5, 5);
+        var atr20 = Atr(ordered, ordered.Count - 20, 20);
+        double? squeezeScore = atr20 > 0
+            ? 1.0 - Math.Clamp(atr5 / atr20, 0.3, 1.2)  // Lower ratio = more squeeze = higher score
+            : null;
+        // Normalize: ratio 0.5 → score 0.56, ratio 0.3 → score 0.75, ratio 1.0 → score 0
+        squeezeScore = squeezeScore.HasValue ? Math.Clamp(squeezeScore.Value / 0.7, 0, 1) : null;
+
+        // 2. Price Near Breakout: distance from 20-day high (closer = better)
+        var high20 = ordered.TakeLast(20).Max(p => p.High);
+        var currentClose = ordered[^1].Close;
+        double? nearHighScore = high20 > 0
+            ? Math.Clamp(1.0 - (double)(high20 - currentClose) / (double)high20 * 10.0, 0, 1)
+            : null;
+
+        // 3. Volume Surge: 3-day avg volume vs 20-day avg volume (>1.5× = institutional loading)
+        var avgVol3 = ordered.TakeLast(3).Average(p => (double)p.Volume);
+        var avgVol20 = ordered.TakeLast(20).Average(p => (double)p.Volume);
+        double? volumeSurge = avgVol20 > 0
+            ? Sigmoid((avgVol3 / avgVol20) - 1.0, 0, 2.5)
+            : null;
+
+        // 4. Price trending up while in tight range (higher lows pattern)
+        var last10 = ordered.TakeLast(10).ToList();
+        var lows = last10.Select(p => (double)p.Low).ToList();
+        double? higherLows = lows.Count >= 5
+            ? Sigmoid(CalculationUtilities.OlsSlope(lows) * 100.0 / (double)currentClose, 0, 4)
+            : null;
+
+        // 5. OBV Rising: On-Balance Volume slope positive over last 10 days = accumulation
+        double obv = 0;
+        var obvSeries = new List<double>(ordered.Count);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            if (i > 0)
+            {
+                var change = ordered[i].Close - ordered[i - 1].Close;
+                obv += change > 0 ? (double)ordered[i].Volume
+                     : change < 0 ? -(double)ordered[i].Volume
+                     : 0;
+            }
+            obvSeries.Add(obv);
+        }
+        var obvRecent = obvSeries.TakeLast(10).ToList();
+        double? obvRising = obvRecent.Count >= 5
+            ? Sigmoid(CalculationUtilities.OlsSlope(obvRecent) / Math.Max(1, avgVol20), 0, 3)
+            : null;
+
+        // 6. Relative Strength Breakout: stock outperforming sector ETF in last 5 days
+        double? rsBreakout = null;
+        var etfPrices = data.SectorEtfPrices;
+        if (etfPrices is not null && etfPrices.Count >= 5)
+        {
+            var etfOrdered = etfPrices.OrderBy(p => p.Date).ToList();
+            var etfLast5 = etfOrdered.TakeLast(5).ToList();
+            var stockLast5 = ordered.TakeLast(5).ToList();
+            if (stockLast5.Count >= 5 && etfLast5.Count >= 5
+                && stockLast5[0].Close > 0 && etfLast5[0].Close > 0)
+            {
+                var stockRet = (double)(stockLast5[^1].Close - stockLast5[0].Close) / (double)stockLast5[0].Close;
+                var etfRet = (double)(etfLast5[^1].Close - etfLast5[0].Close) / (double)etfLast5[0].Close;
+                rsBreakout = Sigmoid((stockRet - etfRet) * 100.0, 0, 5);
+            }
+        }
+
+        return BuildSubpillar("BreakoutReadiness", "Breakout Readiness",
+            "Coiled spring: volatility contracting, price near resistance, volume rising, higher lows, accumulation confirmed, sector outperformance.", 12, [
+            ("ConsolidationSqueeze", squeezeScore, 0.22),
+            ("NearBreakoutLevel", nearHighScore, 0.20),
+            ("VolumeSurge3v20", volumeSurge, 0.18),
+            ("HigherLowsPattern", higherLows, 0.15),
+            ("ObvRising", obvRising, 0.13),
+            ("RelativeStrengthBreakout", rsBreakout, 0.12),
+        ]);
+    }
+
+    // ── 3.14 Pre-Earnings Volume Anomaly (F27.10) ────────────────────────────
+
+    /// <summary>
+    /// Detects abnormal volume 3–7 days before earnings — a signal of informed trading
+    /// (Easley et al. 1998, Pan &amp; Poteshman 2006). Returns high score when volume in the
+    /// pre-earnings window exceeds the 20-day average by a significant margin.
+    /// Only fires when earnings are imminent (≤10 days out).
+    /// </summary>
+    private ScoreDimension? ComputePreEarningsVolumeAnomaly(StockAnalysisData data)
+    {
+        var nextEarnings = data.LatestZacks?.NextEarningsDate;
+        if (!nextEarnings.HasValue) return null;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var daysToEarnings = nextEarnings.Value.DayNumber - today.DayNumber;
+
+        // Only relevant when earnings are 0–10 days away
+        if (daysToEarnings < 0 || daysToEarnings > 10) return null;
+
+        var prices = data.PriceHistory;
+        if (prices.Count < 10) return null;
+
+        var ordered = prices.OrderBy(p => p.Date).ToList();
+
+        // Average volume over last 20 days (baseline)
+        var baseline = ordered.TakeLast(Math.Min(20, ordered.Count)).Average(p => (double)p.Volume);
+        if (baseline <= 0) return null;
+
+        // Recent 5-day average volume (the pre-earnings window)
+        var recent5 = ordered.TakeLast(5).ToList();
+        var recentAvg = recent5.Average(p => (double)p.Volume);
+
+        // Volume ratio: how much higher is recent volume vs baseline
+        var volumeRatio = recentAvg / baseline;
+
+        // Anomaly score: ratio of 1.5 = neutral, 2.0+ = strong signal
+        // Sigmoid centered at 1.5 with steepness 3
+        double? anomalyScore = Sigmoid(volumeRatio - 1.0, 0.5, 3);
+
+        // Up-day bias in the high-volume window (bullish informed trading)
+        var upDays = recent5.Count(p => p.Close > p.Open);
+        double? upBias = upDays >= 3 ? Sigmoid((double)upDays / 5.0, 0.5, 4) : null;
+
+        // Proximity boost: closer to earnings = more meaningful
+        double? proximityBoost = Sigmoid((10.0 - daysToEarnings) / 10.0, 0.3, 4);
+
+        return BuildSubpillar("PreEarningsVolume", "Pre-Earnings Volume",
+            "Abnormal volume in the 3–7 day window before earnings — signals informed trading activity.", 13, [
+            ("VolumeAnomaly", anomalyScore, 0.50),
+            ("UpDayBias", upBias, 0.25),
+            ("ProximityBoost", proximityBoost, 0.25),
         ]);
     }
 
@@ -1231,12 +1485,114 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var qualityRanking = ComputeQualityRanking(data);
         var momentumRanking = ComputeMomentumRanking(data);
         var riskPosition = ComputeRiskPosition(data);
+        var sectorRelative = ComputeSectorRelativeStrength(data);
+        var peerContagion = ComputePeerContagion(data);
 
         return AggregateSubpillars("RelativePositioning", "Relative Positioning", "How this stock ranks against the universe: market position, quality, momentum, and risk profile.", 3, [
-            (marketPosition, 0.20),
-            (qualityRanking, 0.15),
-            (momentumRanking, 0.55),
-            (riskPosition, 0.10),
+            (marketPosition, 0.16),
+            (qualityRanking, 0.12),
+            (momentumRanking, 0.46),
+            (riskPosition, 0.08),
+            (sectorRelative, 0.10),
+            (peerContagion, 0.08),
+        ]);
+    }
+
+    // ── 4.5 Sector-Relative Strength ───────────────────────────────────────
+
+    private static ScoreDimension? ComputeSectorRelativeStrength(StockAnalysisData data)
+    {
+        var etfPrices = data.SectorEtfPrices;
+        var stockPrices = data.PriceHistory;
+        if (etfPrices is null || etfPrices.Count < 5 || stockPrices.Count < 5) return null;
+
+        var stockOrdered = stockPrices.OrderBy(p => p.Date).ToList();
+        var etfOrdered = etfPrices.OrderBy(p => p.Date).ToList();
+
+        // Compute returns over matching windows: 5d, 10d, 20d
+        double? relStrength5 = ComputeRelativeReturn(stockOrdered, etfOrdered, 5);
+        double? relStrength10 = ComputeRelativeReturn(stockOrdered, etfOrdered, 10);
+        double? relStrength20 = ComputeRelativeReturn(stockOrdered, etfOrdered, 20);
+
+        // Relative strength trend: is the stock accelerating vs sector?
+        // Use ratio of stock/ETF over time and compute slope
+        double? rsTrend = ComputeRelativeStrengthTrend(stockOrdered, etfOrdered);
+
+        return BuildSubpillar("SectorRelativeStrength", "Sector-Relative Strength",
+            "Stock performance relative to its sector ETF over 5/10/20-day windows. Outperformance = institutional rotation into this name.", 4, [
+            ("RelStr5d", relStrength5.HasValue ? Sigmoid(relStrength5.Value, 0, 8) : null, 0.20),
+            ("RelStr10d", relStrength10.HasValue ? Sigmoid(relStrength10.Value, 0, 8) : null, 0.25),
+            ("RelStr20d", relStrength20.HasValue ? Sigmoid(relStrength20.Value, 0, 8) : null, 0.30),
+            ("RsTrend", rsTrend, 0.25),
+        ]);
+    }
+
+    private static double? ComputeRelativeReturn(
+        List<StockPrice> stockPrices,
+        List<StockPrice> etfPrices,
+        int lookbackDays)
+    {
+        if (stockPrices.Count < lookbackDays + 1 || etfPrices.Count < lookbackDays + 1) return null;
+
+        var stockNow = stockPrices[^1].Close;
+        var stockPast = stockPrices[^(lookbackDays + 1)].Close;
+        var etfNow = etfPrices[^1].Close;
+        var etfPast = etfPrices[^(lookbackDays + 1)].Close;
+
+        if (stockPast == 0 || etfPast == 0) return null;
+
+        var stockReturn = (double)(stockNow - stockPast) / (double)stockPast;
+        var etfReturn = (double)(etfNow - etfPast) / (double)etfPast;
+
+        // Relative return in percentage points (positive = outperforming sector)
+        return (stockReturn - etfReturn) * 100.0;
+    }
+
+    private static double? ComputeRelativeStrengthTrend(
+        List<StockPrice> stockPrices,
+        List<StockPrice> etfPrices)
+    {
+        // Build a ratio series (stock/ETF) over overlapping dates
+        var etfByDate = etfPrices.ToDictionary(p => p.Date, p => p.Close);
+        var ratioSeries = new List<double>();
+
+        foreach (var sp in stockPrices)
+        {
+            if (etfByDate.TryGetValue(sp.Date, out var etfClose) && etfClose > 0)
+                ratioSeries.Add((double)sp.Close / (double)etfClose);
+        }
+
+        if (ratioSeries.Count < 5) return null;
+
+        // Take last 20 points max
+        var recent = ratioSeries.TakeLast(20).ToList();
+        var slope = CalculationUtilities.OlsSlope(recent);
+
+        // Normalise: positive slope = stock gaining vs sector
+        return Sigmoid(slope * 100.0, 0, 3);
+    }
+
+    // ── 4.6 Peer Contagion (F27.8) ──────────────────────────────────────────
+
+    /// <summary>
+    /// When sector peers are rising (positive 5-day momentum average), it spills over to
+    /// the current stock with a ~5-day lag (Cohen &amp; Frazzini 2008). Uses pre-computed
+    /// <see cref="StockAnalysisData.SectorPeerMomentum"/> injected by StockAnalysisService.
+    /// </summary>
+    private static ScoreDimension? ComputePeerContagion(StockAnalysisData data)
+    {
+        if (!data.SectorPeerMomentum.HasValue) return null;
+
+        // SectorPeerMomentum is the average 5-day return of peers in percentage points
+        // Positive = peers rising, negative = peers falling
+        var peerReturn = data.SectorPeerMomentum.Value;
+
+        // Score: sigmoid centered at 0 (neutral) — positive peer momentum = bullish contagion
+        double? contagionScore = Sigmoid(peerReturn, 0, 4);
+
+        return BuildSubpillar("PeerContagion", "Peer Contagion",
+            "Average 5-day momentum of same-sector peers. Rising peers signal sector tailwind (Cohen & Frazzini 2008).", 14, [
+            ("SectorPeerReturn5d", contagionScore, 1.0),
         ]);
     }
 
@@ -1415,14 +1771,28 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         if (foundation?.Score is double fs && fs < 30)
             foundationGate = Math.Min(1.0, 60.0 / Math.Max(rawScore.Value, 1));
 
-        // Gate 1 — Confluence: consensus + momentum + price all positive
+        // Gate 1 — Confluence: multiple pillars positive + breakout convergence bonus
         double confluence = 1.0;
         int positiveSignals = 0;
+        if (foundation?.Score is double fsGate1 && fsGate1 > 55) positiveSignals++;
         if (currentSignal?.Score is double cs && cs > 55) positiveSignals++;
         if (signalMomentum?.Score is double sm && sm > 55) positiveSignals++;
         if (relativePositioning?.Score is double rp && rp > 55) positiveSignals++;
-        if (positiveSignals >= 3) confluence = 1.05; // 5% bonus for triple convergence
-        else if (positiveSignals == 0) confluence = 0.90; // 10% penalty for zero convergence
+
+        // Multi-signal convergence: when foundation is solid AND momentum/volume/sector all confirm
+        var breakoutLeaf = signalMomentum?.SubScores.FirstOrDefault(d => d.Name == "BreakoutReadiness");
+        var volumeLeaf = signalMomentum?.SubScores.FirstOrDefault(d => d.Name == "VolumeAccumulation");
+        var sectorLeaf = relativePositioning?.SubScores.FirstOrDefault(d => d.Name == "SectorRelativeStrength");
+        int convergenceCount = 0;
+        if (foundation?.Score is > 50) convergenceCount++;
+        if (breakoutLeaf?.Score is > 60) convergenceCount++;
+        if (volumeLeaf?.Score is > 60) convergenceCount++;
+        if (sectorLeaf?.Score is > 60) convergenceCount++;
+        if (signalMomentum?.Score is > 60) convergenceCount++;
+
+        if (convergenceCount >= 4) confluence = 1.15;       // Strong convergence: everything aligning
+        else if (positiveSignals >= 3) confluence = 1.05;   // Triple pillar convergence
+        else if (positiveSignals == 0) confluence = 0.90;   // Zero convergence penalty
 
         // Gate 2 — Risk Dampening: if short interest high + insider selling + declining momentum
         double riskDampening = 1.0;
@@ -1480,6 +1850,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         totalMultiplier *= momentumExhaustion;
 
+        // Gate 7 — Macro Regime (F27.4): adjust conviction based on market-wide conditions.
+        // Yield curve inversion, VIX spikes, and rate hikes dampen conviction (0.85);
+        // healthy yield curve, low VIX, and stable/declining rates boost conviction (1.15).
+        // Pre-computed externally and attached to StockAnalysisData.
+        double macroRegime = data.MacroRegimeMultiplier ?? 1.0;
+        totalMultiplier *= macroRegime;
+
         double finalScore = Math.Clamp(rawScore.Value * totalMultiplier, 0, 100);
 
         var details = new GateDetails
@@ -1491,6 +1868,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             EarningsProximity = earningsProximity,
             PtPurity = ptPurity,
             MomentumExhaustion = momentumExhaustion,
+            MacroRegime = macroRegime,
             ConflictFlagged = conflictFlagged,
         };
 
@@ -1506,6 +1884,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         public double EarningsProximity { get; init; } = 1.0;
         public double PtPurity { get; init; } = 1.0;
         public double MomentumExhaustion { get; init; } = 1.0;
+        public double MacroRegime { get; init; } = 1.0;
         public bool ConflictFlagged { get; init; } = false;
 
         public GateDetails() { }

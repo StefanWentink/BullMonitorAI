@@ -23,6 +23,11 @@ export const routes: Routes = [
       import('./features/stock-detail/stock-detail.component').then(m => m.StockDetailComponent),
   },
   {
+    path: 'track-record',
+    loadComponent: () =>
+      import('./features/track-record/track-record.component').then(m => m.TrackRecordComponent),
+  },
+  {
     path: 'admin/ml',
     loadComponent: () =>
       import('./features/ml-admin/ml-admin.component').then(m => m.MlAdminComponent),

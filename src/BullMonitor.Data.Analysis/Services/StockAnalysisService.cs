@@ -22,6 +22,7 @@ internal sealed class StockAnalysisService(
     IStockAnalysisQuery Query,
     IStockScoreHistoryQueryService ScoreHistoryQuery,
     IStockPriceService PriceService,
+    IMacroRegimeQueryService MacroRegimeQuery,
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
     IProviderBaselineCache BaselineCache,
@@ -168,11 +169,21 @@ internal sealed class StockAnalysisService(
             }
         }
 
+        // Load sector ETF prices for sector-relative strength scoring (F27.2)
+        await AttachSectorEtfPricesAsync(rawData, cancellationToken);
+
+        // F27.8 — Peer Contagion: compute average 5-day peer momentum per sector
+        AttachSectorPeerMomentum(rawData);
+
+        // F27.4 — Macro Regime Multiplier: compute once, apply to all stocks
+        await AttachMacroRegimeMultiplierAsync(rawData, cancellationToken);
+
         var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync(stockIds, cancellationToken);
         var history7dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-7), searchWindowDays: 7, stockIds, cancellationToken);
         var history28dTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(date.AddDays(-28), searchWindowDays: 7, stockIds, cancellationToken);
         var velocityWindowTask = ScoreHistoryQuery.GetRecentWindowAllAsync(days: 20, stockIds, cancellationToken);
-        await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask);
+        var spyPricesTask = PriceService.GetRecentBySymbol("SPY", 35, cancellationToken);
+        await Task.WhenAll(historyTask, history7dTask, history28dTask, velocityWindowTask, spyPricesTask);
 
         var velocities = ScoreVelocityCalculator.Compute(velocityWindowTask.Result);
         var stabilities = ScoreVelocityCalculator.ComputeStability(velocityWindowTask.Result);
@@ -180,10 +191,14 @@ internal sealed class StockAnalysisService(
             if (velocities.TryGetValue(d.Stock.Id, out var vel))
                 d.ScoreVelocity = vel;
 
+        var spyPrices = spyPricesTask.Result;
+        var marketReturn7d = ComputePriceReturnFromList(spyPrices, 7);
+        var marketReturn28d = ComputePriceReturnFromList(spyPrices, 28);
+
         var threshold = Options.Value.AcceleratingVelocityThreshold;
 
         var result = rawData
-            .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result, stabilities))
+            .Select(d => MapToSummary(d, historyTask.Result, threshold, history7dTask.Result, history28dTask.Result, stabilities, marketReturn7d, marketReturn28d))
             .OrderByDescending(r => r.Scores.EffectiveScore ?? -1)
             .ThenByDescending(r => r.Scores.AnalystConvictionScore ?? -1)
             .ToList();
@@ -269,11 +284,19 @@ internal sealed class StockAnalysisService(
         DateOnly date,
         CancellationToken cancellationToken)
     {
+        var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
         var rsRatingsTask = ComputeRelativeStrengthRatingsAsync(date, cancellationToken);
-        var historyTask = ScoreHistoryQuery.GetLatestPerStockAsync([rawData.Stock.Id], cancellationToken);
+        var historyTask = ScoreHistoryQuery.GetClosestPastPerStockAsync(
+            date.AddDays(-velocityWindowDays), searchWindowDays: 7, [rawData.Stock.Id], cancellationToken);
         var consensusTask = Query.GetConsensusHistory(rawData.Stock.Id, date.AddYears(-2), cancellationToken);
         var recentPricesTask = PriceService.GetRecentForStock(rawData.Stock.Id, 55, cancellationToken);
         var spyPricesTask = PriceService.GetRecentBySymbol("SPY", 8, cancellationToken);
+
+        // Attach scoring context that the summary path also uses — ensures identical pillar scores
+        var rawDataList = new List<StockAnalysisData> { rawData };
+        await AttachSectorEtfPricesAsync(rawDataList, cancellationToken);
+        AttachSectorPeerMomentum(rawDataList);
+        await AttachMacroRegimeMultiplierAsync(rawDataList, cancellationToken);
 
         await Task.WhenAll(rsRatingsTask, historyTask, consensusTask, recentPricesTask, spyPricesTask);
 
@@ -675,49 +698,98 @@ internal sealed class StockAnalysisService(
         topN = Math.Clamp(topN, 5, 100);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        // Scoring window: last 4 Mondays
-        var mondays = GetLastFourMondays(today);
-        var scoringCutoff = mondays[^1]; // oldest Monday in the 4-week window
-        var historyCutoff = today.AddMonths(-6); // 6 months for detecting prior ratings
+        // Recent window: 14 days for high-quality trigger signals
+        var recentCutoff = today.AddDays(-14);
+        var contextCutoff = today.AddMonths(-3); // 3 months for context/other analysts
 
-        // Load all qualifying analyst ratings from last 6 months
+        // Load all analyst ratings from last 3 months (low threshold to get context analysts too)
         var allRatings = await Query.GetQualifyingAnalystRatings(
-            historyCutoff, 0.50, 0.20, cancellationToken);
+            contextCutoff, 0.30, 0.10, cancellationToken);
 
         if (allRatings.Count == 0)
             return [];
 
-        // Collect price requests for all rating dates + today for each stock
-        var priceRequests = allRatings
+        // Dedup: same analyst + same stock + same date → keep only first occurrence
+        allRatings = allRatings
+            .GroupBy(r => (r.StockId, r.AnalystName, r.RatingDate))
+            .Select(g => g.First())
+            .ToList();
+
+        // Identify high-quality trigger ratings (quality > 85, within 14 days, actionable signal)
+        var triggerRatings = allRatings
+            .Where(r => r.RatingDate >= recentCutoff)
+            .Where(r =>
+            {
+                var quality = StockScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn);
+                if (quality < 85) return false;
+
+                var rating = r.NewRating?.ToUpperInvariant() ?? "";
+                var action = r.Action?.ToUpperInvariant() ?? "";
+                var isBuyRating = rating is "BUY" or "STRONG BUY" or "OUTPERFORM" or "OVERWEIGHT";
+                if (!isBuyRating) return false;
+
+                // Upgrade to Buy (from hold/sell) — strongest signal
+                if (action.Contains("UPGRADE")) return true;
+
+                // Reiterate with PT raise
+                if ((action.Contains("REITERATE") || action.Contains("MAINTAIN"))
+                    && r.PriceTarget.HasValue && r.PreviousPriceTarget.HasValue
+                    && r.PriceTarget.Value > r.PreviousPriceTarget.Value)
+                    return true;
+
+                // Initial coverage with Buy
+                if (action.Contains("INITIAL") || action.Contains("INITIAT"))
+                    return true;
+
+                return false;
+            })
+            .ToList();
+
+        if (triggerRatings.Count == 0)
+            return [];
+
+        // Get the stocks that have trigger signals
+        var triggerStockIds = triggerRatings.Select(r => r.StockId).Distinct().ToList();
+
+        // Get all ratings for those stocks (for context — other analysts)
+        var relevantRatings = allRatings
+            .Where(r => triggerStockIds.Contains(r.StockId))
+            .ToList();
+
+        // Collect price requests
+        var priceRequests = relevantRatings
             .Select(r => (r.StockId, r.RatingDate))
             .Distinct()
             .ToList();
-
-        var stockIds = allRatings.Select(r => r.StockId).Distinct().ToList();
-        priceRequests.AddRange(stockIds.Select(id => (id, today)));
+        priceRequests.AddRange(triggerStockIds.Select(id => (id, today)));
 
         var prices = await Query.GetPricesNearDates(priceRequests, cancellationToken);
 
-        // Load recent price history (90 days) for sparklines — use the price service
-        var priceHistoryByStock = await LoadSparklinePriceHistory(stockIds, cancellationToken);
+        // Load recent price history (90 days) for sparklines
+        var priceHistoryByStock = await LoadSparklinePriceHistory(triggerStockIds, cancellationToken);
 
         // Group ratings by stock
-        var ratingsByStock = allRatings
+        var ratingsByStock = relevantRatings
             .GroupBy(r => r.StockId)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.RatingDate).ToList());
 
-        // Load latest score history for each stock
-        var scoreHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(stockIds, cancellationToken);
+        // Load latest score history
+        var scoreHistory = await ScoreHistoryQuery.GetLatestPerStockAsync(triggerStockIds, cancellationToken);
 
-        // Determine "star analysts": analysts covering ≥5 different stocks with quality ≥75
+        // Star analysts
         var starAnalysts = IdentifyStarAnalysts(allRatings);
+
+        // Trigger analyst names per stock for scoring emphasis
+        var triggerAnalystsByStock = triggerRatings
+            .GroupBy(r => r.StockId)
+            .ToDictionary(g => g.Key, g => g.Select(r => r.AnalystName).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
         var results = new List<StockAnalystConviction>();
 
         foreach (var (stockId, stockRatings) in ratingsByStock)
         {
             var conviction = ScoreStockAnalystConviction(
-                stockId, stockRatings, scoringCutoff, today, prices,
+                stockId, stockRatings, recentCutoff, today, prices,
                 priceHistoryByStock, scoreHistory, starAnalysts);
 
             if (conviction is not null)
@@ -987,12 +1059,27 @@ internal sealed class StockAnalysisService(
             && rating.PriceTarget > previousForShift.PriceTarget)
             ptRaiseCount++;
 
-        // Price-collapse penalty
+        // Price context: discount PT raise signal if stock price rose equally
         var priceAtRating = prices.GetValueOrDefault((stockId, rating.RatingDate));
         var priceAtPrior = prices.GetValueOrDefault((stockId, previousForShift.RatingDate));
         if (priceAtPrior > 0 && priceAtRating > 0)
         {
             var priceChange = (double)(priceAtRating - priceAtPrior) / (double)priceAtPrior;
+
+            // If PT was raised but price rose equally or more, discount the shift signal
+            if (rating.PriceTarget.HasValue && previousForShift.PriceTarget.HasValue
+                && rating.PriceTarget > previousForShift.PriceTarget)
+            {
+                var ptChange = (double)(rating.PriceTarget.Value - previousForShift.PriceTarget.Value)
+                             / (double)previousForShift.PriceTarget.Value;
+                if (priceChange >= ptChange * 0.8 && ptChange > 0)
+                {
+                    // Price already captured most of the PT raise — weak signal
+                    shiftPoints *= 0.3;
+                }
+            }
+
+            // Price-collapse penalty
             if (priceChange < -0.30)
             {
                 var collapsePenalty = Math.Abs(priceChange) * 30.0;
@@ -1532,7 +1619,9 @@ internal sealed class StockAnalysisService(
         double velocityThreshold,
         Dictionary<int, Abstractions.Entities.StockScoreHistory>? history7d = null,
         Dictionary<int, Abstractions.Entities.StockScoreHistory>? history28d = null,
-        Dictionary<int, double>? stabilities = null)
+        Dictionary<int, double>? stabilities = null,
+        double? marketReturn7d = null,
+        double? marketReturn28d = null)
     {
         var velocityWindowDays = Options.Value.ScoreVelocityWindowDays;
 
@@ -1563,12 +1652,19 @@ internal sealed class StockAnalysisService(
         supplementInsiderScore = meta.InsiderActivityScore;
         supplementShortScore = meta.ShortPressureScore;
 
+        // Use quality-weighted PT (same as detail page) for dashboard/detail consistency
+        var ptSnapshot = PriceTargetEngine.ComputeSnapshot(data.AnalystRatings, DateOnly.FromDateTime(DateTime.UtcNow));
+        var expectedPrice = ptSnapshot.WeightedPt > 0 ? (decimal)ptSnapshot.WeightedPt : meta.ExpectedPrice;
+
         var stock = data.Stock;
 
         var currentPrice = data.LatestPrice?.Close ?? data.LatestZacks?.Last;
-        double? upsidePercent = rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
-            ? (double)((rawPriceTarget.Value - currentPrice.Value) / currentPrice.Value)
-            : data.LatestTipRanks?.AnalystUpsidePercent;
+        // Use expectedPrice (weighted PT) for upside — matches detail page header
+        double? upsidePercent = expectedPrice.HasValue && currentPrice.HasValue && currentPrice.Value > 0
+            ? (double)((expectedPrice.Value - currentPrice.Value) / currentPrice.Value)
+            : rawPriceTarget.HasValue && currentPrice.HasValue && currentPrice.Value > 0
+                ? (double)((rawPriceTarget.Value - currentPrice.Value) / currentPrice.Value)
+                : data.LatestTipRanks?.AnalystUpsidePercent;
 
         // Compute velocity before ToStockScores so the velocity-based exit override
         // inside ToStockScores has access to the current delta.
@@ -1590,6 +1686,14 @@ internal sealed class StockAnalysisService(
             shortPressureScore: supplementShortScore,
             fourPillar: fourPillar);
 
+        var breakoutSignals = ComputeBreakoutSignals(data, epsBeatStreak, velocity7d);
+        var priceReturn7d = ComputePriceReturn(data.PriceHistory, 7);
+        var priceReturn28d = ComputePriceReturn(data.PriceHistory, 28);
+        var relReturn7d = priceReturn7d.HasValue && marketReturn7d.HasValue
+            ? Math.Round(priceReturn7d.Value - marketReturn7d.Value, 1) : (double?)null;
+        var relReturn28d = priceReturn28d.HasValue && marketReturn28d.HasValue
+            ? Math.Round(priceReturn28d.Value - marketReturn28d.Value, 1) : (double?)null;
+
         return new StockSummaryResult
         {
             StockId = stock.Id,
@@ -1601,11 +1705,13 @@ internal sealed class StockAnalysisService(
             Exchange = stock.StockMarket.Code,
             CurrentPrice = currentPrice,
             ZacksRank = data.LatestZacks?.ZacksRank,
+            ZacksRankPrior = data.PreviousZacks?.ZacksRank,
             SmartScore = data.LatestTipRanks?.SmartScore,
+            SmartScorePrior = data.PreviousTipRanks?.SmartScore,
             DividendYield = data.LatestZacks?.DividendYield
                 ?? (data.LatestTipRanks?.Yield is double y ? (decimal)y : null),
             AnalystUpsidePercent = upsidePercent,
-            AnalystPriceTarget = rawPriceTarget,
+            AnalystPriceTarget = expectedPrice ?? rawPriceTarget,
             AnalystCount = analystCount,
             ZacksDataDate = data.LatestZacks?.Date,
             TipRanksDataDate = data.LatestTipRanks?.Date,
@@ -1623,10 +1729,146 @@ internal sealed class StockAnalysisService(
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             DaysUntilEarnings = daysUntilEarnings,
             EpsBeatStreak = epsBeatStreak,
+            BreakoutSignalCount = breakoutSignals.Count >= 3 ? breakoutSignals.Count : null,
+            BreakoutSignals = breakoutSignals.Count >= 3 ? breakoutSignals : [],
+            PriceReturn7d = priceReturn7d,
+            PriceReturn28d = priceReturn28d,
+            MarketReturn7d = marketReturn7d,
+            MarketReturn28d = marketReturn28d,
+            SectorReturn28d = data.SectorEtfPrices is { Count: > 0 } sep ? ComputePriceReturn(sep, 28) : null,
+            RelativeReturn7d = relReturn7d,
+            RelativeReturn28d = relReturn28d,
+            IsNotBrokenOut = (relReturn28d ?? 0) < 15,
+            IsPriceAccelerating = relReturn28d is > 0 && relReturn7d.HasValue && (relReturn7d.Value / relReturn28d.Value) >= 0.40,
+            HasStrongPT = (upsidePercent is >= 0.15)
+                || (priceReturn28d is >= 30 && upsidePercent is > 0),
+            HasNoPriceDrops = (priceReturn7d is null or > -5) && (priceReturn28d is null or > -10),
+            ShortInterestLevel = data.LatestTipRanks?.ShortInterestPercent is decimal si
+                ? si > 0.20m ? "high" : si > 0.10m ? "mid" : null
+                : null,
+            IsInsiderAccumulating = (data.LatestTipRanks?.InsiderBuyCount3M ?? 0) >= 3
+                && (data.LatestTipRanks?.InsiderSellCount3M ?? 0) == 0,
         };
     }
 
+    /// <summary>
+    /// Computes price return % over approximately <paramref name="days"/> calendar days.
+    /// Price history is most-recent-first.
+    /// </summary>
+    private static double? ComputePriceReturn(IReadOnlyList<StockPrice> prices, int days)
+    {
+        if (prices.Count < 2) return null;
+        var latest = prices[0];
+        var latestDate = latest.Date;
 
+        // Find the price closest to N days ago (within ±3 day tolerance)
+        StockPrice? best = null;
+        var minDiff = int.MaxValue;
+        foreach (var p in prices)
+        {
+            var diff = latestDate.DayNumber - p.Date.DayNumber;
+            var distance = Math.Abs(diff - days);
+            if (distance < minDiff && diff >= days - 3)
+            {
+                minDiff = distance;
+                best = p;
+            }
+        }
+
+        if (best is null || best.Close == 0) return null;
+        return Math.Round((double)((latest.Close - best.Close) / best.Close) * 100, 1);
+    }
+
+    /// <summary>
+    /// Computes price return % from a generic price list (e.g. SPY benchmark).
+    /// Delegates to <see cref="ComputePriceReturn"/>.
+    /// </summary>
+    private static double? ComputePriceReturnFromList(List<Abstractions.Entities.StockPrice> prices, int days)
+        => ComputePriceReturn(prices, days);
+
+
+
+    /// <summary>
+    /// Returns stock 7-day return minus SPY 7-day return (percentage points), or null
+    /// when either series has fewer than 7 entries or a zero base price.
+    /// <summary>
+    /// Counts active breakout signals (0–6) based on empirically validated fundamental indicators.
+    /// Signals are backed by cross-sectional backtest (3,757 breakout events, 2.2–4.5× lift).
+    /// Returns list of active signal names.
+    /// </summary>
+    private static List<string> ComputeBreakoutSignals(StockAnalysisData data, int? epsBeatStreak, double? scoreVelocity7d)
+    {
+        var signals = new List<string>(6);
+
+        // 1. Zacks Rank 1-2 (3.4–4.3× lift)
+        if (data.LatestZacks?.ZacksRank is byte zr && zr <= 2)
+            signals.Add(zr == 1 ? "Zacks Strong Buy" : "Zacks Buy");
+
+        // 2. EPS Beat Streak ≥ 4 (2.2× lift)
+        if (epsBeatStreak is >= 4)
+            signals.Add($"{epsBeatStreak} EPS beats");
+
+        // 3. Insider buying ≥ 2 in 3 months (2.3× lift)
+        if (data.LatestTipRanks?.InsiderBuyCount3M is int ibc && ibc >= 2)
+            signals.Add($"{ibc} insider buys");
+
+        // 4. SmartScore ≥ 8 (strong composite)
+        if (data.LatestTipRanks?.SmartScore is int ss && ss >= 8)
+            signals.Add($"SmartScore {ss}");
+
+        // 5. Score accelerating — velocity > 3 (momentum convergence)
+        if (scoreVelocity7d is > 3)
+            signals.Add("Score ↑ accelerating");
+
+        // 6. Dividend payer (4.0× lift — financial consistency)
+        var dividendYield = data.LatestZacks?.DividendYield
+            ?? (data.LatestTipRanks?.Yield is double y ? (decimal)y : (decimal?)null);
+        if (dividendYield is > 0)
+            signals.Add("Dividend payer");
+
+        return signals;
+    }
+
+    /// <summary>
+    /// Returns detailed breakout signal information for the detail page display.
+    /// Each signal includes its current value and activation threshold.
+    /// </summary>
+    private static List<BreakoutSignalDetail> ComputeBreakoutSignalDetails(StockAnalysisData data, int? epsBeatStreak, double? scoreVelocity)
+    {
+        var zacksRank = data.LatestZacks?.ZacksRank;
+        var insiderBuys = data.LatestTipRanks?.InsiderBuyCount3M;
+        var smartScore = data.LatestTipRanks?.SmartScore;
+        var dividendYield = data.LatestZacks?.DividendYield
+            ?? (data.LatestTipRanks?.Yield is double y ? (decimal)y : (decimal?)null);
+
+        return
+        [
+            new("Zacks Rank",
+                zacksRank is byte zr && zr <= 2,
+                zacksRank?.ToString() ?? "–",
+                "≤ 2 (Buy or Strong Buy)"),
+            new("EPS Beat Streak",
+                epsBeatStreak is >= 4,
+                epsBeatStreak.HasValue ? $"{epsBeatStreak}Q" : "–",
+                "≥ 4 consecutive beats"),
+            new("Insider Buying",
+                insiderBuys is int ibc && ibc >= 2,
+                insiderBuys.HasValue ? $"{insiderBuys} buys (3M)" : "–",
+                "≥ 2 insider buys in 3 months"),
+            new("SmartScore",
+                smartScore is int ss && ss >= 8,
+                smartScore.HasValue ? $"{smartScore}/10" : "–",
+                "≥ 8 (Strong)"),
+            new("Score Accelerating",
+                scoreVelocity is > 3,
+                scoreVelocity.HasValue ? $"{(scoreVelocity > 0 ? "+" : "")}{scoreVelocity:F1}" : "–",
+                "> +3.0 velocity (7d)"),
+            new("Dividend Payer",
+                dividendYield is > 0,
+                dividendYield.HasValue ? $"{(double)dividendYield * 100:F1}%" : "–",
+                "> 0% yield"),
+        ];
+    }
 
     /// <summary>
     /// Returns stock 7-day return minus SPY 7-day return (percentage points), or null
@@ -1736,7 +1978,9 @@ internal sealed class StockAnalysisService(
             Exchange = stock.StockMarket.Code,
             CurrentPrice = currentPrice,
             ZacksRank = data.LatestZacks?.ZacksRank,
+            ZacksRankPrior = data.PreviousZacks?.ZacksRank,
             SmartScore = data.LatestTipRanks?.SmartScore,
+            SmartScorePrior = data.PreviousTipRanks?.SmartScore,
             DividendYield = data.LatestZacks?.DividendYield
                 ?? (data.LatestTipRanks?.Yield is double y ? (decimal)y : null),
             AnalystUpsidePercent = upsidePercent,
@@ -1828,6 +2072,7 @@ internal sealed class StockAnalysisService(
             Narrative = fourPillar is not null
                 ? StockNarrativeEngine.Generate(fourPillar, data, sellAnalysis)
                 : [],
+            BreakoutSignalDetails = ComputeBreakoutSignalDetails(data, epsBeatStreak, velocity),
         };
     }
 
@@ -1903,6 +2148,7 @@ internal sealed class StockAnalysisService(
         if (raw.Count == 0) return [];
 
         return raw
+            .DistinctBy(r => r.Date)
             .GroupBy(r => IsoWeekStart(r.Date))
             .Select(g =>
             {
@@ -1941,7 +2187,7 @@ internal sealed class StockAnalysisService(
         if (snap is null) return null;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var ageDays = today.DayNumber - snapshot.SnapshotDate.DayNumber;
-        if (ageDays > maxAgeDays) return null;
+        if (ageDays > maxAgeDays + 7) return null;
 
         // Minimum age gate: snapshot must be at least 40% of the target window old.
         // This prevents first-score artifacts where a stock's initial snapshot (2-3 days old)
@@ -1957,6 +2203,107 @@ internal sealed class StockAnalysisService(
     /// <summary>
     /// Groups stocks by sector and assigns a percentile rank (0–100) within each group.
     /// Uses ConvictionScore when available (ring engine), otherwise OverallScore.
+    /// <summary>
+    /// Loads sector ETF prices (30 days) for all represented sectors and attaches them to each stock's analysis data.
+    /// Enables sector-relative strength scoring (F27.2: stock return vs sector ETF return).
+    /// </summary>
+    private async Task AttachSectorEtfPricesAsync(List<StockAnalysisData> rawData, CancellationToken cancellationToken)
+    {
+        // Determine which sector ETFs are needed
+        var sectorsByStock = rawData
+            .Select(d => (Data: d, Etf: Data.Abstractions.Constants.SectorEtfMapping.Resolve(d.Stock.Industry?.Sector?.Name)))
+            .Where(x => x.Etf is not null)
+            .ToList();
+
+        var distinctEtfs = sectorsByStock.Select(x => x.Etf!).Distinct().ToList();
+        if (distinctEtfs.Count == 0) return;
+
+        // Load all ETF prices in parallel
+        var etfPriceTasks = distinctEtfs.ToDictionary(
+            etf => etf,
+            etf => PriceService.GetRecentBySymbol(etf, 30, cancellationToken));
+
+        await Task.WhenAll(etfPriceTasks.Values);
+
+        var etfPrices = etfPriceTasks.ToDictionary(
+            kvp => kvp.Key,
+            kvp => (IReadOnlyList<StockPrice>)kvp.Value.Result);
+
+        // Attach to each stock
+        foreach (var (data, etf) in sectorsByStock)
+        {
+            if (etfPrices.TryGetValue(etf!, out var prices) && prices.Count > 0)
+                data.SectorEtfPrices = prices;
+        }
+    }
+
+    /// <summary>
+    /// F27.8 — Computes average 5-day price return for each sector (excluding each stock itself)
+    /// and injects it as <see cref="StockAnalysisData.SectorPeerMomentum"/>.
+    /// Peers rising = positive contagion (Cohen &amp; Frazzini 2008).
+    /// </summary>
+    private static void AttachSectorPeerMomentum(List<StockAnalysisData> rawData)
+    {
+        // Group stocks by sector from Stock.Industry.Sector navigation
+        var bySector = rawData
+            .Where(d => d.Stock.Industry?.Sector?.Name is not null && d.PriceHistory.Count >= 6)
+            .GroupBy(d => d.Stock.Industry!.Sector!.Name!)
+            .Where(g => g.Count() >= 3)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        foreach (var kvp in bySector)
+        {
+            var peers = kvp.Value;
+            // Compute 5-day return for each peer
+            var returns = new Dictionary<int, double>();
+            foreach (var peer in peers)
+            {
+                var ordered = peer.PriceHistory.OrderBy(p => p.Date).ToList();
+                if (ordered.Count < 6) continue;
+                var now = ordered[^1].Close;
+                var past = ordered[^6].Close;
+                if (past > 0)
+                    returns[peer.Stock.Id] = (double)(now - past) / (double)past * 100.0;
+            }
+
+            if (returns.Count < 3) continue;
+
+            // For each stock, compute the average return of its peers (excluding itself)
+            foreach (var peer in peers)
+            {
+                var peerReturns = returns
+                    .Where(r => r.Key != peer.Stock.Id)
+                    .Select(r => r.Value)
+                    .ToList();
+
+                if (peerReturns.Count >= 2)
+                    peer.SectorPeerMomentum = peerReturns.Average();
+            }
+        }
+    }
+
+    /// <summary>
+    /// F27.4 — Computes macro regime multiplier from FRED data and applies to all stocks.
+    /// Green (0 bearish) = 1.10, Amber (1) = 1.0, Red (2+) = 0.88.
+    /// Academic backing: Asness et al. (2013) — factor timing with macro conditions.
+    /// </summary>
+    private async Task AttachMacroRegimeMultiplierAsync(List<StockAnalysisData> rawData, CancellationToken cancellationToken)
+    {
+        var regime = await MacroRegimeQuery.GetRegimeAsync(cancellationToken);
+        if (regime is null) return;
+
+        double multiplier = regime.BearishSignalCount switch
+        {
+            0 => 1.10,  // Green: all clear — boost conviction
+            1 => 1.00,  // Amber: neutral — no adjustment
+            2 => 0.90,  // Red: caution — dampen conviction
+            _ => 0.85,  // Deep Red: crisis — strong dampening
+        };
+
+        foreach (var d in rawData)
+            d.MacroRegimeMultiplier = multiplier;
+    }
+
     /// Sectors with fewer than 5 stocks are skipped (too small to be meaningful).
     /// </summary>
     private static void ApplySectorPercentiles(List<StockSummaryResult> results)

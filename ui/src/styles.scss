@@ -41,3 +41,8 @@ body {
 .advice-sell        { color: #ff6d00; }
 .advice-strong-sell { color: #ff1744; font-weight: 700; }
 .advice-unknown     { color: #90a4ae; }
+
+// Multi-line tooltips (CDK overlay)
+.multiline-tooltip {
+  white-space: pre-line;
+}

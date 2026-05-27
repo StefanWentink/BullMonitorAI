@@ -1,0 +1,98 @@
+:host { display: block; }
+
+.track-record { padding: 12px 0; }
+
+.tr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tr-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tr-stat-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #546e7a;
+}
+
+.tr-stat-value {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #b0bec5;
+}
+
+.tr-stat--highlight .tr-stat-value {
+  font-size: 1.1rem;
+}
+
+.tr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+
+  th {
+    text-align: left;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #546e7a;
+    padding: 6px 8px;
+    border-bottom: 1px solid #263238;
+
+    &.num { text-align: right; }
+  }
+
+  td {
+    padding: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+
+    &.num { text-align: right; font-variant-numeric: tabular-nums; }
+  }
+
+  tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+}
+
+.bucket-label {
+  font-weight: 600;
+  color: #90a4ae;
+}
+
+.bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 100px;
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &--positive { background: #69f0ae; }
+  &--negative { background: #ff5252; }
+}
+
+.bar-value {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.positive { color: #69f0ae; }
+.negative { color: #ff5252; }
