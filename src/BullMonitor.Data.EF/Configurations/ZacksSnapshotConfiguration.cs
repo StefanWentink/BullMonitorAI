@@ -35,6 +35,7 @@ internal class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating
         builder.Property(x => x.EpsLatestSurprise).HasPrecision(18, 4);
 
         builder.Property(x => x.Date).HasColumnName("SyncDate");
+        builder.Property(x => x.LastCheckedOn).IsRequired(false);
 
         builder
             .HasIndex(x => new { x.StockId, x.Date })
@@ -42,6 +43,7 @@ internal class ZacksSnapshotConfiguration : IEntityTypeConfiguration<ZacksRating
             .HasDatabaseName("IX_ZacksSnapshot_Unique_Per_Stock_Date");
 
         builder.HasIndex(x => x.Date);
+        builder.HasIndex(x => x.LastCheckedOn);
         builder.HasIndex(x => x.ZacksRank);
     }
 }

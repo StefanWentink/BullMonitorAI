@@ -222,6 +222,13 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
 
             if (isSameWeek && IsEquivalentSnapshot(latest, entity))
             {
+                // Data unchanged — stamp LastCheckedOn so same-day re-runs skip this stock
+                if (latest is IDailySnapshotEntity snapshot && snapshot.LastCheckedOn != today)
+                {
+                    snapshot.LastCheckedOn = today;
+                    await RatingRepository.Update(latest, cancellationToken);
+                }
+
                 Logger.LogDebug(
                     "{Provider} rating for {Symbol} is unchanged this week — skipping insert (dedup)",
                     ExternalDataProvider.ProviderName, stock.Symbol);
@@ -236,6 +243,10 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
             }
             else
             {
+                // Stamp LastCheckedOn on new inserts too
+                if (entity is IDailySnapshotEntity snapshot)
+                    snapshot.LastCheckedOn = today;
+
                 try
                 {
                     await RatingRepository.Insert(entity, cancellationToken);

@@ -5,7 +5,7 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// <summary>
 /// One TipRanks rating per stock per calendar day. Flat, denormalized record with all major signals.
 /// </summary>
-public class TipRanksRating : IStockDateEntity
+public class TipRanksRating : IDailySnapshotEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
@@ -133,6 +133,9 @@ public class TipRanksRating : IStockDateEntity
     public double? ShortRatioDays { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <inheritdoc />
+    public DateOnly? LastCheckedOn { get; set; }
 
     public Stock Stock { get; set; } = null!;
 }

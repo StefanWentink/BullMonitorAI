@@ -48,12 +48,15 @@ internal class TipRanksRatingConfiguration : IEntityTypeConfiguration<TipRanksRa
 
         builder.Property(x => x.Date).HasColumnName("RatingDate");
 
+        builder.Property(x => x.LastCheckedOn).IsRequired(false);
+
         builder
             .HasIndex(x => new { x.StockId, x.Date })
             .IsUnique()
             .HasDatabaseName("IX_TipRanksRating_Unique_Per_Stock_Date");
 
         builder.HasIndex(x => x.Date);
+        builder.HasIndex(x => x.LastCheckedOn);
         builder.HasIndex(x => x.SmartScore);
         builder.HasIndex(x => x.AiScore);
     }

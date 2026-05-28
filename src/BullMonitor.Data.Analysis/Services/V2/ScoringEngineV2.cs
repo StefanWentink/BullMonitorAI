@@ -159,7 +159,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("RevenueBeatRate4Q", revBeatRate4, 0.02),
             ("RevenueBeatRate8Q", revBeatRate8, 0.02),
             ("RevenueSurpriseMagnitude4Q", revSurpriseMag4.HasValue ? Sigmoid(revSurpriseMag4.Value, 0.03, 30) : null, 0.14),
-            ("EpsGrowthYoYLatest", epsGrowthLatest, 0.00),
+            ("EpsGrowthYoYLatest", epsGrowthLatest, 0.06),
             ("EpsGrowthYoYPrior", epsGrowthPrior, 0.04),
             ("RevenueGrowthYoYLatest", revGrowthLatest, 0.06),
             ("EpsGrowthAcceleration", epsGrowthAccel, 0.00),
@@ -376,7 +376,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? dilutionRate = em?.DilutionRate is double dr ? InverseSigmoid(dr, 0, 15) : null;
 
         return BuildSubpillar("ShareholderReturns", "Shareholder Returns", "Dividends, buybacks, share dilution, and per-share value creation — how profits flow back to shareholders.", 5, [
-            ("DividendYield", divYield, 0.12),
+            ("DividendYield", divYield, 0.00),
             ("DividendConsistency", divConsistency, 0.30),
             ("DividendGrowth", divGrowth, 0.25),
             ("BuybackPresence", buybackPresence, 0.23),
@@ -506,7 +506,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
 
         return BuildSubpillar("PriceTarget", "Price Target", "Analyst price target upside, coverage breadth, and convergence of independent PT estimates.", 1, [
-            ("AvgPriceTargetUpside", allUpside, 0.40),
+            ("AvgPriceTargetUpside", allUpside, 0.05),
             ("TopAnalystPTUpside", bestUpside, 0.25),
             ("HighestPTUpside", highUpside, 0.15),
             ("PTCoverage", ptCoverage, 0.20),
@@ -592,7 +592,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("InformativeBuyRatio", informativeRatio, 0.00),
             ("BuyDollarMagnitude", dollarMagnitude, 0.00),
             ("RecentInsiderBuy30D", recentBuy, 0.00),
-            ("InsiderConsensus90D", insiderConsensus, 0.70),
+            ("InsiderConsensus90D", insiderConsensus, 0.10),
             ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.30),
         ]);
     }
@@ -666,7 +666,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? holding = tr.InvestorHolding.HasValue ? Sigmoid(tr.InvestorHolding.Value, 50000, 0.00002) : null;
 
         return BuildSubpillar("InvestorCrowd", "Investor Crowd", "TipRanks retail investor sentiment score, 7-day and 30-day investor flow changes.", 6, [
-            ("InvestorScore", investorScore, 0.00),
+            ("InvestorScore", investorScore, 0.10),
             ("InvestorChange7D", change7d, 0.05),
             ("InvestorChange30D", change30d, 0.15),
             ("InvestorHolding", holding, 0.80),
@@ -807,7 +807,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("PeAttractiveness", pe, 0.00),
             ("ForwardPeAttractiveness", forwardPe, 0.00),
             ("PegRatio", peg, 0.50),
-            ("PriceToSales", priceToSales, 0.15),
+            ("PriceToSales", priceToSales, 0.00),
             ("PriceToBook", priceToBook, 0.00),
             ("PriceToFcf", priceToFcf, 0.10),
             ("EvToEbitda", evToEbitda, 0.25),
@@ -1171,7 +1171,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("PerfQuarter", perfQuarter, 0.18),
             ("PerfHalfYear", perfHalfYear, 0.15),
             ("PerfYear", perfYear, 0.12),
-            ("MomentumAcceleration", momentumAccel, 0.15),
+            ("MomentumAcceleration", momentumAccel, 0.00),
             ("RsRating", rsRating, 0.15),
         ]);
     }
@@ -1241,7 +1241,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         return BuildSubpillar("VolumeAccumulation", "Volume Accumulation",
             "On-Balance Volume trend, relative volume surge, and up-day volume dominance. Rising volume on up-days = institutional buying.", 9, [
             ("ObvSlopeNorm", obvSlopeNorm, 0.40),
-            ("RelativeVolume5v20", relativeVolume, 0.30),
+            ("RelativeVolume5v20", relativeVolume, 0.00),
             ("UpVolumeDominance", upVolDominance, 0.30),
         ]);
     }
@@ -1339,7 +1339,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             "Coiled spring: volatility contracting, price near resistance, volume rising, higher lows, accumulation confirmed, sector outperformance.", 12, [
             ("ConsolidationSqueeze", squeezeScore, 0.22),
             ("NearBreakoutLevel", nearHighScore, 0.20),
-            ("VolumeSurge3v20", volumeSurge, 0.18),
+            ("VolumeSurge3v20", volumeSurge, 0.00),
             ("HigherLowsPattern", higherLows, 0.15),
             ("ObvRising", obvRising, 0.13),
             ("RelativeStrengthBreakout", rsBreakout, 0.12),
@@ -1942,7 +1942,6 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         ["BestSellAbsence"]             = 0.20,
         ["SellDeclineTrend"]            = 0.20,
         ["DividendConsistency"]         = 0.18,
-        ["InsiderConsensus90D"]         = 0.18,
         ["SmartScoreDelta"]             = 0.18,
         ["EpsGrowthAcceleration"]       = 0.16,
         ["BuyRatioTrend"]               = 0.16,

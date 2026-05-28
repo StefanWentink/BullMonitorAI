@@ -8,7 +8,7 @@ namespace BullMonitor.Data.Abstractions.Entities;
 /// the Finviz quote page. Stored once per stock per sync day (same pattern as ZacksRating).
 /// Percentage fields are stored as decimal fractions (e.g. 0.0421 = 4.21%).
 /// </summary>
-public class FinvizSnapshot : IStockDateEntity
+public class FinvizSnapshot : IDailySnapshotEntity
 {
     public long Id { get; set; }
     public int StockId { get; set; }
@@ -126,6 +126,9 @@ public class FinvizSnapshot : IStockDateEntity
     public string? EarningsDate { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <inheritdoc />
+    public DateOnly? LastCheckedOn { get; set; }
 
     public Stock Stock { get; set; } = null!;
 }

@@ -31,6 +31,7 @@ internal class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnap
         builder.Property(x => x.Atr14).HasPrecision(18, 4);
 
         builder.Property(x => x.Date).HasColumnName("SyncDate");
+        builder.Property(x => x.LastCheckedOn).IsRequired(false);
 
         builder
             .HasIndex(x => new { x.StockId, x.Date })
@@ -38,6 +39,7 @@ internal class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnap
             .HasDatabaseName("IX_FinvizSnapshot_Unique_Per_Stock_Date");
 
         builder.HasIndex(x => x.Date);
+        builder.HasIndex(x => x.LastCheckedOn);
         builder.HasIndex(x => x.Rsi14);
         builder.HasIndex(x => x.AnalystRecommendation);
 

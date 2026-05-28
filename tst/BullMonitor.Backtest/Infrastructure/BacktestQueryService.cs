@@ -16,6 +16,36 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 {
     private readonly Dictionary<DateOnly, Dictionary<int, ForwardPrices>> _forwardPriceCache = [];
     private readonly Dictionary<DateOnly, ForwardPrices?> _spyPriceCache = [];
+    private Dictionary<int, (DateOnly Date, decimal Close)[]>? _allPrices;
+    private int _spyStockId;
+
+    /// <summary>
+    /// Pre-loads all stock prices for the entire backtest window in a single DB query.
+    /// Call once before <see cref="LoadForwardPrices"/> to eliminate per-week DB round-trips.
+    /// </summary>
+    internal async Task PreloadPrices(DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
+    {
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var windowStart = startDate.AddDays(-3);
+        var windowEnd = endDate.AddDays(37);
+
+        var allPrices = await db.StockPrices
+            .AsNoTracking()
+            .Where(p => p.Date >= windowStart && p.Date <= windowEnd)
+            .Select(p => new { p.StockId, p.Date, p.Close })
+            .ToListAsync(cancellationToken);
+
+        _allPrices = allPrices
+            .GroupBy(p => p.StockId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(p => p.Date).Select(p => (p.Date, p.Close)).ToArray());
+
+        _spyStockId = await db.Stocks
+            .AsNoTracking()
+            .Where(s => s.Symbol == "SPY")
+            .Select(s => s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
     /// <summary>
     /// Loads all active stocks with their latest data as-of <paramref name="referenceDate"/>,
     /// using a staleness window of <paramref name="stalenessDays"/> days.
@@ -61,7 +91,7 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 
     /// <summary>
     /// Returns closing prices at reference date and at forward offsets (7d, 14d, 30d) for all stocks.
-    /// Uses the closest trading day on or after the target date (handles weekends/holidays).
+    /// Uses pre-loaded prices if available (via <see cref="PreloadPrices"/>), otherwise falls back to per-week DB query.
     /// </summary>
     internal async Task<Dictionary<int, ForwardPrices>> LoadForwardPrices(
         DateOnly referenceDate,
@@ -70,8 +100,65 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
         if (_forwardPriceCache.TryGetValue(referenceDate, out var cached))
             return cached;
 
-        var result = await LoadForwardPricesFromDb(referenceDate, cancellationToken);
+        var result = _allPrices is not null
+            ? ComputeForwardPricesFromCache(referenceDate)
+            : await LoadForwardPricesFromDb(referenceDate, cancellationToken);
+
         _forwardPriceCache[referenceDate] = result;
+        return result;
+    }
+
+    private Dictionary<int, ForwardPrices> ComputeForwardPricesFromCache(DateOnly referenceDate)
+    {
+        var result = new Dictionary<int, ForwardPrices>(_allPrices!.Count);
+
+        foreach (var (stockId, prices) in _allPrices)
+        {
+            var refIdx = BinarySearchLastOnOrBefore(prices, referenceDate);
+            if (refIdx < 0 || prices[refIdx].Close <= 0) continue;
+
+            var refClose = prices[refIdx].Close;
+            var refDate = prices[refIdx].Date;
+
+            var i7 = BinarySearchFirstOnOrAfter(prices, referenceDate.AddDays(7));
+            var i14 = BinarySearchFirstOnOrAfter(prices, referenceDate.AddDays(14));
+            var i30 = BinarySearchFirstOnOrAfter(prices, referenceDate.AddDays(30));
+
+            result[stockId] = new ForwardPrices(
+                ReferencePrice: refClose,
+                ReferenceDate: refDate,
+                Price7d: i7 >= 0 ? prices[i7].Close : null,
+                Date7d: i7 >= 0 ? prices[i7].Date : null,
+                Price14d: i14 >= 0 ? prices[i14].Close : null,
+                Date14d: i14 >= 0 ? prices[i14].Date : null,
+                Price30d: i30 >= 0 ? prices[i30].Close : null,
+                Date30d: i30 >= 0 ? prices[i30].Date : null);
+        }
+
+        return result;
+    }
+
+    private static int BinarySearchFirstOnOrAfter((DateOnly Date, decimal Close)[] prices, DateOnly target)
+    {
+        int lo = 0, hi = prices.Length - 1, result = -1;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) / 2;
+            if (prices[mid].Date >= target) { result = mid; hi = mid - 1; }
+            else lo = mid + 1;
+        }
+        return result;
+    }
+
+    private static int BinarySearchLastOnOrBefore((DateOnly Date, decimal Close)[] prices, DateOnly target)
+    {
+        int lo = 0, hi = prices.Length - 1, result = -1;
+        while (lo <= hi)
+        {
+            var mid = (lo + hi) / 2;
+            if (prices[mid].Date <= target) { result = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
         return result;
     }
 
@@ -127,6 +214,7 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 
     /// <summary>
     /// Loads SPY (S&amp;P 500 ETF) forward prices for computing market-relative returns.
+    /// Uses pre-loaded prices if available.
     /// </summary>
     internal async Task<ForwardPrices?> LoadSpyForwardPrices(
         DateOnly referenceDate,
@@ -135,7 +223,17 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
         if (_spyPriceCache.TryGetValue(referenceDate, out var cached))
             return cached;
 
-        var result = await LoadSpyForwardPricesFromDb(referenceDate, cancellationToken);
+        ForwardPrices? result;
+        if (_allPrices is not null && _spyStockId > 0)
+        {
+            var allForward = ComputeForwardPricesFromCache(referenceDate);
+            result = allForward.GetValueOrDefault(_spyStockId);
+        }
+        else
+        {
+            result = await LoadSpyForwardPricesFromDb(referenceDate, cancellationToken);
+        }
+
         _spyPriceCache[referenceDate] = result;
         return result;
     }

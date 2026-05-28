@@ -31,6 +31,11 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         var options = new StockAnalysisOptions();
         var weekResults = new List<WeekResult>();
 
+        // Pre-load all prices in a single DB query (eliminates per-week round-trips)
+        output("  Pre-loading all prices...");
+        await QueryService.PreloadPrices(startDate, endDate, cancellationToken);
+        output("  Prices loaded.");
+
         // Enumerate Mondays from startDate to endDate
         var refDate = startDate;
         while (refDate.DayOfWeek != DayOfWeek.Monday)

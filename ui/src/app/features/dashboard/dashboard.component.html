@@ -477,7 +477,7 @@
                         }
                       </span>
                     }
-                    @if (s.sectorPercentile != null && s.sectorPercentile >= 90) {
+                    @if (s.sectorPercentile != null && s.sectorPercentile >= 75) {
                       <span class="metric metric--top" matTooltip="Top {{ Math.max(1, Math.ceil(100 - s.sectorPercentile)) }}% in {{ s.sector }}">
                         Top {{ Math.max(1, Math.ceil(100 - s.sectorPercentile)) }}%
                       </span>

@@ -14,7 +14,7 @@
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | New | — |
 | **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | New | — |
 | **E-02** | Timing & Environment pillar depth | SCR | 🟡 Med | M | New | — |
-| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | New | ≥6mo history |
+| **E-06** | Historical backtesting framework | VAL | 🔴 High | L | **In Progress** — framework validated, data accumulation phase | ≥6mo history |
 | **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | New | — |
 | **E-28** | Backend-first logic — eliminate FE business rule duplication | TEC | 🟡 Med | M | New | — |
 
@@ -256,19 +256,61 @@ Phase D (paid API): F27.7 ❌ blocked
 ---
 
 ### E-06. Historical Backtesting Framework
-**Type**: VAL | **Impact**: 🔴 High | **Effort**: L | **Status**: New
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: L | **Status**: **In Progress** — framework validated, data accumulation phase
 
-> Detail: [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md)
+> Detail: [BACKTEST_BACKLOG.md](docs/BacktestResults/BACKTEST_BACKLOG.md)  
+> Analysis: [BACKTEST-ANALYSIS.md](.github/docs/research/BACKTEST-ANALYSIS.md)  
+> Results: [Docs/BacktestResults/_SUMMARY.md](Docs/BacktestResults/_SUMMARY.md)
 
 **Problem**: No proof scoring produces alpha.
 
-**Scope**: Pure `BacktestEngine` (no I/O). ≥3 strategies. CAGR/Sharpe/drawdown. S&P benchmark. Walk-forward.
+**What exists** (5 engines, 19 test scenarios):
+- [x] Rolling weekly backtest (top-N picks, 14d/30d excess returns, hit rate)
+- [x] Leaf-level quintile analysis (168 leaves × 3 horizons, Q1-Q5 spread, monotonicity)
+- [x] Skip-period autocorrelation detection (6 horizons, genuine-vs-trailing verdict)
+- [x] Breakout fingerprint reverse-engineering (pre-event signal state, lift analysis)
+- [x] Data availability diagnostic
+
+**✅ First Validation Results (May 2026)**:
+- **ConvictionScore backtest**: +17.76% avg excess @ 30d, 83.3% hit rate → **🟢 STRONG**
+- **Scoring engine v2 validated** — reliably identifies outperformers
+- **Gate mechanisms working** — stale data filters preventing false positives
+- **Breakout research alignment** — high-score picks match pre-breakout fingerprint profiles
+
+**Current limitation**: Only 6 weeks of v2 scoring history available. Individual pillar/sub-pillar/signal tests require ≥12 weeks for statistical significance.
+
+**Next milestone** (June 2026 — leaf fixes, **ready to implement**):
+- [x] 🔴 Remove `MomentumAcceleration` weight (15% → 0%): spread -14.14% @12w, 0% mono
+- [x] 🔴 Reduce `InsiderConsensus90D` (70% → 10%): -5.88% level spread @12w; removed from GemBoost registry
+- [x] 🔴 Reduce `AvgPriceTargetUpside` (40% → 5%): -6.95% @12w — upside gap is inverse
+- [x] 🟡 Remove `PriceToSales` weight (15% → 0%): -8.79% @12w
+- [x] 🟡 Remove `DividendYield` weight (12% → 0%): -6.35% @12w
+- [x] 🟡 Move BreakoutReadiness volume leaves to GemBoost event layer (`VolumeSurge3v20`, `RelativeVolume5v20` → 0.00)
+- [x] 🟢 Raise `EpsGrowthYoYLatest` (0% → 6%) and `InvestorScore` (0% → 10%) — P3 evidence strong enough in both quintile + fingerprint, promoted from July milestone
+
+**Next milestone** (July 2026):
+- [ ] Accumulate 12+ weeks of v2 scoring snapshots
+- [ ] Re-run full suite (11 rolling scenarios + AllSignals + AllSubPillars)
+- [ ] Validate composite effect of June leaf changes
+
+**Remaining gaps** (consolidation + rigor):
+- [ ] Merge Leaf + SkipPeriod engines (80% code duplication)
+- [ ] Batch-load BacktestQueryService (currently 40+ DB round-trips → should be 3)
+- [ ] Walk-forward validation (overfit detection)
+- [ ] Regime-conditional analysis (bull/bear/sideways splits)
+- [ ] Transaction cost & turnover modeling
+- [ ] Bootstrap confidence intervals on spreads
+- [ ] Incremental execution (persist + append new weeks only)
 
 **Acceptance criteria**:
-- [ ] Trade log from history
-- [ ] ≥3 strategies
-- [ ] Benchmark comparison
-- [ ] Per-trade snapshot
+- [x] Trade log from history
+- [x] ≥3 strategies (11 rolling + 168 leaf quintiles)
+- [x] Benchmark comparison (SPY-relative excess returns)
+- [x] Per-trade snapshot
+- [x] **ConvictionScore alpha proof** → +17.76% excess validated ✅
+- [ ] Granular signal validation (12+ weeks needed)
+- [ ] Walk-forward validation
+- [ ] Regime splits
 
 ---
 

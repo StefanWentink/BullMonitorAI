@@ -9,6 +9,7 @@ namespace BullMonitor.Backtest.Scenarios;
 /// extracts every leaf score (level + 4-week delta) from persisted <c>StockScoreHistory</c> breakdowns
 /// and measures correlation with forward excess returns (stock − SPY) at 4/8/12 week horizons.
 /// <para>
+/// Uses <see cref="SkipPeriodLeafBacktestEngine"/> (unified engine) with standard horizons only.
 /// Output: quintile analysis per leaf showing Q1−Q5 spread, monotonicity, and hit rate.
 /// Files written to <c>docs/BacktestResults/LeafAnalysis/</c>.
 /// </para>
@@ -20,15 +21,13 @@ public sealed class LeafBacktestScenarios(BacktestDbFixture Fixture, ITestOutput
     /// <summary>
     /// Runs the full leaf-level backtest and writes results to CSV + markdown.
     /// </summary>
-    //[Fact(Skip = "Long-running: run manually via Test Explorer")]
     [Fact]
     public async Task LeafQuintileAnalysis()
     {
-        var queryService = new LeafBacktestQueryService(Fixture.Factory);
-        var engine = new LeafBacktestEngine(queryService);
+        var queryService = new SkipPeriodQueryService(Fixture.Factory);
+        var engine = new SkipPeriodLeafBacktestEngine(queryService);
 
-        // Signal dates: first Monday with 4 weeks of prior history through 12 weeks before today
-        var startDate = new DateOnly(2025, 1, 27); // First Monday after 30-12-2024 + 4 weeks lookback
+        var startDate = new DateOnly(2025, 1, 27);
         var endDate = GetLastUsableMonday(weeksForward: 12);
 
         Output.WriteLine($"Leaf backtest: {startDate:yyyy-MM-dd} → {endDate:yyyy-MM-dd}");
@@ -36,15 +35,20 @@ public sealed class LeafBacktestScenarios(BacktestDbFixture Fixture, ITestOutput
         Output.WriteLine("");
 
         var (observationCount, quintileResults) = await engine.RunAsync(
-            startDate, endDate,
+            startDate, endDate, deltaWeeks: 4,
             output: msg => Output.WriteLine(msg),
             cancellationToken: CancellationToken.None);
 
+        // Filter to standard horizons only (4w, 8w, 12w) for the leaf analysis output
+        var standardResults = quintileResults
+            .Where(r => r.HorizonWeeks is 4 or 8 or 12)
+            .ToList();
+
         // Write results
-        var csvPath = LeafBacktestResultWriter.WriteQuintileCsv(quintileResults);
+        var csvPath = LeafBacktestResultWriter.WriteQuintileCsv(standardResults);
         Output.WriteLine($"Quintile CSV: {csvPath}");
 
-        var mdPath = LeafBacktestResultWriter.WriteMarkdownSummary(quintileResults);
+        var mdPath = LeafBacktestResultWriter.WriteMarkdownSummary(standardResults);
         Output.WriteLine($"Summary MD: {mdPath}");
 
         // Print top-level summary
@@ -122,11 +126,10 @@ public sealed class LeafBacktestScenarios(BacktestDbFixture Fixture, ITestOutput
     /// <summary>
     /// Quick smoke test that loads a single Monday and verifies leaf extraction works.
     /// </summary>
-    //[Fact(Skip = "Requires database — run manually")]
     [Fact]
     public async Task LeafExtraction_SmokeTest()
     {
-        var queryService = new LeafBacktestQueryService(Fixture.Factory);
+        var queryService = new SkipPeriodQueryService(Fixture.Factory);
 
         var monday = GetLastUsableMonday(weeksForward: 0);
         var snapshots = await queryService.LoadMondaySnapshots(monday, monday, CancellationToken.None);

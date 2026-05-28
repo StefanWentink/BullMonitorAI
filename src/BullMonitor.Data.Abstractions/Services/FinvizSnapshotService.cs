@@ -9,7 +9,7 @@ internal sealed class FinvizSnapshotService(IEntityQuery<FinvizSnapshot> query)
 {
     public async Task<bool> HasRatingOnOrAfter(int stockId, DateOnly date, CancellationToken cancellationToken)
         => await query.Count(
-            s => s.StockId == stockId && s.Date >= date,
+            s => s.StockId == stockId && (s.Date >= date || s.LastCheckedOn >= date),
             cancellationToken) > 0;
 
     public async Task<HashSet<int>> GetStockIdsWithRatingOnOrAfter(DateOnly date, CancellationToken cancellationToken)
@@ -18,7 +18,7 @@ internal sealed class FinvizSnapshotService(IEntityQuery<FinvizSnapshot> query)
         {
             Projection = s => s.StockId
         };
-        command.AddCondition(s => s.Date >= date);
+        command.AddCondition(s => s.Date >= date || s.LastCheckedOn >= date);
         return [.. await query.Get(command, cancellationToken)];
     }
 

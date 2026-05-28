@@ -385,6 +385,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<double?>("InstitutionalOwnership")
                         .HasColumnType("float");
 
+                    b.Property<DateOnly?>("LastCheckedOn")
+                        .HasColumnType("date");
+
                     b.Property<decimal?>("LtDebtToEquity")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
@@ -504,6 +507,8 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasIndex("Date");
 
+                    b.HasIndex("LastCheckedOn");
+
                     b.HasIndex("Rsi14");
 
                     b.HasIndex("StockId", "Date")
@@ -587,6 +592,64 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasDatabaseName("IX_MacroIndicator_SeriesId_Date");
 
                     b.ToTable("MacroIndicators", (string)null);
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.PositionThesisSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double?>("CurrentSignalScore")
+                        .HasColumnType("float");
+
+                    b.Property<DateOnly>("EntryDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("EntryPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double>("EntryScore")
+                        .HasColumnType("float");
+
+                    b.Property<DateOnly?>("ExitDate")
+                        .HasColumnType("date");
+
+                    b.Property<double?>("FoundationScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("FullBreakdownJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<double?>("RelativePositioningScore")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("SignalMomentumScore")
+                        .HasColumnType("float");
+
+                    b.Property<int>("StockId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TopLeavesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryDate");
+
+                    b.HasIndex("StockId", "IsActive");
+
+                    b.ToTable("PositionThesisSnapshots", (string)null);
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Sector", b =>
@@ -1915,6 +1978,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateOnly?>("LastCheckedOn")
+                        .HasColumnType("date");
+
                     b.Property<long?>("MarketCap")
                         .HasColumnType("bigint");
 
@@ -2038,6 +2104,8 @@ namespace BullMonitor.Data.EF.Migrations
 
                     b.HasIndex("Date");
 
+                    b.HasIndex("LastCheckedOn");
+
                     b.HasIndex("SmartScore");
 
                     b.HasIndex("StockId", "Date")
@@ -2119,6 +2187,9 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<DateOnly?>("LastCheckedOn")
+                        .HasColumnType("date");
+
                     b.Property<decimal?>("MarketCap")
                         .HasPrecision(28, 4)
                         .HasColumnType("decimal(28,4)");
@@ -2154,6 +2225,8 @@ namespace BullMonitor.Data.EF.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Date");
+
+                    b.HasIndex("LastCheckedOn");
 
                     b.HasIndex("ZacksRank");
 
@@ -2228,6 +2301,17 @@ namespace BullMonitor.Data.EF.Migrations
                         .IsRequired();
 
                     b.Navigation("Sector");
+                });
+
+            modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.PositionThesisSnapshot", b =>
+                {
+                    b.HasOne("BullMonitor.Data.Abstractions.Entities.Stock", "Stock")
+                        .WithMany()
+                        .HasForeignKey("StockId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Stock");
                 });
 
             modelBuilder.Entity("BullMonitor.Data.Abstractions.Entities.Stock", b =>
