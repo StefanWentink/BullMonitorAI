@@ -29,6 +29,7 @@ import { StockSummary, AnalystLeaderboardEntry, ConvictionPickResult, StockAnaly
 import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portfolio.model';
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
+import { AlphaAlignmentPicksComponent, computeAlphaAlignment } from '../../shared/components/alpha-alignment-picks/alpha-alignment-picks.component';
 import { adviceClass } from '../../shared/score-meta';
 
 interface SyncItem {
@@ -168,7 +169,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
     MatSelectModule, MatFormFieldModule, FormsModule,
-    ScoreBadgeComponent,
+    ScoreBadgeComponent, AlphaAlignmentPicksComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -375,6 +376,10 @@ export class DashboardComponent implements OnInit {
   );
 
   readonly bestPick = computed(() => this.top50()[0] ?? null);
+
+  /** Top picks ranked by alignment with the most convincing backtested alpha signals.
+   *  Price-driven signals are discounted ×0.55 to prevent pure-momentum dominance. */
+  readonly alphaAlignmentPicks = computed(() => computeAlphaAlignment(this.allStocks(), 20));
 
   readonly matrixDots = computed<MatrixDot[]>(() => {
     const plotW = 630, plotH = 340, L = 50, T = 20;

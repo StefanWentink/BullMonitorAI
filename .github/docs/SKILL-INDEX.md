@@ -5,6 +5,7 @@ Each skill is a subdirectory with YAML front matter. **Always read the relevant 
 
 | Skill | Topics |
 |---|---|
+| `caveman` | Ultra-compressed reply mode. Drop filler, keep substance. ~75% fewer output tokens. Trigger: `/caveman`, "talk like caveman", "less tokens". Levels: lite / full / ultra. |
 | `clean-architecture` | Layer model, DDD patterns, bounded contexts, anti-patterns |
 | `mediatr-cqrs` | MediatR setup, Query/Command patterns, behaviours, domain events |
 | `csharp-dotnet10` | C# 14 / .NET 10 idioms, naming, complexity limits, forbidden patterns |

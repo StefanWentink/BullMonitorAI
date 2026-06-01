@@ -309,6 +309,24 @@
       </mat-card-content>
     </mat-card>
 
+    <!-- ── Alpha Alignment Picks ──────────────────────────────────────── -->
+    <mat-card class="panel alpha-alignment-panel">
+      <mat-card-header>
+        <mat-icon mat-card-avatar>insights</mat-icon>
+        <mat-card-title>Alpha Alignment — Top Picks</mat-card-title>
+        <mat-card-subtitle>Ranked by alignment with the most predictive backtested signals · price signals discounted ×0.55</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (loading()) {
+          <div class="centered"><mat-spinner diameter="40" /></div>
+        } @else {
+          <bm-alpha-alignment-picks
+            [entries]="alphaAlignmentPicks()"
+            (stockClick)="navigate($event)" />
+        }
+      </mat-card-content>
+    </mat-card>
+
     <!-- Analysis panel: 3-tab command centre -->
     <mat-card class="panel analysis-panel">
       <mat-tab-group class="analysis-tabs" animationDuration="150ms"

@@ -13,6 +13,7 @@
 | EF migration rules | `.github/instructions/ef-migrations.instructions.md` |
 | Test conventions | `.github/instructions/tests.instructions.md` |
 | Cleaning Routine (CR) | `.github/skills/code-health-analysis/SKILL.md` (v3.0) |
+| Caveman mode (token compression) | `.github/skills/caveman/SKILL.md` — trigger: `/caveman` or "talk like caveman" |
 | Skill file index | `.github/docs/SKILL-INDEX.md` |
 | Project layout & placement | `.github/docs/PROJECT-OVERVIEW.md` |
 | Evaluation philosophy | `.github/docs/STOCK-EVALUATION-PHILOSOPHY.md` |

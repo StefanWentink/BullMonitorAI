@@ -230,10 +230,12 @@ internal static class ScoringPrimitives
     ///   <item>Above 50 → expanded  (gamma &lt; 1): strong signals score higher</item>
     /// </list>
     /// </para>
-    /// <para>Examples (gammaAbove=0.62, gammaBelow=1.35):
-    /// 40→33, 45→42, 50→50, 55→59, 60→68, 65→76, 70→83, 75→89.</para>
+    /// <para>Examples (gammaAbove=0.55, gammaBelow=1.35):
+    /// 40→33, 45→42, 50→50, 55→61, 60→70, 65→79, 70→86, 75→91.</para>
+    /// <para>gammaAbove reduced 0.62→0.55: stronger upward stretch for above-median stocks,
+    /// widening discriminating range from ~50–89 to ~50–91 and improving tie-break resolution.</para>
     /// </summary>
-    internal static double StretchScore(double score100, double gammaAbove = 0.62, double gammaBelow = 1.35)
+    internal static double StretchScore(double score100, double gammaAbove = 0.55, double gammaBelow = 1.35)
     {
         if (score100 <= 0) return 0;
         if (score100 >= 100) return 100;

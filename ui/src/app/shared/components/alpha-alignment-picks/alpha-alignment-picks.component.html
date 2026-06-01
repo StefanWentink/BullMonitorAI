@@ -1,0 +1,90 @@
+<div class="aap-grid">
+  @for (entry of entries(); track entry.stock.symbol; let i = $index) {
+    <div class="alpha-card"
+         (click)="navigate(entry.stock.symbol, $event)"
+         [class.alpha-card--diamond]="entry.stock.scores.investmentProfile.isDiamond"
+         [class.alpha-card--accelerating]="entry.stock.isAccelerating">
+
+      <!-- Rank + score header ──────────────────────────────────────────── -->
+      <div class="alpha-card__rank">#{{ i + 1 }}</div>
+
+      <div class="alpha-card__header">
+        <span class="alpha-card__symbol">{{ entry.stock.symbol }}</span>
+        <bm-score-badge
+          [value]="entry.alignmentScore"
+          [tooltip]="'Alpha Alignment Score: weighted signal coverage across ' + signals.length + ' backtested leaves (price signals discounted ×0.55)'" />
+      </div>
+
+      <div class="alpha-card__name">{{ entry.stock.name }}</div>
+
+      <!-- Price / upside row ───────────────────────────────────────────── -->
+      <div class="alpha-card__price">
+        {{ entry.stock.currentPrice != null ? '$' + (entry.stock.currentPrice | number:'1.2-2') : '' }}
+        @if (entry.stock.analystUpsidePercent != null) {
+          <span class="alpha-card__upside"
+                [class.positive]="entry.stock.analystUpsidePercent > 0"
+                [class.negative]="entry.stock.analystUpsidePercent < 0">
+            PT {{ entry.stock.analystUpsidePercent >= 0 ? '↑' : '↓' }}{{ entry.stock.analystUpsidePercent * 100 | number:'1.0-0' }}%
+          </span>
+        }
+      </div>
+
+      <!-- Profile / advice chips ──────────────────────────────────────── -->
+      <div class="alpha-card__chips">
+        @if (entry.stock.scores.investmentProfile.isDiamond) {
+          <span class="signal-chip signal-chip--diamond" matTooltip="Diamond: all conviction gates passed">💎</span>
+        }
+        @if (entry.stock.isAccelerating) {
+          <span class="signal-chip signal-chip--fire" matTooltip="Score accelerating">🔥</span>
+        }
+        @if (entry.stock.isTopAnalystPick) {
+          <span class="signal-chip" matTooltip="Top analyst pick">⭐</span>
+        }
+        @if (entry.stock.scores.investmentProfile.hedgeFundAccumulating) {
+          <span class="signal-chip" matTooltip="Hedge funds accumulating">🏦</span>
+        }
+        @if (entry.stock.breakoutSignalCount != null) {
+          <span class="signal-chip signal-chip--breakout"
+                matTooltip="Breakout signals active: {{ entry.stock.breakoutSignalCount }}/6">
+            🚀 {{ entry.stock.breakoutSignalCount }}/6
+          </span>
+        }
+        <span class="cmd-advice" [class]="'advice-' + adviceClass(entry.stock.scores.buyAdvice)">
+          {{ entry.stock.scores.buyAdvice }}
+        </span>
+      </div>
+
+      <!-- Signal bars ─────────────────────────────────────────────────── -->
+      <div class="alpha-card__signals">
+        @for (bar of entry.signalBars; track bar.signal.key) {
+          <div class="signal-row"
+               [matTooltip]="bar.signal.tooltip + '\n\nValue: ' + (bar.value != null ? (bar.value | number:'1.0-0') : '–') + '/100' + (bar.signal.isPriceSignal ? '\n⚠ Price signal — weight discounted ×0.55' : '')">
+            <span class="signal-row__label">
+              {{ bar.signal.shortLabel }}
+              @if (bar.signal.isPriceSignal) {
+                <span class="signal-row__price-badge" matTooltip="Price-driven signal (discounted)">P</span>
+              }
+            </span>
+            <div class="signal-row__track">
+              @if (bar.value != null) {
+                <div class="signal-row__fill {{ barClass(bar.value) }}"
+                     [style.width.%]="bar.value">
+                </div>
+              } @else {
+                <div class="signal-row__fill signal-row__fill--na"></div>
+              }
+            </div>
+            <span class="signal-row__value">
+              {{ bar.value != null ? (bar.value | number:'1.0-0') : '–' }}
+            </span>
+          </div>
+        }
+      </div>
+
+    </div>
+  }
+
+  @if (entries().length === 0) {
+    <div class="aap-empty">No data — run a score snapshot first.</div>
+  }
+</div>

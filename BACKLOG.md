@@ -294,6 +294,15 @@ Phase D (paid API): F27.7 ❌ blocked
 - [x] 🟡 Remove `HedgeFundSharesChange` (0.25 → 0.00): -3.52% @4w, -3.21% @8w — 13F filings lag 45 days, already priced in
 - [x] 🟢 Raise `BuybackSupport` (0.00 → 0.15): +4.94% delta @12w — binary signal, management repurchasing = confidence
 
+**Completed milestone** (31-5-2026 20:19 UTC — post-§10.11 verification run):
+- [x] ✅ Re-ran ConvictionScore, SignalMomentum, RelativePositioning, CurrentSignal, Foundation, InvertedRP, LeafQuintileAnalysis, BreakoutFingerprint (SubPillar 70min + AllSignals 370min deferred)
+- [x] ✅ **ConvictionScore: +7.67% avg excess 14d, +25.32% 30d, 86.3% hit rate** — best 30d result yet
+- [x] ✅ CurrentSignal improved: +3.85% → +6.37% 30d — Valuation cleanup confirmed effective
+- [x] ✅ RelativePositioning tie rate: 90% → 76% — PerfRanking PerfQuarter-only change working
+- [x] ✅ Leaf quintile (157K obs): weight misalignments confirmed, all corrective changes already in engine
+- [x] ✅ `_SUMMARY.md` Key Observations filled with findings
+- [x] ✅ BACKLOG July items audited; completed items closed
+
 **Completed milestone** (31-5-2026 17:40 UTC — full recalibration backtest run):
 - [x] ✅ Re-ran full suite: ConvictionScore, all 4 pillar tests, LeafQuintileAnalysis, BreakoutFingerprint — all passed (SubPillar 70min + AllSignals 370min deferred)
 - [x] ✅ Database migrated: `20260531123735_FinvizEarningsDateParsed` applied
@@ -308,10 +317,10 @@ Phase D (paid API): F27.7 ❌ blocked
 
 **Next milestone** (July 2026):
 - [ ] Accumulate 12+ weeks of v2 scoring snapshots (currently 6 weeks) — needed for statistical significance
-- [ ] **Valuation sub-pillar audit**: `PegRatio` is the only remaining active leaf — check if it should stand alone or be zeroed entirely; `PriceToSales` already 0, check `ForwardPeAttractiveness` (-7.80% 12w!) and `PeAttractiveness` (-5.11% 12w)
-- [ ] **`DividendYield` audit**: verify current weight in Foundation `ShareholderReturns` sub-pillar — quintile shows -6.47% 12w, 0% mono
+- [x] ✅ **Valuation sub-pillar audit**: All leaves zeroed (PegRatio, EvToEbitda, PriceToFcf, PriceToSales, ForwardPeAttractiveness, PeAttractiveness — all confirmed inverse in growth universe, 157K obs). Sub-pillar returns null → auto-renormalized out of CurrentSignal.
+- [x] ✅ **`DividendYield` audit**: Foundation `ShareholderReturns` weight confirmed 0.00. Quintile -6.47% 12w, 0% mono. Already zeroed.
 - [ ] **RelativePositioning diversification**: investigate why 90% of stocks get tied scores; consider adding a low-correlation sub-pillar or decomposing Momentum12M
-- [ ] Investigate `InvestorScore` (0.10 weight, +6.79% 12w 100% mono) vs `InvestorHolding` (0.80 weight, +10.59% 12w) — consider rebalancing within InvestorCrowd
+- [ ] Investigate `InvestorScore` (0.10 weight, +6.79% 12w 100% mono) vs `InvestorHolding` (0.80 weight, +10.59% 12w) — consider rebalancing within InvestorCrowd (defer to July; need 12w history first)
 - [x] ✅ Run AllSubPillars backtest (70 min) — deferred from this run
 - [x] ✅ Scoring curve audit: `RsiCurve` step-bucket fixed, `EpsGrowthRanking` steepness fixed, `InvestorHolding` log-scaled (see §10.11)
 - [x] ✅ `RsRating` zeroed (redundant with Momentum12M), `PerfRanking` now PerfQuarter-only (orthogonal 3M timeframe)

@@ -181,17 +181,18 @@
   @media (max-width: 1100px) { grid-template-columns: 1fr; }
 }
 
-// Portfolio spans full width in row 1; analysis and right sidebar sit side-by-side in row 2
-.portfolio-panel { grid-column: 1 / -1; grid-row: 1; }
-.analysis-panel  { grid-column: 1;      grid-row: 2; overflow: hidden; }
+// Portfolio spans full width in row 1; alpha alignment in row 2; analysis and right sidebar in row 3
+.portfolio-panel        { grid-column: 1 / -1; grid-row: 1; }
+.alpha-alignment-panel  { grid-column: 1 / -1; grid-row: 2; }
+.analysis-panel         { grid-column: 1;      grid-row: 3; overflow: hidden; }
 .right-sidebar   {
   grid-column: 2;
-  grid-row: 2;
+  grid-row: 3;
   display: flex;
   flex-direction: column;
   gap: 20px;
 
-  @media (max-width: 1100px) { grid-column: 1; grid-row: 3; }
+  @media (max-width: 1100px) { grid-column: 1; grid-row: 4; }
 }
 
 .panel {
@@ -769,6 +770,11 @@ mat-divider { opacity: 0.3; }
 // ── Portfolio panel ──────────────────────────────────────────────────────────
 
 .portfolio-panel mat-card-content { padding: 0; }
+
+.alpha-alignment-panel mat-card-content {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
 
 .portfolio-table-wrapper {
   overflow-x: auto;

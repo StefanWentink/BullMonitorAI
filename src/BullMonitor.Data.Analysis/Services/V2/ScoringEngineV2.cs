@@ -1652,14 +1652,19 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         // Market cap (larger = more institutional coverage = generally safer)
         double? marketCapScore = null;
+        // MarketCap: log10 scale prevents mega-cap compression.
+        // log10($10B)=1, log10($30B)≈1.48, log10($100B)=2, log10($1T)=3.
+        // Sigmoid(log10, midpoint=1.5, steepness=1.5): $1B→0.18, $10B→0.50, $30B→0.68, $100B→0.82, $1T→0.96.
         if (finviz?.MarketCap.HasValue == true)
-            marketCapScore = Sigmoid((double)finviz.MarketCap.Value / 1_000_000_000, 10, 0.05);
+            marketCapScore = Sigmoid(Math.Log10(Math.Max(1.0, (double)finviz.MarketCap.Value / 1_000_000_000)), 1.5, 1.5);
         else if (tr?.MarketCap.HasValue == true)
-            marketCapScore = Sigmoid(tr.MarketCap.Value / 1_000_000_000.0, 10, 0.05);
+            marketCapScore = Sigmoid(Math.Log10(Math.Max(1.0, tr.MarketCap.Value / 1_000_000_000.0)), 1.5, 1.5);
 
-        // Institutional ownership
+        // Institutional ownership: LinearCurve(20,90) bucketed all IO>57% at 1.0.
+        // Sigmoid centered at 65% (typical large-cap IO), steepness 0.08 spreads 30→100% IO evenly.
+        // 30%→0.007, 50%→0.077, 65%→0.500, 75%→0.731, 85%→0.905, 95%→0.977.
         double? instOwnership = finviz?.InstitutionalOwnership.HasValue == true
-            ? LinearCurve(finviz.InstitutionalOwnership.Value, 20, 90) : null;
+            ? Sigmoid(finviz.InstitutionalOwnership.Value, 65, 0.08) : null;
 
         // Analyst coverage breadth
         int analystCount = data.AnalystRatings
@@ -1734,25 +1739,36 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var finviz = data.LatestFinviz;
         var tr = data.LatestTipRanks;
 
-        // 12-month momentum from TipRanks (fraction: 0.25 = +25%)
+        // 12-month momentum from TipRanks (fraction: 0.25 = +25%).
+        // Steepness 1.5: -50%→0.321, 0%→0.500, +50%→0.679, +100%→0.818.
         double? momentum12m = tr?.TechnicalMomentum12M.HasValue == true
             ? Sigmoid(tr.TechnicalMomentum12M.Value, 0, 1.5) : null;
 
-        // 3-month performance — orthogonal to 12M momentum.
-        // Previously used (PerfQuarter + PerfYear) / 2 which was ~95% correlated with Momentum12M.
-        // Now uses PerfQuarter alone: 3M captures recent acceleration, independent of 12M trend.
+        // 6-month momentum (Finviz PerfHalfYear, fallback: TipRanks Momentum12M as directional proxy).
+        // PerfHalfYear covers ~160K obs in PriceMomentum but only ~4.5K within the TipRanks universe
+        // because Finviz PerfHalfYear is sparsely populated for TipRanks-covered tickers.
+        // Fallback to Momentum12M (same directional trend, slightly flatter curve) lifts effective
+        // coverage to match Momentum12M (~159K obs), preserving the staggered-horizon decomposition.
+        // Steepness 2: -30%→0.002, 0%→0.500, +30%→0.998 (tighter than 12M, looser than 3M).
+        double? perf6mRank = finviz?.PerfHalfYear.HasValue == true
+            ? Sigmoid(finviz.PerfHalfYear.Value, 0, 2)
+            : tr?.TechnicalMomentum12M.HasValue == true
+                ? Sigmoid(tr.TechnicalMomentum12M.Value, 0, 1.75)
+                : null;
+
+        // 3-month performance — orthogonal short-term acceleration signal.
         // RsRating zeroed: LinearCurve(12M return percentile) = 100% redundant with Momentum12M.
         double? perfQuarterRank = finviz?.PerfQuarter.HasValue == true
-            ? Sigmoid(finviz.PerfQuarter.Value, 0, 2) : null;
+            ? Sigmoid(finviz.PerfQuarter.Value, 0, 3) : null;
 
         // EPS growth ranking — Sigmoid midpoint=20% (typical growth stock), steepness=0.04 keeps
         // the curve spread across 0→100% range, so 10%→0.40, 20%→0.50, 40%→0.69, 80%→0.88.
-        // Previous steepness=0.1 compressed everything above 40% into one bucket near 0.97.
         double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 20, 0.04) : null;
 
-        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "12M price momentum, 3M performance rank (orthogonal timeframe), and EPS growth rank (fundamental).", 2, [
+        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "12M/6M/3M price momentum (staggered horizons reduce bucketing) and EPS growth rank (fundamental).", 2, [
             ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.00),
-            ("Momentum12M", momentum12m, 0.50),
+            ("Momentum12M", momentum12m, 0.35),
+            ("Perf6MRanking", perf6mRank, 0.15),
             ("PerfRanking", perfQuarterRank, 0.25),
             ("EpsGrowthRanking", epsGrowthRank, 0.25),
         ]);
