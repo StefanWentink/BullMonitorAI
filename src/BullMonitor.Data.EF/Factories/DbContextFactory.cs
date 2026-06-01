@@ -1,13 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using BullMonitor.Common.Interfaces;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 
 namespace BullMonitor.Data.EF.Factories;
 
 /// <summary>
-/// Base class for all Sql related context factories based on <see cref="IDesignTimeDbContextFactory{TContext}"/>
+/// Base class for all Sql related context factories.
 /// Use the factory to create DbContext in-line based on settings in the Configuration.
 /// - Allows settings like retry, connection pool sizes and many more
 /// - Enforces stateless Contexts (No-Tracking)
@@ -16,20 +15,12 @@ namespace BullMonitor.Data.EF.Factories;
 /// <typeparam name="TContext"></typeparam>
 [ExcludeFromCodeCoverage(Justification = "Not testable, SQL connection is undesirable in the pipeline.")]
 public abstract class DbContextFactory<TContext>(IConfiguration configuration)
-    : IDesignTimeDbContextFactory<TContext>
-    , IFactory<TContext>
+    : IFactory<TContext>
     where TContext : DbContext
 {
     protected IConfiguration Configuration { get; } = configuration;
 
     protected abstract string ConnectionStringName { get; }
-
-    public TContext CreateDbContext(string[] args)
-    {
-        var optionsBuilder = new DbContextOptionsBuilder<TContext>();
-        ConfigureDbContext(optionsBuilder);
-        return CreateContextInstance(optionsBuilder.Options);
-    }
 
     public Task<TContext> Create(CancellationToken cancellationToken)
     {

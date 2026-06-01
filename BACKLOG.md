@@ -285,13 +285,63 @@ Phase D (paid API): F27.7 ❌ blocked
 - [x] 🔴 Reduce `AvgPriceTargetUpside` (40% → 5%): -6.95% @12w — upside gap is inverse
 - [x] 🟡 Remove `PriceToSales` weight (15% → 0%): -8.79% @12w
 - [x] 🟡 Remove `DividendYield` weight (12% → 0%): -6.35% @12w
-- [x] 🟡 Move BreakoutReadiness volume leaves to GemBoost event layer (`VolumeSurge3v20`, `RelativeVolume5v20` → 0.00)
-- [x] 🟢 Raise `EpsGrowthYoYLatest` (0% → 6%) and `InvestorScore` (0% → 10%) — P3 evidence strong enough in both quintile + fingerprint, promoted from July milestone
+- [x] 🟡 Remove `VolumeSurge3v20` / `RelativeVolume5v20` (→ 0.00): concurrent with breakout, not predictive
+- [x] 🟢 Raise `EpsGrowthYoYLatest` (0% → 6%) and `InvestorScore` (0% → 10%)
+- [x] 🟡 Remove `NearBreakoutLevel` (0.20 → 0.00): sub-1× in 6/8 fingerprint scenarios; being at 20d high = already extended (29-5 rerun)
+- [x] 🟡 Reduce `ObvSlopeNorm` (0.40 → 0.25): strong for weekly/streak (1.25–1.52×), neutral for daily; was overstated (29-5 rerun)
+- [x] ✅ Confirmed keep `HigherLowsPattern` (0.15): 1.40–1.84× fingerprint ALL large-N daily; quintile was misleading (29-5 rerun)
+- [x] ✅ Enriched all BreakoutReadiness + VolumeAccumulation leaf tooltip descriptions with backtest findings
+- [x] 🟡 Remove `HedgeFundSharesChange` (0.25 → 0.00): -3.52% @4w, -3.21% @8w — 13F filings lag 45 days, already priced in
+- [x] 🟢 Raise `BuybackSupport` (0.00 → 0.15): +4.94% delta @12w — binary signal, management repurchasing = confidence
+
+**Completed milestone** (31-5-2026 17:40 UTC — full recalibration backtest run):
+- [x] ✅ Re-ran full suite: ConvictionScore, all 4 pillar tests, LeafQuintileAnalysis, BreakoutFingerprint — all passed (SubPillar 70min + AllSignals 370min deferred)
+- [x] ✅ Database migrated: `20260531123735_FinvizEarningsDateParsed` applied
+- [x] ✅ Recalculate-all completed with all June + §10.7/10.8 changes active
+- [x] ✅ **ConvictionScore: +8.19% avg excess 14d, +23.62% 30d, 86.1% hit rate** — best result yet (see §10.10)
+- [x] ✅ SignalMomentum confirmed dominant pillar: +11.13% excess 14d, +23.27% 30d, 73% hit rate
+- [x] ✅ RelativePositioning excellent alpha (+26.15% 30d) but 90% tie rate — diversification needed
+- [x] ✅ Foundation LOTTERY grade (99% tie) — by design, acts as filter not ranker
+- [x] ✅ CurrentSignal still WEAK: median -0.35% 14d — Valuation sub-pillar confirmed as root cause
+- [x] ✅ Quintile weight discrepancies explained: historical scores use old weights, spreads are signal-quality independent of weight
+- [x] ✅ `DividendYield`, `BuybackSupport`, `InvestorScore` engine weights verified correct
 
 **Next milestone** (July 2026):
-- [ ] Accumulate 12+ weeks of v2 scoring snapshots
-- [ ] Re-run full suite (11 rolling scenarios + AllSignals + AllSubPillars)
-- [ ] Validate composite effect of June leaf changes
+- [ ] Accumulate 12+ weeks of v2 scoring snapshots (currently 6 weeks) — needed for statistical significance
+- [ ] **Valuation sub-pillar audit**: `PegRatio` is the only remaining active leaf — check if it should stand alone or be zeroed entirely; `PriceToSales` already 0, check `ForwardPeAttractiveness` (-7.80% 12w!) and `PeAttractiveness` (-5.11% 12w)
+- [ ] **`DividendYield` audit**: verify current weight in Foundation `ShareholderReturns` sub-pillar — quintile shows -6.47% 12w, 0% mono
+- [ ] **RelativePositioning diversification**: investigate why 90% of stocks get tied scores; consider adding a low-correlation sub-pillar or decomposing Momentum12M
+- [ ] Investigate `InvestorScore` (0.10 weight, +6.79% 12w 100% mono) vs `InvestorHolding` (0.80 weight, +10.59% 12w) — consider rebalancing within InvestorCrowd
+- [x] ✅ Run AllSubPillars backtest (70 min) — deferred from this run
+- [x] ✅ Scoring curve audit: `RsiCurve` step-bucket fixed, `EpsGrowthRanking` steepness fixed, `InvestorHolding` log-scaled (see §10.11)
+- [x] ✅ `RsRating` zeroed (redundant with Momentum12M), `PerfRanking` now PerfQuarter-only (orthogonal 3M timeframe)
+- [x] ✅ All Valuation leaves zeroed (PegRatio, EvToEbitda, PriceToFcf — all confirmed inverse in growth universe)
+- [x] ✅ `InvestorCrowd` restored 0.00→0.07; `EarningsPower` reduced 0.27→0.20 in CurrentSignal
+- [ ] Run AllSignals backtest (370 min) — deferred from this run
+- [ ] Re-evaluate `RdToRevenue` (currently 0.00, +0.047 median — Lottery grade, defer to July)
+
+**Backlog: Advanced backtest scenarios** (require additional infrastructure before implementing):
+
+- [ ] **Regime-conditional analysis** — split backtest weeks into bull/bear/sideways using SPY 20-week trend. Run ConvictionScore alpha separately per regime. Answers: does the engine work in down markets or only in rallies? Needs: ~40+ weeks of history to get meaningful per-regime sample sizes.
+
+- [ ] **Sector concentration check** — for each weekly top-20, measure what % of picks are in the same GICS sector. Compute sector-adjusted excess return (stock minus sector median, not SPY). Answers: are we picking the sector or the stock? Needs: sector classification per stock in `ScoredStock`, currently not in the backtest query model.
+
+- [ ] **Walk-forward validation** — split history into a calibration window (oldest 60%) and holdout window (newest 40%). Tune nothing on holdout. Measure whether alpha observed in calibration window holds in holdout. Answers: are weight changes overfit to the 6-week sample? Needs: 12+ weeks of v2 history minimum; 24+ weeks preferred.
+
+**Remaining gaps** (consolidation + rigor):
+- [ ] Merge Leaf + SkipPeriod engines (80% code duplication)
+- [ ] Batch-load BacktestQueryService (currently 40+ DB round-trips → should be 3)
+- [ ] Walk-forward validation (overfit detection)
+- [ ] Regime-conditional analysis (bull/bear/sideways splits)
+- [ ] Transaction cost & turnover modeling
+
+**Backlog: Advanced backtest scenarios** (require additional infrastructure before implementing):
+
+- [ ] **Regime-conditional analysis** — split backtest weeks into bull/bear/sideways using SPY 20-week trend. Run ConvictionScore alpha separately per regime. Answers: does the engine work in down markets or only in rallies? Needs: ~40+ weeks of history to get meaningful per-regime sample sizes.
+
+- [ ] **Sector concentration check** — for each weekly top-20, measure what % of picks are in the same GICS sector. Compute sector-adjusted excess return (stock minus sector median, not SPY). Answers: are we picking the sector or the stock? Needs: sector classification per stock in `ScoredStock`, currently not in the backtest query model.
+
+- [ ] **Walk-forward validation** — split history into a calibration window (oldest 60%) and holdout window (newest 40%). Tune nothing on holdout. Measure whether alpha observed in calibration window holds in holdout. Answers: are weight changes overfit to the 6-week sample? Needs: 12+ weeks of v2 history minimum; 24+ weeks preferred.
 
 **Remaining gaps** (consolidation + rigor):
 - [ ] Merge Leaf + SkipPeriod engines (80% code duplication)

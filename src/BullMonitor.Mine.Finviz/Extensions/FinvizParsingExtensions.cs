@@ -120,6 +120,35 @@ internal static partial class FinvizParsingExtensions
     public static double? ParsePercentFraction(string? raw) => ParsePercent(raw);
 
     /// <summary>
+    /// Parses a Finviz earnings date string such as "May 20 AMC" or "Jun 3 BMO" into a
+    /// <see cref="DateOnly"/> and an optional timing indicator (AMC / BMO).
+    /// The year is inferred from the current UTC date: if the resolved date is more than
+    /// 30 days in the past, the next calendar year is assumed.
+    /// Returns (null, null) for "-" or unparseable strings.
+    /// </summary>
+    public static (DateOnly? Date, string? Timing) ParseEarningsDate(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || raw == "-") return (null, null);
+
+        var parts = raw.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2) return (null, null);
+
+        var timing  = parts.Length >= 3 ? parts[2].ToUpperInvariant() : null;
+        var today   = DateOnly.FromDateTime(DateTime.UtcNow);
+        var dateStr = $"{parts[0]} {parts[1]} {today.Year}";
+
+        if (!DateOnly.TryParseExact(dateStr, "MMM d yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+         && !DateOnly.TryParseExact(dateStr, "MMM dd yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
+            return (null, timing);
+
+        // If the date is more than 30 days in the past, it must refer to next year.
+        if (d < today.AddDays(-30))
+            d = new DateOnly(d.Year + 1, d.Month, d.Day);
+
+        return (d, timing);
+    }
+
+    /// <summary>
     /// Parses a "52W High" value like "216.82 -7.80%" into the price and the
     /// distance-from-high fraction as a tuple.
     /// </summary>

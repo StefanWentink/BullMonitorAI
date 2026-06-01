@@ -334,6 +334,10 @@ namespace BullMonitor.Data.EF.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("EarningsDateTiming")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<double?>("EpsNext5YearGrowth")
                         .HasColumnType("float");
 
@@ -395,6 +399,9 @@ namespace BullMonitor.Data.EF.Migrations
                     b.Property<decimal?>("MarketCap")
                         .HasPrecision(28, 4)
                         .HasColumnType("decimal(28,4)");
+
+                    b.Property<DateOnly?>("NextEarningsDate")
+                        .HasColumnType("date");
 
                     b.Property<double?>("OperatingMargin")
                         .HasColumnType("float");

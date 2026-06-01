@@ -1,0 +1,7 @@
+Test run for D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\bin\Debug\net10.0\BullMonitor.Backtest.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\bin\Debug\net10.0\BullMonitor.Backtest.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.25]   Discovering: BullMonitor.Backtest
+[xUnit.net 00:00:00.34]   Discovered:  BullMonitor.Backtest
+[xUnit.net 00:00:00.39]   Starting:    BullMonitor.Backtest

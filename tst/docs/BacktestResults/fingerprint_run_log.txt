@@ -1,0 +1,18 @@
+  Determining projects to restore...
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\BullMonitor.Backtest.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+  All projects are up-to-date for restore.
+D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\BullMonitor.Backtest.csproj : warning NU1504: Duplicate 'PackageReference' items found. Remove the duplicate items or use the Update functionality to ensure a consistent restore behavior. The duplicate 'PackageReference' items are: FluentAssertions , FluentAssertions ; Microsoft.NET.Test.Sdk , Microsoft.NET.Test.Sdk ; xunit , xunit ; xunit.runner.visualstudio , xunit.runner.visualstudio .
+  BullMonitor.Common -> D:\repos\BullMonitor\repo1\src\BullMonitor.Common\bin\Debug\net10.0\BullMonitor.Common.dll
+  BullMonitor.Mine.Abstractions -> D:\repos\BullMonitor\repo1\src\BullMonitor.Mine.Abstractions\bin\Debug\net10.0\BullMonitor.Mine.Abstractions.dll
+  BullMonitor.Data.Abstractions -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Abstractions\bin\Debug\net10.0\BullMonitor.Data.Abstractions.dll
+  BullMonitor.Data.Analysis -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Analysis\bin\Debug\net10.0\BullMonitor.Data.Analysis.dll
+  BullMonitor.Data.Seeding -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.Seeding\bin\Debug\net10.0\BullMonitor.Data.Seeding.dll
+  BullMonitor.ML -> D:\repos\BullMonitor\repo1\src\BullMonitor.ML\bin\Debug\net10.0\BullMonitor.ML.dll
+  BullMonitor.Data.EF -> D:\repos\BullMonitor\repo1\src\BullMonitor.Data.EF\bin\Debug\net10.0\BullMonitor.Data.EF.dll
+  BullMonitor.Backtest -> D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\bin\Debug\net10.0\BullMonitor.Backtest.dll
+Test run for D:\repos\BullMonitor\repo1\tst\BullMonitor.Backtest\bin\Debug\net10.0\BullMonitor.Backtest.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.37]   Discovering: BullMonitor.Backtest
+[xUnit.net 00:00:00.55]   Discovered:  BullMonitor.Backtest
+[xUnit.net 00:00:00.64]   Starting:    BullMonitor.Backtest

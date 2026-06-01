@@ -125,6 +125,15 @@ public class FinvizSnapshot : IDailySnapshotEntity
     /// <summary>Next earnings date string with timing, e.g. "May 20 AMC".</summary>
     public string? EarningsDate { get; set; }
 
+    /// <summary>Parsed next earnings date derived from <see cref="EarningsDate"/>.</summary>
+    public DateOnly? NextEarningsDate { get; set; }
+
+    /// <summary>
+    /// Earnings timing indicator parsed from <see cref="EarningsDate"/>.
+    /// Typical values: "AMC" (after market close) or "BMO" (before market open).
+    /// </summary>
+    public string? EarningsDateTiming { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <inheritdoc />

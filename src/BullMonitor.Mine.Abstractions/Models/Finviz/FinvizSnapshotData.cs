@@ -250,4 +250,13 @@ public sealed class FinvizSnapshotData
     /// BMO=before market open). Parse separately if needed.
     /// </summary>
     public string? EarningsDate { get; init; }
+
+    /// <summary>Parsed next earnings date derived from <see cref="EarningsDate"/>.</summary>
+    public DateOnly? NextEarningsDate { get; init; }
+
+    /// <summary>
+    /// Earnings timing indicator parsed from <see cref="EarningsDate"/>.
+    /// Typical values: "AMC" (after market close) or "BMO" (before market open).
+    /// </summary>
+    public string? EarningsDateTiming { get; init; }
 }

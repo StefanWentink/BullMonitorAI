@@ -70,5 +70,7 @@ internal static class FinvizDataExtensions
             Perf3Year                = data.Perf3Year,
             Perf5Year                = data.Perf5Year,
             EarningsDate             = data.EarningsDate,
+            NextEarningsDate         = data.NextEarningsDate,
+            EarningsDateTiming       = data.EarningsDateTiming,
         };
 }

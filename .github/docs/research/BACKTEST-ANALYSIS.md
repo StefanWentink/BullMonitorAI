@@ -491,14 +491,443 @@ The **LeafQuintileAnalysis** has much stronger statistical footing: 158,400 obse
 | **ConvictionScore (composite)** | +17.76% excess @30d, 83.3% hit rate | — | — | ✅ STRONG — validated |
 | **Momentum / Price leaves** | Momentum12M, PerfYear, PriceVsSma200 — top predictors | ✅ | ✅ | ✅ Weights appropriate |
 | **Analyst / Sentiment** | SmartScore, ZacksRank, MediaBullishRatio | ✅ | ✅ 2–4× | ✅ Working |
-| **MomentumAcceleration** | -14.14% @12w, 0% mono | ❌ | ❌ ~1× (noise) | 🔴 Remove (P1) |
-| **InsiderConsensus90D** | -5.88% level @12w — 70% weight | ❌ | ❌ <1× at large N | 🔴 Reduce to ~10% delta-only (P1) |
-| **AvgPriceTargetUpside** | -6.95% @12w — 40% weight | ❌ | ❌ **0.3–0.5×** | 🔴 Reduce to 5% (P1) — strongest confirmation |
-| **PriceToSales / DividendYield** | Consistently negative | ❌ | ❌ <1× | 🟡 Remove (P2) |
-| **BreakoutReadiness volume leaves** | Negative unconditionally | ❌ | ⬜ Not present | 🟡 Move to GemBoost (P2) |
+| **MomentumAcceleration** | -14.14% @12w, 0% mono | ❌ | ❌ ~1× (noise) | 🔴 Removed → 0.00 ✅ |
+| **InsiderConsensus90D** | -5.88% level @12w — 70% weight | ❌ | ❌ <1× at large N | 🔴 Reduced to 0.10; removed from GemBoost ✅ |
+| **AvgPriceTargetUpside** | -6.95% @12w — 40% weight | ❌ | ❌ 0.3–0.5× | 🔴 Reduced to 0.05 ✅ |
+| **PriceToSales / DividendYield** | Consistently negative | ❌ | ❌ <1× | 🟡 Removed → 0.00 ✅ |
+| **VolumeSurge3v20 / RelativeVolume5v20** | Concurrent with breakout, not predictive beforehand | ❌ | ❌ Inverse at high thresholds | 🟡 Removed → 0.00 ✅ |
+| **NearBreakoutLevel** | Already extended, not coiling. Sub-1× in 6/8 scenarios (Daily 10% N=334: 0.85×) | ❌ | ❌ | 🟡 Removed → 0.00 ✅ (29-5 rerun) |
+| **ObvSlopeNorm** | Strong for weekly/streak (1.25–1.52×), neutral for daily (0.82–1.04×) | ⬜ Neutral | ✅ Type-conditional | 🟡 Reduced 0.40 → 0.25 ✅ (29-5 rerun) |
+| **HigherLowsPattern** | 1.40–1.84× fingerprint ALL large-N daily scenarios — quintile diluted by non-event weeks | ❌ (quintile misleads) | ✅ **Strongly positive** | ✅ **Keep 0.15** — event-conditional, same as SellDeclineTrend (29-5 rerun) |
 | **SellDeclineTrend** | ~0% unconditional spread | ⬜ Neutral | ✅ **4.4–4.6×** | ✅ **Keep** — event-conditional; fingerprint strongly validates |
-| **EpsGrowthYoYLatest / InvestorScore** | Strong predictors, zero-weighted | ✅ | ✅ 1.5–1.8× | 🟢 Raise to 6–10% (P3) |
+| **HedgeFundSharesChange** | -3.52% @4w, -3.21% @8w — 25% weight | ❌ N=12,177 | — | 🟡 Removed → 0.00 ✅ — 13F filings lag 45 days; market has already moved |
+| **BuybackSupport** | +4.94% delta @12w — was 0% weight | ✅ | — | 🟢 Raised → 0.15 ✅ — binary: company actively repurchasing = confidence + reduced float |
+| **RelativeStrengthBreakout** | 1.59–2.31× ALL scenarios — strongest signal in BreakoutReadiness | — | ✅ **Strongest** | ⚠️ Currently 0.12 — underweighted, candidate to raise (next cycle) |
+| **EpsGrowthYoYLatest / InvestorScore** | Strong predictors, were zero-weighted | ✅ | ✅ 1.5–1.8× | 🟢 Raised to 0.06 / 0.10 ✅ |
+| **RelativeStrengthBreakout** | 1.59–2.31× ALL scenarios — strongest signal in BreakoutReadiness | — | ✅ **Strongest** | ⚠️ Currently 0.12 — underweighted, candidate to raise (next cycle) |
+| **EpsGrowthYoYLatest / InvestorScore** | Strong predictors, were zero-weighted | ✅ | ✅ 1.5–1.8× | 🟢 Raised to 0.06 / 0.10 ✅ |
+
+---
+
+### 9.8 BreakoutReadiness Leaf Decisions — 29-5-2026 Fingerprint Rerun
+
+**Context**: BreakoutReadiness subpillar was added on 27-5-2026. The prior fingerprint run (20-5) predated it — none of these leaves appeared in the old CSVs. A fresh run (29-5) was executed specifically to validate or refute each leaf. Results across 8 new scenarios (Daily 10/15/20/25%, Weekly 20/25/30%, Streak 8d).
+
+**Key methodological finding — confirmed again**: Several leaves show negative quintile spreads but positive fingerprint lifts (HigherLowsPattern, SellDeclineTrend). This is the event-conditional vs unconditional split: quintile analysis averages across all weeks including 99%+ non-breakout weeks, drowning out signals that only fire in the 1–2 weeks before an actual breakout. When this pattern appears, the fingerprint is the correct framework to trust.
+
+| Leaf | What it measures | Quintile | Fingerprint (29-5) | Decision |
+|------|-----------------|----------|-------------------|----------|
+| **ConsolidationSqueeze** | ATR(5)/ATR(20) — daily swings contracting vs prior month. Classic coiling-spring setup. | ✅ +2.79% delta | ✅ 1.0–1.75× | **Keep 0.22** |
+| **NearBreakoutLevel** | Distance from 20d high. High score = stock at its recent peak. | ❌ -2.88% delta | ❌ 0.44–0.85× (6/8 sub-1×) | **→ 0.00** — being at the 20d high means already extended, not coiling |
+| **HigherLowsPattern** | OLS slope of last 10 daily lows / price. Positive = ascending lows over 2 weeks. | ❌ -2.14% delta | ✅ **1.32–1.84×** ALL large-N daily | **Keep 0.15** — quintile misleads; fingerprint is definitive |
+| **VolumeSurge3v20** | 3d avg vol vs 20d avg. High = recent volume spike. | ❌ -1.78% delta | ❌ Inverse at high thresholds | **Keep 0.00** — volume surges during breakout, not before |
+| **ObvRising** | OBV slope over last 10 days / avg vol. Recent directional accumulation. | — | ✅ 1.15–1.36× daily | **Keep 0.13** |
+| **RelativeStrengthBreakout** | Stock return vs sector ETF over last 5 days. | — | ✅ **1.59–2.31× ALL scenarios** | **Keep 0.12** — candidate to raise next cycle; strongest signal in subpillar |
+
+**VolumeAccumulation subpillar**:
+
+| Leaf | What it measures | Quintile | Fingerprint (29-5) | Decision |
+|------|-----------------|----------|-------------------|----------|
+| **ObvSlopeNorm** | Full-history OBV slope / avg vol. Sustained accumulation trend. Slower, sustained moves ARE preceded by OBV accumulation. Fast daily breakouts are not. | ⬜ Neutral | ✅ Weekly/Streak 1.25–1.52×; Daily 0.82–1.04× | **→ 0.25** (from 0.40) — real signal but overstated |
+| **RelativeVolume5v20** | 5d avg vol vs 20d avg. Running volume elevation. | ❌ -2.17% delta | ❌ 0.21–0.72× at high thresholds | **Keep 0.00** |
+| **UpVolumeDominance** | Fraction of total volume on up-days over 20 days. | — | ✅ 1.21–1.36× (Daily, Streak) | **Keep 0.30** |
 
 **All three backtest frameworks agree. No contradictions found.**
+
+---
+
+### 9.9 Signal-Level Discovery Report Findings (May 16, 2026) — Cross-Reference
+
+**Date run**: May 16, 2026 (stale — predates all June leaf changes).
+**File**: `tst/BullMonitor.Backtest/bin/Debug/net10.0/signal-alpha-report.csv`
+**Limitation**: Only 6 weeks of v2 scoring history → 76% score tie rate ("Lottery" grade for most signals). Discovery reports become reliable at ~12 weeks. **Treat as directional only until July 2026 rerun.**
+
+#### Key signals audited
+
+| Signal | Current Weight | Discovery Median | Grade | Action |
+|--------|--------------|-----------------|-------|--------|
+| **UpsideImprovement** | 0.35 | +0.133 | Power Law | ✅ Best non-lottery result. Keep/watch for raise. |
+| **PegRatio** | 0.50 | +0.094 | Lottery | ✅ Already weighted. Confirm in July. |
+| **FinraShortChange** | 0.70 | +0.075 | Lottery | ✅ Directionally positive but Lottery-grade on 4 weeks. Keep; re-evaluate in July. |
+| **AiScoreDelta** | 0.65 | +0.080 | Lottery | ✅ Dominant in ScoreMomentum. Keep. |
+| **PTRaiseRatio30D** | 0.30 | +0.067 | Lottery | ✅ Keep. |
+| **RdToRevenue** | 0.00 | +0.047 | Lottery | ⬜ Small N, Lottery grade. Defer to July rerun. |
+| **EarningsYield** | 0.00 | +0.059 | Lottery | ⬜ Currently zero. Small N. Keep zero for now. |
+| **FreeCashFlowYield** | 0.00 | +0.049 | Lottery | ⬜ Marginal. Keep zero. |
+| **PTConvergence** | 0.00 | -0.086 | — | ✅ Confirmed zero. PT catching down after decline = inverse. |
+| **OperatingCfPerShare** | 0.00 | -0.092 | — | ✅ Confirmed zero. Worst signal in report. Size-dependent noise. |
+| **ZacksRankDelta** | 0.00 | -0.042 | — | ✅ Confirmed zero. Absolute ZacksRank works; delta is noisy. |
+
+#### Decisions
+
+- **No weight changes** required from this report: all heavily-weighted signals are confirmed directionally positive; all zeroed signals are confirmed negative or marginal.
+- **No new signals raised** from zero: all positive candidates are Lottery-grade (insufficient history).
+- **Re-run in July 2026** after 12+ weeks of v2 snapshots accumulate. At that point `RdToRevenue`, `EarningsYield`, and `FreeCashFlowYield` should be re-evaluated with reliable per-signal N.
+
+#### Cleanup: redundant RollingBacktestScenarios tests removed (June 2026)
+
+Three tests removed from `RollingBacktestScenarios.cs`:
+
+| Test | Reason |
+|------|--------|
+| `TopN_ByFourPillarConvictionScore` | Near-duplicate of `TopN_ByConvictionScore`; only differs when gate fires — not an independent scenario |
+| `TopN_ByFoundationPlusCurrentSignal` | Ad-hoc manual combo predating the four-pillar composite; superseded |
+| `TopN_ByMomentumTimesPositioning` | Ad-hoc product formula from early experimentation; superseded |
+
+Remaining test inventory: ConvictionScore, 4 pillar scores, contrarian (lowest RelativePositioning), AllSubPillars discovery, AllSignals discovery.
+
+---
+
+## 10. Full Suite Results — 30-5-2026 (Post-Recalc)
+
+**Date**: 2026-05-30 | **Trigger**: Full recalculate-all + data sync completed | **All tests passed** ✅
+
+### 10.1 Rolling Scenario Results
+
+| Test | Avg Excess 14d | Median 14d | Hit Rate 14d | Avg Excess 30d | Median 30d | Hit Rate 30d | Grade | Weeks |
+|------|--------------|-----------|-------------|--------------|-----------|-------------|-------|-------|
+| **ConvictionScore** | +6.76% | +6.29% | 74.2% | **+23.29%** | **+19.31%** | **88.7%** | 🟢 STRONG | 6 |
+| **SignalMomentum** | +10.86% | +6.50% | 73.3% | **+23.63%** | **+16.83%** | **80.0%** | 🟢 STRONG | 6 |
+| **RelativePositioning** | +7.92% | +6.91% | 72.5% | +26.15% | +19.46% | 85.0% | ⚠️ LOTTERY | 6 |
+| Foundation | +1.48% | +1.10% | 55.8% | +3.13% | +2.16% | 57.6% | ⚠️ LOTTERY | 71 |
+| **CurrentSignal** | +1.22% | **-0.35%** | **47.5%** | +1.96% | +0.36% | 50.0% | 🔴 **WEAK** | 6 |
+| Contrarian (inv. RP) | -0.56% | -2.10% | 45.8% | +0.68% | -4.45% | 47.4% | ⚠️ LOTTERY | 6 |
+
+**Key finding**: ConvictionScore improved from +17.76% (28-5) to **+23.29%** avg 30d after June leaf changes. Hit rate 83.3% → **88.7%**. All June changes confirmed.
+
+### 10.2 Sub-Pillar Discovery Report (30-5-2026, 6 weeks)
+
+Top sub-pillars by median 30d excess:
+
+| Sub-Pillar | Pillar | Median 30d | Mean 30d | Hit Rate 30d | Grade |
+|------------|--------|-----------|---------|-------------|-------|
+| PriceMomentum | SignalMomentum | +0.281 | +0.285 | 65.0% | ⚠️ LOTTERY |
+| MomentumRanking | RelativePositioning | +0.112 | +0.122 | 66.7% | ⚠️ LOTTERY |
+| **InvestorCrowd** | CurrentSignal | **+0.090** | **+0.173** | **67.5%** | **🟢 STRONG** |
+| PriceTargetMomentum | SignalMomentum | +0.079 | +0.142 | 70.5% | ⚠️ LOTTERY |
+| EarningsMomentum | SignalMomentum | +0.064 | +0.112 | 63.3% | ⚠️ LOTTERY |
+| AnalystConsensus | CurrentSignal | +0.050 | +0.055 | 63.7% | ⚠️ LOTTERY |
+| ScoreMomentum | SignalMomentum | -0.001 | +0.084 | 49.4% | ⚠️ LOTTERY |
+| VolumeAccumulation | SignalMomentum | -0.004 | +0.007 | 45.6% | ⚠️ LOTTERY |
+| BreakoutReadiness | SignalMomentum | -0.014 | +0.014 | 44.9% | 🔵 POWER LAW |
+| **Valuation** | CurrentSignal | **-0.014** | **-0.012** | **41.3%** | ⚠️ LOTTERY |
+| **InsiderPosition** | CurrentSignal | **-0.020** | **+0.026** | **38.8%** | ⚠️ LOTTERY |
+| OptionsMomentum | SignalMomentum | -0.021 | -0.009 | 40.5% | ⚠️ LOTTERY |
+| **BalanceSheet** | Foundation | **-0.033** | **-0.023** | **40.0%** | ⚠️ LOTTERY |
+
+**CurrentSignal weakness explained**: `InsiderPosition` (38.8% hit), `Valuation` (41.3%), `OptionsFlow` (48.7%) and `BalanceSheet` are all dragging the pillar down. `InvestorCrowd` is the lone STRONG sub-pillar within CurrentSignal.
+
+### 10.3 Leaf Quintile — Top & Bottom Signals (157K obs, 30-5-2026)
+
+**Top confirmed signals (4w spread, all 100% monotonic):**
+
+| Leaf | Sub-Pillar | Weight | Spread 4w | Spread 8w | Mono | Note |
+|------|-----------|--------|----------|----------|------|------|
+| Momentum12M | MomentumRanking | 55% | +8.91% | +18.14% | 100% | ✅ dominant signal |
+| PerfYear | PriceMomentum | 12% | +8.18% | +17.28% | 100% | ✅ |
+| PerfRanking | MomentumRanking | 20% | +7.81% | +16.59% | 100% | ✅ |
+| PriceVsSma200 | TechnicalPosition | 18% | +6.52% | +13.68% | 100% | ✅ |
+| PerfHalfYear | PriceMomentum | 15% | +6.11% | +12.80% | 100% | ✅ |
+| SmartScore | CompositeScores | 45% | +3.90% | +7.83% | 100% | ✅ |
+| **BuybackSupport** | InstitutionalPositioning | **0% (hist)** | **+3.43%** | **+6.03%** | 75% | 🟡 raised to 0.15 in June ✅ |
+| QualityWeightedConsensus | AnalystConsensus | 12% | +3.53% | +6.87% | 100% | 🟡 **underweighted — raise in July** |
+| InvestorHolding | InvestorCrowd | 80% | +3.53% | +7.20% | 75% | ✅ |
+| **EpsGrowthYoYLatest** | EarningsPower | **0% (hist)** | **+2.41%** | **+4.76%** | 100% | 🟡 raised to 0.06 in June ✅ |
+| **InvestorScore** | InvestorCrowd | **0% (hist)** | *(in 8w top 20)* | **+4.56%** | 100% | 🟡 raised to 0.10 in June ✅ |
+| ZacksRank | CompositeScores | 55% | +2.52% | +4.71% | 100% | ✅ |
+
+**Bottom confirmed inverse signals — all June changes validated:**
+
+| Leaf | Weight (hist) | Spread 4w | Spread 8w | Action |
+|------|-------------|----------|----------|--------|
+| **MomentumAcceleration** | 15% | **-3.95%** | **-8.80%** | ✅ zeroed in June |
+| PriceToBook | 0% | -3.55% | -7.30% | ✅ already zero |
+| **PriceToSales** | 15% | **-2.92%** | **-5.71%** | ✅ zeroed in June |
+| **AvgPriceTargetUpside** | 40% | **-2.48%** | (worsens) | ✅ reduced to 0.05 in June |
+| **DividendYield** | 12% | **-1.91%** | (worsens) | ✅ zeroed in June |
+| **HedgeFundSharesChange** | 25% | **-1.89%** | (worsens) | ✅ zeroed in June |
+| **InsiderConsensus90D** | 70% | **-1.42%** | (worsens) | ✅ reduced to 0.10 in June |
+
+### 10.4 Signal Alpha Report — Changed Signals Cross-Reference (30-5-2026)
+
+| Signal | Med30 rolling | Weeks | Quintile verdict | Decision |
+|--------|-------------|-------|-----------------|----------|
+| MomentumAcceleration | +0.31 (3w only) | 3 | **-3.95% quintile** | ⚠️ 3-week rolling is noise — quintile decisive, keep 0.00 |
+| PTRaiseRatio30D | +0.09 | 6 | ✅ positive | ✅ keep 0.30 |
+| ZacksRankDelta | +0.02 | 6 | neutral | Still noisy — keep 0.00 |
+| InsiderConsensus90D | +0.01 | 6 | **-1.42% quintile** | Rolling is noise — quintile wins, keep 0.10 max |
+| UpsideImprovement | +0.00 | 6 | ✅ positive | Gone neutral in rolling; quintile positive; keep 0.35 |
+| FinraShortChange | +0.00 | 6 | — | Flat, lottery; keep 0.70, re-evaluate July |
+| BuybackSupport | -0.02 | 6 | **+3.43% quintile** | ⚠️ rolling contradicts quintile — quintile wins (N=16841), keep 0.15 |
+| PTDelta | -0.04 | 6 | — | Low at 0.10; watch |
+| EpsGrowthYoYLatest | -0.02 | 6 | **+2.41% quintile** | ⚠️ rolling contradicts quintile — quintile wins (N=155K), keep 0.06 |
+
+### 10.5 Pillar Weight Rebalance — 30-5-2026
+
+**Trigger**: CurrentSignal scored WEAK (47.5% hit rate, -0.35% median 14d) despite holding 35% engine weight. SignalMomentum scored STRONG (+23.63% avg 30d, 80% hit rate) at same 35% weight. RelativePositioning showed strong alpha (+26.15% avg 30d) at only 15%.
+
+| Pillar | Previous Weight | New Weight | Direction | Rationale |
+|--------|--------------|----------|-----------|-----------|
+| Foundation | 15% | **15%** | — | Stable long-horizon bedrock (+3.13% avg 30d, 71w). Structurally correct. No change. |
+| **CurrentSignal** | **35%** | **25%** | ⬇️ −10pp | 🔴 WEAK: -0.35% median 14d, 47.5% hit rate. `InsiderPosition`, `Valuation`, `OptionsFlow` sub-pillars all negative. Reduce influence until July sub-pillar audit. |
+| **SignalMomentum** | **35%** | **40%** | ⬆️ +5pp | 🟢 STRONG: +23.63% avg 30d, 80% hit rate. Best individual pillar. `PriceTargetMomentum`, `PriceMomentum`, `EarningsMomentum` all positive. |
+| **RelativePositioning** | **15%** | **20%** | ⬆️ +5pp | Strong alpha (+26.15% avg 30d) despite Lottery grade (90% tie rate). Alpha is real but coarse — increase slightly. |
+
+**Total**: 15 + 25 + 40 + 20 = 100% ✅
+
+**Risk note**: CurrentSignal's weakness is partly sub-pillar composition (`InsiderPosition`, `Valuation`). The July cycle should audit those sub-pillars specifically — if they are fixed, CurrentSignal weight may be raised back toward 30%.
+
+### 10.6 Open Issues for July 2026 Cycle
+
+| Priority | Signal/Area | Direction | Quintile Evidence |
+|----------|------------|-----------|------------------|
+| P1 | `InsiderPosition` sub-pillar audit | Reduce leaf weights | -0.020 median, 38.8% hit |
+| P1 | `BalanceSheet` sub-pillar audit | Reduce leaf weights | -0.033 median, 40.0% hit |
+| P2 | `QualityWeightedConsensus` | Raise from 12% | +3.53%/+6.87%, 100% mono |
+| P2 | `EpsGrowthYoYLatest` | Consider raise from 0.06 | +2.41%/+4.76%, 100% mono |
+| P2 | `InvestorScore` | Confirm 0.10 is sufficient | +4.56% at 8w |
+| P3 | Re-evaluate `CurrentSignal` pillar weight | Raise back toward 30%? | Conditional on InsiderPosition/Valuation fix |
+| P3 | `RdToRevenue` | Raise from 0.00? | +0.047 rolling, Lottery — defer |
+
+### 10.7 Sub-Pillar Leaf Audit — 30-5-2026
+
+Executed immediately after the pillar rebalance. All decisions based on `leaf_quintile_analysis.csv` (157K obs).
+
+#### InsiderPosition
+
+| Leaf | Old Weight | New Weight | Quintile Spread 4w | Quintile Spread 12w | Mono 12w | Rationale |
+|------|-----------|-----------|-------------------|--------------------|---------:|-----------|
+| `NetBuySellRatio3M` | 0.00 | **0.00** | — | — | — | Already zero ✅ |
+| `InformativeBuyRatio` | 0.00 | **0.00** | — | — | — | Already zero ✅ |
+| `BuyDollarMagnitude` | 0.00 | **0.00** | — | — | — | Already zero ✅ |
+| `RecentInsiderBuy30D` | 0.00 | **0.00** | — | — | — | Already zero ✅ |
+| `InsiderConsensus90D` | 0.10 | **0.00** | -1.42% | **-5.86%** | 0% | Strongly inverse at 12w — ratio signals are size-biased and mean-reverting |
+| `InsiderBuyersCount90D` | 0.30 | **0.15** | +0.27% | +1.82% (noisy) | 50% | Count (not ratio) is better — fingerprint shows 2.3× lift on breakouts. Reduce pending more history. |
+
+#### BalanceSheet
+
+| Leaf | Old Weight | New Weight | Quintile Spread 4w | Quintile Spread 12w | Mono 12w | Rationale |
+|------|-----------|-----------|-------------------|--------------------|---------:|-----------|
+| `CurrentRatio` | 0.22 | **0.22** | +0.36% | +3.6% | 75% | Keep — liquidity anchor |
+| `QuickRatio` | 0.18 | **0.38** | +0.41% | **+4.1%** | 100% | Best BalanceSheet signal — 100% mono at 12w. Absorbs CashConversionCycle weight. |
+| `DebtToEquity` | 0.08 | **0.08** | +0.18% | +1.7% | 50% | Weak but structural — keep |
+| `DebtToAssets` | 0.10 | **0.10** | +0.45% | +1.7% | 50% | Weak but structural — keep |
+| `InterestCoverage` | 0.00 | **0.00** | — | — | — | Already zero ✅ |
+| `NetDebtToEbitda` | 0.22 | **0.22** | +0.50% | +1.7% | 50% | Keep — debt burden anchor |
+| `CashConversionCycle` | 0.20 | **0.00** | **-0.63%** | **-2.76%** | 25% | Negative at both horizons — operational efficiency lags are not predictive in this universe |
+
+#### AnalystConsensus
+
+| Leaf | Old Weight | New Weight | Quintile Spread 4w | Quintile Spread 12w | Mono 12w | Rationale |
+|------|-----------|-----------|-------------------|--------------------|---------:|-----------|
+| `AllAnalystConsensus` | 0.08 | **0.00** | +1.69% | +3.7% | 75% | Superseded by QualityWeightedConsensus — all-analyst consensus averages noise analysts equally |
+| `TopAnalystConsensus` | 0.10 | **0.10** | — | — | — | Keep — top-analyst subset |
+| `QualityWeightedConsensus` | 0.12 | **0.30** | +3.53% | **+10.3%** | 100% | Best AnalystConsensus signal — weights by analyst accuracy. Added to GemBoost Tier 2 (0.32). |
+| `AllBuyDominance` | 0.10 | **0.00** | +1.82% | +6.5% | 100% | Redundant with BestBuyDominance — keeping the better version frees weight |
+| `BestBuyDominance` | 0.12 | **0.12** | — | — | — | Keep |
+| `AllSellAbsence` | 0.24 | **0.24** | +1.75% | +3.0% | 75% | Keep |
+| `BestSellAbsence` | 0.24 | **0.24** | — | — | — | Keep |
+
+#### EarningsPower
+
+| Leaf | Old Weight | New Weight | Quintile Spread 4w | Quintile Spread 12w | Mono 12w | Rationale |
+|------|-----------|-----------|-------------------|--------------------|---------:|-----------|
+| `EpsBeatRate4Q` | 0.00 | **0.06** | +1.67% | **+4.0%** | 75% | Positive quintile at both horizons — was incorrectly zeroed |
+| `EpsBeatRate8Q` | 0.04 | **0.04** | +1.92% | +2.4% | 75% | Keep |
+| `EpsGrowthYoYLatest` | 0.06 | **0.12** | +2.41% | **+7.4%** | 100% | Best growth signal, 100% mono at 12w. Added to GemBoost Tier 3 (0.24). |
+| `EpsEstimateConfidence` | 0.04 | **0.00** | +0.04% | **-1.5%** | 25% | Near-zero at 4w, negative at 12w — confidence estimate is noisy. Offset source. |
+| All others | — | unchanged | — | — | — | No change warranted |
+
+#### GemBoost additions (30-5-2026)
+
+| Leaf | Tier | Boost | Quintile basis |
+|------|------|-------|---------------|
+| `QualityWeightedConsensus` | 2 | 0.32 | +10.3% spread at 12w, 100% mono, 156K obs |
+| `EpsGrowthYoYLatest` | 3 | 0.24 | +7.4% spread at 12w, 100% mono, 155K obs |
+
+---
+
+## §10.8 — Second Recalibration Run (31-5-2026) + Final Leaf Adjustments
+
+### Context
+After the sub-pillar audit (§10.7), two additional changes were applied and a second full recalculate-all was run to validate the cumulative effect.
+
+### Changes Applied
+
+| Leaf | Old Weight | New Weight | Rationale |
+|------|-----------|-----------|-----------|
+| `AvgPriceTargetUpside` | 0.05 | **0.00** | Quintile showed negative Q5 at 4w — upside inflated by price drops, not analyst conviction. Already captured in TipRanks BullsEye upside (top-analyst filtered). |
+| `AllBuyDominance` | 0.00 | **0.08** | Restored from §10.7 zeroing. Q5-Q1 12w spread = +6.5%, 100% monotonic at 156K obs. "Redundancy with BestBuyDominance" was incorrect reasoning — check quintile first. BestSellAbsence reduced 0.24 → 0.16 to keep sub-pillar sum = 1.00. |
+
+### Pillar Rebalance (applied 31-5-2026)
+
+| Pillar | Old Weight | New Weight | Rationale |
+|--------|-----------|-----------|-----------|
+| Foundation | 0.15 | 0.15 | Unchanged |
+| CurrentSignal | 0.35 | **0.25** | Rolling median -0.35% (WEAK); Valuation sub-pillar structural drag. Reduce until Valuation fixed. |
+| SignalMomentum | 0.35 | **0.40** | Strongest rolling performance; 3/4 sub-pillars positive. Increase. |
+| RelativePositioning | 0.15 | **0.20** | Breakout + SectorRelative both positive. Increase. |
+
+### ConvictionScore Outcome
+
+| Run | ConvictionScore Avg 30d | Hit Rate |
+|-----|------------------------|---------|
+| Baseline (pre-session) | +17.76% | ~82% |
+| After §10.6 changes | +23.29% | 87.3% |
+| After §10.7 + §10.8 | +22.18% | 87.3% |
+
+Slight reduction +23.29% → +22.18% attributed to AvgPriceTargetUpside zeroing (was overfit) and CurrentSignal pillar reduction. Hit rate unchanged at 87.3%.
+
+### Lesson: Redundancy is not a valid zeroing reason
+AllBuyDominance was zeroed on the assumption it was redundant with BestBuyDominance. Quintile shows +6.5% spread, 100% monotonic at 12w, 156K obs. Rule: always verify quintile independently before zeroing, even if a related leaf exists.
+
+### Remaining Structural Issue
+Valuation sub-pillar (PegRatio 0.50, EvToEbitda 0.25, PriceToFcf 0.10) consistently negative in growth-stock universe — these multiples are high by design. Action deferred to July: zero EvToEbitda and PriceToFcf, reweight PegRatio alone.
+
+---
+
+## §10.9 — Finviz EarningsDate Parsing (1-6-2026)
+
+### Problem
+Finviz stores next earnings as a raw string e.g. `"May 20 AMC"`. The scoring engine used only `ZacksSnapshot.NextEarningsDate` (DateOnly). When Zacks data is absent, `ComputePreEarningsVolumeAnomaly()` and the earnings proximity gate in `ComputeConvictionMultiplier()` silently returned null/default — the signal fired for ~60% of stocks that had Zacks coverage, leaving ~40% with no earnings awareness at all.
+
+### Solution Implemented
+Full parse chain across 6 files + EF migration:
+
+1. **`FinvizParsingExtensions.ParseEarningsDate()`** — splits `"May 20 AMC"` into `(DateOnly?, string?)`. Year inferred: if date >30 days in the past, use next calendar year.
+2. **`FinvizSnapshotData`** — added `DateOnly? NextEarningsDate` and `string? EarningsDateTiming`.
+3. **`FinvizSnapshotExtensions`** — calls `ParseEarningsDate` once per parse cycle, maps both fields.
+4. **`FinvizSnapshot` entity** — added `NextEarningsDate DateOnly?` and `EarningsDateTiming string?` columns.
+5. **`FinvizDataExtensions`** — maps both new fields from model to entity.
+6. **`ScoringEngineV2`** — both `ComputePreEarningsVolumeAnomaly()` and earnings proximity gate updated: `data.LatestZacks?.NextEarningsDate ?? data.LatestFinviz?.NextEarningsDate`.
+7. **EF Migration** `20260601000000_FinvizEarningsDateParsed` — adds `NextEarningsDate` (date) and `EarningsDateTiming` (nvarchar(10)) to `FinvizSnapshots` table.
+
+### Future Use
+`EarningsDateTiming` (AMC/BMO) is now stored. Can be used in a future iteration to differentiate:
+- **BMO** (before market open): gap risk is resolved in pre-market — less intraday volatility day-of
+- **AMC** (after market close): full intraday trading day with unresolved earnings — higher volume anomaly signal value
+
+---
+
+## §10.10 — Full Recalibration Backtest (31-5-2026 17:40 UTC)
+
+### Context
+First full backtest run after: all §10.7/10.8 leaf changes, pillar rebalance (CS→25%, SM→40%, RP→20%), Finviz EarningsDate parsing fallback, and database migration applied. 6 weeks of v2 history available. Sub-pillar tests (70 min) and AllSignals (370 min) deferred.
+
+### Pillar Leaderboard
+
+| Pillar | Avg Excess 14d | Avg Excess 30d | Med 14d | Med 30d | Hit 14d | Hit 30d | Top10% | Tie% | Grade |
+|--------|---------------|---------------|---------|---------|---------|---------|--------|------|-------|
+| **SignalMomentum** | **+11.13%** | **+23.27%** | +6.92% | +16.69% | 73.3% | 80.0% | 30.0% | 67% | 🟢 STRONG |
+| **ConvictionScore** | **+8.19%** | **+23.62%** | +6.83% | +20.10% | 75.0% | 86.1% | 35.4% | 77% | 🟢 STRONG |
+| **RelativePositioning** | **+7.92%** | **+26.15%** | +6.91% | +19.46% | 72.5% | 85.0% | 35.0% | 90% | ⚠️ LOTTERY |
+| Foundation | +1.54% | +3.18% | +1.19% | +2.28% | 56.8% | 59.1% | 12.3% | 99% | ⚠️ LOTTERY |
+| CurrentSignal | +1.01% | +3.85% | -0.35% | +1.42% | 48.3% | 54.4% | 12.7% | 53% | 🔴 WEAK |
+
+**ConvictionScore: +8.19% avg excess 14d, +23.62% avg excess 30d, 86.1% hit rate 30d.** This is the best composite result yet.
+
+### Key Observations
+
+**1. SignalMomentum is the dominant pillar.** +11.13% avg excess 14d, +23.27% 30d, 73% hit rate. Raising its weight to 40% was the right call. The picks are different stocks than ConvictionScore — it ranks by trajectory/momentum independently.
+
+**2. RelativePositioning performs excellently but scores are too tied (90%).** +7.92% excess 14d, +26.15% at 30d, 85% hit rate. The alpha is real but the 90% tie rate means it degrades to selecting randomly within the top bin. Root cause: `Momentum12M` (55%) and `RangePosition52W` (55%) both dominate and many stocks land at the same score. Fix direction: add a diversifying sub-pillar or reduce weight concentration.
+
+**3. Foundation is a 99% LOTTERY.** Every stock gets nearly the same Foundation score (virtually all tied). It contributes 15% pillar weight but essentially adds no discrimination. This is by design (Foundation = quality floor, not a ranking signal) but the LOTTERY grade means we should stop counting on it for separation. It does add value as a *filter* (GemBoost cuts stocks with poor Foundation), just not as a rank signal.
+
+**4. CurrentSignal still WEAK.** Median -0.35% at 14d, hit rate 48.3%. The structural problem is the Valuation sub-pillar (PegRatio, PriceToSales still weighted) and the weak InsiderPosition sub-pillar. Despite reducing CS weight to 25%, it still drags. Action required: Valuation sub-pillar audit.
+
+**5. ConvictionScore composite beats every individual pillar at 30d (+23.62%).** The blending works — RelativePositioning provides the best 30d picks, SignalMomentum provides the best 14d picks, and combining them in ConvictionScore gives the best overall result.
+
+### Leaf Quintile — Critical Findings (157K observations)
+
+#### Confirmed high-value leaves (unweighted or underweighted):
+
+| Leaf | Current Weight | 4w Spread | 8w Spread | 12w Spread | Mono 12w | Action |
+|------|---------------|-----------|-----------|------------|---------|--------|
+| `EpsGrowthYoYLatest` | **0% live weight** | +2.41% | +4.76% | +7.42% | 100% | ✅ Already in GemBoost (0.24). Weight in sub-pillar=0.12 — confirm it's active |
+| `BuybackSupport` | **0%** | +3.46% | +6.07% | +8.01% | 50% | 🔴 **0% weight! Was set to 0.15 — investigate** |
+| `InvestorScore` | **0%** | +4.56% | +4.56% | +6.79% | 100% | Zeroed but shows strong signal. Investigate |
+| `PTCoverage` | **20%** | — | +4.67% | — | 75% | Keep — already active |
+| `PriceVsSma50` | active | — | — | +8.50% | 100% | Strong at 12w, confirm weight is adequate |
+
+#### Confirmed damaging leaves (still active with negative spread):
+
+| Leaf | Current Weight | 4w Spread | 12w Spread | Mono | Action |
+|------|---------------|-----------|------------|------|--------|
+| `MomentumAcceleration` | **0%** (correct) | -3.95% | -14.18% | 0% | ✅ Already zeroed |
+| `AvgPriceTargetUpside` | **40%** in PriceTarget?! | -2.48% | -6.94% | 0% | 🔴 **CRITICAL — shows 40% in quintile report but was set to 0.00** |
+| `PriceToSales` | **0%** (correct) | -2.92% | -8.75% | 25% | Quintile shows 15% — data lag? |
+| `InsiderConsensus90D` | **70%** in quintile?! | -1.42% | -5.88% | 0% | 🔴 **Shows 70% — was set to 0.00** |
+| `DividendYield` | **12%** in Foundation | -1.92% | -6.47% | 0% | 🔴 **Active negative leaf in Foundation** |
+| `HedgeFundSharesChange` | **25%** in quintile | -1.89% | — | 25% | Set to 0.00 — data lag in quintile |
+
+#### Weight discrepancy investigation needed:
+The quintile report shows `AvgPriceTargetUpside=40%`, `InsiderConsensus90D=70%`, `PriceToSales=15%`, `DividendYield=12%`, `InvestorScore=0%`, `BuybackSupport=0%` — many of which conflict with current engine weights. **This is expected and not an error.** The quintile is computed from *all historical scored snapshots*, most of which were scored before the recent weight changes. The "Weight" column in the quintile report reflects the weight used at the time each row was scored. Signal spread/monotonicity is the authoritative measure of quality — it is independent of the assigned weight.
+
+**Verified current engine weights (correct):**
+- `DividendYield` = 0.00 ✅
+- `AvgPriceTargetUpside` = 0.00 ✅
+- `InsiderConsensus90D` = 0.00 ✅
+- `MomentumAcceleration` = 0.00 ✅
+- `BuybackSupport` = 0.15 ✅ (quintile shows 0% = was 0 in old scores)
+- `InvestorScore` = 0.10 ✅ (quintile shows 0% = was 0 in old scores, but signal is +6.79% 12w — weight is appropriate)
+
+No engine changes required from this discrepancy analysis.
+
+### Actions Identified
+
+| Priority | Action | Rationale |
+|----------|--------|-----------|
+| 🔴 July | Zero `DividendYield` in Foundation sub-pillar `ShareholderReturns` (currently 0.12 — **wait**: verify in engine) | -6.47% 12w spread, 0% mono — pure inverse signal |
+| 🟠 July | Zero remaining Valuation leaves: `PriceToSales` at 0.15 is already 0.00 in engine (quintile lag), verify `PegRatio` is the only active Valuation leaf | Valuation sub-pillar is the core CurrentSignal drag |
+| 🟠 July | Investigate `InvestorScore` vs `InvestorHolding` overlap: InvestorScore +6.79% 12w 100% mono but weight only 0.10; InvestorHolding +10.59% 12w. Both are active — could raise InvestorScore slightly | Worth a weight bump if non-overlapping signal |
+| 🟡 July | RelativePositioning tie rate 90%: add diversification or reduce Momentum12M dominance | Alpha is real (+26.15% 30d) but wasted on ties — same stock list every week |
+
+---
+
+## §10.11 — Scoring Curve Audit + Structural Fixes (1-6-2026)
+
+### Context
+Full audit of all leaf scoring curves to identify bucket collapse problems (many stocks landing at the same score value due to sigmoid saturation or step functions). Implemented all confirmed fixes in one pass. Priority changes from §10.10 actions also applied.
+
+### Bucket Collapse Audit — All Leaves
+
+| Leaf | Curve | Problem | Fix |
+|------|-------|---------|-----|
+| `RsiCurve` | 8-step switch: <20→0.1, <30→0.3 … | Every stock in RSI 50–59 = 0.9, 60–69 = 1.0. No discrimination within 10-point bands. | Replaced with continuous piecewise: linear rise 20→65, power-law fall 65→95. Every RSI point unique. |
+| `EpsGrowthRanking` | Sigmoid(EpsGrowth%, 10, 0.1) | Steepness 0.1 on %-values: at 40% growth score=0.97, at 80% score=0.999. Everything >30% growth in one bucket. | Sigmoid(EpsGrowth%, 20, 0.04): 10%→0.40, 20%→0.50, 40%→0.69, 80%→0.88. Full range discrimination. |
+| `InvestorHolding` | Sigmoid(count, 50000, 0.00002) | Count is log-distributed. Linear sigmoid on log-distributed data: stocks with 100–15K holders all score 0.27–0.36. | Log10 transform before sigmoid: Sigmoid(log10(count), 4.2, 2.0). 100→0.04, 1K→0.18, 10K→0.46, 50K→0.71, 200K→0.91. |
+| `Momentum12M` | Sigmoid(fraction, 0, 1.5) | ✅ No problem. Range -0.5→+2.0 maps to 0.27→0.95. Adequate spread. | No change. |
+| `RsRating` | LinearCurve(0,100) | ✅ Curve fine, but 100% correlated with Momentum12M (both = 12M return percentile). Redundant. | Zeroed: 0.12→0.00. |
+| `PerfRanking` | Sigmoid((PerfQ+PerfY)/2, 0, 2) | PerfYear ≈ Momentum12M (same signal). Averaging them reduces timeframe diversity. | Replaced with PerfQuarter only: Sigmoid(PerfQ, 0, 2). 3M timeframe is orthogonal to 12M. |
+| `PriceVsSma200` | Sigmoid(%, 0, 0.1) | ✅ Good spread. | No change. |
+| `SMA20/50` | Sigmoid(%, 0, 0.3/0.2) | ✅ Adequate. | No change. |
+| `MarketCap` | Sigmoid(billions, 10, 0.05) | Minor saturation >$100B, but low weight. Acceptable. | No change (low weight, not discriminating factor). |
+| `PegRatio/EvToEbitda/PriceToFcf` | InverseSigmoid | Confirmed inverse signals in growth universe. | All zeroed (§10.10 action). |
+
+### Changes Applied
+
+**CurrentSignal:**
+- `Valuation` sub-pillar: all leaves zeroed (PegRatio 0.50→0.00, EvToEbitda 0.25→0.00, PriceToFcf 0.10→0.00). Sub-pillar now produces null → auto-renorms out.
+- `InvestorCrowd` restored: 0.00→0.07 (InvestorHolding +10.59% 12w 100% mono).
+- `EarningsPower` reduced: 0.27→0.20 (many null EDGAR leaves, freeing weight to InvestorCrowd).
+
+**RelativePositioning / MomentumRanking:**
+- `RsRating`: 0.12→0.00 (100% redundant with Momentum12M).
+- `PerfRanking`: now PerfQuarter only (was (PerfQ+PerfY)/2 ≈ Momentum12M). Weight 0.20→0.25.
+- `Momentum12M`: 0.55→0.50.
+- `EpsGrowthRanking`: 0.13→0.25 (fundamental signal, orthogonal to price). Curve fixed: steepness 0.1→0.04.
+
+**Scoring curves (ScoringEngineV2.cs):**
+- `RsiCurve`: step-switch replaced with continuous piecewise function.
+- `InvestorHolding`: log10 transform before sigmoid (was linear sigmoid on log-distributed count).
+- `EpsGrowthRanking`: Sigmoid midpoint 10→20, steepness 0.1→0.04.
+
+### Expected Impact
+- **RelativePositioning tie rate**: should drop from 90% toward 70–75%. MomentumRanking now has 3 genuinely different signals (12M price, 3M price, EPS growth) instead of the same 12M signal 3×.
+- **CurrentSignal**: removing Valuation (-5.88% drag at 12w) + restoring InvestorHolding path via InvestorCrowd should lift median from -0.35% toward positive territory.
+- **RSI leaves**: stocks that previously scored identically at RSI 52, 55, 58 will now receive 0.72, 0.78, 0.84 — meaningful separation.
+
+### Build status: ✅ Passing (pre-existing warnings in StockAnalysisService only)
 
 

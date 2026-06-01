@@ -18,6 +18,28 @@ namespace BullMonitor.Backtest.Scenarios;
 ///   <item><b>Signal</b> (~168): EpsBeatRate4Q, GrossProfitMargin, SmartScoreDelta, etc.</item>
 /// </list>
 ///
+/// <para><b>Test inventory:</b></para>
+/// <list type="bullet">
+///   <item><b>Composite</b>: ConvictionScore (final gate-adjusted)</item>
+///   <item><b>Pillars</b> (4): Foundation, CurrentSignal, SignalMomentum, RelativePositioning</item>
+///   <item><b>Contrarian</b>: Lowest RelativePositioning (oversold recovery)</item>
+///   <item><b>Discovery</b>: AllSubPillars, AllSignals — auto-discovers from dimension tree, writes CSVs</item>
+/// </list>
+///
+/// <para><b>Removed tests (superseded):</b></para>
+/// <list type="bullet">
+///   <item>FourPillar.ConvictionScore — near-duplicate of ConvictionScore; only differs when gate fires</item>
+///   <item>Foundation+CurrentSignal avg — ad-hoc pre-composite experiment, superseded by weighted composite</item>
+///   <item>SignalMomentum×RelativePositioning product — same, superseded</item>
+/// </list>
+///
+/// <para><b>Backlogged tests (not yet implemented — require additional infrastructure):</b></para>
+/// <list type="bullet">
+///   <item>Regime-conditional analysis (bull/bear/sideways splits)</item>
+///   <item>Sector concentration check (sector-adjusted alpha)</item>
+///   <item>Walk-forward validation (out-of-sample holdout)</item>
+/// </list>
+///
 /// <para><b>Interpretation guide:</b></para>
 /// <list type="bullet">
 ///   <item><b>Avg Excess Return</b>: picks minus universe median (alpha)</item>
@@ -60,12 +82,6 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
         PrintSummary(await RunScenario(s => s.ConvictionScore, "ConvictionScore", AllSources));
     }
 
-    [Fact(DisplayName = "Composite: FourPillar.ConvictionScore")]
-    public async Task TopN_ByFourPillarConvictionScore()
-    {
-        PrintSummary(await RunScenario(s => s.FourPillar?.ConvictionScore, "FourPillar.ConvictionScore", AllSources));
-    }
-
     // ═══════════════════════════════════════════════════════════════════════════════
     // PILLAR-LEVEL SCORES (4 pillars)
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -97,28 +113,6 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
     // ═══════════════════════════════════════════════════════════════════════════════
     // CONTRARIAN / COMBINATION SCENARIOS
     // ═══════════════════════════════════════════════════════════════════════════════
-
-    [Fact(DisplayName = "Combo: Foundation + CurrentSignal average")]
-    public async Task TopN_ByFoundationPlusCurrentSignal()
-    {
-        PrintSummary(await RunScenario(
-            s => s.FoundationScore.HasValue && s.CurrentSignalScore.HasValue
-                ? (s.FoundationScore.Value + s.CurrentSignalScore.Value) / 2.0
-                : null,
-            "Foundation + CurrentSignal avg",
-            AllSources));
-    }
-
-    [Fact(DisplayName = "Combo: SignalMomentum × RelativePositioning product")]
-    public async Task TopN_ByMomentumTimesPositioning()
-    {
-        PrintSummary(await RunScenario(
-            s => s.SignalMomentumScore.HasValue && s.RelativePositioningScore.HasValue
-                ? s.SignalMomentumScore.Value * s.RelativePositioningScore.Value / 100.0
-                : null,
-            "SignalMomentum × RelativePositioning",
-            AllSources));
-    }
 
     [Fact(DisplayName = "Contrarian: LOWEST RelativePositioning (oversold)")]
     public async Task TopN_ByLowestRelativePositioning()

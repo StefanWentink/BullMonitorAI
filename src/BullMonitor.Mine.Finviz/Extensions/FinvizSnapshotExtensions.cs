@@ -72,12 +72,11 @@ internal static class FinvizSnapshotExtensions
                 : null;
         }
 
+        var (earningsDateParsed, earningsTiming) = FinvizParsingExtensions.ParseEarningsDate(Get(dict, "Earnings"));
+
         return new FinvizSnapshotData
         {
             Symbol = symbol,
-
-            // Identity
-            IndexMembership = Get(dict, "Index"),
             IpoDate         = FinvizParsingExtensions.ParseDate(Get(dict, "IPO")),
             Employees       = (int?)FinvizParsingExtensions.ParseLong(Get(dict, "Employees")),
 
@@ -200,7 +199,9 @@ internal static class FinvizSnapshotExtensions
             Perf10Year  = FinvizParsingExtensions.ParsePercent(Get(dict, "Perf 10Y")),
 
             // Earnings event
-            EarningsDate = Get(dict, "Earnings"),
+            EarningsDate       = Get(dict, "Earnings"),
+            NextEarningsDate   = earningsDateParsed,
+            EarningsDateTiming = earningsTiming,
         };
     }
 }

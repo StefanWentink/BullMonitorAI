@@ -13,6 +13,7 @@ internal class FinvizSnapshotConfiguration : IEntityTypeConfiguration<FinvizSnap
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.EarningsDate).HasMaxLength(30);
+        builder.Property(x => x.EarningsDateTiming).HasMaxLength(10);
 
         builder.Property(x => x.PeRatio).HasPrecision(18, 4);
         builder.Property(x => x.ForwardPeRatio).HasPrecision(18, 4);

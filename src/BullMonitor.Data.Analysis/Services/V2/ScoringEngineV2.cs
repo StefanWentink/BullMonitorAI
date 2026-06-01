@@ -26,12 +26,17 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 /// </summary>
 internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
 {
-    // ── Pillar weights (from EPIC.md) ────────────────────────────────────────
+    // ── Pillar weights ─────────────────────────────────────────────────────────
+    // Last updated: 2026-05-30 — post June rebalance (see BACKTEST-ANALYSIS.md §9.10)
+    // Foundation      15% — stable long-horizon bedrock, 71w: +3.13% avg 30d
+    // CurrentSignal   25% — reduced from 35%: WEAK pillar (-0.35% median 14d, 47.5% hit rate)
+    // SignalMomentum  40% — raised from 35%: STRONG pillar (+23.63% avg 30d, 80% hit rate)
+    // RelativePos.    20% — raised from 15%: strong alpha (+26.15% avg 30d) despite Lottery grade
 
     private const double FoundationWeight = 0.15;
-    private const double CurrentSignalWeight = 0.35;
-    private const double SignalMomentumWeight = 0.35;
-    private const double RelativePositioningWeight = 0.15;
+    private const double CurrentSignalWeight = 0.25;
+    private const double SignalMomentumWeight = 0.40;
+    private const double RelativePositioningWeight = 0.20;
 
     // ── Main entry point ─────────────────────────────────────────────────────
 
@@ -47,9 +52,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         var allDimensions = new List<ScoreDimension>();
         allDimensions.Add(foundation ?? new ScoreDimension("Foundation", "Foundation", "", 0, null, 0.15, []));
-        allDimensions.Add(currentSignal ?? new ScoreDimension("CurrentSignal", "Current Signal", "", 1, null, 0.35, []));
-        allDimensions.Add(signalMomentum ?? new ScoreDimension("SignalMomentum", "Signal Momentum", "", 2, null, 0.35, []));
-        allDimensions.Add(relativePositioning ?? new ScoreDimension("RelativePositioning", "Relative Positioning", "", 3, null, 0.15, []));
+        allDimensions.Add(currentSignal ?? new ScoreDimension("CurrentSignal", "Current Signal", "", 1, null, 0.25, []));
+        allDimensions.Add(signalMomentum ?? new ScoreDimension("SignalMomentum", "Signal Momentum", "", 2, null, 0.40, []));
+        allDimensions.Add(relativePositioning ?? new ScoreDimension("RelativePositioning", "Relative Positioning", "", 3, null, 0.20, []));
 
         return new ScoringResult
         {
@@ -153,19 +158,19 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? revSurpriseAccel = ComputeSurpriseAcceleration(earnings, e => e.RevenueSurprisePercent);
 
         return BuildSubpillar("EarningsPower", "Earnings Power", "EPS and revenue beat rates, surprise magnitudes, growth acceleration, and forward estimates.", 0, [
-            ("EpsBeatRate4Q", epsBeatRate4, 0.00),
+            ("EpsBeatRate4Q", epsBeatRate4, 0.06),
             ("EpsBeatRate8Q", epsBeatRate8, 0.04),
             ("EpsSurpriseMagnitude4Q", epsSurpriseMag4.HasValue ? Sigmoid(epsSurpriseMag4.Value, 0.05, 20) : null, 0.16),
             ("RevenueBeatRate4Q", revBeatRate4, 0.02),
             ("RevenueBeatRate8Q", revBeatRate8, 0.02),
             ("RevenueSurpriseMagnitude4Q", revSurpriseMag4.HasValue ? Sigmoid(revSurpriseMag4.Value, 0.03, 30) : null, 0.14),
-            ("EpsGrowthYoYLatest", epsGrowthLatest, 0.06),
+            ("EpsGrowthYoYLatest", epsGrowthLatest, 0.12),
             ("EpsGrowthYoYPrior", epsGrowthPrior, 0.04),
             ("RevenueGrowthYoYLatest", revGrowthLatest, 0.06),
             ("EpsGrowthAcceleration", epsGrowthAccel, 0.00),
             ("RevenueGrowthAcceleration", revGrowthAccel, 0.04),
             ("ZacksForwardEpsGrowth5Y", zacksForwardGrowth, 0.04),
-            ("EpsEstimateConfidence", epsConfidence, 0.04),
+            ("EpsEstimateConfidence", epsConfidence, 0.00),
             ("EpsSurpriseAcceleration", epsSurpriseAccel.HasValue ? Sigmoid(epsSurpriseAccel.Value, 0.0, 15) : null, 0.12),
             ("RevenueSurpriseAcceleration", revSurpriseAccel.HasValue ? Sigmoid(revSurpriseAccel.Value, 0.0, 15) : null, 0.28),
         ]);
@@ -278,12 +283,12 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         return BuildSubpillar("BalanceSheet", "Balance Sheet Health", "Liquidity ratios, debt levels, interest coverage, and cash conversion efficiency.", 3, [
             ("CurrentRatio", NullSigmoid(qr.CurrentRatio, 1.5, 3), 0.22),
-            ("QuickRatio", NullSigmoid(qr.QuickRatio, 1.0, 4), 0.18),
+            ("QuickRatio", NullSigmoid(qr.QuickRatio, 1.0, 4), 0.38),
             ("DebtToEquity", NullInverseSigmoid(qr.DebtToEquityRatio, 1.0, 2), 0.08),
             ("DebtToAssets", NullInverseSigmoid(qr.DebtToAssetsRatio, 0.5, 4), 0.10),
             ("InterestCoverage", NullSigmoid(qr.InterestCoverageRatio, 5.0, 0.5), 0.00),
             ("NetDebtToEbitda", NullInverseSigmoid(qr.NetDebtToEbitda, 2.0, 1.5), 0.22),
-            ("CashConversionCycle", NullInverseSigmoid(qr.CashConversionCycle, 45, 0.03), 0.20),
+            ("CashConversionCycle", NullInverseSigmoid(qr.CashConversionCycle, 45, 0.03), 0.00),
         ]);
     }
 
@@ -408,14 +413,14 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var technicalPosition = ComputeTechnicalPosition(data);
 
         return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, sentiment, and valuation.", 1, [
-            (earningsPower, 0.27),
+            (earningsPower, 0.20),
             (analystConsensus, 0.10),
             (priceTarget, 0.10),
             (compositeScores, 0.08),
             (insiderPosition, 0.02),
             (institutional, 0.07),
             (optionsFlow, 0.07),
-            (investorCrowd, 0.00),
+            (investorCrowd, 0.07),
             (newsSentiment, 0.05),
             (shortInterest, 0.03),
             (valuation, 0.10),
@@ -456,13 +461,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? topConsensusRating = latestTop is not null ? MapConsensusRating(latestTop) : null;
 
         return BuildSubpillar("AnalystConsensus", "Analyst Consensus", "Buy/hold/sell distribution from all and top-rated analysts, quality-weighted consensus.", 0, [
-            ("AllAnalystConsensus", consensusRating, 0.08),
+            ("AllAnalystConsensus", consensusRating, 0.00),
             ("TopAnalystConsensus", topConsensusRating, 0.10),
-            ("QualityWeightedConsensus", qualityWeighted, 0.12),
-            ("AllBuyDominance", allBuyDominance, 0.10),
+            ("QualityWeightedConsensus", qualityWeighted, 0.30),
+            ("AllBuyDominance", allBuyDominance, 0.08),
             ("BestBuyDominance", bestBuyDominance, 0.12),
             ("AllSellAbsence", sellAbsence, 0.24),
-            ("BestSellAbsence", bestSellAbsence, 0.24),
+            ("BestSellAbsence", bestSellAbsence, 0.16),
         ]);
     }
 
@@ -506,7 +511,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
 
         return BuildSubpillar("PriceTarget", "Price Target", "Analyst price target upside, coverage breadth, and convergence of independent PT estimates.", 1, [
-            ("AvgPriceTargetUpside", allUpside, 0.05),
+            ("AvgPriceTargetUpside", allUpside, 0.00),
             ("TopAnalystPTUpside", bestUpside, 0.25),
             ("HighestPTUpside", highUpside, 0.15),
             ("PTCoverage", ptCoverage, 0.20),
@@ -592,8 +597,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("InformativeBuyRatio", informativeRatio, 0.00),
             ("BuyDollarMagnitude", dollarMagnitude, 0.00),
             ("RecentInsiderBuy30D", recentBuy, 0.00),
-            ("InsiderConsensus90D", insiderConsensus, 0.10),
-            ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.30),
+            ("InsiderConsensus90D", insiderConsensus, 0.00),
+            ("InsiderBuyersCount90D", buyers + sellers > 0 ? LinearCurve(buyers, 0, 5) : null, 0.15),
         ]);
     }
 
@@ -611,17 +616,26 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ? Sigmoid((double)latest.SharesChange.Value / latest.TotalShares.Value, 0, 5)
             : null;
 
-        // Buyback support
+        // Buyback support: binary — company actively repurchasing in last 4 quarters or not.
+        // Backtest: +4.94% delta spread @12w. Clean signal — buybacks = management confidence + supply reduction.
         var recentBuybacks = data.Buybacks.OrderByDescending(b => b.Date).Take(4).ToList();
         double? buybackSupport = data.Buybacks.Count > 0
             ? (recentBuybacks.Any(b => b.Value > 0) ? 1.0 : 0.0)
             : null;
 
-        return BuildSubpillar("InstitutionalPositioning", "Institutional Positioning", "Hedge fund holder count, net accumulation, share changes, and buyback support.", 4, [
+        // HedgeFundSharesChange: quarterly net share count change from 13F filings.
+        // Backtest: -3.52% @4w, -3.21% @8w (N=12,177). 13F filings are 45 days old on publication —
+        // the market has already priced in the move. Net change is a lagging indicator, not a forward signal.
+        // Weight = 0.00. HolderCount and NetAccumulation absorb proportionally via auto-renorm.
+
+        return BuildSubpillar("InstitutionalPositioning", "Institutional Positioning",
+            "Hedge fund holder count (how many funds own it) and net accumulation (are funds adding or leaving) are the valid signals here. " +
+            "SharesChange is zeroed — 13F filings lag 45 days, the market has already moved. " +
+            "BuybackSupport: binary, +4.94% delta spread @12w — management buying back = confidence + reduced float.", 4, [
             ("HedgeFundHolderCount", holderCount, 0.45),
             ("HedgeFundNetAccumulation", holdersChange, 0.30),
-            ("HedgeFundSharesChange", sharesChange, 0.25),
-            ("BuybackSupport", buybackSupport, 0.00),
+            ("HedgeFundSharesChange", sharesChange, 0.00),
+            ("BuybackSupport", buybackSupport, 0.15),
         ]);
     }
 
@@ -663,7 +677,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? investorScore = tr.InvestorScore.HasValue ? LinearCurve(tr.InvestorScore.Value, 0, 100) : null;
         double? change7d = tr.InvestorChange7Days.HasValue ? Sigmoid(tr.InvestorChange7Days.Value, 0, 2) : null;
         double? change30d = tr.InvestorChange30Days.HasValue ? Sigmoid(tr.InvestorChange30Days.Value, 0, 1) : null;
-        double? holding = tr.InvestorHolding.HasValue ? Sigmoid(tr.InvestorHolding.Value, 50000, 0.00002) : null;
+        // Log-scale investor holding: raw count is log-distributed (100 → 500K).
+        // Linear sigmoid on a log-distributed variable creates a bucket at the low end.
+        // Log10 transform: 100→2.0, 1K→3.0, 10K→4.0, 50K→4.7, 200K→5.3.
+        // Sigmoid(log10, midpoint=4.2, steepness=2.0) → 100→0.04, 1K→0.18, 10K→0.46, 50K→0.71, 200K→0.91.
+        double? holding = tr.InvestorHolding is > 0
+            ? Sigmoid(Math.Log10(tr.InvestorHolding.Value), 4.2, 2.0)
+            : null;
 
         return BuildSubpillar("InvestorCrowd", "Investor Crowd", "TipRanks retail investor sentiment score, 7-day and 30-day investor flow changes.", 6, [
             ("InvestorScore", investorScore, 0.10),
@@ -803,14 +823,19 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ? Sigmoid(qr.EarningsYield.Value, 0.05, 15)
             : null;
 
-        return BuildSubpillar("Valuation", "Valuation Attractiveness", "PEG ratio, price-to-sales, EV/EBITDA — focused on proven non-trap value signals.", 9, [
+        // All traditional valuation multiples are confirmed inverse in the growth-stock universe
+        // (quintile analysis 31-5-2026, 157K obs): PegRatio -5.88% @12w, PriceToSales -8.75% @12w,
+        // PriceToBook -11.43% @12w, EvToEbitda confirmed inverse, PriceToFcf confirmed inverse.
+        // High-multiple growth stocks are the outperformers — low multiples = value traps or declining businesses.
+        // All leaves zeroed → sub-pillar returns null → auto-renormalized out of CurrentSignal.
+        return BuildSubpillar("Valuation", "Valuation Attractiveness", "All multiples zeroed: confirmed inverse signals in growth universe (157K obs, 31-5-2026). Sub-pillar disabled.", 9, [
             ("PeAttractiveness", pe, 0.00),
             ("ForwardPeAttractiveness", forwardPe, 0.00),
-            ("PegRatio", peg, 0.50),
+            ("PegRatio", peg, 0.00),
             ("PriceToSales", priceToSales, 0.00),
             ("PriceToBook", priceToBook, 0.00),
-            ("PriceToFcf", priceToFcf, 0.10),
-            ("EvToEbitda", evToEbitda, 0.25),
+            ("PriceToFcf", priceToFcf, 0.00),
+            ("EvToEbitda", evToEbitda, 0.00),
             ("EarningsYield", earningsYield, 0.00),
         ]);
     }
@@ -1214,6 +1239,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? obvSlopeNorm = obvSlope.HasValue && avgVol > 0
             ? Sigmoid(obvSlope.Value / avgVol, 0, 3)
             : null;
+        // ObvSlopeNorm: full-history OBV slope normalised by avg volume = sustained accumulation trend.
+        // Backtest: strong for weekly/streak breakouts (1.25–1.52×), neutral for daily spikes (0.82–1.04×).
+        // Slower, sustained moves ARE preceded by OBV accumulation. Fast daily breakouts are not. Weight 0.25.
 
         // Relative Volume: last 5 days avg vs last 20 days avg
         // High relative volume on up-days = institutional buying
@@ -1239,8 +1267,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             : null;
 
         return BuildSubpillar("VolumeAccumulation", "Volume Accumulation",
-            "On-Balance Volume trend, relative volume surge, and up-day volume dominance. Rising volume on up-days = institutional buying.", 9, [
-            ("ObvSlopeNorm", obvSlopeNorm, 0.40),
+            "Sustained institutional accumulation: OBV slope (strong before weekly/streak breakouts, neutral before daily spikes), up-day volume dominance, and relative volume (zeroed — concurrent with breakout, not predictive beforehand).", 9, [
+            ("ObvSlopeNorm", obvSlopeNorm, 0.25),
             ("RelativeVolume5v20", relativeVolume, 0.00),
             ("UpVolumeDominance", upVolDominance, 0.30),
         ]);
@@ -1255,7 +1283,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         var ordered = prices.OrderBy(p => p.Date).ToList();
 
-        // 1. Consolidation Squeeze: ATR(5) / ATR(20) — low ratio = volatility contracting
+        // 1. ConsolidationSqueeze: ATR(5)/ATR(20) ratio. Low ratio = daily swings contracting vs the prior month.
+        //    Backtest: positive quintile (+2.79% delta @12w) and fingerprint (1.0–1.75×, strongest at high thresholds).
+        //    The coiling-spring pattern — both frameworks agree this is a genuine pre-breakout structural condition.
         double Atr(List<StockPrice> p, int start, int count)
         {
             double sum = 0;
@@ -1278,28 +1308,40 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // Normalize: ratio 0.5 → score 0.56, ratio 0.3 → score 0.75, ratio 1.0 → score 0
         squeezeScore = squeezeScore.HasValue ? Math.Clamp(squeezeScore.Value / 0.7, 0, 1) : null;
 
-        // 2. Price Near Breakout: distance from 20-day high (closer = better)
+        // 2. NearBreakoutLevel: distance of close from 20d high. Intuition: knocking on resistance = about to break.
+        //    Backtest: INVERSE. Sub-1× fingerprint in 6/8 scenarios (Daily 10% N=334: 0.85×). Stocks right at their
+        //    high are already extended, not coiling. Quintile: -2.88% delta @12w. Weight = 0.00.
         var high20 = ordered.TakeLast(20).Max(p => p.High);
         var currentClose = ordered[^1].Close;
         double? nearHighScore = high20 > 0
             ? Math.Clamp(1.0 - (double)(high20 - currentClose) / (double)high20 * 10.0, 0, 1)
             : null;
 
-        // 3. Volume Surge: 3-day avg volume vs 20-day avg volume (>1.5× = institutional loading)
+        // 3. VolumeSurge3v20: 3d avg vol vs 20d avg. Intuition: rising volume = institutional loading before breakout.
+        //    Backtest: CONCURRENT, not predictive. Neutral at low thresholds (surge IS the breakout), inverse at high
+        //    thresholds (0.35× at Daily 25%). Big breakouts don't need a volume surge beforehand — they create one.
+        //    Quintile: -1.78% delta @12w. Weight = 0.00.
         var avgVol3 = ordered.TakeLast(3).Average(p => (double)p.Volume);
         var avgVol20 = ordered.TakeLast(20).Average(p => (double)p.Volume);
         double? volumeSurge = avgVol20 > 0
             ? Sigmoid((avgVol3 / avgVol20) - 1.0, 0, 2.5)
             : null;
 
-        // 4. Price trending up while in tight range (higher lows pattern)
+        // 4. HigherLowsPattern: OLS slope of last 10 daily lows normalised to price. Positive = ascending lows
+        //    (textbook ascending triangle / accumulation structure over 2 weeks, not a single higher low).
+        //    Backtest: 1.40–1.84× fingerprint lift in ALL large-N daily scenarios (N=57–334). One of the strongest
+        //    structural pre-breakout signals found. Quintile shows -2.14% — misleading: 99%+ of quintile observations
+        //    are non-breakout weeks where higher lows = normal uptrend, diluting the signal. Trust the fingerprint.
         var last10 = ordered.TakeLast(10).ToList();
         var lows = last10.Select(p => (double)p.Low).ToList();
         double? higherLows = lows.Count >= 5
             ? Sigmoid(CalculationUtilities.OlsSlope(lows) * 100.0 / (double)currentClose, 0, 4)
             : null;
 
-        // 5. OBV Rising: On-Balance Volume slope positive over last 10 days = accumulation
+        // 5. ObvRising: OBV slope over last 10 days normalised by avg volume. Measures whether more volume is
+        //    flowing in on up-days than leaving on down-days — recent directional accumulation (10-day window).
+        //    Backtest: 1.15–1.36× fingerprint for daily breakouts (consistent). Distinguishable from ObvSlopeNorm
+        //    (full history slope) — this captures the recent acceleration, the other captures the sustained trend.
         double obv = 0;
         var obvSeries = new List<double>(ordered.Count);
         for (int i = 0; i < ordered.Count; i++)
@@ -1318,7 +1360,11 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ? Sigmoid(CalculationUtilities.OlsSlope(obvRecent) / Math.Max(1, avgVol20), 0, 3)
             : null;
 
-        // 6. Relative Strength Breakout: stock outperforming sector ETF in last 5 days
+        // 6. RelativeStrengthBreakout: stock return vs sector ETF over last 5 days. Stock must be pulling away
+        //    from its sector, not just rising with the tide.
+        //    Backtest: STRONGEST signal in the BreakoutReadiness subpillar. 1.59–2.31× fingerprint lift across ALL
+        //    scenarios, both lookbacks. Pre-breakout stocks consistently outperform their sector ETF in the days
+        //    before the event. Currently underweighted at 0.12 relative to this evidence.
         double? rsBreakout = null;
         var etfPrices = data.SectorEtfPrices;
         if (etfPrices is not null && etfPrices.Count >= 5)
@@ -1336,9 +1382,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
 
         return BuildSubpillar("BreakoutReadiness", "Breakout Readiness",
-            "Coiled spring: volatility contracting, price near resistance, volume rising, higher lows, accumulation confirmed, sector outperformance.", 12, [
+            "Coiled spring setup: volatility contracting (ATR squeeze), sequential higher lows (1.4–1.84× fingerprint lift — strongest structural pre-breakout signal), OBV accumulation, and sector outperformance (2.0–2.3× lift — most consistent signal in the dataset). NearBreakoutLevel and VolumeSurge are zeroed: being near the 20d high means the stock is already extended, and volume surges during the breakout, not before it.", 12, [
             ("ConsolidationSqueeze", squeezeScore, 0.22),
-            ("NearBreakoutLevel", nearHighScore, 0.20),
+            ("NearBreakoutLevel", nearHighScore, 0.00),
             ("VolumeSurge3v20", volumeSurge, 0.00),
             ("HigherLowsPattern", higherLows, 0.15),
             ("ObvRising", obvRising, 0.13),
@@ -1356,7 +1402,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     /// </summary>
     private ScoreDimension? ComputePreEarningsVolumeAnomaly(StockAnalysisData data)
     {
-        var nextEarnings = data.LatestZacks?.NextEarningsDate;
+        var nextEarnings = data.LatestZacks?.NextEarningsDate
+            ?? data.LatestFinviz?.NextEarningsDate;
         if (!nextEarnings.HasValue) return null;
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -1687,26 +1734,27 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var finviz = data.LatestFinviz;
         var tr = data.LatestTipRanks;
 
-        // RS rating (IBD-style percentile)
-        double? rsRank = data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null;
-
-        // 12-month momentum from TipRanks
+        // 12-month momentum from TipRanks (fraction: 0.25 = +25%)
         double? momentum12m = tr?.TechnicalMomentum12M.HasValue == true
             ? Sigmoid(tr.TechnicalMomentum12M.Value, 0, 1.5) : null;
 
-        // Multi-timeframe performance ranking
-        double? perfRanking = null;
-        if (finviz?.PerfQuarter.HasValue == true && finviz?.PerfYear.HasValue == true)
-            perfRanking = Sigmoid((finviz.PerfQuarter.Value + finviz.PerfYear.Value) / 2, 0, 2);
+        // 3-month performance — orthogonal to 12M momentum.
+        // Previously used (PerfQuarter + PerfYear) / 2 which was ~95% correlated with Momentum12M.
+        // Now uses PerfQuarter alone: 3M captures recent acceleration, independent of 12M trend.
+        // RsRating zeroed: LinearCurve(12M return percentile) = 100% redundant with Momentum12M.
+        double? perfQuarterRank = finviz?.PerfQuarter.HasValue == true
+            ? Sigmoid(finviz.PerfQuarter.Value, 0, 2) : null;
 
-        // EPS growth ranking
-        double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 10, 0.1) : null;
+        // EPS growth ranking — Sigmoid midpoint=20% (typical growth stock), steepness=0.04 keeps
+        // the curve spread across 0→100% range, so 10%→0.40, 20%→0.50, 40%→0.69, 80%→0.88.
+        // Previous steepness=0.1 compressed everything above 40% into one bucket near 0.97.
+        double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 20, 0.04) : null;
 
-        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "RS Rating, 12-month price momentum, multi-timeframe performance, and EPS growth ranking.", 2, [
-            ("RsRating", rsRank, 0.12),
-            ("Momentum12M", momentum12m, 0.55),
-            ("PerfRanking", perfRanking, 0.20),
-            ("EpsGrowthRanking", epsGrowthRank, 0.13),
+        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "12M price momentum, 3M performance rank (orthogonal timeframe), and EPS growth rank (fundamental).", 2, [
+            ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.00),
+            ("Momentum12M", momentum12m, 0.50),
+            ("PerfRanking", perfQuarterRank, 0.25),
+            ("EpsGrowthRanking", epsGrowthRank, 0.25),
         ]);
     }
 
@@ -1819,7 +1867,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         // Gate 4 — Earnings Proximity: if next earnings within 14 days, reduce certainty slightly
         double earningsProximity = 1.0;
-        var nextEarnings = data.LatestZacks?.NextEarningsDate;
+        var nextEarnings = data.LatestZacks?.NextEarningsDate
+            ?? data.LatestFinviz?.NextEarningsDate;
         if (nextEarnings.HasValue)
         {
             int daysToEarnings = nextEarnings.Value.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow).DayNumber;
@@ -1923,6 +1972,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // Tier 2: strong directional signals — max boost 30-34%
         ["EpsSurpriseTrend"]            = 0.34,
         ["PTRaiseRatio30D"]             = 0.32,
+        ["QualityWeightedConsensus"]    = 0.32,
         ["PutCallRatio"]                = 0.30,
         ["EpsSurpriseAcceleration"]     = 0.30,
         ["MediaBullishRatio"]           = 0.30,
@@ -1930,6 +1980,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // Tier 3: solid confirmation signals — max boost 22-28%
         ["BeatStreak"]                  = 0.28,
         ["FinraShortChange"]            = 0.24,
+        ["EpsGrowthYoYLatest"]          = 0.24,
         ["PegRatio"]                    = 0.22,
         ["Momentum6M"]                  = 0.22,
         ["EpsCurveShape"]               = 0.22,
@@ -2242,19 +2293,25 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
     // ── Technical helpers ─────────────────────────────────────────────────────
 
-    /// <summary>RSI sweet-spot curve: peaks around 55-65, penalizes overbought (>75) and oversold (&lt;30).</summary>
-    private static double RsiCurve(double rsi) =>
-        rsi switch
-        {
-            < 20 => 0.1,
-            < 30 => 0.3,
-            < 40 => 0.5,
-            < 50 => 0.7,
-            < 60 => 0.9,
-            < 70 => 1.0,
-            < 80 => 0.7,
-            _ => 0.4
-        };
+    /// <summary>
+    /// RSI sweet-spot curve — continuous, no buckets.
+    /// Rises linearly from 0→30 (oversold danger), peaks at 65 (momentum without overbought),
+    /// then falls continuously above 70 (overbought risk).
+    /// Every point between 30–100 gets a unique score, eliminating the step-bucket problem.
+    /// </summary>
+    private static double RsiCurve(double rsi)
+    {
+        const double peak = 65.0;
+        const double riseStart = 20.0;
+        const double fallEnd = 95.0;
+        rsi = Math.Clamp(rsi, 0, 100);
+        if (rsi <= riseStart) return 0.05;
+        if (rsi <= peak)
+            // Linear rise from riseStart→0.1 to peak→1.0
+            return 0.10 + 0.90 * (rsi - riseStart) / (peak - riseStart);
+        // Continuous fall from peak→1.0 to fallEnd→0.30
+        return 1.0 - 0.70 * Math.Pow((rsi - peak) / (fallEnd - peak), 0.8);
+    }
 
     /// <summary>
     /// Computes OLS slope of a nullable double series (filters nulls).

@@ -1,0 +1,4 @@
+[xUnit.net 00:15:43.31]     Breakout Fingerprint: Win Streak (all lengths) [FAIL]
+[xUnit.net 00:15:58.36]     Breakout Fingerprint: Weekly (all thresholds) [FAIL]
+[xUnit.net 00:15:58.36]     Breakout Fingerprint: Daily (all thresholds) [FAIL]
+Test Run Failed.
