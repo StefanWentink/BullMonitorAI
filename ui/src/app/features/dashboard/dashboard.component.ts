@@ -30,6 +30,7 @@ import { PortfolioSummary, ProactiveSwitchResult } from '../../core/models/portf
 import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { AlphaAlignmentPicksComponent, computeAlphaAlignment } from '../../shared/components/alpha-alignment-picks/alpha-alignment-picks.component';
+import { SignalSurgePicksComponent, computeSignalSurge } from '../../shared/components/signal-surge-picks/signal-surge-picks.component';
 import { adviceClass } from '../../shared/score-meta';
 
 interface SyncItem {
@@ -169,7 +170,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
     MatSelectModule, MatFormFieldModule, FormsModule,
-    ScoreBadgeComponent, AlphaAlignmentPicksComponent,
+    ScoreBadgeComponent, AlphaAlignmentPicksComponent, SignalSurgePicksComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -380,6 +381,10 @@ export class DashboardComponent implements OnInit {
   /** Top picks ranked by alignment with the most convincing backtested alpha signals.
    *  Price-driven signals are discounted ×0.55 to prevent pure-momentum dominance. */
   readonly alphaAlignmentPicks = computed(() => computeAlphaAlignment(this.allStocks(), 20));
+
+  /** Stocks where the most non-price signals improved this week (since Monday of prior week).
+   *  Stocks with an already-large 7d price move are penalised to surface pre-move opportunities. */
+  readonly signalSurgePicks = computed(() => computeSignalSurge(this.allStocks(), 20));
 
   readonly matrixDots = computed<MatrixDot[]>(() => {
     const plotW = 630, plotH = 340, L = 50, T = 20;
@@ -907,11 +912,9 @@ export class DashboardComponent implements OnInit {
     if (index === 1 && !this.analystConvictionLoaded()) {
       this.loadAnalystConviction();
     }
-    if (index === 2 && !this.rankingMomentumLoaded()) {
-      this.rankingMomentumLoaded.set(true);
-      this.loadRankingMomentum();
-    }
-    if (index === 3 && !this.convictionLeadersLoaded()) {
+    // index 2 = Signal Surge (computed, no lazy load needed)
+    // index 3 = Alpha Alignment (computed, no lazy load needed)
+    if (index === 4 && !this.convictionLeadersLoaded()) {
       this.convictionLeadersLoaded.set(true);
       this.loadConvictionLeaders();
     }

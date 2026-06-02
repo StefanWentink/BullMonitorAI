@@ -181,18 +181,17 @@
   @media (max-width: 1100px) { grid-template-columns: 1fr; }
 }
 
-// Portfolio spans full width in row 1; alpha alignment in row 2; analysis and right sidebar in row 3
-.portfolio-panel        { grid-column: 1 / -1; grid-row: 1; }
-.alpha-alignment-panel  { grid-column: 1 / -1; grid-row: 2; }
-.analysis-panel         { grid-column: 1;      grid-row: 3; overflow: hidden; }
+// Portfolio spans full width in row 1; analysis and right sidebar sit side-by-side in row 2
+.portfolio-panel { grid-column: 1 / -1; grid-row: 1; }
+.analysis-panel  { grid-column: 1;      grid-row: 2; overflow: hidden; }
 .right-sidebar   {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   gap: 20px;
 
-  @media (max-width: 1100px) { grid-column: 1; grid-row: 4; }
+  @media (max-width: 1100px) { grid-column: 1; grid-row: 3; }
 }
 
 .panel {
@@ -602,8 +601,9 @@
 .centered  { display: flex; justify-content: center; padding: 40px; }
 .error-msg { color: #ff5252; padding: 16px; }
 .no-data   { text-align: center; padding: 24px; color: #90a4ae; font-size: 0.9rem; }
-.tab-loading { display: flex; justify-content: center; padding: 32px; }
-.tab-empty   { text-align: center; padding: 24px; color: #546e7a; font-size: 0.85rem; }
+.tab-loading     { display: flex; justify-content: center; padding: 32px; }
+.tab-empty       { text-align: center; padding: 24px; color: #546e7a; font-size: 0.85rem; }
+.tab-description { font-size: 0.72rem; color: #546e7a; margin-bottom: 10px; line-height: 1.5; }
 .empty-msg   { text-align: center; padding: 24px; color: #546e7a; font-size: 0.85rem; }
 
 mat-divider { opacity: 0.3; }
@@ -770,11 +770,6 @@ mat-divider { opacity: 0.3; }
 // ── Portfolio panel ──────────────────────────────────────────────────────────
 
 .portfolio-panel mat-card-content { padding: 0; }
-
-.alpha-alignment-panel mat-card-content {
-  overflow-x: auto;
-  padding-bottom: 8px;
-}
 
 .portfolio-table-wrapper {
   overflow-x: auto;

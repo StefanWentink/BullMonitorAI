@@ -1,0 +1,99 @@
+<div class="surge-grid">
+  @for (entry of entries(); track entry.stock.symbol; let i = $index) {
+    <div class="surge-card"
+         (click)="navigate(entry.stock.symbol, $event)"
+         [class.surge-card--diamond]="entry.stock.scores.investmentProfile.isDiamond"
+         [class.surge-card--penalised]="entry.pricePenaltyPct > 0">
+
+      <!-- Rank -->
+      <div class="surge-card__rank">#{{ i + 1 }}</div>
+
+      <!-- Header: symbol + surge score badge -->
+      <div class="surge-card__header">
+        <span class="surge-card__symbol">{{ entry.stock.symbol }}</span>
+        <bm-score-badge
+          [value]="entry.surgeScore"
+          [tooltip]="surgeScoreTooltip(entry)" />
+      </div>
+
+      <div class="surge-card__name">{{ entry.stock.name }}</div>
+
+      <!-- Price row -->
+      <div class="surge-card__price">
+        {{ entry.stock.currentPrice != null ? '$' + (entry.stock.currentPrice | number:'1.2-2') : '' }}
+        @if (entry.stock.priceReturn7d != null) {
+          <span class="surge-card__price-change"
+                [class.positive]="entry.stock.priceReturn7d > 0"
+                [class.negative]="entry.stock.priceReturn7d < 0"
+                matTooltip="7-day price change">
+            7d {{ entry.stock.priceReturn7d > 0 ? '+' : '' }}{{ entry.stock.priceReturn7d | number:'1.1-1' }}%
+          </span>
+        }
+        @if (entry.stock.analystUpsidePercent != null) {
+          <span class="surge-card__upside"
+                [class.positive]="entry.stock.analystUpsidePercent > 0"
+                [class.negative]="entry.stock.analystUpsidePercent < 0">
+            PT {{ entry.stock.analystUpsidePercent >= 0 ? '↑' : '↓' }}{{ entry.stock.analystUpsidePercent * 100 | number:'1.0-0' }}%
+          </span>
+        }
+      </div>
+
+      <!-- Price-already-moved warning -->
+      @if (entry.pricePenaltyPct > 0) {
+        <div class="surge-card__penalty-row"
+             matTooltip="7d price return > 15% — market may have already priced in these signals. Score discounted {{ entry.pricePenaltyPct * 100 | number:'1.0-0' }}%.">
+          ⚠ price moved — {{ entry.pricePenaltyPct * 100 | number:'1.0-0' }}% discount
+        </div>
+      }
+
+      <!-- Active signal chips -->
+      <div class="surge-card__chips">
+        @if (entry.stock.scores.investmentProfile.isDiamond) {
+          <span class="surge-chip surge-chip--diamond" matTooltip="Diamond">💎</span>
+        }
+        @if (entry.stock.isAccelerating) {
+          <span class="surge-chip surge-chip--fire" matTooltip="Score accelerating">🔥</span>
+        }
+        @if (entry.stock.isTopAnalystPick) {
+          <span class="surge-chip" matTooltip="Top analyst pick">⭐</span>
+        }
+        <span class="cmd-advice" [class]="'advice-' + adviceClass(entry.stock.scores.buyAdvice)">
+          {{ entry.stock.scores.buyAdvice }}
+        </span>
+      </div>
+
+      <!-- Signal bars -->
+      <div class="surge-card__signals">
+        @for (bar of entry.bars; track bar.signal.key) {
+          <div class="signal-row"
+               [class.signal-row--active]="bar.isActive"
+               [matTooltip]="barTooltip(bar)">
+            <span class="signal-row__label">
+              @if (bar.isActive) { <span class="signal-row__dot">●</span> }
+              @else { <span class="signal-row__dot signal-row__dot--off">○</span> }
+              {{ bar.signal.shortLabel }}
+            </span>
+            <div class="signal-row__track">
+              @if (bar.value != null) {
+                <div class="signal-row__fill {{ barClass(bar.value, bar.isActive) }}"
+                     [style.width.%]="bar.value">
+                </div>
+              } @else {
+                <div class="signal-row__fill bar--null"></div>
+              }
+            </div>
+            <span class="signal-row__delta">{{ bar.deltaLabel ?? '–' }}</span>
+          </div>
+        }
+      </div>
+
+    </div>
+  }
+
+  @if (entries().length === 0) {
+    <div class="surge-empty">
+      <mat-icon>sensors_off</mat-icon>
+      <span>No stocks with ≥ 2 non-price signal improvements this week.<br>Ensure TipRanks &amp; Zacks are synced and score snapshots are up to date.</span>
+    </div>
+  }
+</div>

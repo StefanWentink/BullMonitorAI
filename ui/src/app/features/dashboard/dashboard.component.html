@@ -310,24 +310,7 @@
     </mat-card>
 
     <!-- ── Alpha Alignment Picks ──────────────────────────────────────── -->
-    <mat-card class="panel alpha-alignment-panel">
-      <mat-card-header>
-        <mat-icon mat-card-avatar>insights</mat-icon>
-        <mat-card-title>Alpha Alignment — Top Picks</mat-card-title>
-        <mat-card-subtitle>Ranked by alignment with the most predictive backtested signals · price signals discounted ×0.55</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        @if (loading()) {
-          <div class="centered"><mat-spinner diameter="40" /></div>
-        } @else {
-          <bm-alpha-alignment-picks
-            [entries]="alphaAlignmentPicks()"
-            (stockClick)="navigate($event)" />
-        }
-      </mat-card-content>
-    </mat-card>
-
-    <!-- Analysis panel: 3-tab command centre -->
+    <!-- Analysis panel: 5-tab command centre -->
     <mat-card class="panel analysis-panel">
       <mat-tab-group class="analysis-tabs" animationDuration="150ms"
                      (selectedIndexChange)="onTabChange($event)">
@@ -701,139 +684,45 @@
           }
         </mat-tab>
 
-        <!-- ── Ranking Momentum tab ───────────────────────────────────────── -->
-        <mat-tab label="Momentum">
+        <!-- ── Signal Surge tab ───────────────────────────────────────────── -->
+        <mat-tab>
           <ng-template mat-tab-label>
-            <mat-icon class="tab-icon">trending_up</mat-icon>
-            Momentum
+            <mat-icon class="tab-icon">bolt</mat-icon>
+            Signal Surge
           </ng-template>
 
-          @if (rankingMomentumLoading()) {
-            <div class="tab-loading"><mat-spinner diameter="32" /></div>
-          } @else if (rankingMomentum().length === 0 && breakoutLeaders().length === 0) {
-            <div class="tab-empty">No momentum data available.</div>
-          } @else {
-            <!-- Ranking Momentum section -->
-            @if (rankingMomentum().length > 0) {
-              <div class="momentum-section-header">📈 Ranking Momentum</div>
-              <div class="table-container">
-                <table class="momentum-table">
-                  <thead>
-                    <tr>
-                      <th class="num-col">#</th>
-                      <th>Symbol</th>
-                      <th>Name</th>
-                      <th class="num-col" matTooltip="Overall score from StockScoreHistory (0–100)">Overall</th>
-                      <th class="num-col" matTooltip="Current stock price">Price</th>
-                      <th class="num-col" matTooltip="Composite momentum score (0–100)">Score</th>
-                      <th class="num-col" matTooltip="TipRanks SmartScore (1–10) for each of the last 4 weeks">TR Scores</th>
-                      <th class="num-col" matTooltip="Zacks Rank (1–5) for each of the last 4 weeks">Zacks</th>
-                      <th class="num-col" matTooltip="4-week price return vs SPY">Rel. Return</th>
-                      <th class="num-col" matTooltip="TipRanks component (0–40)">TR</th>
-                      <th class="num-col" matTooltip="Zacks component (0–40)">ZR</th>
-                      <th class="num-col" matTooltip="Delta/trajectory component (-30 to +30)">Δ</th>
-                      <th class="num-col" matTooltip="Price relative component (-20 to +20)">Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (r of rankingMomentum(); track r.symbol; let i = $index) {
-                      <tr class="data-row" (click)="navigate(r.symbol, $event)">
-                        <td class="num-col rank-col">{{ i + 1 }}</td>
-                        <td class="symbol-col">{{ r.symbol }}</td>
-                        <td class="name-col">{{ r.name }}</td>
-                        <td class="num-col">
-                          @if (r.overallScore != null) {
-                            <bm-score-badge [value]="r.overallScore" tooltip="Overall Score (StockScoreHistory)" />
-                          } @else { — }
-                        </td>
-                        <td class="num-col">{{ r.currentPrice != null ? '$' + (r.currentPrice | number:'1.2-2') : '–' }}</td>
-                        <td class="num-col">
-                          <bm-score-badge [value]="r.momentumScore" tooltip="Ranking Momentum Score" />
-                        </td>
-                        <td class="num-col sparkline-cell">
-                          @for (s of r.tipRanksScores; track $index) {
-                            <span class="rank-dot" [class.rank-dot--good]="s != null && s >= 7"
-                                  [class.rank-dot--mid]="s != null && s >= 4 && s < 7"
-                                  [class.rank-dot--bad]="s != null && s < 4">
-                              {{ s ?? '–' }}
-                            </span>
-                          }
-                        </td>
-                        <td class="num-col sparkline-cell">
-                          @for (z of r.zacksRanks; track $index) {
-                            <span class="rank-dot" [class.rank-dot--good]="z != null && z <= 2"
-                                  [class.rank-dot--mid]="z != null && z === 3"
-                                  [class.rank-dot--bad]="z != null && z >= 4">
-                              {{ z ?? '–' }}
-                            </span>
-                          }
-                        </td>
-                        <td class="num-col" [class.positive]="r.relativeReturnPercent != null && r.relativeReturnPercent > 0"
-                            [class.negative]="r.relativeReturnPercent != null && r.relativeReturnPercent < 0">
-                          {{ r.relativeReturnPercent != null ? (r.relativeReturnPercent > 0 ? '+' : '') + (r.relativeReturnPercent | number:'1.1-1') + '%' : '–' }}
-                        </td>
-                        <td class="num-col">{{ r.tipRanksComponent | number:'1.0-0' }}</td>
-                        <td class="num-col">{{ r.zacksComponent | number:'1.0-0' }}</td>
-                        <td class="num-col" [class.positive]="r.deltaComponent > 0" [class.negative]="r.deltaComponent < 0">
-                          {{ r.deltaComponent > 0 ? '+' : '' }}{{ r.deltaComponent | number:'1.0-0' }}
-                        </td>
-                        <td class="num-col" [class.positive]="r.priceComponent > 0" [class.negative]="r.priceComponent < 0">
-                          {{ r.priceComponent > 0 ? '+' : '' }}{{ r.priceComponent | number:'1.0-0' }}
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
+          <div class="tab-description">
+            Stocks where non-price signals improved this week (since Monday of prior week).
+            Requires ≥ 2 signals firing. Stocks where the price already ran are penalised.
+          </div>
 
-            <!-- Breakout Leaders section -->
-            @if (breakoutLeaders().length > 0) {
-              <div class="momentum-section-header">🚀 Breakout Leaders</div>
-              <div class="table-container">
-                <table class="momentum-table">
-                  <thead>
-                    <tr>
-                      <th class="num-col">#</th>
-                      <th>Symbol</th>
-                      <th>Name</th>
-                      <th class="num-col" matTooltip="Overall ring engine score">Score</th>
-                      <th class="num-col" matTooltip="Active breakout signals / total tracked">Signals</th>
-                      <th matTooltip="Which breakout precursors are active for this stock">Active Signals</th>
-                      <th class="num-col" matTooltip="7-day score velocity">Vel 7d</th>
-                      <th class="num-col" matTooltip="Current stock price">Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (r of breakoutLeaders(); track r.stock.symbol; let i = $index) {
-                      <tr class="data-row" (click)="navigate(r.stock.symbol, $event)">
-                        <td class="num-col rank-col">{{ i + 1 }}</td>
-                        <td class="symbol-col">{{ r.stock.symbol }}</td>
-                        <td class="name-col">{{ r.stock.name }}</td>
-                        <td class="num-col">
-                          <bm-score-badge [value]="r.stock.scores.overallScore ?? 0" tooltip="Overall Score" />
-                        </td>
-                        <td class="num-col">
-                          <span class="cmd-breakout-chip">🎯 {{ r.active }}/{{ r.total }}</span>
-                        </td>
-                        <td>
-                          <div class="breakout-signal-list">
-                            @for (sig of r.signals; track sig) {
-                              <span class="breakout-signal-tag">{{ sig }}</span>
-                            }
-                          </div>
-                        </td>
-                        <td class="num-col" [class.positive]="(r.stock.scoreVelocity7d ?? 0) > 0"
-                            [class.negative]="(r.stock.scoreVelocity7d ?? 0) < 0">
-                          {{ r.stock.scoreVelocity7d != null ? (r.stock.scoreVelocity7d > 0 ? '+' : '') + (r.stock.scoreVelocity7d | number:'1.1-1') : '–' }}
-                        </td>
-                        <td class="num-col">{{ r.stock.currentPrice != null ? '$' + (r.stock.currentPrice | number:'1.2-2') : '–' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
+          @if (loading()) {
+            <div class="tab-loading"><mat-spinner diameter="32" /></div>
+          } @else {
+            <bm-signal-surge-picks
+              [entries]="signalSurgePicks()"
+              (stockClick)="navigate($event)" />
+          }
+        </mat-tab>
+
+        <!-- ── Alpha Alignment tab ────────────────────────────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon">insights</mat-icon>
+            Alpha Alignment
+          </ng-template>
+
+          <div class="tab-description">
+            Ranked by alignment with the most predictive backtested signals (12w forward excess return).
+            Price signals discounted ×0.55. Coverage penalty applied for missing data.
+          </div>
+
+          @if (loading()) {
+            <div class="tab-loading"><mat-spinner diameter="32" /></div>
+          } @else {
+            <bm-alpha-alignment-picks
+              [entries]="alphaAlignmentPicks()"
+              (stockClick)="navigate($event)" />
           }
         </mat-tab>
 
