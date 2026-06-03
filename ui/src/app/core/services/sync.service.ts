@@ -19,12 +19,24 @@ export class SyncService {
     return this.http.post<SyncResult>(`${this.base}/sync/zacks`, null);
   }
 
+  syncZacksBySymbol(symbol: string): Observable<SyncResult> {
+    return this.http.post<SyncResult>(`${this.base}/sync/zacks/${symbol}`, null);
+  }
+
   syncTipRanks(): Observable<SyncResult> {
     return this.http.post<SyncResult>(`${this.base}/sync/tipranks`, null);
   }
 
+  syncTipRanksBySymbol(symbol: string): Observable<SyncResult> {
+    return this.http.post<SyncResult>(`${this.base}/sync/tipranks/${symbol}`, null);
+  }
+
   syncPrices(): Observable<SyncResult> {
     return this.http.post<SyncResult>(`${this.base}/sync/prices`, null);
+  }
+
+  syncPricesBySymbol(symbol: string): Observable<SyncResult> {
+    return this.http.post<SyncResult>(`${this.base}/sync/prices/${symbol}`, null);
   }
 
   syncHistoricalPrices(): Observable<SyncResult> {

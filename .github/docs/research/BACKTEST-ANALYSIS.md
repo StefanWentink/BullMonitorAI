@@ -930,4 +930,101 @@ Full audit of all leaf scoring curves to identify bucket collapse problems (many
 
 ### Build status: ✅ Passing (pre-existing warnings in StockAnalysisService only)
 
+---
 
+## 11. Signal Surge Redesign & Second Weight Revision — 2026-06-02
+
+**Date**: 2026-06-02 | **Trigger**: Second leaf quintile run (157K obs) + Signal Surge evidence audit
+**Full decision log**: [ADR-002](./../architecture/ADR-002-signal-surge-weight-revision-2026-06.md)
+
+### 11.1 Second Quintile Run — Changes vs §10.3
+
+The June 2 run covers the same 157K observation window. Changes versus the May 30 run:
+
+| Metric | 30-5 run | 2-6 run | Trend |
+|---|---|---|---|
+| BuybackSupport Q1 4w | +3.43% | +3.67% | ↗ |
+| BuybackSupport Q1 8w | +6.03% | +5.99% | → stable |
+| AvgPriceTargetUpside Q1 4w | -2.48% | -2.60% | ↘ worse |
+| ConsolidationSqueeze Q1 4w | not reported | +0.006% (noise) | new finding |
+| ConsolidationSqueeze Q1 12w | not reported | +2.79% (delta) | new finding |
+| BuzzSentimentDivergence delta 4w | not reported | +4.58% (N=2.6K) | new finding |
+| InformativeBuyRatio delta | not reported | +2.33% 100% mono | new finding |
+
+**Key new insight**: `ConsolidationSqueeze` is only useful at 12w, not 4w — confirming it is misaligned with Signal Surge's 2–4 week target. `BuzzSentimentDivergence` has exceptional delta-Q1 (+4.58%) but too few observations (N=2,609) for statistical confidence.
+
+### 11.2 Signal Surge — Before/After Signal Comparison
+
+| Slot | Old signal | Reason removed | New signal | Evidence |
+|---|---|---|---|---|
+| Breakout Ready | `breakoutSignalCount` (via ConsolidationSqueeze / VolumeSurge) | `VolumeSurge3v20` −1.8% inverse; `ConsolidationSqueeze` noise at 4w | **Buyback Active** (`hasActiveBuyback`) | +3.67% Q1 4w, +5.99% Q1 8w, 75% mono |
+| PT Momentum | `analystUpsidePercent` (level) | -2.60% Q1 4w — confirmed inverse | **PT Raises** (`ptRaiseRatio30D`) | +2.54% Q1 4w proxy, directional signal |
+
+All other signals retained:
+
+| Signal | Evidence (Q1 8w) | Retained |
+|---|---|---|
+| Earnings Beat (`epsBeatStreak`) | +9.25% avg 30d rolling | ✅ |
+| SmartScore (`smartScoreDelta` + level) | +7.78% Q1 8w | ✅ |
+| Investor Crowd (`investorHoldingChange7d`) | +7.36% Q1 8w | ✅ |
+| Best Analyst Buys (`bestAnalystBuyCountDelta`) | +6.80% Q1 8w | ✅ |
+| Zacks Rank (`zacksRankDelta` + level) | +4.70% Q1 8w | ✅ |
+| News Buzz (`buzzRatio` delta-mode) | +2.73% Q1 8w | ✅ |
+
+### 11.3 Signal Surge vs Top Picks — Definitive Assessment
+
+**Question**: Which view produces better results?
+
+**Answer**: They target different horizons and serve different purposes. Neither is "better"; they are complementary.
+
+| Dimension | Signal Surge (SignalMomentum) | Top Picks (ConvictionScore) |
+|---|---|---|
+| **Best avg excess 14d** | **+12.53%** | +7.06% |
+| **Best avg excess 30d** | +23.53% | **+25.15%** |
+| **Best median 30d** | +16.89% | **+19.29%** |
+| **Best hit rate 30d** | 81.2% | **87.5%** |
+| **Best top-10% rate** | 31.2% | **38.8%** |
+| **Tie rate** | 57% | 72% |
+| **Profile** | Short-term movers, high early burst | Consistent compounders, highest 30d quality |
+
+**Practical interpretation**:
+- Use **Signal Surge** for a 2–4 week active-monitoring window: "what is starting to move right now?"
+- Use **Top Picks** for a 1–2 month holding decision: "what compound over the medium term with high reliability?"
+- A stock that appears in **both** views simultaneously represents the strongest conviction case.
+- The top-10% rate of 38.8% (ConvictionScore) vs 31.2% (SignalMomentum) means Top Picks is better at identifying true outliers — stocks in the top decile of the universe.
+
+### 11.4 Scoring Curve Fixes Applied (2026-06-02)
+
+All scoring-curve changes were implemented in `ScoringEngineV2.cs`:
+
+| Curve | Before | After | Reason |
+|---|---|---|---|
+| `RsiCurve` | Step-switch at 30/40/50/70 (staircase buckets) | Continuous piecewise sigmoid | Stocks at RSI 52 vs 58 were scoring identically; separation needed for differentiation |
+| `InvestorHolding` | Linear sigmoid on count (0–100 range) | `log10(count + 1)` before sigmoid | InvestorHolding is log-distributed; linear sigmoid was compressing the 10K–1M range |
+| `EpsGrowthRanking` | Sigmoid(midpoint=10, steepness=0.1) | Sigmoid(midpoint=20, steepness=0.04) | Previous curve gave 90% score at EPS growth of +30%; new curve spreads signal across 0–50% growth range |
+
+### 11.5 New Summary Fields Added to API
+
+Two new fields were propagated through the entire stack in this session:
+
+| Field | Backend type | Source | Purpose |
+|---|---|---|---|
+| `HasActiveBuyback` | `bool` | `StockAnalysisService.ComputeHasActiveBuyback()` | Binary buyback-active signal for Signal Surge |
+| `PtRaiseRatio30D` | `double?` | `StockAnalysisService.ComputePtRaiseRatio30D()` | Proportion of analyst PT actions in 30d that are raises |
+
+Both fields propagate through `StockSummaryResult` → Angular `StockSummary` interface → `signal-surge-picks.component.ts`.
+
+### 11.6 Remaining Action Items (June → July 2026)
+
+| # | Action | Status |
+|---|---|---|
+| Accumulate 12+ weeks of v2 scoring snapshots | 🔄 Auto — 6 weeks today, +1 each Monday |
+| Re-run AllSubPillars (70 min) | ⏳ Deferred |
+| Re-run AllSignals (370 min) | ⏳ Deferred |
+| Re-evaluate RelativePositioning tie rate after PerfRanking fix | 📋 Next full-suite run |
+| Re-evaluate `InvestorScore` vs `InvestorHolding` balance (after 12w) | 📋 July |
+| Re-evaluate `RdToRevenue`, `EarningsYield`, `FreeCashFlowYield` (Lottery-grade, small N) | 📋 July |
+| Walk-forward validation (holdout split) | 📋 Requires 12+ weeks |
+| Regime-conditional analysis (SPY 50d SMA tagging) | 📋 Requires 40+ weeks |
+| Merge `LeafBacktestEngine` + `SkipPeriodLeafBacktestEngine` | 📋 Engineering backlog (E-06) |
+| Batch-load `BacktestQueryService` (40+ DB round-trips → 3) | 📋 Engineering backlog (E-06) |

@@ -1,0 +1,404 @@
+<div class="guide-page">
+
+  <!-- ── Header ── -->
+  <mat-card class="guide-header-card">
+    <div class="guide-title">
+      <mat-icon class="guide-icon">menu_book</mat-icon>
+      <div>
+        <h1>BullMonitor for Dummies</h1>
+        <p class="guide-subtitle">How to read the scores, what to look for, and what to ignore.</p>
+      </div>
+    </div>
+    <div class="guide-meta">
+      <span class="meta-chip"><mat-icon inline>update</mat-icon> Last updated: {{ lastUpdated }}</span>
+      <span class="meta-chip"><mat-icon inline>settings</mat-icon> Engine: {{ engineVersion }}</span>
+    </div>
+  </mat-card>
+
+  <!-- ── What is BullMonitor ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>lightbulb</mat-icon> What does BullMonitor do?</h2>
+    <p>
+      BullMonitor ranks stocks using a four-pillar scoring engine trained on 17+ months of
+      weekly data. It is designed to answer three questions:
+    </p>
+    <ol>
+      <li><strong>What should I look at buying?</strong> — Dashboard → Top Picks</li>
+      <li><strong>What is starting to move right now?</strong> — Dashboard → Signal Surge</li>
+      <li><strong>How accurate have my past picks been?</strong> — Track Record tab</li>
+    </ol>
+    <p>
+      It is <em>not</em> a trading bot. It surfaces candidates for your own judgement.
+      A high score means "multiple independent signals agree." A low score is not a sell signal —
+      use that only for stocks you already hold.
+    </p>
+  </mat-card>
+
+  <!-- ── Four Pillars ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>view_quilt</mat-icon> The Four Pillars</h2>
+    <p>Every stock receives a score on four pillars. Each pillar answers one question:</p>
+
+    <div class="pillar-grid">
+      <div class="pillar-block pillar--foundation">
+        <div class="pillar-name">Foundation <span class="pillar-weight">15%</span></div>
+        <div class="pillar-question">"Is this a structurally sound business?"</div>
+        <ul>
+          <li>EPS growth trend, revenue growth, EPS beats</li>
+          <li>Balance sheet quality</li>
+          <li>Earnings power relative to peers</li>
+        </ul>
+        <div class="pillar-note">🔵 Acts as a filter. Very high tie rate — most stocks pass or fail together. Rarely a differentiator on its own.</div>
+      </div>
+
+      <div class="pillar-block pillar--signal">
+        <div class="pillar-name">Signal Momentum <span class="pillar-weight">40%</span></div>
+        <div class="pillar-question">"Are signals accelerating right now?"</div>
+        <ul>
+          <li>SmartScore movement (TipRanks composite)</li>
+          <li>Zacks rank improvement</li>
+          <li>Price target raises by analysts</li>
+          <li>Earnings estimate upgrades</li>
+          <li>Buyback activity</li>
+          <li>Price momentum (3M, 6M, 12M)</li>
+        </ul>
+        <div class="pillar-note">🟢 <strong>Strongest short-term predictor.</strong> +23.5% avg excess return at 30 days. Best for 2–4 week active monitoring.</div>
+      </div>
+
+      <div class="pillar-block pillar--positioning">
+        <div class="pillar-name">Relative Positioning <span class="pillar-weight">20%</span></div>
+        <div class="pillar-question">"Is this stock outperforming?"</div>
+        <ul>
+          <li>12-month price momentum rank</li>
+          <li>3-month performance rank</li>
+          <li>EPS growth rank vs universe</li>
+        </ul>
+        <div class="pillar-note">🟢 Excellent medium-term alpha (+26% avg 30d). Focus: stocks already in an uptrend tend to stay in one.</div>
+      </div>
+
+      <div class="pillar-block pillar--current">
+        <div class="pillar-name">Current Signal <span class="pillar-weight">25%</span></div>
+        <div class="pillar-question">"What do analysts and investors think today?"</div>
+        <ul>
+          <li>Analyst consensus (buy/hold/sell counts)</li>
+          <li>Investor crowd score (TipRanks)</li>
+          <li>Insider transactions (recent 90 days)</li>
+          <li>Options sentiment</li>
+        </ul>
+        <div class="pillar-note">🟡 Currently the weakest pillar. <strong>Valuation sub-scores (P/E, P/S, P/FCF) are zeroed</strong> — they are inverse signals for growth stocks and dragged down results. Insider count alone is weak. InvestorCrowd is the strongest sub-signal here.</div>
+      </div>
+    </div>
+  </mat-card>
+
+  <!-- ── Top Picks vs Signal Surge ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>compare_arrows</mat-icon> Top Picks vs Signal Surge — which to use?</h2>
+
+    <div class="comparison-grid">
+      <div class="comparison-col">
+        <h3>🏆 Top Picks (ConvictionScore)</h3>
+        <p><strong>Use for:</strong> 1–2 month holding decisions</p>
+        <ul>
+          <li>+25.1% avg excess return at 30 days</li>
+          <li>87.5% hit rate at 30 days</li>
+          <li>38.8% top-decile rate (finds true outliers)</li>
+          <li>Combines all four pillars</li>
+        </ul>
+        <p class="tip">💡 Best for: "What do I buy and hold for a month?"</p>
+      </div>
+      <div class="comparison-col">
+        <h3>⚡ Signal Surge</h3>
+        <p><strong>Use for:</strong> 2–4 week active monitoring</p>
+        <ul>
+          <li>+12.5% avg excess return at 14 days</li>
+          <li>81.2% hit rate at 30 days</li>
+          <li>Fast-moving, non-price signals only</li>
+          <li>Earnings beats, SmartScore delta, PT raises, buybacks</li>
+        </ul>
+        <p class="tip">💡 Best for: "What is starting to move right now?"</p>
+      </div>
+    </div>
+
+    <div class="callout callout--gold">
+      <mat-icon>stars</mat-icon>
+      <strong>Highest conviction:</strong> A stock that appears in <em>both</em> Top Picks and Signal Surge
+      simultaneously represents the strongest case. Both a long-term fundamental case AND near-term
+      momentum firing at the same time.
+    </div>
+  </mat-card>
+
+  <!-- ── Signal Surge signals explained ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>bolt</mat-icon> Signal Surge — what each signal means</h2>
+    <p>Signal Surge uses only signals validated against 157,000+ weekly observations. These are non-price signals — momentum and analyst activity that tends to <em>precede</em> price moves.</p>
+
+    <table class="signal-table">
+      <thead>
+        <tr>
+          <th>Signal</th>
+          <th>What it measures</th>
+          <th>Why it matters</th>
+          <th>Evidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="signal--strong">
+          <td><strong>EPS Beat Streak</strong></td>
+          <td>Consecutive quarters where EPS exceeded estimates</td>
+          <td>Companies that keep beating estimates tend to be underestimated by analysts — the beat keeps coming</td>
+          <td>+9.25% avg 30d rolling</td>
+        </tr>
+        <tr class="signal--strong">
+          <td><strong>SmartScore Delta</strong></td>
+          <td>TipRanks SmartScore change this week vs last week</td>
+          <td>A rising SmartScore aggregates multiple analyst and momentum signals. The <em>direction</em> matters more than the absolute level</td>
+          <td>+7.78% Q1 spread at 8w</td>
+        </tr>
+        <tr class="signal--strong">
+          <td><strong>Investor Crowd Change</strong></td>
+          <td>7-day change in TipRanks investor holding count</td>
+          <td>Rising retail interest from a low base precedes institutional attention. Crowd follows smart money</td>
+          <td>+7.36% Q1 spread at 8w</td>
+        </tr>
+        <tr class="signal--strong">
+          <td><strong>Best Analyst Buys (delta)</strong></td>
+          <td>Change in buy ratings from top-tier analysts (high success rate)</td>
+          <td>A top analyst initiating or upgrading has a proven track record. The delta (new coverage) is the signal</td>
+          <td>+6.80% Q1 spread at 8w</td>
+        </tr>
+        <tr>
+          <td><strong>Zacks Rank Delta</strong></td>
+          <td>Zacks rank improvement this week</td>
+          <td>Zacks rank 1–2 are historically strong. Moving toward 1 is the forward-looking signal</td>
+          <td>+4.70% Q1 spread at 8w</td>
+        </tr>
+        <tr>
+          <td><strong>PT Raise Ratio</strong></td>
+          <td>% of recent analyst PT actions that were raises (last 30 days)</td>
+          <td>When more analysts are raising targets than cutting, the direction is unambiguous</td>
+          <td>+2.54% Q1 spread proxy</td>
+        </tr>
+        <tr>
+          <td><strong>Buyback Active</strong></td>
+          <td>Whether the company has a confirmed active buyback program</td>
+          <td>Buybacks signal management confidence and reduce float — directly accretive to per-share metrics</td>
+          <td>+3.67% Q1 spread at 4w</td>
+        </tr>
+        <tr>
+          <td><strong>News Buzz</strong></td>
+          <td>Ratio of recent news volume vs 30-day average</td>
+          <td>A burst of news attention (positive or negative) creates price movement. Used as delta: sudden surge beats baseline</td>
+          <td>+2.73% Q1 spread at 8w</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout--red">
+      <mat-icon>warning</mat-icon>
+      <strong>Signals that were removed because they are inverse (worse = higher score):</strong>
+      Price Target Upside % (large gap = stock already priced in), Volume Surge (concurrent with breakout, not predictive),
+      ConsolidationSqueeze (only works at 12 weeks, not 2–4 weeks), Valuation ratios (P/E, P/S, P/FCF).
+    </div>
+  </mat-card>
+
+  <!-- ── What to look for ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>search</mat-icon> What to look for in a stock — checklist</h2>
+
+    <h3>🟢 Green flags (confirmed by backtests)</h3>
+    <div class="checklist">
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>EPS beat streak ≥ 3 quarters</strong>
+          <p>Companies that consistently beat earnings estimates tend to have more upside not yet priced in.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>SmartScore rising (8–10 range)</strong>
+          <p>TipRanks SmartScore is one of the strongest single signals. A SmartScore of 8–10 that is <em>still rising</em> is ideal — already strong but still moving in the right direction.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>Zacks Rank 1 or 2 (recently moved there)</strong>
+          <p>Zacks rank 1 (Strong Buy) has the strongest 12-week return spread in the dataset. A recent improvement to rank 1–2 is more valuable than staying at rank 1 for months.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>Price above 200-day SMA and rising</strong>
+          <p>Stocks above their 200-day moving average are in a long-term uptrend. This is one of the most reliable filters — it eliminates value traps.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>Price target raises outnumbering cuts (PT Raise Ratio &gt; 60%)</strong>
+          <p>When multiple analysts are raising targets simultaneously, they are responding to the same underlying improvement.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>Active buyback program</strong>
+          <p>Management is putting their own money on the line. Buybacks reduce share count and are directly accretive. Confirmed one of the top underweighted signals before the June 2026 revision.</p>
+        </div>
+      </div>
+      <div class="check-item check--good">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <strong>Appears in both Top Picks AND Signal Surge</strong>
+          <p>Dual confirmation: long-term case and short-term momentum aligning is the highest conviction setup in the application.</p>
+        </div>
+      </div>
+    </div>
+
+    <mat-divider />
+
+    <h3>🔴 Red flags (inverse signals — avoid or be skeptical)</h3>
+    <div class="checklist">
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>Very large analyst upside % (e.g. &gt;50%)</strong>
+          <p>Counterintuitive: a huge gap between current price and analyst target usually means analysts haven't caught up after a price decline — not that the stock is cheap. In backtest data this was one of the most <em>reliably negative</em> signals at 4–8 weeks.</p>
+        </div>
+      </div>
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>Momentum Acceleration (short-term acceleration)</strong>
+          <p>The strongest <em>negative</em> predictor in the dataset (−14% spread at 12 weeks). A stock accelerating rapidly in price over days is often at a local peak, not the beginning of a move.</p>
+        </div>
+      </div>
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>High dividend yield</strong>
+          <p>High yield = slow-growth or declining business in the context of this universe. Stocks with the highest dividend yields were significantly under-represented before breakouts in fingerprint analysis.</p>
+        </div>
+      </div>
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>High Price/Sales ratio</strong>
+          <p>While P/S is irrelevant for some high-growth names, in aggregate a high P/S was a negative predictor. The market already knows about these companies; they need continued execution to move.</p>
+        </div>
+      </div>
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>SmartScore was very high recently and dropped</strong>
+          <p>A score that peaked (e.g. was 9–10 last month, now 7) and then rose slightly is a weaker signal than a stock that was at 6 and is now at 8. Context of the recent peak matters — the engine now accounts for this.</p>
+        </div>
+      </div>
+      <div class="check-item check--bad">
+        <mat-icon>cancel</mat-icon>
+        <div>
+          <strong>Very few analysts covering the stock (1–3)</strong>
+          <p>A single "Strong Buy" from one analyst is much less meaningful than 9 buys and a hold from ten. The engine applies a coverage discount: fewer than 5 analysts = reduced confidence weight on consensus signals.</p>
+        </div>
+      </div>
+    </div>
+  </mat-card>
+
+  <!-- ── Freshness ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>schedule</mat-icon> Data freshness — what the badge means</h2>
+    <p>Every stock detail page shows a freshness indicator in the top right corner of the header card:</p>
+    <div class="freshness-legend">
+      <span class="badge badge--fresh">✓ Fresh</span>
+      <span>— Data synced within the last 24 hours. Fully trustworthy.</span>
+    </div>
+    <div class="freshness-legend">
+      <span class="badge badge--stale">24–72h ago</span>
+      <span>— Data is 1–3 days old. Scores are still valid but analyst data may have moved. A <strong>Renew</strong> button appears — click it to re-sync Zacks, TipRanks and prices for this stock.</span>
+    </div>
+    <div class="freshness-legend">
+      <span class="badge badge--old">3d+ ago</span>
+      <span>— Data is old. Scores should be treated as indicative only. Use Renew before making any decision.</span>
+    </div>
+    <p class="small-note">Data is synced automatically every night. The Renew button triggers an on-demand sync for a single stock, which takes about 10–20 seconds.</p>
+  </mat-card>
+
+  <!-- ── Scoring explained ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>bar_chart</mat-icon> How scores are calculated</h2>
+    <p>Scores range from 0 to 100. They are <em>relative</em> — a score of 70 means the stock ranks in approximately the 70th percentile of the universe, not that it's 70% perfect.</p>
+    <ul>
+      <li><strong>0–39:</strong> Weak — multiple signals pointing against it, or data missing</li>
+      <li><strong>40–59:</strong> Neutral — mixed signals, no strong edge</li>
+      <li><strong>60–74:</strong> Good — multiple signals aligned</li>
+      <li><strong>75–89:</strong> Strong — significant outperformer profile</li>
+      <li><strong>90–100:</strong> Exceptional — rare; all major signals firing simultaneously</li>
+    </ul>
+    <p>The <strong>ConvictionScore</strong> (overall) is a weighted blend of the four pillars. The weights shown above are the current production weights, derived from 17 months of backtesting. They are not static — they are updated when evidence changes.</p>
+
+    <div class="callout callout--blue">
+      <mat-icon>info</mat-icon>
+      Scores are computed on Monday morning from the weekend's data snapshot. Intra-week changes to TipRanks or Zacks are not reflected until the next weekly computation, unless you trigger a manual Renew.
+    </div>
+  </mat-card>
+
+  <!-- ── Changelog ── -->
+  <mat-card class="guide-card">
+    <h2><mat-icon>history</mat-icon> Engine changelog</h2>
+    <p class="small-note">This section is maintained alongside every meaningful change to the scoring engine. Newer entries at the top.</p>
+
+    <div class="changelog-entry">
+      <div class="changelog-date">2026-06-02 — v2 Signal &amp; Weight Revision</div>
+      <ul>
+        <li><strong>Buyback Active signal added to Signal Surge</strong> — replaced breakout-construction signals that were inverse or horizon-mismatched. Buyback has +3.67% Q1 spread at 4 weeks.</li>
+        <li><strong>PT Raise Ratio replaces raw upside %</strong> — analyst upside level was confirmed inverse (stocks with large gaps tend to underperform). The raise/cut ratio is directionally sound.</li>
+        <li><strong>AvgPriceTargetUpside zeroed in scoring engine</strong> — level signal, confirmed −2.6% Q1 spread at 4 weeks. Still shown on detail page for reference.</li>
+        <li><strong>ConsolidationSqueeze zeroed</strong> — only works at 12-week horizon; noise at 2–4 weeks.</li>
+        <li><strong>VolumeSurge3v20 zeroed</strong> — concurrent with breakouts, not predictive. Inverse in aggregate.</li>
+        <li><strong>BuybackSupport weight raised</strong> in engine (was underweighted at 0%, now 0.15–0.25).</li>
+        <li><strong>Signal Surge weights switched to evidence-proportional</strong> — previously equal-weight; now Q1 8-week spread proportional.</li>
+        <li><strong>Coverage discount added</strong> — consensus signals discounted when fewer than 5 analysts cover the stock. Stepwise: &lt;5 = −5%, &lt;4 = −15%, etc.</li>
+        <li><strong>Peak-aware score deltas</strong> — a SmartScore rise from a recent peak is worth less than a rise from a low base. The scoring engine now considers recent-high context.</li>
+        <li><strong>Pillar weights rebalanced:</strong> CurrentSignal 35% → 25%, SignalMomentum 35% → 40%, RelativePositioning 15% → 20%.</li>
+      </ul>
+    </div>
+
+    <div class="changelog-entry">
+      <div class="changelog-date">2026-05-30 — v2 Leaf Revision (post-quintile)</div>
+      <ul>
+        <li>MomentumAcceleration zeroed (−14% Q1 spread at 12w — worst signal in dataset).</li>
+        <li>InsiderConsensus90D reduced from 70% to 10% weight (level signal was inverse).</li>
+        <li>PriceToSales, DividendYield, HedgeFundSharesChange all zeroed (consistently inverse).</li>
+        <li>EpsGrowthYoYLatest added at 6% weight (was zero; +2.4% Q1 spread confirmed).</li>
+        <li>InvestorScore added at 10% (was zero; +4.6% Q1 spread confirmed).</li>
+        <li>RSI curve replaced: continuous piecewise function instead of step-switch buckets.</li>
+        <li>InvestorHolding curve fixed: log10 transform before sigmoid (was linear on log-distributed data).</li>
+      </ul>
+    </div>
+
+    <div class="changelog-entry">
+      <div class="changelog-date">2026-05-20 — Breakout Fingerprint Analysis</div>
+      <ul>
+        <li>BreakoutFingerprint scenarios validated: SellDeclineTrend has 4.4–4.6× lift before breakouts (event-conditional signal — keep).</li>
+        <li>NearBreakoutLevel removed from weekly composite (stocks already extended, not coiling).</li>
+        <li>ObvSlopeNorm reduced: strong for weekly/streak events but neutral for daily.</li>
+        <li>ZacksRank confirmed: 3.4–3.8× lift across all breakout scenarios.</li>
+      </ul>
+    </div>
+
+    <div class="changelog-entry">
+      <div class="changelog-date">2026-05-01 — v2 Engine Launch</div>
+      <ul>
+        <li>Four-pillar scoring architecture (Foundation / SignalMomentum / RelativePositioning / CurrentSignal).</li>
+        <li>ConvictionScore composite validated: +17.76% avg excess at 30 days, 83.3% hit rate.</li>
+        <li>Leaf-level quintile analysis introduced (168 leaves × 3 horizons, 155K+ observations).</li>
+        <li>Weekly snapshot delta signals (SmartScore, Zacks, analyst buys) introduced as primary signals.</li>
+        <li>SplitQuery optimization for single-stock detail loads.</li>
+      </ul>
+    </div>
+  </mat-card>
+
+</div>

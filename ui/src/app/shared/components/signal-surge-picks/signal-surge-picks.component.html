@@ -1,9 +1,8 @@
 <div class="surge-grid">
   @for (entry of entries(); track entry.stock.symbol; let i = $index) {
     <div class="surge-card"
-         (click)="navigate(entry.stock.symbol, $event)"
-         [class.surge-card--diamond]="entry.stock.scores.investmentProfile.isDiamond"
-         [class.surge-card--penalised]="entry.pricePenaltyPct > 0">
+         (click)="stockClick.emit(entry.stock.symbol)"
+         [class.surge-card--diamond]="entry.stock.scores.investmentProfile.isDiamond">
 
       <!-- Rank -->
       <div class="surge-card__rank">#{{ i + 1 }}</div>
@@ -38,14 +37,6 @@
         }
       </div>
 
-      <!-- Price-already-moved warning -->
-      @if (entry.pricePenaltyPct > 0) {
-        <div class="surge-card__penalty-row"
-             matTooltip="7d price return > 15% — market may have already priced in these signals. Score discounted {{ entry.pricePenaltyPct * 100 | number:'1.0-0' }}%.">
-          ⚠ price moved — {{ entry.pricePenaltyPct * 100 | number:'1.0-0' }}% discount
-        </div>
-      }
-
       <!-- Active signal chips -->
       <div class="surge-card__chips">
         @if (entry.stock.scores.investmentProfile.isDiamond) {
@@ -54,15 +45,12 @@
         @if (entry.stock.isAccelerating) {
           <span class="surge-chip surge-chip--fire" matTooltip="Score accelerating">🔥</span>
         }
-        @if (entry.stock.isTopAnalystPick) {
-          <span class="surge-chip" matTooltip="Top analyst pick">⭐</span>
-        }
         <span class="cmd-advice" [class]="'advice-' + adviceClass(entry.stock.scores.buyAdvice)">
           {{ entry.stock.scores.buyAdvice }}
         </span>
       </div>
 
-      <!-- Signal bars -->
+      <!-- Signal bars: variable, one per signal, bar width = surge score -->
       <div class="surge-card__signals">
         @for (bar of entry.bars; track bar.signal.key) {
           <div class="signal-row"
@@ -74,9 +62,9 @@
               {{ bar.signal.shortLabel }}
             </span>
             <div class="signal-row__track">
-              @if (bar.value != null) {
-                <div class="signal-row__fill {{ barClass(bar.value, bar.isActive) }}"
-                     [style.width.%]="bar.value">
+              @if (bar.surgeScore != null) {
+                <div class="signal-row__fill {{ barClass(bar) }}"
+                     [style.width.%]="bar.surgeScore">
                 </div>
               } @else {
                 <div class="signal-row__fill bar--null"></div>

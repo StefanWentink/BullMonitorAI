@@ -159,6 +159,66 @@ public class StockSummaryResult
     /// <summary>True when ≥3 insider buys in 3 months AND zero insider sells — smart money accumulating.</summary>
     public bool IsInsiderAccumulating { get; init; }
 
+    // ── Weekly snapshot delta signals (latest vs prior Monday snapshot) ─────────
+
+    /// <summary>
+    /// SmartScore change vs prior weekly snapshot. Positive = improvement.
+    /// Combined with final level this is the strongest non-price predictor (+7.78% Q1 8w spread, 100% mono).
+    /// Null when no prior snapshot exists.
+    /// </summary>
+    public int? SmartScoreDelta { get; init; }
+
+    /// <summary>
+    /// Zacks rank change vs prior weekly snapshot. Positive = improved (lower rank number, so prior-current).
+    /// Null when no prior snapshot exists.
+    /// </summary>
+    public int? ZacksRankDelta { get; init; }
+
+    /// <summary>
+    /// Change in all-analyst buy count vs prior weekly snapshot. Positive = more analysts buying.
+    /// Null when no prior snapshot exists or counts unavailable.
+    /// </summary>
+    public int? AnalystBuyCountDelta { get; init; }
+
+    /// <summary>
+    /// Change in top-analyst (best) buy count vs prior weekly snapshot. Positive = more top analysts buying.
+    /// Null when no prior snapshot exists or counts unavailable.
+    /// </summary>
+    public int? BestAnalystBuyCountDelta { get; init; }
+
+    /// <summary>
+    /// 7-day percentage change in TipRanks retail investor holding count (as fraction, e.g. 0.05 = +5%).
+    /// Derived from TipRanksRating.InvestorChange7Days. Proven predictor via InvestorHolding leaf (+3.65% Q1 spread).
+    /// Null when TipRanks data unavailable.
+    /// </summary>
+    public double? InvestorHoldingChange7d { get; init; }
+
+    /// <summary>
+    /// TipRanks news buzz ratio: last-week article count / weekly average.
+    /// Above 1.0 = above-average coverage. Proven predictor via MediaBullishRatio leaf (+3.10% Q1 spread).
+    /// Null when TipRanks data unavailable.
+    /// </summary>
+    public double? BuzzRatio { get; init; }
+
+    /// <summary>
+    /// Continuous insider net buy ratio: insiderBuys / (insiderBuys + insiderSells) over 3 months.
+    /// 1.0 = all buys, 0.5 = balanced, 0.0 = all sells. Null when no activity.
+    /// Replaces binary IsInsiderAccumulating for scoring; use as supporting signal only.
+    /// </summary>
+    public double? InsiderNetBuyRatio { get; init; }
+
+    /// <summary>
+    /// True when the company has an active buyback programme (any repurchase in last 4 quarters).
+    /// Backtest: BuybackSupport +3.67% Q1 spread @4w, 75% mono, N=17K — strongest underweighted non-price signal.
+    /// </summary>
+    public bool HasActiveBuyback { get; init; }
+
+    /// <summary>
+    /// Ratio of analyst PT raises to (raises + cuts) in last 30 days. 1.0 = all raises, 0.5 = balanced.
+    /// Null when no recent PT actions. Maps to PTRaiseRatio30D leaf (PTCoverage proxy, +2.54% Q1 spread, 75% mono).
+    /// </summary>
+    public double? PtRaiseRatio30D { get; init; }
+
     /// <summary>
     /// Returns a copy with FourPillar.SubScores stripped for slim API serialization.
     /// </summary>
@@ -212,5 +272,14 @@ public class StockSummaryResult
             HasNoPriceDrops = HasNoPriceDrops,
             ShortInterestLevel = ShortInterestLevel,
             IsInsiderAccumulating = IsInsiderAccumulating,
+            SmartScoreDelta = SmartScoreDelta,
+            ZacksRankDelta = ZacksRankDelta,
+            AnalystBuyCountDelta = AnalystBuyCountDelta,
+            BestAnalystBuyCountDelta = BestAnalystBuyCountDelta,
+            InvestorHoldingChange7d = InvestorHoldingChange7d,
+            BuzzRatio = BuzzRatio,
+            InsiderNetBuyRatio = InsiderNetBuyRatio,
+            HasActiveBuyback = HasActiveBuyback,
+            PtRaiseRatio30D = PtRaiseRatio30D,
         };
 }

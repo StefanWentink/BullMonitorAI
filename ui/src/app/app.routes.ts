@@ -37,5 +37,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/portfolio-actions/portfolio-actions.component').then(m => m.PortfolioActionsComponent),
   },
+  {
+    path: 'guide',
+    loadComponent: () =>
+      import('./features/guide/guide.component').then(m => m.GuideComponent),
+  },
   { path: '**', redirectTo: 'dashboard' },
 ];

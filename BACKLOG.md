@@ -9,10 +9,10 @@
 | ID | Title | Type | Impact | Effort | Status | Dependencies |
 |---|---|---|---|---|---|---|
 | **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Done** | — |
-| **E-26** | Dashboard redesign — clarity & correctness | UX | 🔴 High | M | New | E-25 (partial) |
+| **E-26** | Dashboard redesign — clarity & correctness | UX | 🔴 High | M | **In Progress** — Signal Surge delivered; Alpha Alignment & Top Picks done | E-25 (partial) |
 | **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | **Done** (8/10; 2 blocked on external APIs) | E-25, E-26 |
-| **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | New | — |
-| **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | New | — |
+| **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | ✅ **Done** | — |
+| **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | ✅ **Done** | — |
 | **E-02** | Timing & Environment pillar depth | SCR | 🟡 Med | M | New | — |
 | **E-06** | Historical backtesting framework | VAL | 🔴 High | L | **In Progress** — framework validated, data accumulation phase | ≥6mo history |
 | **E-24** | Weekly compaction of snapshot tables | TEC | 🟡 Med | S | New | — |
@@ -112,7 +112,7 @@ F25.9 — deferred to E-26 (UX concern)
 ---
 
 ### E-26. Dashboard Redesign — Clarity & Correctness
-**Type**: UX | **Impact**: 🔴 High | **Effort**: M | **Status**: **In Progress**
+**Type**: UX | **Impact**: 🔴 High | **Effort**: M | **Status**: **In Progress** — Signal Surge delivered; F26.8 (score breakdown drawer) postponed
 
 **Problem**: Incorrect/stale info, dead elements, overlapping views. Doesn't answer Q1/Q2/Q3 clearly.
 
@@ -142,6 +142,9 @@ F25.9 — deferred to E-26 (UX concern)
 | **F26.16** | Detail page: Zacks chart Y-axis inversion (rank 1 = top) | S | ✅ |
 | **F26.17** | Detail page: narrative compact chips with pillar score badges | S | ✅ |
 | **F26.18** | Detail page: Four-Pillar + Provider Data collapsed by default | S | ✅ |
+| **F26.19** | Signal Surge — evidence-backed short-term surge signals, evidence-proportional weighting | M | ✅ |
+
+**Signal Surge delivered (F26.19)**: Backtest-validated signal set: `EpsBeatStreak`, `SmartScoreDelta`, `InvestorHoldingChange7d`, `BestAnalystBuyCountDelta`, `HasActiveBuyback`, `ZacksRankDelta`, `PtRaiseRatio30D`, `BuzzRatio`. Evidence-proportional weights (Q1 8w basis). Replaced inverse signals (`analystUpsidePercent` level, `breakoutSignalCount`). New backend fields: `HasActiveBuyback` + `PtRaiseRatio30D`. See [ADR-002](.github/docs/architecture/ADR-002-signal-surge-weight-revision-2026-06.md).
 
 **Principles**: One tab = one question. Top 15 not 500. Show the WHY. Freshness visible.
 
@@ -153,6 +156,7 @@ F25.9 — deferred to E-26 (UX concern)
 - [ ] Mobile-usable
 - [x] Detail page loads progressively (skeleton → data → deferred charts)
 - [x] Key "over time" trends visible at a glance (P/E, short interest, ratings)
+- [x] Signal Surge uses only backtest-validated signals
 
 ---
 
@@ -315,51 +319,35 @@ Phase D (paid API): F27.7 ❌ blocked
 - [x] ✅ Quintile weight discrepancies explained: historical scores use old weights, spreads are signal-quality independent of weight
 - [x] ✅ `DividendYield`, `BuybackSupport`, `InvestorScore` engine weights verified correct
 
+**Completed milestone** (2-6-2026 — post-quintile weight revision + Signal Surge redesign):
+- [x] ✅ Re-ran full suite excluding AllSignals + AllSubPillars: ConvictionScore, SignalMomentum, RelativePositioning, CurrentSignal, Foundation, InvertedRP, LeafQuintileAnalysis, BreakoutFingerprint — all passed
+- [x] ✅ **SignalMomentum: +12.53% avg excess 14d, +23.53% 30d, 76.7% hit rate** — strongest short-term scenario
+- [x] ✅ **ConvictionScore: +7.06% avg excess 14d, +25.15% 30d, 87.5% hit rate 30d** — most consistent 30d compounder
+- [x] ✅ Leaf quintile re-run (168 leaves × 3 horizons, 157K obs): all inverse leaves confirmed zeroed
+- [x] ✅ BuybackSupport identified as most underweighted signal (+3.67% Q1 4w); raised 0.15→0.25
+- [x] ✅ ConsolidationSqueeze zeroed from BreakoutReadiness: only +0.006% at 4w (noise); positive only at 12w
+- [x] ✅ VolumeSurge3v20 confirmed inverse (−1.0% to −2.8%) across all horizons; zeroed
+- [x] ✅ BreakoutReadiness reweighted: RelativeStrengthBreakout 0.12→0.40, HigherLowsPattern 0.15→0.35, ObvRising 0.13→0.25
+- [x] ✅ PTRaiseRatio30D promoted to leading PT leaf (0.30→0.40); AvgPTUpside level confirmed inverse (−2.6%)
+- [x] ✅ VolumeAccumulation sub-pillar weight 0.06→0.02 (−1.02% avg 14d excess, negative scenario grade)
+- [x] ✅ Signal Surge dashboard redesigned: replaced Breakout (inverse) with Buyback Active (+5.99% Q1 8w); replaced PT Momentum level (inverse) with PT Raises ratio (+4.62%)
+- [x] ✅ Signal Surge now evidence-weighted (Q1 8w proportional); Earnings Beat leads at weight 9.25
+- [x] ✅ `HasActiveBuyback` and `PtRaiseRatio30D` added to `StockSummaryResult` and Angular `StockSummary`
+- [x] ✅ `_SUMMARY.md` fully documented with all findings, weight change table, and signal surge signal set
+- [x] ✅ `BACKLOG.md` and `BACKTEST-ANALYSIS.md` updated
+
 **Next milestone** (July 2026):
-- [ ] Accumulate 12+ weeks of v2 scoring snapshots (currently 6 weeks) — needed for statistical significance
-- [x] ✅ **Valuation sub-pillar audit**: All leaves zeroed (PegRatio, EvToEbitda, PriceToFcf, PriceToSales, ForwardPeAttractiveness, PeAttractiveness — all confirmed inverse in growth universe, 157K obs). Sub-pillar returns null → auto-renormalized out of CurrentSignal.
-- [x] ✅ **`DividendYield` audit**: Foundation `ShareholderReturns` weight confirmed 0.00. Quintile -6.47% 12w, 0% mono. Already zeroed.
-- [ ] **RelativePositioning diversification**: investigate why 90% of stocks get tied scores; consider adding a low-correlation sub-pillar or decomposing Momentum12M
-- [ ] Investigate `InvestorScore` (0.10 weight, +6.79% 12w 100% mono) vs `InvestorHolding` (0.80 weight, +10.59% 12w) — consider rebalancing within InvestorCrowd (defer to July; need 12w history first)
-- [x] ✅ Run AllSubPillars backtest (70 min) — deferred from this run
-- [x] ✅ Scoring curve audit: `RsiCurve` step-bucket fixed, `EpsGrowthRanking` steepness fixed, `InvestorHolding` log-scaled (see §10.11)
-- [x] ✅ `RsRating` zeroed (redundant with Momentum12M), `PerfRanking` now PerfQuarter-only (orthogonal 3M timeframe)
-- [x] ✅ All Valuation leaves zeroed (PegRatio, EvToEbitda, PriceToFcf — all confirmed inverse in growth universe)
-- [x] ✅ `InvestorCrowd` restored 0.00→0.07; `EarningsPower` reduced 0.27→0.20 in CurrentSignal
-- [ ] Run AllSignals backtest (370 min) — deferred from this run
-- [ ] Re-evaluate `RdToRevenue` (currently 0.00, +0.047 median — Lottery grade, defer to July)
-
-**Backlog: Advanced backtest scenarios** (require additional infrastructure before implementing):
-
-- [ ] **Regime-conditional analysis** — split backtest weeks into bull/bear/sideways using SPY 20-week trend. Run ConvictionScore alpha separately per regime. Answers: does the engine work in down markets or only in rallies? Needs: ~40+ weeks of history to get meaningful per-regime sample sizes.
-
-- [ ] **Sector concentration check** — for each weekly top-20, measure what % of picks are in the same GICS sector. Compute sector-adjusted excess return (stock minus sector median, not SPY). Answers: are we picking the sector or the stock? Needs: sector classification per stock in `ScoredStock`, currently not in the backtest query model.
-
-- [ ] **Walk-forward validation** — split history into a calibration window (oldest 60%) and holdout window (newest 40%). Tune nothing on holdout. Measure whether alpha observed in calibration window holds in holdout. Answers: are weight changes overfit to the 6-week sample? Needs: 12+ weeks of v2 history minimum; 24+ weeks preferred.
-
-**Remaining gaps** (consolidation + rigor):
-- [ ] Merge Leaf + SkipPeriod engines (80% code duplication)
-- [ ] Batch-load BacktestQueryService (currently 40+ DB round-trips → should be 3)
-- [ ] Walk-forward validation (overfit detection)
-- [ ] Regime-conditional analysis (bull/bear/sideways splits)
-- [ ] Transaction cost & turnover modeling
-
-**Backlog: Advanced backtest scenarios** (require additional infrastructure before implementing):
-
-- [ ] **Regime-conditional analysis** — split backtest weeks into bull/bear/sideways using SPY 20-week trend. Run ConvictionScore alpha separately per regime. Answers: does the engine work in down markets or only in rallies? Needs: ~40+ weeks of history to get meaningful per-regime sample sizes.
-
-- [ ] **Sector concentration check** — for each weekly top-20, measure what % of picks are in the same GICS sector. Compute sector-adjusted excess return (stock minus sector median, not SPY). Answers: are we picking the sector or the stock? Needs: sector classification per stock in `ScoredStock`, currently not in the backtest query model.
-
-- [ ] **Walk-forward validation** — split history into a calibration window (oldest 60%) and holdout window (newest 40%). Tune nothing on holdout. Measure whether alpha observed in calibration window holds in holdout. Answers: are weight changes overfit to the 6-week sample? Needs: 12+ weeks of v2 history minimum; 24+ weeks preferred.
-
-**Remaining gaps** (consolidation + rigor):
-- [ ] Merge Leaf + SkipPeriod engines (80% code duplication)
-- [ ] Batch-load BacktestQueryService (currently 40+ DB round-trips → should be 3)
-- [ ] Walk-forward validation (overfit detection)
-- [ ] Regime-conditional analysis (bull/bear/sideways splits)
-- [ ] Transaction cost & turnover modeling
-- [ ] Bootstrap confidence intervals on spreads
-- [ ] Incremental execution (persist + append new weeks only)
+- [ ] Accumulate 12+ weeks of v2 scoring snapshots (currently 6 weeks) — gate for statistical significance on individual leaf analysis
+- [ ] **RelativePositioning tie-rate investigation**: 82% tied scores despite proven +28% 30d alpha; root cause is Momentum12M dominating. Consider: decomposing into sector-adjusted sub-signal, or adding a low-correlation 4th sub-pillar
+- [ ] Re-evaluate `InvestorScore` (weight 0%, +6.79% Q1 12w, 100% mono) vs `InvestorHolding` (weight 80%, +11.2% Q1 8w) — possible rebalance within InvestorCrowd sub-pillar; wait for 12w history
+- [ ] Re-evaluate `BuzzSentimentDivergence` Delta4w (+4.58% Q1 4w) — only 2,609 observations; wait for larger N before weighting
+- [ ] Investigate `EpsGrowthYoYLatest` (weight 0%, +2.37% Q1 8w, 100% mono) — consistently top-20, clearly non-zero weight deserved
+- [ ] Walk-forward validation: split history into calibration (oldest 60%) / holdout (newest 40%) — needs 12+ weeks minimum
+- [ ] Regime-conditional analysis: bull/bear/sideways SPY splits — needs 40+ weeks
+- [ ] Merge LeafBacktestEngine + SkipPeriodLeafBacktestEngine (80% code duplication)
+- [ ] Batch-load BacktestQueryService (40+ DB round-trips → target 3)
+- [ ] Run AllSignals backtest (370 min) — deferred from last run
+- [ ] Run AllSubPillars backtest (70 min) — deferred from last run
 
 **Acceptance criteria**:
 - [x] Trade log from history

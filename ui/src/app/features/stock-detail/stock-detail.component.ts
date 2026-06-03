@@ -18,6 +18,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatExpansionModule } from '@angular/material/expansion';
 
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
+import { SyncService } from '../../core/services/sync.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { ExchangeRateService } from '../../core/services/exchange-rate.service';
 import { IndustryOption, SectorOption, StockDetail, StockPricePoint, ScoreHistoryPoint, ConsensusHistoryPoint, InsiderTransactionPoint, SellAnalysis, ScoreDimension, StockInsightItem, StockNarrativeItem, ConvictionModifier, FourPillarResult } from '../../core/models/stock-detail.model';
@@ -75,12 +76,14 @@ export class StockDetailComponent implements OnInit {
   readonly symbol = input.required<string>();
 
   private readonly svc          = inject(StockAnalysisService);
+  private readonly syncSvc      = inject(SyncService);
   private readonly portfolioSvc = inject(PortfolioService);
   private readonly rateSvc      = inject(ExchangeRateService);
   private readonly dialog       = inject(MatDialog);
   private readonly destroyRef   = inject(DestroyRef);
 
   readonly loading      = signal(true);
+  readonly isRenewing   = signal(false);
   readonly error        = signal<string | null>(null);
   readonly stock        = signal<StockDetail | null>(null);
   readonly priceHistory = signal<StockPricePoint[]>([]);
@@ -399,13 +402,30 @@ Higher growth justifies higher P/E. A stock with 30% growth at 40× P/E may be c
   });
 
 
-  /** Data freshness: hours since most recent data date across all providers. */
+  /** Data freshness: hours since most recent provider sync.
+   *  Prefers the precise `dataSyncedAt` UTC timestamp (from entity CreatedAt).
+   *  Falls back to date-only fields interpreted as local noon to avoid the phantom-staleness
+   *  bug where `new Date("2025-06-01")` parses as midnight UTC, adding up to 24 phantom hours
+   *  for users in UTC+ timezones.
+   */
   readonly dataAgeHours = computed<number | null>(() => {
     const s = this.stock();
     if (!s) return null;
+
+    // Prefer the precise sync timestamp (ISO datetime with timezone info).
+    if (s.dataSyncedAt) {
+      const ms = Date.now() - new Date(s.dataSyncedAt).getTime();
+      return Math.round(ms / 3600000);
+    }
+
+    // Fallback: interpret DateOnly strings as local noon to avoid UTC-midnight timezone skew.
     const dates = [s.zacksDataDate, s.tipRanksDataDate, s.priceDataDate, s.finraDataDate]
       .filter((d): d is string => d != null)
-      .map(d => new Date(d).getTime());
+      .map(d => {
+        const [year, month, day] = d.split('-').map(Number);
+        const local = new Date(year, month - 1, day, 12, 0, 0); // local noon
+        return local.getTime();
+      });
     if (dates.length === 0) return null;
     const mostRecent = Math.max(...dates);
     return Math.round((Date.now() - mostRecent) / 3600000);
@@ -737,6 +757,30 @@ Higher growth justifies higher P/E. A stock with 30% growth at 40× P/E may be c
   readonly dayOptions = [30, 90, 180, 365] as const;
 
   ngOnInit(): void {
+    this.loadDetail();
+    this.loadPriceHistory(90);
+    this.loadRate();
+  }
+
+  /** Re-sync Zacks + TipRanks + prices for this symbol, then reload the detail page. */
+  renewData(): void {
+    const sym = this.symbol();
+    this.isRenewing.set(true);
+    const zacks$     = this.syncSvc.syncZacksBySymbol(sym);
+    const tipRanks$  = this.syncSvc.syncTipRanksBySymbol(sym);
+    const prices$    = this.syncSvc.syncPricesBySymbol(sym);
+    import('rxjs').then(({ forkJoin }) => {
+      forkJoin([zacks$, tipRanks$, prices$])
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => { this.isRenewing.set(false); this.loadDetail(); },
+          error: () => { this.isRenewing.set(false); this.loadDetail(); },
+        });
+    });
+  }
+
+  private loadDetail(): void {
+    this.loading.set(true);
     this.svc.getStockDetail(this.symbol())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -766,9 +810,6 @@ Higher growth justifies higher P/E. A stock with 30% growth at 40× P/E may be c
         },
         error: () => { this.error.set('Could not load stock detail.'); this.loading.set(false); },
       });
-
-    this.loadPriceHistory(90);
-    this.loadRate();
   }
 
   // ── Portfolio ─────────────────────────────────────────────────────────────

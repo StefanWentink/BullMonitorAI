@@ -25,6 +25,9 @@ import { MatIconModule } from '@angular/material/icon';
       <a mat-button routerLink="/track-record" routerLinkActive="nav-active">
         <mat-icon>analytics</mat-icon> Track Record
       </a>
+      <a mat-button routerLink="/guide" routerLinkActive="nav-active">
+        <mat-icon>menu_book</mat-icon> Guide
+      </a>
       <span style="flex:1"></span>
       <a mat-button routerLink="/admin/ml" routerLinkActive="nav-active">
         <mat-icon>psychology</mat-icon> ML Admin

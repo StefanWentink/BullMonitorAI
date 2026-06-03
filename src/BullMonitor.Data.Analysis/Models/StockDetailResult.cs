@@ -73,6 +73,14 @@ public class StockDetailResult
     public DateOnly? EdgarDataDate { get; init; }
     public DateOnly? FinvizDataDate { get; init; }
 
+    /// <summary>
+    /// Actual UTC timestamp of the most recent provider sync (from <c>CreatedAt</c> on the latest
+    /// Zacks, TipRanks, or price entity). More accurate than date-only fields for freshness
+    /// calculations because it preserves the time-of-day, avoiding phantom staleness caused by
+    /// interpreting a <c>DateOnly</c> as midnight UTC across timezones.
+    /// </summary>
+    public DateTime? DataSyncedAt { get; init; }
+
     // ── Analysis outputs ───────────────────────────────────────────────────────────
 
     /// <summary>Strong Sell / Sell / Hold / Buy / Strong Buy — derived from the Overall score.</summary>

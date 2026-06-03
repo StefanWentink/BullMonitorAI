@@ -1748,7 +1748,54 @@ internal sealed class StockAnalysisService(
                 : null,
             IsInsiderAccumulating = (data.LatestTipRanks?.InsiderBuyCount3M ?? 0) >= 3
                 && (data.LatestTipRanks?.InsiderSellCount3M ?? 0) == 0,
+            SmartScoreDelta = data.LatestTipRanks?.SmartScore.HasValue == true && data.PreviousTipRanks?.SmartScore.HasValue == true
+                ? data.LatestTipRanks.SmartScore!.Value - data.PreviousTipRanks!.SmartScore!.Value
+                : null,
+            ZacksRankDelta = data.LatestZacks?.ZacksRank.HasValue == true && data.PreviousZacks?.ZacksRank.HasValue == true
+                ? data.PreviousZacks!.ZacksRank!.Value - data.LatestZacks.ZacksRank!.Value
+                : null,
+            AnalystBuyCountDelta = data.LatestTipRanks?.AnalystBuyCount.HasValue == true && data.PreviousTipRanks?.AnalystBuyCount.HasValue == true
+                ? data.LatestTipRanks.AnalystBuyCount!.Value - data.PreviousTipRanks!.AnalystBuyCount!.Value
+                : null,
+            BestAnalystBuyCountDelta = data.LatestTipRanks?.BestAnalystBuyCount.HasValue == true && data.PreviousTipRanks?.BestAnalystBuyCount.HasValue == true
+                ? data.LatestTipRanks.BestAnalystBuyCount!.Value - data.PreviousTipRanks!.BestAnalystBuyCount!.Value
+                : null,
+            InvestorHoldingChange7d = data.LatestTipRanks?.InvestorChange7Days,
+            BuzzRatio = data.LatestTipRanks?.NewsBuzzRatio,
+            InsiderNetBuyRatio = ComputeInsiderNetBuyRatio(data.LatestTipRanks),
+            HasActiveBuyback = data.Buybacks.OrderByDescending(b => b.Date).Take(4).Any(b => b.Value > 0),
+            PtRaiseRatio30D = ComputePtRaiseRatio30D(data),
         };
+    }
+
+    /// <summary>
+    /// Computes continuous insider net buy ratio: buys / (buys + sells) over 3 months.
+    /// Returns null when no insider activity is recorded.
+    /// </summary>
+    private static double? ComputeInsiderNetBuyRatio(TipRanksRating? rating)
+    {
+        if (rating is null) return null;
+        var buys = rating.InsiderBuyCount3M ?? 0;
+        var sells = rating.InsiderSellCount3M ?? 0;
+        var total = buys + sells;
+        return total > 0 ? (double)buys / total : null;
+    }
+
+    /// <summary>
+    /// Ratio of analyst PT raises to (raises + cuts) in the last 30 days.
+    /// Backtest: PTCoverage +2.54% Q1 spread, 75% mono. Null when no recent PT actions.
+    /// </summary>
+    private static double? ComputePtRaiseRatio30D(StockAnalysisData data)
+    {
+        var cutoff = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
+        var recent = data.AnalystRatings
+            .Where(a => a.Date >= cutoff && a.PriceTarget.HasValue && a.PreviousPriceTarget.HasValue)
+            .ToList();
+        if (recent.Count == 0) return null;
+        var raises = recent.Count(a => a.PriceTarget > a.PreviousPriceTarget);
+        var cuts = recent.Count(a => a.PriceTarget < a.PreviousPriceTarget);
+        var total = raises + cuts;
+        return total > 0 ? (double)raises / total : null;
     }
 
     /// <summary>
@@ -1994,6 +2041,15 @@ internal sealed class StockAnalysisService(
                 ? data.Stock.EdgarFundamentals.Max(e => e.Date)
                 : null,
             FinvizDataDate = data.LatestFinviz?.Date,
+            DataSyncedAt = new[] {
+                    data.LatestZacks?.CreatedAt,
+                    data.LatestTipRanks?.CreatedAt,
+                    data.LatestPrice?.CreatedAt,
+                }
+                .Where(d => d.HasValue)
+                .Select(d => d!.Value)
+                .DefaultIfEmpty()
+                .Max() is DateTime syncMax && syncMax != default ? syncMax : (DateTime?)null,
             BuyAdvice = dimensions.ToBuyAdvice(),
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             InvestmentProfile = profile,

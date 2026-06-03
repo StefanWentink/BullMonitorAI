@@ -1396,7 +1396,7 @@
 .chart-skeleton { padding: 2rem; text-align: center; color: #78909c; font-size: 0.85rem; }
 
 // ── Freshness badge (E-26 F26.10) ───────────────────────────────────────────
-.header-footer-right { margin-left: auto; }
+.header-footer-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .freshness-badge {
   display: inline-flex; align-items: center; gap: 3px;
   font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; font-weight: 500;
@@ -1404,6 +1404,22 @@
 .freshness--fresh { background: rgba(105,240,174,0.12); color: #69f0ae; }
 .freshness--stale { background: rgba(255,215,64,0.12); color: #ffd740; }
 .freshness--old   { background: rgba(255,82,82,0.12); color: #ff5252; }
+
+.renew-btn {
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 3px 8px;
+  min-width: unset;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-color: rgba(255,215,64,0.4);
+  color: #ffd740;
+
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
+  mat-progress-spinner { display: inline-flex; }
+}
 
 // ── Key Charts grid (2-column, individual load) ──────────────────────────────
 .key-charts-grid {

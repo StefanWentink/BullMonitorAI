@@ -121,6 +121,24 @@ export interface StockSummary {
   shortInterestLevel: string | null;
   /** True when ≥ 3 insider buys in 3M AND zero sells. */
   isInsiderAccumulating: boolean;
+  /** SmartScore change vs prior weekly snapshot (positive = improvement). Null when no prior. */
+  smartScoreDelta: number | null;
+  /** Zacks rank change vs prior weekly snapshot (positive = improved, i.e. lower rank number). Null when no prior. */
+  zacksRankDelta: number | null;
+  /** Change in all-analyst buy count vs prior weekly snapshot. Null when no prior. */
+  analystBuyCountDelta: number | null;
+  /** Change in top-analyst (best) buy count vs prior weekly snapshot. Null when no prior. */
+  bestAnalystBuyCountDelta: number | null;
+  /** 7-day change in TipRanks retail investor holding count (as fraction, e.g. 0.05 = +5%). Null when unavailable. */
+  investorHoldingChange7d: number | null;
+  /** TipRanks news buzz ratio: last-week articles / weekly average. Above 1.0 = above-average coverage. Null when unavailable. */
+  buzzRatio: number | null;
+  /** Continuous insider net buy ratio: buys / (buys + sells) over 3 months. 1.0 = all buys. Null when no activity. */
+  insiderNetBuyRatio: number | null;
+  /** True when the company has an active buyback programme (any repurchase in last 4 quarters). Backtest: +3.67% Q1 4w. */
+  hasActiveBuyback: boolean;
+  /** Ratio of analyst PT raises to (raises + cuts) in last 30 days. Maps to PTRaiseRatio30D leaf (+2.54% Q1 spread). Null when no PT actions. */
+  ptRaiseRatio30D: number | null;
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */

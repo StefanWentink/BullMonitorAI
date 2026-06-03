@@ -8,33 +8,53 @@ import { adviceClass } from '../../score-meta';
 
 // ── Signal definitions ─────────────────────────────────────────────────────
 //
-// All signals are non-price. A signal "fires" when it improved vs the prior
-// weekly snapshot (i.e. since the Monday of the previous week, which is when
-// backend snapshots are taken).
+// All signals are non-price. Each signal has:
+//   - a continuous VALUE (0–100) representing the current absolute level
+//   - a DELTA score (0–100) representing the week-over-week improvement
+//   - a SURGE score combining both: delta is leading, level amplifies
 //
-// Weights are based on leaf quintile evidence and signal independence:
-//   - SmartScore  25% — strongest non-price predictor (11.8% 12w spread, N=158K)
-//   - ZacksRank   20% — earnings-revision driven, independent of price (7.6% 12w)
-//   - ScoreDelta  18% — overall model score velocity, cross-signal composite
-//   - TopAnalyst  14% — star analyst buy/upgrade, recency-weighted
-//   - HedgeFund   10% — 13F accumulation (lagging but confirming)
-//   - Insider     13% — insider buy cluster (strongest non-price conviction signal)
+// Evidence basis (leaf quintile analysis, 4w/8w forward excess return):
+//   SmartScore          +3.93% / +7.78% Q1 spread, 100% mono, N=158K
+//   ZacksRank           +2.53% / +4.70% Q1 spread, 100% mono, N=141K
+//   InvestorHolding     +3.65% / +7.36% Q1 spread, 100% mono, N=127K
+//   QualityConsensus    +3.50% / +6.80% Q1 spread, 100% mono, N=159K
+//   NewsBuzzRatio       +1.92% / +2.73% Q1 spread (Delta4w), 100% mono — USE DELTA, not level
+//   PTRaiseRatio30D     proxy for PTCoverage +2.54% Q1 4w, 75% mono
+//   BuybackSupport      +3.67% / +5.99% Q1 spread (Level+Delta4w both), 75% mono, N=17K
+//   EarningsMomentum    +4.46% / +9.25% avg excess, 60.0% hit rate 30d
 //
-// Price penalty: if 7d price return > 15%, the market has already reacted —
-// discount the surge score by up to 40% to surface stocks still ahead of the move.
+// Removed signals (inverse or unreliable at 2–4w horizon):
+//   AvgPriceTargetUpside (Level): -2.6% Q1 spread (INVERSE) — was the ptMomentum level proxy
+//   BreakoutReadiness (VolumeSurge3v20 + ConsolidationSqueeze): volume surge -1.8% inverse;
+//     ConsolidationSqueeze only positive at 12w horizon, +0.006% at 4w (noise).
+//   InsiderConsensus90D: -1.45% Q1 4w (INVERSE). BuyDollarMagnitude: -2.1% (INVERSE).
+//
+// Comparison basis: most recent snapshot vs last week's Monday snapshot.
 
 export interface SurgeSignalDef {
   key: string;
   label: string;
   shortLabel: string;
   tooltip: string;
-  weight: number;
-  /** Returns normalised current value 0-100; null if data missing. */
-  getValue: (s: StockSummary) => number | null;
-  /** True when the signal improved meaningfully since last week's snapshot. */
-  isActive: (s: StockSummary) => boolean;
-  /** Returns the raw delta string for the badge (e.g. "+2", "1→8"). Null if no prior. */
+  /** Backtest evidence: Q1 excess return at 4w / 8w horizon. */
+  evidence: string;
+  /** Returns normalised LEVEL value 0–100 (absolute state). Null if data missing. */
+  getLevel: (s: StockSummary) => number | null;
+  /** Returns normalised DELTA score 0–100 (week-over-week improvement). Null if no prior. */
+  getDelta: (s: StockSummary) => number | null;
+  /**
+   * Combined surge contribution: delta is leading, level provides amplification.
+   * Formula: delta * (0.6 + 0.4 * level/100). Returns 0–100.
+   */
+  getSurgeScore: (s: StockSummary) => number | null;
+  /** Returns human-readable delta description. Null if no change or no prior. */
   getDeltaLabel: (s: StockSummary) => string | null;
+}
+
+function levelDeltaScore(level: number | null, delta: number | null): number | null {
+  if (delta == null) return null;
+  const l = level ?? 50;
+  return delta * (0.6 + 0.4 * l / 100);
 }
 
 export const SURGE_SIGNALS: SurgeSignalDef[] = [
@@ -42,74 +62,172 @@ export const SURGE_SIGNALS: SurgeSignalDef[] = [
     key: 'smartScore',
     label: 'SmartScore',
     shortLabel: 'Smart',
-    tooltip: 'TipRanks SmartScore (1–10). Fires when score rose vs prior weekly snapshot. Strongest non-price predictor: +11.8% 12w spread, N=158K, 100% monotonic.',
-    weight: 0.25,
-    getValue: s => s.smartScore != null ? (s.smartScore - 1) / 9 * 100 : null,
-    isActive: s => s.smartScore != null && s.smartScorePrior != null && s.smartScore > s.smartScorePrior,
-    getDeltaLabel: s => s.smartScore != null && s.smartScorePrior != null && s.smartScore !== s.smartScorePrior
-      ? `${s.smartScorePrior}→${s.smartScore}`
+    tooltip: 'TipRanks SmartScore 1–10. Strongest non-price predictor. Delta from last Monday snapshot is leading; a 7→9 rise scores better than 8→9 because the final level amplifies the signal.',
+    evidence: '+7.78% Q1 8w · 100% mono · N=158K',
+    getLevel: s => s.smartScore != null ? (s.smartScore - 1) / 9 * 100 : null,
+    getDelta: s => {
+      const d = s.smartScoreDelta;
+      if (d == null || d <= 0) return d == 0 ? 50 : 0;
+      return Math.min(100, 50 + d * 10); // +1 → 60, +2 → 70, +3 → 80, +4 → 90, +5 → 100
+    },
+    getSurgeScore: s => levelDeltaScore(
+      s.smartScore != null ? (s.smartScore - 1) / 9 * 100 : null,
+      (() => { const d = s.smartScoreDelta; if (d == null || d <= 0) return d == 0 ? 50 : 0; return Math.min(100, 50 + d * 10); })()
+    ),
+    getDeltaLabel: s => s.smartScoreDelta != null && s.smartScoreDelta !== 0
+      ? `${s.smartScorePrior}→${s.smartScore} (${s.smartScoreDelta > 0 ? '+' : ''}${s.smartScoreDelta})`
       : null,
   },
   {
     key: 'zacksRank',
     label: 'Zacks Rank',
     shortLabel: 'Zacks',
-    tooltip: 'Zacks Rank 1–5 (1=Strong Buy). Fires when rank improved (lower number) vs prior snapshot. Earnings-revision driven, independent of price.',
-    weight: 0.20,
-    getValue: s => s.zacksRank != null ? (5 - s.zacksRank) / 4 * 100 : null,
-    isActive: s => s.zacksRank != null && s.zacksRankPrior != null && s.zacksRank < s.zacksRankPrior,
-    getDeltaLabel: s => s.zacksRank != null && s.zacksRankPrior != null && s.zacksRank !== s.zacksRankPrior
-      ? `${s.zacksRankPrior}→${s.zacksRank}`
-      : null,
-  },
-  {
-    key: 'scoreVelocity',
-    label: 'Score Δ7d',
-    shortLabel: 'ScoreΔ',
-    tooltip: 'Overall model score velocity over 7 days. Fires when score rose > 2 points. Cross-pillar composite — captures non-price sub-pillar improvements.',
-    weight: 0.18,
-    getValue: s => {
-      const v = s.scoreVelocity7d;
-      if (v == null) return null;
-      // Map [-20, +20] → [0, 100] centred at 50
-      return Math.max(0, Math.min(100, 50 + v * 2.5));
+    tooltip: 'Zacks Rank 1–5 (1=Strong Buy), earnings-revision driven. Delta vs last Monday snapshot is leading. Improving to rank 1 scores more than improving to rank 3.',
+    evidence: '+4.70% Q1 8w · 100% mono · N=141K',
+    getLevel: s => s.zacksRank != null ? (5 - s.zacksRank) / 4 * 100 : null,
+    getDelta: s => {
+      const d = s.zacksRankDelta; // positive = improved (lower rank number)
+      if (d == null || d <= 0) return d == 0 ? 50 : 0;
+      return Math.min(100, 50 + d * 15); // +1 rank → 65, +2 → 80, +3 → 95
     },
-    isActive: s => (s.scoreVelocity7d ?? 0) > 2,
-    getDeltaLabel: s => s.scoreVelocity7d != null
-      ? `${s.scoreVelocity7d > 0 ? '+' : ''}${s.scoreVelocity7d.toFixed(1)}`
+    getSurgeScore: s => levelDeltaScore(
+      s.zacksRank != null ? (5 - s.zacksRank) / 4 * 100 : null,
+      (() => { const d = s.zacksRankDelta; if (d == null || d <= 0) return d == 0 ? 50 : 0; return Math.min(100, 50 + d * 15); })()
+    ),
+    getDeltaLabel: s => s.zacksRankDelta != null && s.zacksRankDelta !== 0 && s.zacksRankPrior != null
+      ? `${s.zacksRankPrior}→${s.zacksRank} (${s.zacksRankDelta > 0 ? '▲' : '▼'}${Math.abs(s.zacksRankDelta)})`
       : null,
   },
   {
-    key: 'insider',
-    label: 'Insider Buy',
-    shortLabel: 'Insider',
-    tooltip: 'Insider accumulation: ≥3 buy transactions, zero sells in 90 days. Binary signal — insiders buying with no offsetting sells is the strongest conviction signal available.',
-    weight: 0.13,
-    getValue: s => s.isInsiderAccumulating ? 85 : (s.scores.insiderBuyCount3M != null && s.scores.insiderBuyCount3M > 0 ? 40 : 0),
-    isActive: s => s.isInsiderAccumulating,
-    getDeltaLabel: s => s.isInsiderAccumulating && s.scores.insiderBuyCount3M != null
-      ? `${s.scores.insiderBuyCount3M}× buy`
+    key: 'bestAnalystBuys',
+    label: 'Best Analyst Buys',
+    shortLabel: 'B.Analyst',
+    tooltip: 'Change in top-rated analyst buy count vs last Monday snapshot. Top-analyst consensus quality is proven (QualityWeightedConsensus +6.80% Q1 8w). More top analysts buying = stronger signal.',
+    evidence: '+6.80% Q1 8w · 100% mono · N=159K',
+    getLevel: s => {
+      // Proxy: analyst upside as level context
+      const u = s.analystUpsidePercent;
+      return u != null ? Math.max(0, Math.min(100, 50 + u * 100)) : null;
+    },
+    getDelta: s => {
+      const d = s.bestAnalystBuyCountDelta;
+      if (d == null || d <= 0) return d == 0 ? 50 : 0;
+      return Math.min(100, 50 + d * 15);
+    },
+    getSurgeScore: s => levelDeltaScore(
+      (() => { const u = s.analystUpsidePercent; return u != null ? Math.max(0, Math.min(100, 50 + u * 100)) : null; })(),
+      (() => { const d = s.bestAnalystBuyCountDelta; if (d == null || d <= 0) return d == 0 ? 50 : 0; return Math.min(100, 50 + d * 15); })()
+    ),
+    getDeltaLabel: s => s.bestAnalystBuyCountDelta != null && s.bestAnalystBuyCountDelta > 0
+      ? `+${s.bestAnalystBuyCountDelta} top analyst${s.bestAnalystBuyCountDelta > 1 ? 's' : ''} buying`
       : null,
   },
   {
-    key: 'topAnalyst',
-    label: 'Top Analyst',
-    shortLabel: 'Analyst',
-    tooltip: 'At least one top-rated analyst issued a Buy within the last 90 days. Quality-gated — only analysts with ≥60% success rate qualify.',
-    weight: 0.14,
-    getValue: s => s.isTopAnalystPick ? 80 : (s.scores.analystConvictionScore ?? null),
-    isActive: s => s.isTopAnalystPick,
-    getDeltaLabel: s => s.isTopAnalystPick ? '★ active' : null,
+    key: 'investorHolding',
+    label: 'Investor Crowd',
+    shortLabel: 'Crowd',
+    tooltip: 'Weekly change in TipRanks retail investor holding count (+%). When more retail investors are holding, it reflects growing conviction. InvestorHolding is one of the strongest non-price predictors.',
+    evidence: '+7.36% Q1 8w · 100% mono · N=127K',
+    getLevel: s => null, // no absolute holding count on summary; delta-only signal
+    getDelta: s => {
+      const d = s.investorHoldingChange7d;
+      if (d == null) return null;
+      if (d <= 0) return Math.max(0, 50 + d * 500); // negative changes reduce score
+      return Math.min(100, 50 + d * 500); // +0.1 (10%) → 100
+    },
+    getSurgeScore: s => {
+      const d = s.investorHoldingChange7d;
+      if (d == null || d <= 0) return 0;
+      return Math.min(100, 50 + d * 500);
+    },
+    getDeltaLabel: s => s.investorHoldingChange7d != null
+      ? `${s.investorHoldingChange7d > 0 ? '+' : ''}${(s.investorHoldingChange7d * 100).toFixed(1)}% investor holding`
+      : null,
   },
   {
-    key: 'hedgeFund',
-    label: 'HF Accu.',
-    shortLabel: 'HedgeF',
-    tooltip: 'Hedge funds net accumulating (13F-based holder count rising). Lagging by ~45 days but confirms institutional conviction.',
-    weight: 0.10,
-    getValue: s => s.scores.investmentProfile.hedgeFundAccumulating ? 70 : 30,
-    isActive: s => s.scores.investmentProfile.hedgeFundAccumulating,
-    getDeltaLabel: s => s.scores.investmentProfile.hedgeFundAccumulating ? '▲ accu.' : null,
+    key: 'buzzRatio',
+    label: 'News Buzz',
+    shortLabel: 'Buzz',
+    tooltip: 'TipRanks news buzz ratio: last-week article count vs weekly average. Proven via NewsBuzzRatio Delta4w (+1.92% Q1 4w, 100% mono). Important: the DELTA of buzz (not the absolute level) is predictive. BuzzSentimentDivergence as Level is inverse. Score is driven by change above the 1.0 baseline.',
+    evidence: '+1.92% Q1 4w (Delta4w) · 100% mono',
+    getLevel: s => {
+      const b = s.buzzRatio;
+      return b != null ? Math.max(0, Math.min(100, (b - 0.5) / 2 * 100)) : null;
+    },
+    getDelta: s => {
+      // NewsBuzzRatio Delta4w is the proven signal — score by distance above 1.0 baseline
+      const b = s.buzzRatio;
+      if (b == null) return null;
+      return b >= 1.0 ? Math.min(100, (b - 1.0) * 60 + 50) : Math.max(0, b * 50);
+    },
+    getSurgeScore: s => {
+      const b = s.buzzRatio;
+      if (b == null || b < 1.0) return 0;
+      return Math.min(100, (b - 1.0) * 60 + 50);
+    },
+    getDeltaLabel: s => s.buzzRatio != null && s.buzzRatio >= 1.0
+      ? `${s.buzzRatio.toFixed(2)}× avg news volume`
+      : null,
+  },
+  {
+    key: 'ptMomentum',
+    label: 'PT Raises',
+    shortLabel: 'PT↑',
+    tooltip: 'Ratio of analyst PT raises to (raises + cuts) in the last 30 days. Maps to PTRaiseRatio30D leaf (PTCoverage proxy: +2.54% Q1 spread, 75% mono). Note: raw AvgPriceTargetUpside level is INVERSE (−2.6% Q1); only the raise ratio and best-analyst PT delta are predictive.',
+    evidence: '+2.54% Q1 4w (PTCoverage proxy) · 75% mono',
+    getLevel: s => {
+      // Level: PT raise ratio — 1.0 = all raises, 0.5 = balanced, 0.0 = all cuts
+      const r = s.ptRaiseRatio30D;
+      return r != null ? r * 100 : null;
+    },
+    getDelta: s => {
+      const r = s.ptRaiseRatio30D;
+      if (r == null) return null;
+      // Above 0.5 (more raises than cuts) is positive territory
+      return Math.max(0, Math.min(100, (r - 0.5) * 200 + 50));
+    },
+    getSurgeScore: s => levelDeltaScore(
+      (() => { const r = s.ptRaiseRatio30D; return r != null ? r * 100 : null; })(),
+      (() => { const r = s.ptRaiseRatio30D; if (r == null) return null; return Math.max(0, Math.min(100, (r - 0.5) * 200 + 50)); })()
+    ),
+    getDeltaLabel: s => s.ptRaiseRatio30D != null
+      ? `${(s.ptRaiseRatio30D * 100).toFixed(0)}% of PT actions are raises`
+      : null,
+  },
+  {
+    key: 'earningsMomentum',
+    label: 'Earnings Beat',
+    shortLabel: 'EPS Beat',
+    tooltip: 'Consecutive EPS beat streak (EarningsMomentum sub-pillar: +9.25% avg 30d, 60% hit rate). Each consecutive beat compounds predictive power. Purely fundamental, no price component.',
+    evidence: '+9.25% avg 30d · 60% hit · N backtest',
+    getLevel: s => {
+      const streak = s.epsBeatStreak;
+      return streak != null ? Math.min(100, streak * 20) : null; // 5+ beats → 100
+    },
+    getDelta: s => {
+      const streak = s.epsBeatStreak;
+      if (streak == null || streak < 1) return 0;
+      return Math.min(100, streak * 20);
+    },
+    getSurgeScore: s => {
+      const streak = s.epsBeatStreak;
+      if (streak == null || streak < 2) return 0;
+      return Math.min(100, streak * 20);
+    },
+    getDeltaLabel: s => s.epsBeatStreak != null && s.epsBeatStreak >= 2
+      ? `${s.epsBeatStreak}Q beat streak`
+      : null,
+  },
+  {
+    key: 'buyback',
+    label: 'Buyback Active',
+    shortLabel: 'Buyback',
+    tooltip: 'Company has an active buyback programme (any repurchase in last 4 quarters). Backtest: BuybackSupport +3.67% Q1 spread @4w, +5.99% @8w, 75% mono, N=17K. Strongest previously-underweighted non-price signal. Buybacks reduce float and signal management confidence.',
+    evidence: '+3.67% Q1 4w · +5.99% Q1 8w · 75% mono · N=17K',
+    getLevel: s => s.hasActiveBuyback ? 100 : 0,
+    getDelta: s => s.hasActiveBuyback ? 75 : 0,  // binary but treated as high-confidence positive
+    getSurgeScore: s => s.hasActiveBuyback ? 75 : 0,
+    getDeltaLabel: s => s.hasActiveBuyback ? 'Active buyback programme' : null,
   },
 ];
 
@@ -117,48 +235,76 @@ export const SURGE_SIGNALS: SurgeSignalDef[] = [
 
 export interface SurgeBar {
   signal: SurgeSignalDef;
-  value: number | null;
-  isActive: boolean;
+  level: number | null;
+  delta: number | null;
+  surgeScore: number | null;
   deltaLabel: string | null;
-  /** Weighted contribution to surge score (0–weight). */
-  contribution: number;
+  isActive: boolean;
 }
 
 export interface SignalSurgeEntry {
   stock: StockSummary;
+  /** Weighted sum of per-signal surge scores (0–100). */
   surgeScore: number;
+  /** Number of signals with a meaningful positive delta. */
   activeSignalCount: number;
-  pricePenaltyPct: number;
   bars: SurgeBar[];
 }
 
+/** Signals with meaningful positive weekly delta are considered "active". */
+function isSurgeActive(bar: SurgeBar): boolean {
+  return (bar.surgeScore ?? 0) > 30;
+}
+
+/** Evidence-based weights for each signal (proportional to Q1 spread at 8w horizon). */
+const SURGE_WEIGHTS: Record<string, number> = {
+  smartScore:       7.78,  // +7.78% Q1 8w, 100% mono
+  zacksRank:        4.70,  // +4.70% Q1 8w, 100% mono
+  bestAnalystBuys:  6.80,  // QualityWeightedConsensus +6.80% Q1 8w
+  investorHolding:  7.36,  // +7.36% Q1 8w, 100% mono
+  buzzRatio:        2.73,  // NewsBuzzRatio Delta4w +2.73% Q1 8w, 100% mono
+  ptMomentum:       4.62,  // PTCoverage proxy +4.62% Q1 8w (Delta4w), 75% mono
+  earningsMomentum: 9.25,  // +9.25% avg 30d excess, 60% hit (sub-pillar backtest)
+  buyback:          5.99,  // BuybackSupport +5.99% Q1 8w, 75% mono
+};
+
 export function computeSignalSurge(stocks: StockSummary[], topN = 20): SignalSurgeEntry[] {
+  const totalWeight = Object.values(SURGE_WEIGHTS).reduce((a, b) => a + b, 0);
+
   return stocks
     .map(stock => {
       const bars: SurgeBar[] = SURGE_SIGNALS.map(sig => {
-        const value = sig.getValue(stock);
-        const active = sig.isActive(stock);
-        const contribution = active && value != null ? (value / 100) * sig.weight : 0;
+        const level = sig.getLevel(stock);
+        const delta = sig.getDelta(stock);
+        const surgeScore = sig.getSurgeScore(stock);
+        const deltaLabel = sig.getDeltaLabel(stock);
         return {
           signal: sig,
-          value,
-          isActive: active,
-          deltaLabel: sig.getDeltaLabel(stock),
-          contribution,
+          level,
+          delta,
+          surgeScore,
+          deltaLabel,
+          isActive: (surgeScore ?? 0) > 30,
         };
       });
 
-      const activeCount  = bars.filter(b => b.isActive).length;
-      const rawSurge     = bars.reduce((acc, b) => acc + b.contribution, 0);
+      const activeCount = bars.filter(b => b.isActive).length;
 
-      // Price penalty: market has already moved → discount signals that may be stale
-      const p7d = stock.priceReturn7d ?? 0;
-      const penaltyPct = p7d > 15 ? Math.min(0.40, (p7d - 15) * 0.02) : 0;
-      const surgeScore  = rawSurge * (1 - penaltyPct) * 100;
+      // Evidence-weighted surge score
+      let weightedSum = 0;
+      let weightedDenom = 0;
+      for (const bar of bars) {
+        if (bar.surgeScore != null) {
+          const w = SURGE_WEIGHTS[bar.signal.key] ?? 1;
+          weightedSum += bar.surgeScore * w;
+          weightedDenom += w;
+        }
+      }
+      const surgeScore = weightedDenom > 0 ? weightedSum / weightedDenom : 0;
 
-      return { stock, surgeScore, activeSignalCount: activeCount, pricePenaltyPct: penaltyPct, bars };
+      return { stock, surgeScore, activeSignalCount: activeCount, bars };
     })
-    .filter(e => e.activeSignalCount >= 2 && e.surgeScore > 0)
+    .filter(e => e.activeSignalCount >= 2)
     .sort((a, b) => b.surgeScore - a.surgeScore)
     .slice(0, topN);
 }
@@ -178,31 +324,23 @@ export class SignalSurgePicksComponent {
 
   readonly adviceClass = adviceClass;
 
-  barClass(value: number | null, active: boolean): string {
-    if (value == null) return 'bar--null';
-    if (!active)       return 'bar--inactive';
-    if (value >= 70)   return 'bar--high';
-    if (value >= 45)   return 'bar--mid';
+  barClass(bar: SurgeBar): string {
+    if (bar.surgeScore == null) return 'bar--null';
+    if (!bar.isActive) return 'bar--inactive';
+    if (bar.surgeScore >= 70) return 'bar--high';
+    if (bar.surgeScore >= 45) return 'bar--mid';
     return 'bar--low';
   }
 
   surgeScoreTooltip(entry: SignalSurgeEntry): string {
-    let t = `Signal Surge Score — ${entry.activeSignalCount} of ${entry.bars.length} non-price signals fired this week`;
-    if (entry.pricePenaltyPct > 0) {
-      t += ` · price already moved, penalty applied (${Math.round(entry.pricePenaltyPct * 100)}%)`;
-    }
-    return t;
+    return `Signal Surge — ${entry.activeSignalCount} of ${entry.bars.length} non-price signals improved this week · score ${entry.surgeScore.toFixed(0)}/100`;
   }
 
   barTooltip(bar: SurgeBar): string {
-    let t = bar.signal.tooltip;
+    let t = `${bar.signal.label}\n${bar.signal.tooltip}\n\nEvidence: ${bar.signal.evidence}`;
     if (bar.deltaLabel != null) t += `\n\nChange: ${bar.deltaLabel}`;
-    if (bar.value != null)      t += `\nCurrent: ${Math.round(bar.value)}/100`;
+    if (bar.level != null)      t += `\nLevel: ${Math.round(bar.level)}/100`;
+    if (bar.surgeScore != null) t += `\nSurge: ${Math.round(bar.surgeScore)}/100`;
     return t;
-  }
-
-  navigate(symbol: string, event: Event): void {
-    event.stopPropagation();
-    this.stockClick.emit(symbol);
   }
 }

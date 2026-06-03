@@ -337,6 +337,8 @@ export interface StockDetail {
   finraDataDate: string | null;
   edgarDataDate: string | null;
   finvizDataDate: string | null;
+  /** ISO-8601 UTC datetime of the most recent provider sync. More accurate than date-only fields for freshness. */
+  dataSyncedAt: string | null;
   buyAdvice: string;
   isTopAnalystPick: boolean;
   investmentProfile: InvestmentProfile;

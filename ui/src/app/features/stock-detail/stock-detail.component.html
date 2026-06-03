@@ -315,6 +315,21 @@
             {{ dataAgeHours()! <= 24 ? 'Fresh' : dataAgeHours()! <= 72 ? (dataAgeHours()! | number:'1.0-0') + 'h ago' : (dataAgeHours()! / 24 | number:'1.0-0') + 'd ago' }}
           </span>
         }
+        @if (dataAgeHours() != null && dataAgeHours()! > 24) {
+          <button mat-stroked-button
+                  class="renew-btn"
+                  [disabled]="isRenewing()"
+                  (click)="renewData()"
+                  matTooltip="Re-sync Zacks, TipRanks and prices for this stock"
+                  matTooltipPosition="above">
+            @if (isRenewing()) {
+              <mat-progress-spinner diameter="14" mode="indeterminate" />
+            } @else {
+              <mat-icon>refresh</mat-icon>
+            }
+            {{ isRenewing() ? 'Renewing…' : 'Renew' }}
+          </button>
+        }
       </div>
     </div>
   </mat-card>

@@ -632,10 +632,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             "Hedge fund holder count (how many funds own it) and net accumulation (are funds adding or leaving) are the valid signals here. " +
             "SharesChange is zeroed — 13F filings lag 45 days, the market has already moved. " +
             "BuybackSupport: binary, +4.94% delta spread @12w — management buying back = confidence + reduced float.", 4, [
-            ("HedgeFundHolderCount", holderCount, 0.45),
-            ("HedgeFundNetAccumulation", holdersChange, 0.30),
+            // Weights revised 2026-06-02:
+            // BuybackSupport: +3.67% Q1 spread @4w (Level AND Delta4w), 75% mono, N=17K. Better than ZacksRank.
+            // Raised 0.15→0.25. HolderCount 0.45→0.40, NetAccumulation 0.30→0.25.
+            ("HedgeFundHolderCount", holderCount, 0.40),
+            ("HedgeFundNetAccumulation", holdersChange, 0.25),
             ("HedgeFundSharesChange", sharesChange, 0.00),
-            ("BuybackSupport", buybackSupport, 0.15),
+            ("BuybackSupport", buybackSupport, 0.25),
         ]);
     }
 
@@ -899,21 +902,26 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var breakoutReadiness = ComputeBreakoutReadiness(data);
         var preEarningsVolume = ComputePreEarningsVolumeAnomaly(data);
 
+        // Sub-pillar weights revised 2026-06-02 (backtest evidence):
+        //   VolumeAccumulation: −1.02% avg 14d excess (negative!) → 0.02 (near-zero, only for tracking).
+        //   ScoreMomentum: SmartScore/ZacksRank deltas are clean +1.8% each → raised 0.05→0.07.
+        //   SentimentMomentum: BuzzDelta proven clean +1.9% Q1 4w → raised 0.03→0.05.
+        //   InstitutionalMomentum: 100% tie rate, +1.88% → lowered 0.05→0.04.
         return AggregateSubpillars("SignalMomentum", "Signal Momentum", "Rate of change across all signals: are analysts, insiders, and the market getting more or less bullish?", 2, [
             (consensusMomentum, 0.09),
             (ptMomentum, 0.17),
-            (scoreMomentum, 0.05),
+            (scoreMomentum, 0.07),
             (insiderMomentum, 0.05),
-            (institutionalMomentum, 0.05),
+            (institutionalMomentum, 0.04),
             (optionsMomentum, 0.03),
-            (sentimentMomentum, 0.03),
+            (sentimentMomentum, 0.05),
             (shortMomentum, 0.05),
             (priceMomentum, 0.12),
             (earningsMomentum, 0.15),
             (valuationMomentum, 0.04),
-            (volumeAccumulation, 0.06),
+            (volumeAccumulation, 0.02),
             (breakoutReadiness, 0.07),
-            (preEarningsVolume, 0.04),
+            (preEarningsVolume, 0.05),
         ]);
     }
 
@@ -944,11 +952,41 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         int downgrades = recent90.Count(a => a.Action?.Contains("Downgrade", StringComparison.OrdinalIgnoreCase) == true);
         double? upgradeRatio = upgrades + downgrades > 0 ? (double)upgrades / (upgrades + downgrades) : null;
 
+        // ── Weekly buy-count delta leaves (latest vs immediate prior snapshot) ──
+        // Weighted 0; pending dedicated backtest. Evidence: PTCoverage +2.55% Q1 spread.
+        var trHistory = data.TipRanksRatingHistory;
+        double? allBuyCountWeeklyDelta = null;
+        double? bestBuyCountWeeklyDelta = null;
+        if (trHistory.Count >= 2)
+        {
+            var trLatest = trHistory[0];
+            var trPrior = trHistory[1];
+            if (trLatest.AnalystBuyCount.HasValue && trPrior.AnalystBuyCount.HasValue)
+            {
+                var delta = trLatest.AnalystBuyCount.Value - trPrior.AnalystBuyCount.Value;
+                var totalAnalysts = Math.Max(1, trLatest.AnalystBuyCount.Value + (trLatest.AnalystHoldCount ?? 0) + (trLatest.AnalystSellCount ?? 0));
+                // Coverage multiplier: a 1/1 buy is far less convincing than 9/10 buys.
+                // Below 5 analysts: step-down penalty per analyst missing.
+                var coverageMultiplier = CoverageMultiplier(totalAnalysts, threshold: 5);
+                allBuyCountWeeklyDelta = Sigmoid((double)delta / totalAnalysts, 0, 5) * coverageMultiplier;
+            }
+            if (trLatest.BestAnalystBuyCount.HasValue && trPrior.BestAnalystBuyCount.HasValue)
+            {
+                var delta = trLatest.BestAnalystBuyCount.Value - trPrior.BestAnalystBuyCount.Value;
+                var totalBest = Math.Max(1, trLatest.BestAnalystBuyCount.Value + (trLatest.BestAnalystHoldCount ?? 0) + (trLatest.BestAnalystSellCount ?? 0));
+                // Best analysts: threshold lower (3) as top analysts are fewer by nature.
+                var coverageMultiplier = CoverageMultiplier(totalBest, threshold: 3);
+                bestBuyCountWeeklyDelta = Sigmoid((double)delta / totalBest, 0, 5) * coverageMultiplier;
+            }
+        }
+
         return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in buy/sell analyst ratios, sell count decline, and recent upgrade-to-downgrade ratio.", 0, [
             ("AllBuyTrend", allBuyTrend, 0.20),
             ("TopBuyTrend", topBuyTrend, 0.20),
             ("SellDeclineTrend", sellDecline, 0.35),
             ("UpgradeRatio90D", upgradeRatio, 0.25),
+            ("AllBuyCountWeeklyDelta", allBuyCountWeeklyDelta, 0.00),
+            ("BestBuyCountWeeklyDelta", bestBuyCountWeeklyDelta, 0.00),
         ]);
     }
 
@@ -994,11 +1032,17 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         int cuts = recentRatings.Count(a => a.PriceTarget < a.PreviousPriceTarget);
         double? raiseRatio = raises + cuts > 0 ? (double)raises / (raises + cuts) : null;
 
-        return BuildSubpillar("PriceTargetMomentum", "Price Target Momentum", "Change in consensus and best-analyst price targets, upside improvement, and PT raise ratio.", 1, [
+        // Weights revised 2026-06-02:
+        //   UpsideImprovement: AvgPriceTargetUpside Level is INVERSE (-2.6% Q1 spread). The *delta* of upside
+        //   is marginally positive (+1.8%). Lowered 0.35→0.20 to prevent contamination.
+        //   PTRaiseRatio30D: captures the proportion of recent PT actions that are raises — maps to PTCoverage
+        //   (+2.54% Q1 spread, 75% mono). Raised 0.30→0.40 as the leading leaf.
+        //   BestPTDelta: best-analyst PT change, clean directional signal. Raised 0.25→0.30.
+        return BuildSubpillar("PriceTargetMomentum", "Price Target Momentum", "Change in consensus and best-analyst price targets, PT raise ratio (leading — PTCoverage proxy), and upside improvement (supporting).", 1, [
             ("PTDelta", ptDelta, 0.10),
-            ("BestPTDelta", bestPtDelta, 0.25),
-            ("UpsideImprovement", upsideDelta, 0.35),
-            ("PTRaiseRatio30D", raiseRatio, 0.30),
+            ("BestPTDelta", bestPtDelta, 0.30),
+            ("UpsideImprovement", upsideDelta, 0.20),
+            ("PTRaiseRatio30D", raiseRatio, 0.40),
         ]);
     }
 
@@ -1011,6 +1055,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         var latest = trHistory[0];
         var prior = trHistory[^1];
+        var immediatePrior = trHistory[1]; // one snapshot back — week-over-week baseline
 
         double? smartDelta = latest.SmartScore.HasValue && prior.SmartScore.HasValue
             ? Sigmoid((latest.SmartScore.Value - prior.SmartScore.Value) / 9.0, 0, 10) : null;
@@ -1030,11 +1075,52 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? techDelta = latest.TechnicalScore.HasValue && prior.TechnicalScore.HasValue
             ? Sigmoid((latest.TechnicalScore.Value - prior.TechnicalScore.Value) / 10.0, 0, 5) : null;
 
+        // ── Weekly delta leaves (latest vs immediate prior — Monday-over-Monday baseline) ──
+        // Weighted 0 for now; pending dedicated backtest run.
+        // Evidence basis: SmartScore +7.78% Q1 8w spread, ZacksRank +4.70% Q1 8w spread.
+        //
+        // Formula: delta × level bonus so a 7→9 lift scores better than 8→9.
+        // Peak-discount: if the score was recently higher (e.g. 10→7→9), the +2 delta is partially a
+        // recovery, not a breakout. Discount proportionally to how far below the window peak we still are.
+        // A score at its all-time-window high gets multiplier 1.0; 20% below peak → multiplier ~0.8.
+        double? smartWeeklyDelta = null;
+        if (latest.SmartScore.HasValue && immediatePrior.SmartScore.HasValue)
+        {
+            var delta = latest.SmartScore.Value - immediatePrior.SmartScore.Value;
+            var levelBonus = latest.SmartScore.Value / 9.0;
+            var windowPeak = trHistory.Where(t => t.SmartScore.HasValue).Max(t => t.SmartScore!.Value);
+            // Recovery discount: 0 when fully recovered to peak, up to 0.5 when 5+ points below peak
+            var recoveryDiscount = windowPeak > 0 ? Math.Min(0.5, (windowPeak - latest.SmartScore.Value) / (double)windowPeak) : 0;
+            var peakMultiplier = 1.0 - recoveryDiscount;
+            smartWeeklyDelta = delta > 0
+                ? Sigmoid(delta * levelBonus / 9.0, 0, 3) * peakMultiplier
+                : Sigmoid(delta / 9.0, 0, 5);
+        }
+
+        double? zacksWeeklyDelta = null;
+        if (zHistory.Count >= 2 && zHistory[0].ZacksRank.HasValue && zHistory[1].ZacksRank.HasValue)
+        {
+            var delta = zHistory[1].ZacksRank!.Value - zHistory[0].ZacksRank!.Value; // positive = improved (lower rank)
+            var levelBonus = (6 - zHistory[0].ZacksRank!.Value) / 4.0;
+            // Zacks: lower = better; worst recent rank = peak of improvement potential
+            var windowBestRank = zHistory.Where(z => z.ZacksRank.HasValue).Min(z => z.ZacksRank!.Value);
+            // Discount if we're not yet back at the best recent rank
+            var recoveryDiscount = windowBestRank < zHistory[0].ZacksRank!.Value
+                ? Math.Min(0.5, (zHistory[0].ZacksRank!.Value - windowBestRank) / 4.0)
+                : 0.0;
+            var peakMultiplier = 1.0 - recoveryDiscount;
+            zacksWeeklyDelta = delta > 0
+                ? Sigmoid(delta * levelBonus / 4.0, 0, 3) * peakMultiplier
+                : Sigmoid(delta / 4.0, 0, 5);
+        }
+
         return BuildSubpillar("ScoreMomentum", "Score Momentum", "Delta in SmartScore, AI score, Zacks Rank, and technical score vs prior snapshot.", 2, [
             ("SmartScoreDelta", smartDelta, 0.00),
             ("AiScoreDelta", aiDelta, 0.65),
             ("ZacksRankDelta", zacksDelta, 0.00),
             ("TechnicalScoreDelta", techDelta, 0.35),
+            ("SmartScoreWeeklyDelta", smartWeeklyDelta, 0.00),
+            ("ZacksRankWeeklyDelta", zacksWeeklyDelta, 0.00),
         ]);
     }
 
@@ -1061,6 +1147,14 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             ("BuyCountAcceleration", buyAccel, 0.35),
             ("SellDeceleration", sellDecel, 0.30),
             ("DollarFlowTrend", flowTrend, 0.35),
+            // ── TipRanks snapshot buy ratio leaf (weighted 0 — pending backtest) ──────
+            // Source: TipRanksRating.InsiderBuyCount3M / InsiderSellCount3M — the aggregated 3M
+            // counts TipRanks computes on their end. Distinct from:
+            //   • NetBuySellRatio3M  (CurrentSignal/InsiderPosition) — from TipRanksInsiderMonthlySummary rows
+            //   • InsiderConsensus90D (CurrentSignal/InsiderPosition) — distinct insiders from TipRanksInsiderTransaction
+            // Same underlying concept but different source/granularity; worth testing independently.
+            // Note: aggregate insider consensus tested inverse in leaf quintile analysis (−1.45% / −3.46%).
+            ("TrSnapshotBuyRatio", ComputeInsiderNetBuyRatioLeaf(data), 0.00),
         ]);
     }
 
@@ -1135,10 +1229,17 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? investorDelta = latest.InvestorChange7Days.HasValue
             ? Sigmoid(latest.InvestorChange7Days.Value, 0, 2) : null;
 
-        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment (14D velocity), buzz ratio, and retail investor flow vs prior snapshot.", 6, [
+        // ── Buzz ratio absolute level leaf (weighted 0 — pending backtest) ──────────
+        // Distinct from BuzzDelta (which is snapshot-to-snapshot change): this captures sustained
+        // above-average coverage regardless of direction of change. MediaBullishRatio +3.10% Q1 4w.
+        double? buzzLevel = latest.NewsBuzzRatio.HasValue
+            ? Sigmoid(latest.NewsBuzzRatio.Value - 1.0, 0, 2) : null;
+
+        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment (14D velocity), buzz ratio delta, buzz absolute level, and retail investor flow.", 6, [
             ("SentimentVelocity14D", newsSentDelta, 0.30),
             ("BuzzDelta", buzzDelta, 0.30),
             ("InvestorFlowDelta", investorDelta, 0.40),
+            ("BuzzRatioLevel", buzzLevel, 0.00),
         ]);
     }
 
@@ -1381,14 +1482,22 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             }
         }
 
+        // Weights revised 2026-06-02 (quintile analysis):
+        //   ConsolidationSqueeze: +0.006 spread @4w (near zero), -0.017 Delta4w @4w (negative). Only
+        //   meaningful at 12w (+0.026). Zeroed for Signal Surge (2–4w target). 0.22→0.00.
+        //   RelativeStrengthBreakout: 1.59–2.31× fingerprint lift, ALL scenarios, both lookbacks.
+        //   Strongest signal in this subpillar. Raised 0.12→0.40.
+        //   HigherLowsPattern: 1.40–1.84× fingerprint lift in ALL large-N daily scenarios.
+        //   Raised 0.15→0.35. ObvRising: 1.15–1.36× consistent. Raised 0.13→0.25.
         return BuildSubpillar("BreakoutReadiness", "Breakout Readiness",
-            "Coiled spring setup: volatility contracting (ATR squeeze), sequential higher lows (1.4–1.84× fingerprint lift — strongest structural pre-breakout signal), OBV accumulation, and sector outperformance (2.0–2.3× lift — most consistent signal in the dataset). NearBreakoutLevel and VolumeSurge are zeroed: being near the 20d high means the stock is already extended, and volume surges during the breakout, not before it.", 12, [
-            ("ConsolidationSqueeze", squeezeScore, 0.22),
+            "Sequential higher lows (1.4–1.84× fingerprint lift), OBV accumulation (1.15–1.36×), and sector RS outperformance (2.0–2.3× lift — most consistent signal). " +
+            "ConsolidationSqueeze zeroed: only signals at 12w horizon, not the 2–4w Signal Surge target. NearBreakoutLevel and VolumeSurge zeroed: extended stocks and volume surges are concurrent with breakouts, not predictive of them.", 12, [
+            ("ConsolidationSqueeze", squeezeScore, 0.00),
             ("NearBreakoutLevel", nearHighScore, 0.00),
             ("VolumeSurge3v20", volumeSurge, 0.00),
-            ("HigherLowsPattern", higherLows, 0.15),
-            ("ObvRising", obvRising, 0.13),
-            ("RelativeStrengthBreakout", rsBreakout, 0.12),
+            ("HigherLowsPattern", higherLows, 0.35),
+            ("ObvRising", obvRising, 0.25),
+            ("RelativeStrengthBreakout", rsBreakout, 0.40),
         ]);
     }
 
@@ -2337,6 +2446,42 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     {
         var nonNull = values.Where(v => v.HasValue).Select(v => v!.Value).ToList();
         return nonNull.Count >= 2 ? CalculationUtilities.OlsSlope(nonNull) : null;
+    }
+
+    /// <summary>
+    /// Returns a multiplier (0–1) that discounts signals when analyst or insider coverage is thin.
+    /// At or above <paramref name="threshold"/> → 1.0 (full weight).
+    /// Each step below threshold applies a progressive penalty.
+    /// Minimum returned value is 0.1 to preserve signal direction.
+    /// </summary>
+    private static double CoverageMultiplier(int count, int threshold)
+    {
+        if (count >= threshold) return 1.0;
+        var gap = threshold - count;
+        var discount = gap switch
+        {
+            1 => 0.05,
+            2 => 0.15,
+            3 => 0.30,
+            4 => 0.50,
+            _ => 0.75,
+        };
+        return Math.Max(0.1, 1.0 - discount);
+    }
+
+    /// <summary>
+    /// Continuous insider net buy ratio: buys / (buys + sells) from the latest TipRanks snapshot.
+    /// Maps to 0–1 score via linear curve centred at 0.5 (balanced). 1.0 = all buys.
+    /// </summary>
+    private static double? ComputeInsiderNetBuyRatioLeaf(StockAnalysisData data)
+    {
+        var tr = data.LatestTipRanks;
+        if (tr is null) return null;
+        var buys = tr.InsiderBuyCount3M ?? 0;
+        var sells = tr.InsiderSellCount3M ?? 0;
+        var total = buys + sells;
+        if (total == 0) return null;
+        return LinearCurve((double)buys / total, 0, 1);
     }
 
     /// <summary>
