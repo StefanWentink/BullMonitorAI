@@ -19,12 +19,22 @@ internal static class SyncEndpointHelper
     {
         // Pre-register as running so the first progress poll sees an active state
         // and keeps polling while the background task loads its stock list.
-        progressService.Start(progressKey, 0);
+        // Begin() also registers a per-topic CancellationTokenSource for cancel support.
+        var ct = progressService.Begin(progressKey);
 
         _ = Task.Run(async () =>
         {
+            // Link the per-topic token with ApplicationStopping inside the background task
+            // so the CTS is only disposed after the work completes, not when AcceptAsync returns.
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, lifetime.ApplicationStopping);
             await using var scope = scopeFactory.CreateAsyncScope();
-            try { await work(scope.ServiceProvider, lifetime.ApplicationStopping); }
+            try
+            {
+                await work(scope.ServiceProvider, linked.Token);
+                if (!linked.IsCancellationRequested)
+                    progressService.Finish(progressKey, "Completed");
+            }
+            catch (OperationCanceledException) { progressService.Finish(progressKey, "Cancelled"); }
             catch (Exception ex) { progressService.Finish(progressKey, $"Error: {ex.Message}"); }
         });
         return Results.Accepted("/api/sync/progress");

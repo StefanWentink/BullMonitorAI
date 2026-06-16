@@ -548,6 +548,13 @@
 }
 .btn-spinner { display: inline-flex; }
 
+.sync-cancel-btn {
+  flex-shrink: 0;
+  color: #ff5252;
+  opacity: 0.85;
+  &:hover { opacity: 1; }
+}
+
 // ── Recalc button group ───────────────────────────────────────────────────────
 .sync-row--recalc {
   align-items: flex-start;

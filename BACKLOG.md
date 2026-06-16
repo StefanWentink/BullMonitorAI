@@ -349,6 +349,7 @@ Phase D (paid API): F27.7 ❌ blocked
 - [ ] Run AllSignals backtest (370 min) — deferred from last run
 - [ ] Run AllSubPillars backtest (70 min) — deferred from last run
 
+
 **Acceptance criteria**:
 - [x] Trade log from history
 - [x] ≥3 strategies (11 rolling + 168 leaf quintiles)

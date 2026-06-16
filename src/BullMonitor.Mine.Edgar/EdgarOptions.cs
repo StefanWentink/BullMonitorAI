@@ -39,9 +39,10 @@ public sealed class EdgarOptions : IExternalDataProviderOptions
     /// <inheritdoc/>
     /// <remarks>
     /// EDGAR allows up to 10 requests/second from a single IP (= 600/minute).
-    /// Keep conservative to avoid bursting into rate limits during bulk syncs.
+    /// 480/min gives a 20% headroom against the documented limit while running
+    /// at 8× the previous conservative setting of 120/min.
     /// </remarks>
-    public int MaxRequestsPerMinute { get; set; } = 120;
+    public int MaxRequestsPerMinute { get; set; } = 480;
 
     /// <inheritdoc/>
     public int TimeoutSeconds { get; set; } = 60;

@@ -9,11 +9,48 @@ namespace BullMonitor.Services.Stock.Services;
 /// </summary>
 public sealed class SyncProgressService
 {
-    private readonly ConcurrentDictionary<string, SyncProviderState> _state = new();
+    private readonly ConcurrentDictionary<string, SyncProviderState>       _state  = new();
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _tokens = new();
 
-    public void Start(string key, int total) =>
-        _state[key] = new SyncProviderState(IsRunning: true, Completed: 0, Total: total,
+    /// <summary>
+    /// Called by the endpoint layer only. Creates a fresh <see cref="CancellationTokenSource"/>
+    /// for this key and resets progress state. Returns the token the background task should use.
+    /// </summary>
+    public CancellationToken Begin(string key)
+    {
+        // Cancel and dispose any previous run for this key before starting a new one.
+        if (_tokens.TryRemove(key, out var old)) { old.Cancel(); old.Dispose(); }
+
+        var cts = new CancellationTokenSource();
+        _tokens[key] = cts;
+        _state[key]  = new SyncProviderState(IsRunning: true, Completed: 0, Total: 0,
             Message: null, StartedAt: DateTime.UtcNow);
+        return cts.Token;
+    }
+
+    /// <summary>
+    /// Called by import services to record the total item count once it is known.
+    /// Does NOT touch the <see cref="CancellationTokenSource"/>; the background task
+    /// token stays valid.
+    /// </summary>
+    public void Start(string key, int total) =>
+        _state.AddOrUpdate(
+            key,
+            _ => new SyncProviderState(IsRunning: true, Completed: 0, Total: total, Message: null, StartedAt: DateTime.UtcNow),
+            (_, p) => p with { IsRunning = true, Completed = 0, Total = total });
+
+    /// <summary>
+    /// Cancels the running sync for <paramref name="key"/> and marks it as stopped.
+    /// No-op if the key is not currently running.
+    /// </summary>
+    public bool Cancel(string key)
+    {
+        if (!_tokens.TryRemove(key, out var cts)) return false;
+        cts.Cancel();
+        cts.Dispose();
+        Finish(key, "Cancelled");
+        return true;
+    }
 
     public void Tick(string key) =>
         _state.AddOrUpdate(
@@ -29,11 +66,15 @@ public sealed class SyncProgressService
             _ => new SyncProviderState(IsRunning: true, Completed: completed, Total: total, Message: null, StartedAt: DateTime.UtcNow),
             (_, p) => p with { IsRunning = true, Completed = completed, Total = total });
 
-    public void Finish(string key, string message) =>
+    public void Finish(string key, string message)
+    {
+        // Remove the CTS if it hasn't been removed already (e.g. by Cancel).
+        if (_tokens.TryRemove(key, out var cts)) { cts.Cancel(); cts.Dispose(); }
         _state.AddOrUpdate(
             key,
             _ => new SyncProviderState(IsRunning: false, Completed: 0, Total: 0, Message: message, StartedAt: null),
             (_, p) => p with { IsRunning = false, Message = message });
+    }
 
     public IReadOnlyDictionary<string, SyncProviderState> GetAll() =>
         new Dictionary<string, SyncProviderState>(_state);

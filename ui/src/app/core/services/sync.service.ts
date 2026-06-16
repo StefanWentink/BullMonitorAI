@@ -71,4 +71,8 @@ export class SyncService {
   compactAllSnapshots(): Observable<void> {
     return this.http.post<void>(`${this.base}/maintenance/compact-snapshots/all`, null);
   }
+
+  cancelSync(key: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/sync/${key}/cancel`);
+  }
 }

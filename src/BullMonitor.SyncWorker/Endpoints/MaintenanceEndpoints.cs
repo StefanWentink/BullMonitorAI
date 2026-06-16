@@ -21,25 +21,23 @@ internal static class MaintenanceEndpoints
 
     private static IResult CompactPreviousWeekAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
+        SyncProgressService progressService) =>
         SyncEndpointHelper.AcceptAsync(
             async (sp, ct) =>
             {
                 var svc = sp.GetRequiredService<ISnapshotCompactionService>();
                 await svc.CompactPreviousWeek(ct);
             },
-            "compact-snapshots", scopeFactory, progressService, lifetime);
+            "compact-snapshots", scopeFactory, progressService);
 
     private static IResult CompactAllSnapshotsAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
+        SyncProgressService progressService) =>
         SyncEndpointHelper.AcceptAsync(
             async (sp, ct) =>
             {
                 var svc = sp.GetRequiredService<ISnapshotCompactionService>();
                 await svc.CompactAll(ct);
             },
-            "compact-snapshots-all", scopeFactory, progressService, lifetime);
+            "compact-snapshots-all", scopeFactory, progressService);
 }

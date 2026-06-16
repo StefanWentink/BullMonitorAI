@@ -3,6 +3,7 @@ using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions.Interfaces;
 using BullMonitor.Services.Stock.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace BullMonitor.Services.Stock.Services;
@@ -39,7 +40,7 @@ internal sealed class MacroImportService(
 
         if (toInsert.Count > 0)
         {
-            await indicatorRepository.Insert(toInsert, cancellationToken);
+            await InsertIgnoreDuplicatesAsync(toInsert, cancellationToken);
             logger.LogInformation("Inserted {Count} new macro indicator observation(s)", toInsert.Count);
         }
         else
@@ -84,7 +85,7 @@ internal sealed class MacroImportService(
 
         if (toInsert.Count > 0)
         {
-            await indicatorRepository.Insert(toInsert, cancellationToken);
+            await InsertIgnoreDuplicatesAsync(toInsert, cancellationToken);
             logger.LogInformation("Inserted {Count} historical macro indicator observation(s)", toInsert.Count);
         }
         else
@@ -94,6 +95,61 @@ internal sealed class MacroImportService(
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Inserts a batch of <see cref="MacroIndicator"/> rows, falling back to one-by-one
+    /// inserts when the batch violates <c>IX_MacroIndicator_SeriesId_Date</c>.
+    /// This handles the TOCTOU race that occurs when <see cref="SyncAsync"/> and
+    /// <see cref="SyncHistoryAsync"/> run concurrently, or when a sync is retried after a
+    /// partial failure — both paths check existence before inserting, but a concurrent
+    /// insert can slip in between the check and the write.
+    /// </summary>
+    private async Task InsertIgnoreDuplicatesAsync(
+        List<MacroIndicator> rows,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await indicatorRepository.Insert(rows, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsDuplicateKeyException(ex))
+        {
+            logger.LogWarning(
+                "Batch macro insert hit a duplicate key — falling back to row-by-row insert. "
+                + "This usually means SyncAsync and SyncHistoryAsync ran concurrently. ({Count} rows)",
+                rows.Count);
+
+            var inserted = 0;
+            var skipped  = 0;
+            foreach (var row in rows)
+            {
+                try
+                {
+                    await indicatorRepository.Insert(row, cancellationToken);
+                    inserted++;
+                }
+                catch (DbUpdateException rowEx) when (IsDuplicateKeyException(rowEx))
+                {
+                    skipped++;
+                    logger.LogDebug(
+                        "Skipped duplicate macro indicator {SeriesId} {Date}",
+                        row.SeriesId, row.Date);
+                }
+            }
+
+            logger.LogInformation(
+                "Row-by-row fallback complete: {Inserted} inserted, {Skipped} skipped",
+                inserted, skipped);
+        }
+    }
+
+    private static bool IsDuplicateKeyException(DbUpdateException ex) =>
+        ex.InnerException?.Message.Contains("IX_MacroIndicator_SeriesId_Date",
+            StringComparison.OrdinalIgnoreCase) == true
+        || ex.InnerException?.Message.Contains("duplicate key",
+            StringComparison.OrdinalIgnoreCase) == true
+        || ex.InnerException?.Message.Contains("Cannot insert duplicate key",
+            StringComparison.OrdinalIgnoreCase) == true;
 
     private async Task EnqueueIfNew(
         string seriesId,

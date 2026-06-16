@@ -645,8 +645,7 @@
     </mat-card>
   }
 
-  <!-- ── My Position (only shown when owned) ── -->
-  @if (isOwned()) {
+  <!-- ── My Position ── -->
   <div class="collapsible-section" [class.collapsible-section--alert]="shouldSell()">
     <div class="collapsible-section-header" (click)="togglePanel('position')">
       <div class="panel-header-left">
@@ -848,7 +847,6 @@
   }
     }
   </div>
-  }
 
   <!-- ── Stock Narrative (dual-card layout) ── -->
   <div class="collapsible-section">

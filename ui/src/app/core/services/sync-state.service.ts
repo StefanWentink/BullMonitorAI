@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { interval, Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { SyncService } from './sync.service';
 
 export interface SyncProviderStatus {
   isRunning: boolean;
@@ -14,8 +15,9 @@ export interface SyncProviderStatus {
 
 @Injectable({ providedIn: 'root' })
 export class SyncStateService {
-  private readonly http = inject(HttpClient);
-  private readonly base = environment.apiBase;
+  private readonly http     = inject(HttpClient);
+  private readonly syncSvc  = inject(SyncService);
+  private readonly base     = environment.apiBase;
 
   /** Live map of provider-slug → current status. Shared across all pages. */
   readonly state = signal<Record<string, SyncProviderStatus>>({});
@@ -93,6 +95,16 @@ export class SyncStateService {
   private fetchApiProgress(): void {
     this.http.get<Record<string, SyncProviderStatus>>(`${this.base}/analysis/progress`)
       .subscribe({ next: s => this.state.update(current => ({ ...current, ...s })), error: () => {} });
+  }
+
+  /** Cancel a running sync topic. Optimistically marks it stopped in local state. */
+  cancel(id: string): void {
+    this.state.update(current => {
+      const existing = current[id];
+      if (!existing) return current;
+      return { ...current, [id]: { ...existing, isRunning: false, message: 'Cancelling…' } };
+    });
+    this.syncSvc.cancelSync(id).subscribe({ error: () => {} });
   }
 
   private stopApiPolling(): void {

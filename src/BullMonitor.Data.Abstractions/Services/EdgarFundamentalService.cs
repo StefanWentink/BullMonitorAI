@@ -7,6 +7,9 @@ namespace BullMonitor.Data.Abstractions.Services;
 /// <summary>Projection record for EDGAR deduplication keys.</summary>
 internal record EdgarKeyProjection(string Concept, DateOnly PeriodEnd, string Form);
 
+/// <summary>Projection record for bulk EDGAR deduplication keys (includes StockId).</summary>
+internal record EdgarKeyWithStockProjection(int StockId, string Concept, DateOnly PeriodEnd, string Form);
+
 internal sealed class EdgarFundamentalService(IEntityQuery<EdgarFundamental> query)
     : IEdgarFundamentalQueryService
 {
@@ -36,6 +39,27 @@ internal sealed class EdgarFundamentalService(IEntityQuery<EdgarFundamental> que
         command.AddCondition(e => e.StockId == stockId);
         var tuples = await query.Get(command, cancellationToken);
         return tuples.Select(t => (t.Concept, t.PeriodEnd, t.Form)).ToHashSet();
+    }
+
+    public async Task<Dictionary<int, HashSet<(string Concept, DateOnly PeriodEnd, string Form)>>> GetAllExistingKeysAsync(
+        IReadOnlyList<int> stockIds,
+        CancellationToken cancellationToken)
+    {
+        var command = new QueryCommand<EdgarFundamental, EdgarKeyWithStockProjection>
+        {
+            Projection = e => new EdgarKeyWithStockProjection(e.StockId, e.Concept, e.PeriodEnd, e.Form)
+        };
+        command.AddCondition(e => stockIds.Contains(e.StockId));
+        var rows = await query.Get(command, cancellationToken);
+
+        var result = new Dictionary<int, HashSet<(string Concept, DateOnly PeriodEnd, string Form)>>();
+        foreach (var row in rows)
+        {
+            if (!result.TryGetValue(row.StockId, out var set))
+                result[row.StockId] = set = [];
+            set.Add((row.Concept, row.PeriodEnd, row.Form));
+        }
+        return result;
     }
 
     public async Task<EdgarFundamental?> GetLatestAsync(int stockId, CancellationToken cancellationToken)

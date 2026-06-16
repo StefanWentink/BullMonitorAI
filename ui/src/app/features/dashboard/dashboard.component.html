@@ -995,6 +995,14 @@
                   }
                   {{ status === 'syncing' ? 'Syncing…' : 'Sync' }}
                 </button>
+                @if (status === 'syncing') {
+                  <button mat-icon-button
+                          class="sync-cancel-btn"
+                          matTooltip="Stop this sync"
+                          (click)="cancelSync(item.id)">
+                    <mat-icon>stop_circle</mat-icon>
+                  </button>
+                }
               </div>
               <mat-divider />
             }

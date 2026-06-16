@@ -698,6 +698,10 @@ export class DashboardComponent implements OnInit {
     this.syncStateSvc.trigger(id);
   }
 
+  cancelSync(id: string): void {
+    this.syncStateSvc.cancel(id);
+  }
+
   /** Back-fills 2 years of FRED history then reloads the macro regime. */
   syncMacroHistory(): void {
     if (this.macroHistorySyncing()) return;

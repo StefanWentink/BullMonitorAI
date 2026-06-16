@@ -49,45 +49,55 @@ internal sealed class EdgarFundamentalsImportService(
         var progressKey    = SyncProgressService.KeyFor(Provider.ProviderName);
         var availabilities = await AvailabilityService.GetAllAvailabilities(Provider.ProviderName, cancellationToken);
 
-        // Count how many will be skipped for logging — no separate DB round-trip needed.
-        int freshCount = availabilities.Values.Count(a => a.LastSyncedAt >= minFresh);
+        // Determine which stocks actually need a network call.
+        var stocksToSync = stocks
+            .Where(s =>
+            {
+                var a = availabilities.GetValueOrDefault(s.Id);
+                if (a is null) return true;
+                if (a.LastSyncedAt >= minFresh) return false;
+                if (!a.IsKnown && a.LastUnavailableAt >= DateTime.UtcNow - UnavailableRetryWindow) return false;
+                return true;
+            })
+            .ToList();
+
+        int freshCount = stocks.Count - stocksToSync.Count;
 
         Logger.LogInformation(
-            "EDGAR sync — {Total} stocks, {Synced} already fresh (LastSyncedAt within {Days}d)",
-            stocks.Count, freshCount, FreshnessWindow.Days);
+            "EDGAR sync — {Total} stocks, {Synced} already fresh (skipping), {ToSync} to fetch",
+            stocks.Count, freshCount, stocksToSync.Count);
 
         SyncProgress.Start(progressKey, stocks.Count);
 
-        int imported = 0, skipped = 0, failed = 0, newFacts = 0;
+        // ── Single bulk DB query for all existing keys ────────────────────────
+        // Replaces N individual GetExistingKeysAsync calls (one per stock) with one
+        // query that returns all (StockId, Concept, PeriodEnd, Form) rows at once.
+        var allStockIds = stocksToSync.Select(s => s.Id).ToList();
+        var allExistingKeys = allStockIds.Count > 0
+            ? await FundamentalQuery.GetAllExistingKeysAsync(allStockIds, cancellationToken)
+            : new Dictionary<int, HashSet<(string Concept, DateOnly PeriodEnd, string Form)>>();
 
+        Logger.LogDebug("EDGAR bulk key pre-load: {StockCount} stocks, {KeyCount} existing facts loaded",
+            allStockIds.Count,
+            allExistingKeys.Values.Sum(s => s.Count));
+
+        int imported = 0, skipped = freshCount, failed = 0, newFacts = 0;
+
+        // ── Parallelism: EDGAR allows 600 req/min; 10 concurrent workers keeps us
+        //    well inside that limit while fully saturating network I/O.
         var parallelOptions = new ParallelOptions
         {
-            MaxDegreeOfParallelism = 3,
+            MaxDegreeOfParallelism = 10,
             CancellationToken = cancellationToken,
         };
 
-        await Parallel.ForEachAsync(stocks, parallelOptions, async (stock, ct) =>
+        await Parallel.ForEachAsync(stocksToSync, parallelOptions, async (stock, ct) =>
         {
             ct.ThrowIfCancellationRequested();
             try
             {
                 var availability = availabilities.GetValueOrDefault(stock.Id)
                     ?? new ProviderAvailabilityStatus { StockId = stock.Id, Provider = Provider.ProviderName };
-
-                if (availability.LastSyncedAt >= minFresh)
-                {
-                    Interlocked.Increment(ref skipped);
-                    SyncProgress.Tick(progressKey);
-                    return;
-                }
-
-                if (!availability.IsKnown
-                    && availability.LastUnavailableAt >= DateTime.UtcNow - UnavailableRetryWindow)
-                {
-                    Interlocked.Increment(ref skipped);
-                    SyncProgress.Tick(progressKey);
-                    return;
-                }
 
                 var result = await Provider.GetSnapshot(stock.Symbol, ct);
 
@@ -101,7 +111,8 @@ internal sealed class EdgarFundamentalsImportService(
 
                 await AvailabilityService.SetAvailability(availability, true, ct);
 
-                var existingKeys = await FundamentalQuery.GetExistingKeysAsync(stock.Id, ct);
+                // Use the pre-loaded key set; fall back to empty if this stock had no rows.
+                var existingKeys = allExistingKeys.GetValueOrDefault(stock.Id) ?? [];
                 var newRows = result.Result.ToNewEntities(stock.Id, today, existingKeys);
 
                 if (newRows.Count > 0)

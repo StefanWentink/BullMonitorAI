@@ -18,8 +18,7 @@ internal static class SeedEndpoints
 
     private static IResult SeedBenchmarksAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
+        SyncProgressService progressService) =>
         SyncEndpointHelper.AcceptAsync(
             async (sp, ct) =>
             {
@@ -27,5 +26,5 @@ internal static class SeedEndpoints
                 foreach (var (symbol, _) in BenchmarkSeedData.GetBenchmarks())
                     await priceImport.UpdateLatestBenchmarkPrice(symbol, ct);
             },
-            "benchmark-prices", scopeFactory, progressService, lifetime);
+            "benchmark-prices", scopeFactory, progressService);
 }

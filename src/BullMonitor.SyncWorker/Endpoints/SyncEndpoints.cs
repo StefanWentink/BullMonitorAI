@@ -69,13 +69,16 @@ internal static class SyncEndpoints
 
         group.MapGet("/progress", GetProgressAsync)
             .WithName("GetSyncProgress");
+
+        group.MapDelete("/{key}/cancel", CancelSyncAsync)
+            .WithName("CancelSync")
+            .WithSummary("Cancels a running sync topic by its progress key (e.g. zacks, tipranks, prices).");
     }
 
     private static IResult SyncZacksAllAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncZacksAllCommand(), "zacks", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncZacksAllCommand(), "zacks", scopeFactory, progressService);
 
     private static async Task<IResult> SyncZacksBySymbolAsync(
         string symbol, ISender sender, CancellationToken cancellationToken)
@@ -86,9 +89,8 @@ internal static class SyncEndpoints
 
     private static IResult SyncTipRanksAllAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncTipRanksAllCommand(), "tipranks", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncTipRanksAllCommand(), "tipranks", scopeFactory, progressService);
 
     private static async Task<IResult> SyncTipRanksBySymbolAsync(
         string symbol, ISender sender, CancellationToken cancellationToken)
@@ -99,21 +101,19 @@ internal static class SyncEndpoints
 
     private static IResult SyncPricesAllAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncPricesAllCommand(), "prices", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncPricesAllCommand(), "prices", scopeFactory, progressService);
 
     private static IResult SyncPricesPolygonAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
+        SyncProgressService progressService) =>
         SyncEndpointHelper.AcceptAsync(
             async (sp, ct) =>
             {
                 var svc = sp.GetRequiredService<IPriceImportService>();
                 await svc.BulkFillFromPolygon(ct);
             },
-            "polygon-prices", scopeFactory, progressService, lifetime);
+            "polygon-prices", scopeFactory, progressService);
 
     private static async Task<IResult> SyncPricesBySymbolAsync(
         string symbol, ISender sender, CancellationToken cancellationToken)
@@ -148,15 +148,13 @@ internal static class SyncEndpoints
 
     private static IResult SyncSectorIndustryAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncSectorIndustryAllCommand(), "sector-industry", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncSectorIndustryAllCommand(), "sector-industry", scopeFactory, progressService);
 
     private static IResult SyncEdgarAllAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncEdgarAllCommand(), "edgar", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncEdgarAllCommand(), "edgar", scopeFactory, progressService);
 
     private static async Task<IResult> SyncEdgarBySymbolAsync(
         string symbol, ISender sender, CancellationToken cancellationToken)
@@ -167,9 +165,8 @@ internal static class SyncEndpoints
 
     private static IResult SyncFinvizAllAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncFinvizAllCommand(), "finviz", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncFinvizAllCommand(), "finviz", scopeFactory, progressService);
 
     private static async Task<IResult> SyncFinvizBySymbolAsync(
         string symbol, ISender sender, CancellationToken cancellationToken)
@@ -180,9 +177,8 @@ internal static class SyncEndpoints
 
     private static IResult SyncFinraAsync(
         IServiceScopeFactory scopeFactory,
-        SyncProgressService progressService,
-        IHostApplicationLifetime lifetime) =>
-        SyncEndpointHelper.AcceptCommand(new SyncFinraAllCommand(), "finra", scopeFactory, progressService, lifetime);
+        SyncProgressService progressService) =>
+        SyncEndpointHelper.AcceptCommand(new SyncFinraAllCommand(), "finra", scopeFactory, progressService);
 
     private static async Task<IResult> SyncFinraThresholdAsync(
         ISender sender, CancellationToken cancellationToken)
@@ -193,4 +189,9 @@ internal static class SyncEndpoints
 
     private static IResult GetProgressAsync(SyncProgressService progressService) =>
         Results.Ok(progressService.GetAll());
+
+    private static IResult CancelSyncAsync(string key, SyncProgressService progressService) =>
+        progressService.Cancel(key)
+            ? Results.Accepted($"/api/sync/progress", new { cancelled = true, key })
+            : Results.NotFound(new { cancelled = false, key, reason = "Not running" });
 }

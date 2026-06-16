@@ -148,7 +148,7 @@ export const SURGE_SIGNALS: SurgeSignalDef[] = [
     key: 'buzzRatio',
     label: 'News Buzz',
     shortLabel: 'Buzz',
-    tooltip: 'TipRanks news buzz ratio: last-week article count vs weekly average. Proven via NewsBuzzRatio Delta4w (+1.92% Q1 4w, 100% mono). Important: the DELTA of buzz (not the absolute level) is predictive. BuzzSentimentDivergence as Level is inverse. Score is driven by change above the 1.0 baseline.',
+    tooltip: 'TipRanks news buzz ratio: last-week article count vs weekly average. Proven via NewsBuzzRatio Delta4w (+1.92% Q1 4w, 100% mono). Active when ratio ≥ 0.8× average (sustained coverage). Inactive when data is missing or buzz is very low. Label always shows the ratio value.',
     evidence: '+1.92% Q1 4w (Delta4w) · 100% mono',
     getLevel: s => {
       const b = s.buzzRatio;
@@ -162,10 +162,12 @@ export const SURGE_SIGNALS: SurgeSignalDef[] = [
     },
     getSurgeScore: s => {
       const b = s.buzzRatio;
-      if (b == null || b < 1.0) return 0;
-      return Math.min(100, (b - 1.0) * 60 + 50);
+      // Active (positive signal) when above 0.8× average — mildly elevated is still informative.
+      // Threshold was 1.0 but that only fired on actual spikes; 0.8 catches sustained above-baseline coverage.
+      if (b == null || b < 0.8) return 0;
+      return Math.min(100, (b - 0.8) * 75 + 40);
     },
-    getDeltaLabel: s => s.buzzRatio != null && s.buzzRatio >= 1.0
+    getDeltaLabel: s => s.buzzRatio != null
       ? `${s.buzzRatio.toFixed(2)}× avg news volume`
       : null,
   },

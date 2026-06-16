@@ -81,13 +81,15 @@ const RAW_SIGNALS: Omit<AlphaSignal, 'weight'>[] = [
     key: 'investorHolding',
     label: 'Investor Crowd',
     shortLabel: 'Crowd',
-    tooltip: 'InvestorCrowd subpillar (CurrentSignal) — net retail investor holdings change. Strongest non-price leaf in the subpillar. 12w spread +10.9%, 75% monotonic, N=126K.',
+    tooltip: 'Investor crowd delta: 7-day change in TipRanks retail investor holding count. Strongest non-price leaf in InvestorCrowd sub-pillar. 12w spread +10.9%, 75% monotonic, N=126K.',
     isPriceSignal: false,
     rawSpread: 0.109,
     getValue: s => {
-      // Approximate from overallScore context — InvestorCrowd lives inside CurrentSignal.
-      // Use foundationScore as proxy for non-price fundamentals when direct subpillar unavailable.
-      return s.scores.opportunityScore ?? null;
+      // investorHoldingChange7d is a fraction (e.g. 0.05 = +5% change).
+      // Map to 0-100: 0% change → 50, +5% → 100, -5% → 0. Capped at ±10%.
+      const d = s.investorHoldingChange7d;
+      if (d == null) return null;
+      return Math.max(0, Math.min(100, 50 + d * 1000));
     },
   },
   {
