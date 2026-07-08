@@ -67,7 +67,7 @@ internal sealed class EdgarFundamentalsImportService(
             "EDGAR sync — {Total} stocks, {Synced} already fresh (skipping), {ToSync} to fetch",
             stocks.Count, freshCount, stocksToSync.Count);
 
-        SyncProgress.Start(progressKey, stocks.Count);
+        SyncProgress.Start(progressKey, stocksToSync.Count);
 
         // ── Single bulk DB query for all existing keys ────────────────────────
         // Replaces N individual GetExistingKeysAsync calls (one per stock) with one
@@ -105,7 +105,6 @@ internal sealed class EdgarFundamentalsImportService(
                 {
                     await AvailabilityService.SetAvailability(availability, false, ct);
                     Interlocked.Increment(ref failed);
-                    SyncProgress.Tick(progressKey);
                     return;
                 }
 
