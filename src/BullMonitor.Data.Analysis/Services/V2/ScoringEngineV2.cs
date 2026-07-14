@@ -14,8 +14,8 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 /// Architecture:
 /// <list type="bullet">
 ///   <item><b>Pillar 1 — Foundation</b> (15%): Quarterly fundamentals — earnings, profitability, balance sheet, capital efficiency, shareholder returns</item>
-///   <item><b>Pillar 2 — Current Signal</b> (25%): Point-in-time snapshot — analysts, insiders, sentiment, technicals, valuation</item>
-///   <item><b>Pillar 3 — Signal Momentum</b> (35%): Change over time — deltas, velocity, acceleration, streaks, bursts, reversals</item>
+///   <item><b>Pillar 2 — Current Signal</b> (22%): Point-in-time snapshot — analysts, insiders, sentiment, technicals, valuation</item>
+///   <item><b>Pillar 3 — Signal Momentum</b> (38%): Change over time — deltas, velocity, acceleration, streaks, bursts, reversals</item>
 ///   <item><b>Pillar 4 — Relative Positioning</b> (25%): Context — sector strength, stock vs sector, stock vs market, peer rank</item>
 /// </list>
 /// </para>
@@ -27,16 +27,20 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
 {
     // ── Pillar weights ─────────────────────────────────────────────────────────
-    // Last updated: 2026-05-30 — post June rebalance (see BACKTEST-ANALYSIS.md §9.10)
-    // Foundation      15% — stable long-horizon bedrock, 71w: +3.13% avg 30d
-    // CurrentSignal   25% — reduced from 35%: WEAK pillar (-0.35% median 14d, 47.5% hit rate)
-    // SignalMomentum  40% — raised from 35%: STRONG pillar (+23.63% avg 30d, 80% hit rate)
-    // RelativePos.    20% — raised from 15%: strong alpha (+26.15% avg 30d) despite Lottery grade
+    // Last updated: 2026-07-09 — post July rebalance (see BACKTEST-ANALYSIS.md §9.11)
+    // Foundation      15% — unchanged: long-horizon bedrock, 77w: +2.73% avg 30d
+    // CurrentSignal   22% — reduced from 25%: weaker vs RP in breakout fingerprints
+    //                        (weekly ≥20%: CS 1.39x lift vs RP 1.98x; streak 8/12d: CS 1.27–1.32x vs RP 2.46–2.51x)
+    // SignalMomentum  38% — reduced from 40%: still lead driver but RP closing the gap
+    //                        (weekly ≥20%: SM 1.78x; 12w rolling TopN: +12.29% avg 30d, 70.6% hit rate)
+    // RelativePos.    25% — raised from 20%: strongest breakout pillar across all regimes
+    //                        (streak 8/12d: 2.46–2.51x lift; weekly 20–30%: 1.71–1.98x lift)
+    //                        (12w rolling TopN: +17.88% avg 30d, 70.6% hit rate — highest of all pillars)
 
     private const double FoundationWeight = 0.15;
-    private const double CurrentSignalWeight = 0.25;
-    private const double SignalMomentumWeight = 0.40;
-    private const double RelativePositioningWeight = 0.20;
+    private const double CurrentSignalWeight = 0.22;
+    private const double SignalMomentumWeight = 0.38;
+    private const double RelativePositioningWeight = 0.25;
 
     // ── Main entry point ─────────────────────────────────────────────────────
 
@@ -52,9 +56,9 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         var allDimensions = new List<ScoreDimension>();
         allDimensions.Add(foundation ?? new ScoreDimension("Foundation", "Foundation", "", 0, null, 0.15, []));
-        allDimensions.Add(currentSignal ?? new ScoreDimension("CurrentSignal", "Current Signal", "", 1, null, 0.25, []));
-        allDimensions.Add(signalMomentum ?? new ScoreDimension("SignalMomentum", "Signal Momentum", "", 2, null, 0.40, []));
-        allDimensions.Add(relativePositioning ?? new ScoreDimension("RelativePositioning", "Relative Positioning", "", 3, null, 0.20, []));
+        allDimensions.Add(currentSignal ?? new ScoreDimension("CurrentSignal", "Current Signal", "", 1, null, 0.22, []));
+        allDimensions.Add(signalMomentum ?? new ScoreDimension("SignalMomentum", "Signal Momentum", "", 2, null, 0.38, []));
+        allDimensions.Add(relativePositioning ?? new ScoreDimension("RelativePositioning", "Relative Positioning", "", 3, null, 0.25, []));
 
         return new ScoringResult
         {
@@ -412,17 +416,22 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var valuation = ComputeValuation(data);
         var technicalPosition = ComputeTechnicalPosition(data);
 
-        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, sentiment, and valuation.", 1, [
+        // Weights revised 2026-07-13:
+        //   InvestorCrowd 0.07→0.11: only STRONG-graded subpillar in signal-alpha (0.0896 median, 66.2% HitRate).
+        //   compositeScores 0.08→0.06: AiScores nulled (action-1) reduces residual value.
+        //   insiderPosition 0.02→0.01: weak signal-alpha across all leaves.
+        //   shortInterest 0.03→0.02: weak median excess.
+        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, investor crowd (STRONG-graded), sentiment, and valuation.", 1, [
             (earningsPower, 0.20),
             (analystConsensus, 0.10),
             (priceTarget, 0.10),
-            (compositeScores, 0.08),
-            (insiderPosition, 0.02),
+            (compositeScores, 0.06),
+            (insiderPosition, 0.01),
             (institutional, 0.07),
             (optionsFlow, 0.07),
-            (investorCrowd, 0.07),
+            (investorCrowd, 0.11),
             (newsSentiment, 0.05),
-            (shortInterest, 0.03),
+            (shortInterest, 0.02),
             (valuation, 0.10),
             (technicalPosition, 0.11),
         ]);
@@ -527,19 +536,19 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var z = data.LatestZacks;
 
         double? smartScore = tr?.SmartScore.HasValue == true ? Math.Clamp((tr.SmartScore.Value - 1) / 9.0, 0, 1) : null;
-        double? aiScore = tr?.AiScore.HasValue == true ? Math.Clamp((tr.AiScore.Value - 1) / 9.0, 0, 1) : null;
         double? zacksRank = z?.ZacksRank is byte rank and > 0 and <= 5 ? (5.0 - rank) / 4.0 : null;
-        double? aiFin = tr?.AiFinancialScore.HasValue == true ? Math.Clamp((tr.AiFinancialScore.Value - 1) / 9.0, 0, 1) : null;
-        double? aiTech = tr?.AiTechnicalScore.HasValue == true ? Math.Clamp((tr.AiTechnicalScore.Value - 1) / 9.0, 0, 1) : null;
-        double? aiVal = tr?.AiValuationScore.HasValue == true ? Math.Clamp((tr.AiValuationScore.Value - 1) / 9.0, 0, 1) : null;
 
+        // AiScore/AiFinancialScore/AiTechnicalScore/AiValuationScore: weight=0, values nulled.
+        // These sub-scores are derived from SmartScore (redundant) and saturate at 100 for ~93% of
+        // the TipRanks universe, producing 5.00× false LevelLift in BreakoutFingerprintEngine CSVs.
+        // Keeping them as non-null polluted availability counts and masked genuinely discriminating leaves.
         return BuildSubpillar("CompositeScores", "Composite Scores", "Third-party composite ratings: TipRanks SmartScore and Zacks Rank — proven monotonic predictors.", 2, [
             ("SmartScore", smartScore, 0.45),
-            ("AiScore", aiScore, 0.00),
+            ("AiScore", null, 0.00),
             ("ZacksRank", zacksRank, 0.55),
-            ("AiFinancialScore", aiFin, 0.00),
-            ("AiTechnicalScore", aiTech, 0.00),
-            ("AiValuationScore", aiVal, 0.00),
+            ("AiFinancialScore", null, 0.00),
+            ("AiTechnicalScore", null, 0.00),
+            ("AiValuationScore", null, 0.00),
         ]);
     }
 
@@ -902,26 +911,32 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var breakoutReadiness = ComputeBreakoutReadiness(data);
         var preEarningsVolume = ComputePreEarningsVolumeAnomaly(data);
 
-        // Sub-pillar weights revised 2026-06-02 (backtest evidence):
-        //   VolumeAccumulation: −1.02% avg 14d excess (negative!) → 0.02 (near-zero, only for tracking).
-        //   ScoreMomentum: SmartScore/ZacksRank deltas are clean +1.8% each → raised 0.05→0.07.
-        //   SentimentMomentum: BuzzDelta proven clean +1.9% Q1 4w → raised 0.03→0.05.
-        //   InstitutionalMomentum: 100% tie rate, +1.88% → lowered 0.05→0.04.
+        // Sub-pillar weights revised 2026-07-09:
+        //   ConsensusMomentum: SellDeclineTrend 4.41–4.62× breakout lift across all weekly/streak variants.
+        //   Raised 0.09→0.11.
+        //   EarningsMomentum: BeatStreak 5.00× lift in every breakout scenario (max lift). Raised 0.15→0.17.
+        //   PriceTargetMomentum: absorbs both increases; reduced 0.17→0.13. PTRaiseRatio remains the
+        //   dominant leaf (0.40) so the subpillar retains its directional character.
+        // Weights revised 2026-07-13:
+        //   PreEarningsVolume 0.05→0.01: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
+        //   ValuationMomentum 0.04→0.02: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
+        //   Freed 0.06 → priceMomentum 0.12→0.16 (top SkipPeriod subpillar at #3-6 leaves).
+        //   breakoutReadiness 0.07→0.09 (ConsolidationSqueeze 0.0027 median, decent BreakoutReadiness subpillar alpha).
         return AggregateSubpillars("SignalMomentum", "Signal Momentum", "Rate of change across all signals: are analysts, insiders, and the market getting more or less bullish?", 2, [
-            (consensusMomentum, 0.09),
-            (ptMomentum, 0.17),
+            (consensusMomentum, 0.11),
+            (ptMomentum, 0.13),
             (scoreMomentum, 0.07),
             (insiderMomentum, 0.05),
             (institutionalMomentum, 0.04),
             (optionsMomentum, 0.03),
             (sentimentMomentum, 0.05),
             (shortMomentum, 0.05),
-            (priceMomentum, 0.12),
-            (earningsMomentum, 0.15),
-            (valuationMomentum, 0.04),
+            (priceMomentum, 0.16),
+            (earningsMomentum, 0.17),
+            (valuationMomentum, 0.02),
             (volumeAccumulation, 0.02),
-            (breakoutReadiness, 0.07),
-            (preEarningsVolume, 0.05),
+            (breakoutReadiness, 0.09),
+            (preEarningsVolume, 0.01),
         ]);
     }
 
@@ -980,10 +995,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             }
         }
 
-        return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in buy/sell analyst ratios, sell count decline, and recent upgrade-to-downgrade ratio.", 0, [
-            ("AllBuyTrend", allBuyTrend, 0.20),
-            ("TopBuyTrend", topBuyTrend, 0.20),
-            ("SellDeclineTrend", sellDecline, 0.35),
+        // Weights revised 2026-07-13 (SkipPeriod post-recalculation):
+        //   SellDeclineTrend: breakout affinity was 4.4-4.6× but SkipPeriod confirms inverse at EVERY
+        //   horizon (spread: -0.004 to -0.027 @4-28w, monotonicity 0.25-0.50). It's a quality-stock
+        //   characteristic, not a causal ranking signal. Reduced 0.35→0.10.
+        //   AllBuyTrend 0.20→0.35 and TopBuyTrend 0.20→0.30: positive in signal-alpha at all windows.
+        return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in all-analyst and top-analyst buy ratios (dominant), upgrade-to-downgrade ratio, and sell decline (reduced — confirmed inverse in SkipPeriod).", 0, [
+            ("AllBuyTrend", allBuyTrend, 0.35),
+            ("TopBuyTrend", topBuyTrend, 0.30),
+            ("SellDeclineTrend", sellDecline, 0.10),
             ("UpgradeRatio90D", upgradeRatio, 0.25),
             ("AllBuyCountWeeklyDelta", allBuyCountWeeklyDelta, 0.00),
             ("BestBuyCountWeeklyDelta", bestBuyCountWeeklyDelta, 0.00),
@@ -1114,13 +1134,18 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
                 : Sigmoid(delta / 4.0, 0, 5);
         }
 
-        return BuildSubpillar("ScoreMomentum", "Score Momentum", "Delta in SmartScore, AI score, Zacks Rank, and technical score vs prior snapshot.", 2, [
+        // Weights revised 2026-07-13 (post-recalculation SkipPeriod confirmation):
+        //   AiScoreDelta zeroed: signal-alpha median excess = 0.0006 across 6 weeks — confirmed dead weight.
+        //   SmartScoreWeeklyDelta raised to 0.50: SkipPeriod #4 leaf (+0.083 spread @4w, Q1=16.4%).
+        //   TechnicalScoreDelta raised to 0.30: 5.00× breakout affinity (N=79-144).
+        //   ZacksRankWeeklyDelta at 0.20: positive at 12w+ horizons; breakout characteristic signal.
+        return BuildSubpillar("ScoreMomentum", "Score Momentum", "Week-over-week SmartScore delta (dominant — #4 SkipPeriod leaf), technical score delta, and Zacks weekly delta.", 2, [
             ("SmartScoreDelta", smartDelta, 0.00),
-            ("AiScoreDelta", aiDelta, 0.65),
+            ("AiScoreDelta", aiDelta, 0.00),
             ("ZacksRankDelta", zacksDelta, 0.00),
-            ("TechnicalScoreDelta", techDelta, 0.35),
-            ("SmartScoreWeeklyDelta", smartWeeklyDelta, 0.00),
-            ("ZacksRankWeeklyDelta", zacksWeeklyDelta, 0.00),
+            ("TechnicalScoreDelta", techDelta, 0.30),
+            ("SmartScoreWeeklyDelta", smartWeeklyDelta, 0.50),
+            ("ZacksRankWeeklyDelta", zacksWeeklyDelta, 0.20),
         ]);
     }
 
@@ -1788,11 +1813,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         if (finviz?.FiftyTwoWeekHighDistance.HasValue == true)
             range52w = Sigmoid(finviz.FiftyTwoWeekHighDistance.Value, -10, 0.15);
 
-        return BuildSubpillar("MarketPosition", "Market Position", "Market cap, institutional ownership, analyst coverage breadth, and 52-week range position.", 0, [
+        // Weights revised 2026-07-09:
+        //   CoverageBreadth enabled (0.00→0.15): analyst coverage count is a genuine discriminator.
+        //   InstitutionalOwnership raised (0.25→0.30): 4.98× breakout lift across all weekly/streak variants.
+        //   RangePosition52W reduced (0.55→0.35) to fund both. Still strong signal (+12.81% skip-period).
+        return BuildSubpillar("MarketPosition", "Market Position", "Market cap, institutional ownership (4.98× breakout), coverage breadth (enabled), and 52-week range position.", 0, [
             ("MarketCap", marketCapScore, 0.20),
-            ("InstitutionalOwnership", instOwnership, 0.25),
-            ("CoverageBreadth", coverageBreadth, 0.00),
-            ("RangePosition52W", range52w, 0.55),
+            ("InstitutionalOwnership", instOwnership, 0.30),
+            ("CoverageBreadth", coverageBreadth, 0.15),
+            ("RangePosition52W", range52w, 0.35),
         ]);
     }
 
@@ -1866,7 +1895,6 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
                 : null;
 
         // 3-month performance — orthogonal short-term acceleration signal.
-        // RsRating zeroed: LinearCurve(12M return percentile) = 100% redundant with Momentum12M.
         double? perfQuarterRank = finviz?.PerfQuarter.HasValue == true
             ? Sigmoid(finviz.PerfQuarter.Value, 0, 3) : null;
 
@@ -1874,12 +1902,17 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // the curve spread across 0→100% range, so 10%→0.40, 20%→0.50, 40%→0.69, 80%→0.88.
         double? epsGrowthRank = tr?.EpsGrowth.HasValue == true ? Sigmoid(tr.EpsGrowth.Value, 20, 0.04) : null;
 
-        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "12M/6M/3M price momentum (staggered horizons reduce bucketing) and EPS growth rank (fundamental).", 2, [
-            ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.00),
-            ("Momentum12M", momentum12m, 0.35),
+        // Weights revised 2026-07-09:
+        //   RsRating re-enabled (was 0.00). Cross-sectional percentile IS distinct from raw Momentum12M:
+        //   a stock with +40% 12M may be RS=70 or RS=95 depending on the universe. The percentile
+        //   provides relative discrimination that raw return does not. Skip-period spread: +23.28%.
+        //   Redistributed from Momentum12M (0.35→0.25), PerfRanking (0.25→0.20), EpsGrowthRanking (0.25→0.20).
+        return BuildSubpillar("MomentumRanking", "Momentum Ranking", "RS Rating (cross-sectional percentile, re-enabled), 12M/6M/3M price momentum (staggered horizons), and EPS growth rank (fundamental).", 2, [
+            ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.20),
+            ("Momentum12M", momentum12m, 0.25),
             ("Perf6MRanking", perf6mRank, 0.15),
-            ("PerfRanking", perfQuarterRank, 0.25),
-            ("EpsGrowthRanking", epsGrowthRank, 0.25),
+            ("PerfRanking", perfQuarterRank, 0.20),
+            ("EpsGrowthRanking", epsGrowthRank, 0.20),
         ]);
     }
 
@@ -2090,33 +2123,36 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     {
         // Tier 1: strongest backtested alpha — max boost 40%
         ["Momentum12M"]                 = 0.40,
+        ["RsRating"]                    = 0.40,   // fixed: was "RSRating" (key mismatch, boost never fired); skip-period +23.28%
         ["UpsideImprovement"]           = 0.38,
         ["RevenueSurpriseAcceleration"] = 0.36,
+        ["BeatStreak"]                  = 0.36,   // raised from 0.28: 5.00× breakout lift in every scenario
         ["SmartScore"]                  = 0.35,
 
-        // Tier 2: strong directional signals — max boost 30-34%
+        // Tier 2: strong directional signals — max boost 28-34%
         ["EpsSurpriseTrend"]            = 0.34,
         ["PTRaiseRatio30D"]             = 0.32,
         ["QualityWeightedConsensus"]    = 0.32,
+        ["ZacksRankWeeklyDelta"]        = 0.32,   // new: activated 2026-07-09; 4.85× breakout lift (streak 8d)
         ["PutCallRatio"]                = 0.30,
         ["EpsSurpriseAcceleration"]     = 0.30,
         ["MediaBullishRatio"]           = 0.30,
+        ["SellDeclineTrend"]            = 0.30,   // raised from 0.20: 4.4–4.6× breakout lift
+        ["SmartScoreWeeklyDelta"]       = 0.28,   // new: activated 2026-07-09
 
-        // Tier 3: solid confirmation signals — max boost 22-28%
-        ["BeatStreak"]                  = 0.28,
+        // Tier 3: solid confirmation signals — max boost 18-27%
         ["FinraShortChange"]            = 0.24,
         ["EpsGrowthYoYLatest"]          = 0.24,
+        ["CoverageBreadth"]             = 0.22,   // new: enabled 2026-07-09
         ["PegRatio"]                    = 0.22,
         ["Momentum6M"]                  = 0.22,
         ["EpsCurveShape"]               = 0.22,
 
         // Tier 4: supporting context signals — max boost 14-20%
-        ["RSRating"]                    = 0.20,
         ["GrossMarginTrend"]            = 0.20,
         ["NetMarginSlope8Q"]            = 0.20,
         ["AllSellAbsence"]              = 0.20,
         ["BestSellAbsence"]             = 0.20,
-        ["SellDeclineTrend"]            = 0.20,
         ["DividendConsistency"]         = 0.18,
         ["SmartScoreDelta"]             = 0.18,
         ["EpsGrowthAcceleration"]       = 0.16,

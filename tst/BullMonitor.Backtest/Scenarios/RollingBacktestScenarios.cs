@@ -92,13 +92,13 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
         PrintSummary(await RunScenario(s => s.FoundationScore, "Foundation", Core));
     }
 
-    [Fact(DisplayName = "Pillar: CurrentSignal (25%)")]
+    [Fact(DisplayName = "Pillar: CurrentSignal (22%)")]
     public async Task TopN_ByCurrentSignal()
     {
         PrintSummary(await RunScenario(s => s.CurrentSignalScore, "CurrentSignal", AllSources));
     }
 
-    [Fact(DisplayName = "Pillar: SignalMomentum (35%)")]
+    [Fact(DisplayName = "Pillar: SignalMomentum (38%)")]
     public async Task TopN_BySignalMomentum()
     {
         PrintSummary(await RunScenario(s => s.SignalMomentumScore, "SignalMomentum", AllSources));
