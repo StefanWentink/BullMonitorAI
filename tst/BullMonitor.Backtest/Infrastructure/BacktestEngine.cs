@@ -19,6 +19,9 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
     /// <param name="criterionName">Human-readable name for the ranking criterion.</param>
     /// <param name="output">ITestOutputHelper for progress logging.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="scoredHook">Optional callback invoked after scoring and velocity injection each week.
+    /// Use this to mutate shared state (e.g. <see cref="ScoredStock.TwoStagePoolThreshold"/>) before
+    /// the scoring criterion is applied.</param>
     internal async Task<ScenarioSummary> RunWeeklyBacktest(
         DateOnly startDate,
         DateOnly endDate,
@@ -26,7 +29,8 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         Func<ScoredStock, double?> scoringCriterion,
         string criterionName,
         Action<string> output,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<List<ScoredStock>>? scoredHook = null)
     {
         var options = new StockAnalysisOptions();
         var weekResults = new List<WeekResult>();
@@ -72,6 +76,30 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                 // 3. Score universe
                 var scored = BacktestScoringService.ScoreUniverse(universe, options);
                 output($"    Scored {scored.Count} stocks");
+
+                // 3b. Inject per-pillar velocity slopes from StockScoreHistory (30-day window as-of refDate).
+                // Velocities are pre-computed by StockScoreSnapshotService and stored in the DB.
+                // They enable VelocityAdjustedScore without re-running OLS here.
+                var velocities = await QueryService.LoadVelocitiesAsOf(refDate, cancellationToken);
+                if (velocities.Count > 0)
+                {
+                    for (var i = 0; i < scored.Count; i++)
+                    {
+                        if (velocities.TryGetValue(scored[i].StockId, out var v))
+                            scored[i] = scored[i] with
+                            {
+                                RelativePositioningVelocity = v.RP,
+                                SignalMomentumVelocity      = v.SM,
+                                CurrentSignalVelocity       = v.CS,
+                                FoundationVelocity         = v.F,
+                                ScoreDelta30d              = v.ScoreDelta30d,
+                            };
+                    }
+                    output($"    Velocities injected ({velocities.Count} stocks with history)");
+                }
+
+                // 3c. Invoke the optional per-week hook (e.g. two-stage pool threshold update)
+                scoredHook?.Invoke(scored);
 
                 // 4. Load forward prices
                 var forwardPrices = await QueryService.LoadForwardPrices(refDate, cancellationToken);
@@ -300,4 +328,61 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
 
     private static string FormatReturn(double? value) =>
         value.HasValue ? $"{value:+0.00%;-0.00%}" : "N/A";
+
+    /// <summary>
+    /// Two-stage backtest: first filters to a quality pool (top <paramref name="poolSize"/> by
+    /// ConvictionScore), then picks the top <paramref name="topN"/> within that pool by
+    /// VelocityAdjustedScore. This mirrors the real workflow of "screen for quality, pick by momentum."
+    /// </summary>
+    internal async Task<ScenarioSummary> RunTwoStageBacktest(
+        DateOnly startDate,
+        DateOnly endDate,
+        int poolSize,
+        int topN,
+        string criterionName,
+        Action<string> output,
+        CancellationToken cancellationToken)
+    {
+        // Use the static threshold mechanism: set it per-week before evaluating TwoStageVelocityScore.
+        // Because xUnit tests run sequentially within a collection, this is safe.
+        Func<ScoredStock, double?> criterion = s =>
+        {
+            // TwoStagePoolThreshold is set just before RunWeeklyBacktest iterates each week's scored list.
+            // We can't set it inside the lambda without the week context, so we use a wrapper below.
+            return s.TwoStageVelocityScore;
+        };
+
+        // Wrap RunWeeklyBacktest with a per-week pool-threshold injection via a scoring pre-pass.
+        // We do this by subclassing the engine logic inline using a custom criterion that
+        // first sets the static threshold from the scored list.
+        // The cleanest way: use a mutable closure updated each time the scored universe is ready.
+        double currentThreshold = 0;
+        ScoredStock.TwoStagePoolThreshold = currentThreshold;
+
+        return await RunWeeklyBacktest(
+            startDate, endDate, topN,
+            s =>
+            {
+                // TwoStagePoolThreshold is updated by the hook below before this lambda is called
+                return s.TwoStageVelocityScore;
+            },
+            criterionName,
+            output,
+            cancellationToken,
+            scoredHook: scored =>
+            {
+                // Compute the ConvictionScore of the Nth stock (pool boundary) each week.
+                // Stocks above this threshold get the +1000 pool bonus in TwoStageVelocityScore.
+                var ordered = scored
+                    .Where(s => s.ConvictionScore.HasValue)
+                    .OrderByDescending(s => s.ConvictionScore!.Value)
+                    .ToList();
+
+                ScoredStock.TwoStagePoolThreshold = ordered.Count >= poolSize
+                    ? ordered[poolSize - 1].ConvictionScore!.Value
+                    : 0;
+
+                output($"    TwoStage pool threshold (top {poolSize}): {ScoredStock.TwoStagePoolThreshold:F1}");
+            });
+    }
 }

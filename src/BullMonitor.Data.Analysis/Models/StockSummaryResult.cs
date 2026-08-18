@@ -80,6 +80,20 @@ public class StockSummaryResult
     /// <summary>OverallScore delta vs. the closest snapshot on or before 28 days ago. Null when no baseline exists.</summary>
     public double? ScoreVelocity28d { get; init; }
 
+    /// <summary>
+    /// OLS slope of RelativePositioning pillar score over the last 30 days (points/day).
+    /// The strongest leading indicator for breakout rotation (backtested: TwoStageVelocityScore, Aug 2026).
+    /// Null when insufficient <c>StockScoreHistory</c> rows exist.
+    /// </summary>
+    public double? RelativePositioningVelocity { get; init; }
+
+    /// <summary>
+    /// OLS slope of SignalMomentum pillar score over the last 30 days (points/day).
+    /// Spikes 1–2 weeks before breakouts (backtested: TwoStageVelocityScore, Aug 2026).
+    /// Null when insufficient <c>StockScoreHistory</c> rows exist.
+    /// </summary>
+    public double? SignalMomentumVelocity { get; init; }
+
     /// <summary>True when ScoreVelocity exceeds the configured threshold — the 🔥 rising-star signal.</summary>
     public bool IsAccelerating { get; init; }
 
@@ -251,6 +265,8 @@ public class StockSummaryResult
             ScoreVelocity = ScoreVelocity,
             ScoreVelocity7d = ScoreVelocity7d,
             ScoreVelocity28d = ScoreVelocity28d,
+            RelativePositioningVelocity = RelativePositioningVelocity,
+            SignalMomentumVelocity = SignalMomentumVelocity,
             IsAccelerating = IsAccelerating,
             ScoreStability = ScoreStability,
             IsTopAnalystPick = IsTopAnalystPick,

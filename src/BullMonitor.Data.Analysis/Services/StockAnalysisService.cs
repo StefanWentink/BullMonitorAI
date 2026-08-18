@@ -1398,17 +1398,19 @@ internal sealed class StockAnalysisService(
 
         double BestConvictionScore(StockSummaryResult r)
         {
-            var overall = r.Scores.EffectiveScore ?? 0;
-            var analyst = r.Scores.AnalystConvictionScore ?? overall * 0.7;
-            var velocity = r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity ?? 0;
-            var velBonus = Math.Max(0, velocity) * 0.5;
+            var rs = candidateDataLookup.TryGetValue(r.StockId, out var cd) ? cd.RsRating ?? 50 : 50;
+            var acScore = analystConvictionLookup.TryGetValue(r.StockId, out var ac) ? ac.ConvictionScore : (double?)null;
+            var rmScore = momentumLookup.TryGetValue(r.StockId, out var rm) ? rm.MomentumScore : (double?)null;
 
-            // Bonus from Analyst Conviction tab score (0–100 → 0–10 bonus)
-            var acBonus = analystConvictionLookup.TryGetValue(r.StockId, out var ac) ? ac.ConvictionScore * 0.1 : 0;
-            // Bonus from Ranking Momentum tab score (0–100 → 0–10 bonus)
-            var rmBonus = momentumLookup.TryGetValue(r.StockId, out var rm) ? rm.MomentumScore * 0.1 : 0;
-
-            return overall * 0.50 + analyst * 0.25 + velBonus + acBonus + rmBonus;
+            return ComputeConvictionScore(
+                overallScore: r.Scores.EffectiveScore,
+                analystConvictionScore: r.Scores.AnalystConvictionScore,
+                relativePositioningVelocity: r.RelativePositioningVelocity,
+                signalMomentumVelocity: r.SignalMomentumVelocity,
+                fallbackVelocity: r.ScoreVelocity28d ?? r.ScoreVelocity7d ?? r.ScoreVelocity,
+                rsRating: rs,
+                extraAnalystConvictionScore: acScore,
+                rankingMomentumScore: rmScore);
         }
 
         double bestConviction = -1;
@@ -1592,6 +1594,12 @@ internal sealed class StockAnalysisService(
         else if (r.IsAccelerating)
             reasons.Add("Score is in an accelerating uptrend — historically the strongest near-term buy signal in this system.");
 
+        // 4b — per-pillar velocity contribution to conviction (TwoStage backtest evidence, Aug 2026)
+        if (r.RelativePositioningVelocity is double rpVel && rpVel > 0)
+            reasons.Add($"Relative Positioning rising +{rpVel:F2} pts/day — the strongest leading indicator for breakout rotation in this system.");
+        if (r.SignalMomentumVelocity is double smVel && smVel > 0)
+            reasons.Add($"Signal Momentum rising +{smVel:F2} pts/day — historically spikes 1–2 weeks before a breakout.");
+
         // 5 — top analyst pick
         if (r.IsTopAnalystPick)
             reasons.Add("Covered by at least one high-quality analyst (quality score ≥ 75) with an active Buy rating — institutional conviction signal.");
@@ -1724,6 +1732,8 @@ internal sealed class StockAnalysisService(
             ScoreVelocity = velocity,
             ScoreVelocity7d = velocity7d,
             ScoreVelocity28d = velocity28d,
+            RelativePositioningVelocity = history.TryGetValue(stock.Id, out var latestHistRow) ? latestHistRow.RelativePositioningVelocity : null,
+            SignalMomentumVelocity = history.TryGetValue(stock.Id, out latestHistRow) ? latestHistRow.SignalMomentumVelocity : null,
             IsAccelerating = accelerating,
             ScoreStability = stabilities?.TryGetValue(stock.Id, out var stab) is true ? stab : null,
             IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
@@ -2006,6 +2016,18 @@ internal sealed class StockAnalysisService(
 
         var momentumScore = dimensions.FirstOrDefault(d => d.Name is "MomentumPillar" or "Momentum")?.Score;
         var convictionScore = dimensions.FirstOrDefault(d => d.Name is "ConvictionPillar" or "AnalystConviction")?.Score;
+
+        // Same velocity-aware conviction formula used by the "best pick" feature — lets the
+        // detail screen show whether this specific stock's RP/SM velocity is contributing conviction.
+        history.TryGetValue(stock.Id, out var latestHistoryRow);
+        var velocityConvictionScore = ComputeConvictionScore(
+            overallScore: overallScore,
+            analystConvictionScore: convictionScore,
+            relativePositioningVelocity: latestHistoryRow?.RelativePositioningVelocity,
+            signalMomentumVelocity: latestHistoryRow?.SignalMomentumVelocity,
+            fallbackVelocity: velocity,
+            rsRating: data.RsRating ?? 50);
+
         var sellAnalysis = ScoringEngine.ComputeSellAnalysis(
             overallScore, momentumScore, convictionScore, velocity,
             relativeReturn7d: relativeReturn7d,
@@ -2056,7 +2078,7 @@ internal sealed class StockAnalysisService(
             Meta = BuildMeta(data, expectedPrice, expectedUpsidePercentage, daysUntilEarnings,
                 epsBeatStreak, revenueBeatStreak, foundationScore, opportunityScore, convictionModifiers,
                 velocity, accelerating, foundationVelocity, opportunityVelocity,
-                ringConvictionScore, adjustedConvictionScore),
+                ringConvictionScore, adjustedConvictionScore, velocityConvictionScore),
             Scores = dimensions,
             FourPillar = fourPillar,
             EarningsHistory = [.. data.EarningsHistory.OrderBy(e => e.FiscalYear).ThenBy(e => e.FiscalQuarter)],
@@ -2150,7 +2172,8 @@ internal sealed class StockAnalysisService(
         double? foundationVelocity,
         double? opportunityVelocity,
         double? convictionScore = null,
-        double? adjustedConvictionScore = null)
+        double? adjustedConvictionScore = null,
+        double? velocityConvictionScore = null)
     {
         var siPct = data.LatestTipRanks?.ShortInterestPercent is decimal sip ? (double)sip : (double?)null;
         var dtc = data.LatestTipRanks?.ShortRatioDays
@@ -2179,6 +2202,7 @@ internal sealed class StockAnalysisService(
             ConvictionScore = convictionScore,
             AdjustedConvictionScore = adjustedConvictionScore,
             ConvictionModifiers = convictionModifiers,
+            VelocityConvictionScore = velocityConvictionScore,
         };
     }
 
@@ -2221,6 +2245,62 @@ internal sealed class StockAnalysisService(
         var dow = (int)d.DayOfWeek;
         var offset = dow == 0 ? 6 : dow - 1;
         return d.AddDays(-offset);
+    }
+
+    /// <summary>
+    /// Shared conviction-score formula used by both <see cref="GetConvictionPick"/> (shortlist ranking)
+    /// and the stock detail screen (single-stock informational score). Blends static quality with
+    /// RP/SM per-pillar velocity (TwoStage backtest evidence, Aug 2026) plus optional analyst/momentum bonuses.
+    /// RS &lt; 50 = price is not confirming the score rise → gated to -1 (excludes from conviction pool).
+    /// Evidence: CRWD -75% (Jun 2026) had Foundation ≥ 40 and convergence but RS was weak.
+    /// </summary>
+    private static double ComputeConvictionScore(
+        double? overallScore,
+        double? analystConvictionScore,
+        double? relativePositioningVelocity,
+        double? signalMomentumVelocity,
+        double? fallbackVelocity,
+        double rsRating,
+        double? extraAnalystConvictionScore = null,
+        double? rankingMomentumScore = null)
+    {
+        if (rsRating < 50) return -1; // forces to bottom of ranking
+
+        // ── Base: static quality ──────────────────────────────────────────────────────
+        // Reduced from 0.50 to 0.45 — backtests showed 0.65 base overpowers velocity
+        // (Apr 2026: STX scored 34 but returned +73%; static 46-scorers underperformed).
+        var overall = overallScore ?? 0;
+        var analyst = analystConvictionScore ?? overall * 0.7;
+        var baseScore = overall * 0.45 + analyst * 0.20;
+
+        // ── Velocity: RP and SM pillars (TwoStage evidence, Aug 2026) ─────────────────
+        // RP velocity is the strongest leading indicator for breakout rotation (0.30 weight).
+        // SM velocity spikes 1–2 weeks before breakouts (0.15 weight).
+        // Falls back to the overall FinalScore delta when per-pillar velocity is unavailable
+        // (e.g. insufficient StockScoreHistory rows for a stock).
+        double velocityScore;
+        if (relativePositioningVelocity is not null || signalMomentumVelocity is not null)
+        {
+            var rpBonus = Math.Clamp((relativePositioningVelocity ?? 0) * 10.0, -20.0, 20.0);
+            var smBonus = Math.Clamp((signalMomentumVelocity ?? 0) * 10.0, -20.0, 20.0);
+            velocityScore = Math.Max(0, rpBonus) * 0.30 + Math.Max(0, smBonus) * 0.15;
+        }
+        else
+        {
+            var velBonus = Math.Clamp((fallbackVelocity ?? 0) * 0.5, -20.0, 20.0);
+            velocityScore = Math.Max(0, velBonus) * 0.45;
+        }
+
+        // ── Analyst conviction bonus (0–100 → 0–10) ──────────────────────────────────
+        var acBonus = extraAnalystConvictionScore is double ac ? ac * 0.1 : 0;
+
+        // ── Ranking momentum bonus (0–100 → 0–5) ─────────────────────────────────────
+        var rmBonus = rankingMomentumScore is double rm ? rm * 0.05 : 0;
+
+        // ── RS confirmation bonus (50–100 → 0–5) ─────────────────────────────────────
+        var rsBonus = Math.Max(0, (rsRating - 50) / 10.0); // 50→0, 70→2, 90→4, 100→5
+
+        return baseScore + velocityScore + acBonus + rmBonus + rsBonus;
     }
 
     private static double? ComputeVelocity(

@@ -384,16 +384,24 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var em = data.EdgarMetrics;
         double? dilutionRate = em?.DilutionRate is double dr ? InverseSigmoid(dr, 0, 15) : null;
 
-        return BuildSubpillar("ShareholderReturns", "Shareholder Returns", "Dividends, buybacks, share dilution, and per-share value creation — how profits flow back to shareholders.", 5, [
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation):
+        //   DividendConsistency 0.30→0.10: confirmed negative (mono=0.25, -0.021@4w, -0.022@8w, -0.022@12w).
+        //   Dividend-paying stocks underperform in this growth-stock universe — consistent across all horizons.
+        //   BuybackPresence 0.23→0.35: 5.00× breakout fingerprint lift (N=895-1826) across ALL scenarios.
+        //   Foundation context: buyback-active companies = management confidence + reduced float.
+        //   BuybackMagnitude 0.00→0.15: activated — magnitude dimension orthogonal to binary presence.
+        //   DilutionRate 0.10→0.20: dilution reduction is a positive fundamental signal.
+        //   DividendGrowth 0.25→0.20: modestly reduced to fund other signals.
+        return BuildSubpillar("ShareholderReturns", "Shareholder Returns", "Dividends, buybacks (5.00× breakout — dominant), share dilution, and per-share value creation. DividendConsistency reduced: confirmed inverse in growth-stock universe.", 5, [
             ("DividendYield", divYield, 0.00),
-            ("DividendConsistency", divConsistency, 0.30),
-            ("DividendGrowth", divGrowth, 0.25),
-            ("BuybackPresence", buybackPresence, 0.23),
-            ("BuybackMagnitude", buybackMagnitude, 0.00),
+            ("DividendConsistency", divConsistency, 0.10),
+            ("DividendGrowth", divGrowth, 0.20),
+            ("BuybackPresence", buybackPresence, 0.35),
+            ("BuybackMagnitude", buybackMagnitude, 0.15),
             ("ShareholdersEquityPerShare", equityPerShare, 0.00),
             ("TangibleBookPerShare", tangibleBookPerShare, 0.00),
             ("NetIncomePerShare", netIncomePerShare, 0.00),
-            ("DilutionRate", dilutionRate, 0.10),
+            ("DilutionRate", dilutionRate, 0.20),
         ]);
     }
 
@@ -519,12 +527,20 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             }
         }
 
-        return BuildSubpillar("PriceTarget", "Price Target", "Analyst price target upside, coverage breadth, and convergence of independent PT estimates.", 1, [
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation):
+        //   AvgPriceTargetUpside 0.00: confirmed strongly inverse (mono=0.25, spread=-0.027@4w, -0.052@8w, -0.073@12w).
+        //   TopAnalystPTUpside 0.25→0.00: negative at 4w (-0.037, mono=0.50) and 8w (-0.030, mono=0.25).
+        //   High PT upside = highly speculative / lagging consensus — markets have already moved.
+        //   HighestPTUpside 0.15→0.20: negative at 4w/8w but positive mono=1.00 at 12w+. Keep for longer-window signal.
+        //   PTCoverage 0.20→0.45: best all-horizon performer (mono=0.75 at all, 0.012@4w, 0.023@8w, 0.030@12w).
+        //   PTConvergence 0.00→0.35: activated — mono=0.75 at every horizon (0.016@4w, 0.028@8w, 0.040@12w).
+        //   Convergence = analysts agree on a PT = confidence in the number.
+        return BuildSubpillar("PriceTarget", "Price Target", "PT coverage breadth (dominant), PT convergence (activated — mono=0.75 all horizons), and highest PT upside (12w+ signal). All upside leaves zeroed: confirmed inverse.", 1, [
             ("AvgPriceTargetUpside", allUpside, 0.00),
-            ("TopAnalystPTUpside", bestUpside, 0.25),
-            ("HighestPTUpside", highUpside, 0.15),
-            ("PTCoverage", ptCoverage, 0.20),
-            ("PTConvergence", ptConvergence, 0.00),
+            ("TopAnalystPTUpside", bestUpside, 0.00),
+            ("HighestPTUpside", highUpside, 0.20),
+            ("PTCoverage", ptCoverage, 0.45),
+            ("PTConvergence", ptConvergence, 0.35),
         ]);
     }
 
@@ -997,13 +1013,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         // Weights revised 2026-07-13 (SkipPeriod post-recalculation):
         //   SellDeclineTrend: breakout affinity was 4.4-4.6× but SkipPeriod confirms inverse at EVERY
-        //   horizon (spread: -0.004 to -0.027 @4-28w, monotonicity 0.25-0.50). It's a quality-stock
-        //   characteristic, not a causal ranking signal. Reduced 0.35→0.10.
+        //   horizon (spread: -0.009 to -0.027 @4-28w, monotonicity 0.25). Quality-stock characteristic, not causal.
         //   AllBuyTrend 0.20→0.35 and TopBuyTrend 0.20→0.30: positive in signal-alpha at all windows.
-        return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in all-analyst and top-analyst buy ratios (dominant), upgrade-to-downgrade ratio, and sell decline (reduced — confirmed inverse in SkipPeriod).", 0, [
-            ("AllBuyTrend", allBuyTrend, 0.35),
+        // Weights revised 2026-08-11:
+        //   SellDeclineTrend 0.10→0.00: still negative at -0.009@4w, -0.016@8w (mono=0.25). Zero it completely.
+        //   AllBuyTrend 0.35→0.45: absorbs freed budget. Strongest ConsensusMomentum leaf.
+        return BuildSubpillar("ConsensusMomentum", "Consensus Momentum", "Trend in all-analyst (dominant) and top-analyst buy ratios, upgrade-to-downgrade ratio. SellDeclineTrend fully zeroed: confirmed inverse in SkipPeriod at all horizons.", 0, [
+            ("AllBuyTrend", allBuyTrend, 0.45),
             ("TopBuyTrend", topBuyTrend, 0.30),
-            ("SellDeclineTrend", sellDecline, 0.10),
+            ("SellDeclineTrend", sellDecline, 0.00),
             ("UpgradeRatio90D", upgradeRatio, 0.25),
             ("AllBuyCountWeeklyDelta", allBuyCountWeeklyDelta, 0.00),
             ("BestBuyCountWeeklyDelta", bestBuyCountWeeklyDelta, 0.00),
@@ -1134,18 +1152,21 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
                 : Sigmoid(delta / 4.0, 0, 5);
         }
 
-        // Weights revised 2026-07-13 (post-recalculation SkipPeriod confirmation):
-        //   AiScoreDelta zeroed: signal-alpha median excess = 0.0006 across 6 weeks — confirmed dead weight.
-        //   SmartScoreWeeklyDelta raised to 0.50: SkipPeriod #4 leaf (+0.083 spread @4w, Q1=16.4%).
-        //   TechnicalScoreDelta raised to 0.30: 5.00× breakout affinity (N=79-144).
-        //   ZacksRankWeeklyDelta at 0.20: positive at 12w+ horizons; breakout characteristic signal.
-        return BuildSubpillar("ScoreMomentum", "Score Momentum", "Week-over-week SmartScore delta (dominant — #4 SkipPeriod leaf), technical score delta, and Zacks weekly delta.", 2, [
-            ("SmartScoreDelta", smartDelta, 0.00),
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation):
+        //   SmartScoreDelta 0.00→0.20: confirmed strong — mono=1.00 at 4w AND 8w (0.029@4w, 0.063@8w, 0.057@12w).
+        //   ZacksRankDelta 0.00→0.10: positive at all horizons (0.013@4w mono=0.75, 0.028@8w, 0.045@12w).
+        //   SmartScoreWeeklyDelta 0.50→0.30: quintile spread only 0.009@4w Level — breakout fingerprint
+        //   (4.5–5.0× lift, N=32–230) confirms it's a characteristic, not a graded ranking signal.
+        //   ZacksRankWeeklyDelta 0.20→0.10: negative quintile spread at 4w Level (-0.021); breakout affinity
+        //   is real but small-N (26–42 events). Reduce but keep for rare weekly-rank-jump signal.
+        //   TechnicalScoreDelta 0.30: unchanged — strong at 8w (0.065 mono=0.75), 5.00× breakout affinity.
+        return BuildSubpillar("ScoreMomentum", "Score Momentum", "SmartScoreDelta (activated — mono=1.00 at 4w/8w), TechnicalScoreDelta (breakout 5.00×), weekly score deltas, and Zacks delta.", 2, [
+            ("SmartScoreDelta", smartDelta, 0.20),
             ("AiScoreDelta", aiDelta, 0.00),
-            ("ZacksRankDelta", zacksDelta, 0.00),
+            ("ZacksRankDelta", zacksDelta, 0.10),
             ("TechnicalScoreDelta", techDelta, 0.30),
-            ("SmartScoreWeeklyDelta", smartWeeklyDelta, 0.50),
-            ("ZacksRankWeeklyDelta", zacksWeeklyDelta, 0.20),
+            ("SmartScoreWeeklyDelta", smartWeeklyDelta, 0.30),
+            ("ZacksRankWeeklyDelta", zacksWeeklyDelta, 0.10),
         ]);
     }
 
@@ -1260,10 +1281,16 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? buzzLevel = latest.NewsBuzzRatio.HasValue
             ? Sigmoid(latest.NewsBuzzRatio.Value - 1.0, 0, 2) : null;
 
-        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment (14D velocity), buzz ratio delta, buzz absolute level, and retail investor flow.", 6, [
-            ("SentimentVelocity14D", newsSentDelta, 0.30),
-            ("BuzzDelta", buzzDelta, 0.30),
-            ("InvestorFlowDelta", investorDelta, 0.40),
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation):
+        //   InvestorFlowDelta 0.40→0.00: confirmed inverse at ALL horizons (mono=0.25, spread=-0.004@4w,
+        //   -0.005@8w, -0.037@12w). TipRanks 7-day investor-change is mean-reverting noise, not a forward signal.
+        //   SentimentVelocity14D 0.30→0.55: dominant leaf (0.040@4w, 0.058@8w, Q1=+9.9%/+19.9%/+25.2% across horizons).
+        //   BuzzDelta 0.30→0.45: weak but consistently positive (0.003@4w, 0.012@8w, 0.018@12w), absorbs freed budget.
+        //   BuzzRatioLevel: remains 0.00 — confirmed strongly inverse (-0.007@4w, -0.017@8w, -0.088@12w).
+        return BuildSubpillar("SentimentMomentum", "Sentiment Momentum", "Change in news sentiment (14D velocity — dominant), buzz ratio delta. InvestorFlowDelta zeroed: confirmed inverse all horizons.", 6, [
+            ("SentimentVelocity14D", newsSentDelta, 0.55),
+            ("BuzzDelta", buzzDelta, 0.45),
+            ("InvestorFlowDelta", investorDelta, 0.00),
             ("BuzzRatioLevel", buzzLevel, 0.00),
         ]);
     }
@@ -1316,14 +1343,22 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // RS Rating (IBD-style relative strength vs universe)
         double? rsRating = data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null;
 
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation — aligned to predictive power):
+        //   PerfYear 0.12→0.22: #1 PriceMomentum leaf (0.084@4w, 0.173@8w, 0.262@12w, mono=1.00 all).
+        //   PerfHalfYear 0.15→0.20: #2 (0.068@4w, 0.140@8w, 0.211@12w, mono=1.00).
+        //   PerfQuarter 0.18→0.18: #3 — unchanged.
+        //   PerfMonth 0.15→0.15: unchanged.
+        //   PerfWeek 0.10→0.05: weakest leaf (0.011@4w, 0.024@8w). Freed budget to PerfYear.
+        //   RsRating 0.15→0.20: cross-sectional percentile — mono=1.00 at all horizons, orthogonal to raw return.
+        //   MomentumAcceleration 0.00: confirmed anti-signal (mono=0.00, fully inverted at all horizons).
         return BuildSubpillar("PriceMomentum", "Price Momentum", "Multi-timeframe price performance (1W to 1Y), momentum acceleration, and RS Rating.", 8, [
-            ("PerfWeek", perfWeek, 0.10),
+            ("PerfWeek", perfWeek, 0.05),
             ("PerfMonth", perfMonth, 0.15),
             ("PerfQuarter", perfQuarter, 0.18),
-            ("PerfHalfYear", perfHalfYear, 0.15),
-            ("PerfYear", perfYear, 0.12),
+            ("PerfHalfYear", perfHalfYear, 0.20),
+            ("PerfYear", perfYear, 0.22),
             ("MomentumAcceleration", momentumAccel, 0.00),
-            ("RsRating", rsRating, 0.15),
+            ("RsRating", rsRating, 0.20),
         ]);
     }
 
@@ -1616,9 +1651,16 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var em = data.EdgarMetrics;
         double? revenueGrowthAccel6Q = em?.RevenueGrowthAcceleration6Q is double rga ? Sigmoid(rga, 0, 15) : null;
 
-        return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "EPS surprise trend slope, revenue growth acceleration, beat streak, and EDGAR growth inflection.", 9, [
-            ("EpsSurpriseTrend", surpriseTrend, 0.35),
-            ("RevenueAcceleration", revAccel, 0.20),
+        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation):
+        //   RevenueAcceleration 0.20→0.35: only EarningsMomentum leaf with mono=1.00 (0.018@4w, 0.037@8w, 0.053@12w).
+        //   EpsSurpriseTrend 0.35→0.20: mono=0.50, spread barely positive or negative (-0.002@4w, -0.005@8w).
+        //   Surprise trend is noisy quarter-to-quarter; revenue acceleration is more structural.
+        //   BeatStreak 0.30: unchanged — 5.00× breakout fingerprint lift (N=1164-1826) across ALL scenarios.
+        //   Confirms this as a causal breakout predictor even if quintile spread is weak (characteristic signal).
+        //   RevenueGrowthAccel6Q 0.15: unchanged — positive but modest (0.012@4w, 0.022@8w).
+        return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "Revenue acceleration (dominant — mono=1.00 all horizons), beat streak (5.00× breakout lift), EDGAR growth inflection, and EPS surprise trend.", 9, [
+            ("EpsSurpriseTrend", surpriseTrend, 0.20),
+            ("RevenueAcceleration", revAccel, 0.35),
             ("BeatStreak", beatStreak, 0.30),
             ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.15),
         ]);

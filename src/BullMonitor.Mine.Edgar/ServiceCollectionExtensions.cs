@@ -73,7 +73,7 @@ public static class ServiceCollectionExtensions
             .OrResult(r => r.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
             .WaitAndRetryAsync(
                 maxAttempts,
-                attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)),
+                attempt => TimeSpan.FromSeconds(2),
                 (outcome, delay, attempt, _) =>
                     logger.LogWarning(
                         "EDGAR retry {Attempt}/{Max} after {Delay:F1}s — {Reason}",

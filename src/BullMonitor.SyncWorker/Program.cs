@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using BullMonitor.Application.Extensions;
 using BullMonitor.Data.Abstractions.Extensions;
+using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.EF.Extensions;
 using BullMonitor.Data.Seeding.Extensions;
 using BullMonitor.Mine.Edgar;
@@ -47,6 +48,7 @@ builder.Services
     .AddDataContext(builder.Configuration)
     .AddDatabaseSeeding(builder.Configuration)
     .AddApplicationCommands()
+    .AddStockAnalysis(builder.Configuration)
     .AddOpenApi();
 
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -70,5 +72,6 @@ app.MapDefaultEndpoints();
 app.MapSyncEndpoints();
 app.MapSeedEndpoints();
 app.MapMaintenanceEndpoints();
+app.MapScoreHistoryEndpoints();
 
 await app.RunAsync();

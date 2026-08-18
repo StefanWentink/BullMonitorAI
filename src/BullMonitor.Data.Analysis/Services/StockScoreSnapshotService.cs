@@ -28,7 +28,10 @@ internal sealed class StockScoreSnapshotService(
     public async Task SnapshotAsync(CancellationToken cancellationToken, IProgress<(int Completed, int Total)>? progress = null)
     {
         progress?.Report((0, 1));
-        await SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), overwrite: false, cancellationToken);
+        // Always overwrite: SnapshotAsync is an explicit request for a fresh today-snapshot.
+        // overwrite:false was silently skipping stocks that scored null on a prior partial run
+        // (e.g. when a provider sync was still in progress) — they would never get a row.
+        await SnapshotDateAsync(DateOnly.FromDateTime(DateTime.UtcNow), overwrite: true, cancellationToken);
         progress?.Report((1, 1));
     }
 
@@ -126,6 +129,17 @@ internal sealed class StockScoreSnapshotService(
         // Fetch historical snapshots for velocity computation (Phase 3)
         // Use Foundation's 60-day window (longest) — contains all shorter windows
         var velocityWindow = await HistoryQueryService.GetWindowForVelocityAsync(date, lookbackDays: 93, cancellationToken);
+
+        var nullScoreStocks = ranked
+            .Where(r => !r.Scores.EffectiveScore.HasValue)
+            .ToList();
+
+        if (nullScoreStocks.Count > 0)
+            Logger.LogWarning(
+                "SnapshotDate {Date}: {Count} stocks had null EffectiveScore and will be EXCLUDED from history — " +
+                "check provider sync completeness. StockIds: {Ids}",
+                date, nullScoreStocks.Count,
+                string.Join(", ", nullScoreStocks.Select(r => r.StockId).Take(20)));
 
         var snapshots = ranked
             .Where(r => r.Scores.EffectiveScore.HasValue)

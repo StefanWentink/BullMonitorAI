@@ -119,5 +119,14 @@ public record StockAnalysisMeta
     /// Foundation/Opportunity are unaffected. Empty when ring engine is inactive.
     /// </summary>
     public IReadOnlyList<ConvictionModifier> ConvictionModifiers { get; init; } = [];
+
+    /// <summary>
+    /// Same velocity-aware conviction formula used by the "best pick" feature
+    /// (quality + RP/SM per-pillar velocity + RS confirmation), computed here for any single stock
+    /// so the detail screen can show the identical signal, not just the plain gated score.
+    /// -1 when RS &lt; 50 (price not confirming the score) — treat as "gated out."
+    /// Null when insufficient data to compute (e.g. no RS rating available).
+    /// </summary>
+    public double? VelocityConvictionScore { get; init; }
 }
 

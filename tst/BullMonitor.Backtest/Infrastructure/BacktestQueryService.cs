@@ -1,6 +1,8 @@
 using BullMonitor.Common.Interfaces;
+using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
+using BullMonitor.Data.Analysis.Services;
 using BullMonitor.Data.EF;
 using BullMonitor.Data.EF.Queries;
 using Microsoft.EntityFrameworkCore;
@@ -254,6 +256,47 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 
         var prices = await LoadForwardPrices(referenceDate, cancellationToken);
         return prices.GetValueOrDefault(spyStock);
+    }
+
+    /// <summary>
+    /// Loads per-pillar velocity slopes from StockScoreHistory for the 30-day window
+    /// ending on <paramref name="referenceDate"/>. Returns a dict keyed by StockId.
+    /// </summary>
+    internal async Task<Dictionary<int, (double? RP, double? SM, double? CS, double? F, double? ScoreDelta30d)>> LoadVelocitiesAsOf(
+        DateOnly referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var windowStart = referenceDate.AddDays(-35); // 5-week buffer for missed Mondays
+        await using var db = await DbContextFactory.Create(cancellationToken);
+
+        var rows = await db.StockScoreHistories
+            .AsNoTracking()
+            .Where(h => h.SnapshotDate >= windowStart && h.SnapshotDate <= referenceDate && h.FinalScore != null)
+            .Select(h => new { h.StockId, h.SnapshotDate, h.FinalScore,
+                h.RelativePositioningVelocity, h.SignalMomentumVelocity,
+                h.CurrentSignalVelocity, h.FoundationVelocity })
+            .ToListAsync(cancellationToken);
+
+        // For each stock take the most recent snapshot (as-of referenceDate) for velocity values,
+        // and compute ScoreDelta30d as the difference between latest and oldest available score.
+        return rows
+            .GroupBy(r => r.StockId)
+            .Select(g =>
+            {
+                var ordered = g.OrderBy(r => r.SnapshotDate).ToList();
+                var latest = ordered[^1];
+                var oldest = ordered[0];
+                var scoreDelta = ordered.Count >= 2
+                    ? latest.FinalScore!.Value - oldest.FinalScore!.Value
+                    : (double?)null;
+                return (latest.StockId,
+                    RP: latest.RelativePositioningVelocity,
+                    SM: latest.SignalMomentumVelocity,
+                    CS: latest.CurrentSignalVelocity,
+                    F: latest.FoundationVelocity,
+                    ScoreDelta30d: scoreDelta);
+            })
+            .ToDictionary(x => x.StockId, x => (x.RP, x.SM, x.CS, x.F, x.ScoreDelta30d));
     }
 
     /// <summary>

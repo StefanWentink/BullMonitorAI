@@ -37,7 +37,8 @@ internal static class BacktestScoringService
                 CurrentSignalScore: result.CurrentSignalScore,
                 SignalMomentumScore: result.SignalMomentumScore,
                 RelativePositioningScore: result.RelativePositioningScore,
-                FourPillar: fourPillar));
+                FourPillar: fourPillar,
+                RsRating: data.RsRating));
         }
 
         return results;
@@ -56,4 +57,154 @@ internal sealed record ScoredStock(
     double? CurrentSignalScore,
     double? SignalMomentumScore,
     double? RelativePositioningScore,
-    FourPillarResult? FourPillar);
+    FourPillarResult? FourPillar,
+    double? RsRating = null)
+{
+    // ── Velocity fields — injected after scoring via BacktestEngine ───────────
+
+    /// <summary>OLS slope of RelativePositioning score over the 30-day window (points/day).</summary>
+    public double? RelativePositioningVelocity { get; init; }
+
+    /// <summary>OLS slope of SignalMomentum score over the 30-day window (points/day).</summary>
+    public double? SignalMomentumVelocity { get; init; }
+
+    /// <summary>OLS slope of CurrentSignal score over the 30-day window (points/day).</summary>
+    public double? CurrentSignalVelocity { get; init; }
+
+    /// <summary>OLS slope of Foundation score over the 30-day window (points/day).</summary>
+    public double? FoundationVelocity { get; init; }
+
+    /// <summary>FinalScore delta (latest minus oldest in the 30-day window).</summary>
+    public double? ScoreDelta30d { get; init; }
+
+    /// <summary>
+    /// Velocity-adjusted conviction score — promotes stocks rising through the ranks over
+    /// stocks entrenched at the top.
+    /// <para>
+    /// Formula (rebalanced Aug 2026 — evidence: Apr winners WDC/STX/MCHP scored 34-37 but returned
+    /// +53-73%; the original 0.65 base weight kept high static scorers above fast movers):
+    ///   0.45 × FinalScore (quality floor — reduced so velocity can actually re-rank)
+    /// + 0.30 × RPVelocityBonus (RP is the leading pillar; rising RP predicts breakout rotation)
+    /// + 0.15 × SMVelocityBonus (SM spikes 1–2 weeks before breakouts)
+    /// + 0.10 × ScoreDelta30dBonus (absolute 30-day rise — sanity check)
+    /// </para>
+    /// <para>Slope unit: pts/day. 0.5 pts/day ≈ 3.5 pts/week = meaningful acceleration → +5 bonus.</para>
+    /// </summary>
+    public double? VelocityAdjustedScore
+    {
+        get
+        {
+            if (ConvictionScore is null) return null;
+
+            // Clamp slope to ±2.0 pts/day, scale to 0–20 bonus range
+            // 0.5 pts/day → +5; 1.0 pts/day → +10; 2.0 pts/day → +20 (max)
+            static double VelBonus(double? slope) =>
+                slope.HasValue ? Math.Clamp(slope.Value * 10.0, -20.0, 20.0) : 0.0;
+
+            // Clamp ScoreDelta30d to ±15 pts, scale to ±5 bonus
+            static double DeltaBonus(double? delta) =>
+                delta.HasValue ? Math.Clamp(delta.Value / 3.0, -5.0, 5.0) : 0.0;
+
+            var baseScore  = ConvictionScore.Value;
+            var rpBonus    = VelBonus(RelativePositioningVelocity);
+            var smBonus    = VelBonus(SignalMomentumVelocity);
+            var deltaBonus = DeltaBonus(ScoreDelta30d);
+
+            return baseScore * 0.45 + rpBonus * 0.30 + smBonus * 0.15 + deltaBonus * 0.10;
+        }
+    }
+
+    /// <summary>
+    /// Number of pillars with a positive velocity slope (0–4).
+    /// A high convergence count (≥ 3) means broad-based acceleration across the scoring model —
+    /// the strongest leading indicator that a stock is genuinely breaking out rather than just
+    /// having one noisy pillar spike.
+    /// </summary>
+    public int PillarConvergenceCount =>
+        (RelativePositioningVelocity > 0 ? 1 : 0) +
+        (SignalMomentumVelocity > 0 ? 1 : 0) +
+        (CurrentSignalVelocity > 0 ? 1 : 0) +
+        (FoundationVelocity > 0 ? 1 : 0);
+
+    /// <summary>
+    /// Quality-gated velocity score — the primary "best 5 from top 10" filter.
+    /// <para>
+    /// Three hard gates before velocity bonus is applied:
+    /// 1. Foundation ≥ 40  — eliminates speculative names; CRWD/ONDS/BB/ACLS all failed this in Jun 2026.
+    /// 2. PillarConvergenceCount ≥ 2 — requires broad-based acceleration (≥ 2 pillars rising simultaneously);
+    ///    single-pillar spikes are noisy and often reverse within 2 weeks.
+    /// 3. RsRating ≥ 50 — price must be confirming the score rise; a score rising while price lags
+    ///    means the market hasn't agreed yet (CRWD had high velocity but weak RS before its -75% crash).
+    /// </para>
+    /// <para>
+    /// Returns null when any gate fails → sorts below all valid picks in the ranking.
+    /// Returns <see cref="VelocityAdjustedScore"/> when all gates pass.
+    /// </para>
+    /// </summary>
+    public double? QualityGatedVelocityScore
+    {
+        get
+        {
+            if (FoundationScore is null || FoundationScore < 40) return null;
+            if (PillarConvergenceCount < 2) return null;
+            if (RsRating is null || RsRating < 50) return null;
+
+            return VelocityAdjustedScore;
+        }
+    }
+
+    /// <summary>
+    /// Pure trajectory score — ranks by 30-day score rise with quality and price-confirmation gates.
+    /// <para>
+    /// Gates (all three required):
+    /// 1. Foundation ≥ 40 — quality floor.
+    /// 2. ScoreDelta30d > 0 — score must be rising (not just having risen then reversed).
+    /// 3. RsRating ≥ 50 — price momentum must confirm the score trajectory.
+    /// </para>
+    /// <para>
+    /// Evidence: PureVelocityScore (Aug 2026 run) had +4.33% avg excess 30d but terrible median (+0.58%)
+    /// and worst picks of -37% (APLD), -35% (AMKR), -34% (TTMI) — all names that had high ScoreDelta
+    /// from earlier weeks but had since peaked. RS gate kills post-peak reversals.
+    /// </para>
+    /// </summary>
+    public double? PureVelocityScore
+    {
+        get
+        {
+            if (FoundationScore < 40) return null;
+            if (ScoreDelta30d is null || ScoreDelta30d <= 0) return null;
+            if (RsRating is null || RsRating < 50) return null;
+
+            return ScoreDelta30d;
+        }
+    }
+
+    /// <summary>
+    /// Two-stage composite: quality pool by ConvictionScore, re-ranked within pool by velocity.
+    /// <para>
+    /// This mirrors the real-world workflow: screen for quality top stocks, then pick the ones
+    /// with the most momentum behind them. The score is designed so the top 30 by ConvictionScore
+    /// will all have a higher TwoStageVelocityScore than any stock outside the pool — achieved by
+    /// adding a large pool bonus (1000) that only fires when ConvictionScore ≥ the pool threshold.
+    /// Within the pool, stocks are ordered by VelocityAdjustedScore.
+    /// </para>
+    /// <para>
+    /// Pool threshold is set dynamically at test time via <see cref="SetTwoStagePoolThreshold"/>.
+    /// Default is 0 (all stocks qualify), making it identical to VelocityAdjustedScore.
+    /// </para>
+    /// </summary>
+    public double? TwoStageVelocityScore
+    {
+        get
+        {
+            if (ConvictionScore is null) return null;
+            var vel = VelocityAdjustedScore ?? ConvictionScore * 0.45;
+            // Pool bonus: stocks in the quality pool rank above all non-pool stocks
+            var poolBonus = ConvictionScore >= TwoStagePoolThreshold ? 1000.0 : 0.0;
+            return poolBonus + vel;
+        }
+    }
+
+    /// <summary>Pool threshold for <see cref="TwoStageVelocityScore"/>. Set before each backtest run.</summary>
+    public static double TwoStagePoolThreshold { get; set; } = 0;
+}

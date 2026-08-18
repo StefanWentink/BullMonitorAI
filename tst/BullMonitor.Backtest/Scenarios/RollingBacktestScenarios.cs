@@ -22,6 +22,7 @@ namespace BullMonitor.Backtest.Scenarios;
 /// <list type="bullet">
 ///   <item><b>Composite</b>: ConvictionScore (final gate-adjusted)</item>
 ///   <item><b>Pillars</b> (4): Foundation, CurrentSignal, SignalMomentum, RelativePositioning</item>
+///   <item><b>Velocity</b> (3): VelocityAdjustedScore, QualityGatedVelocityScore, PureVelocityScore</item>
 ///   <item><b>Contrarian</b>: Lowest RelativePositioning (oversold recovery)</item>
 ///   <item><b>Discovery</b>: AllSubPillars, AllSignals — auto-discovers from dimension tree, writes CSVs</item>
 /// </list>
@@ -108,6 +109,71 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
     public async Task TopN_ByRelativePositioning()
     {
         PrintSummary(await RunScenario(s => s.RelativePositioningScore, "RelativePositioning", Core | FV));
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // VELOCITY-AWARE SCENARIOS
+    // Ranks by VelocityAdjustedScore: 0.45 × FinalScore + velocity bonuses.
+    // Requires StockScoreHistory rows in the DB — weeks with no history fall back to
+    // static FinalScore ordering (VelocityAdjustedScore will match ConvictionScore * 0.45).
+    //
+    // Four variants:
+    //   VelocityAdjustedScore       — rebalanced composite (velocity 55%, base 45%)
+    //   QualityGatedVelocityScore   — same + Foundation ≥ 40, PillarConvergence ≥ 2, RS ≥ 50
+    //                                 → primary "pick top 5 from top 10" filter
+    //   PureVelocityScore           — ranks on ScoreDelta30d; Foundation ≥ 40, RS ≥ 50, delta > 0
+    //                                 → upper-bound experiment for trajectory-only ranking
+    //   TwoStageVelocityScore       — quality pool (top 30 by ConvictionScore), then velocity rank
+    //                                 → mirrors real workflow: screen quality, pick by momentum
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    [Fact(DisplayName = "Velocity: VelocityAdjustedScore (0.45 base + RP/SM velocity bonuses)")]
+    public async Task TopN_ByVelocityAdjustedScore()
+    {
+        PrintSummary(await RunScenario(
+            s => s.VelocityAdjustedScore ?? s.ConvictionScore,
+            "VelocityAdjustedScore",
+            AllSources));
+    }
+
+    [Fact(DisplayName = "Velocity: QualityGatedVelocityScore (Foundation ≥ 40, RS ≥ 50, ≥2 pillars rising)")]
+    public async Task TopN_ByQualityGatedVelocityScore()
+    {
+        PrintSummary(await RunScenario(
+            s => s.QualityGatedVelocityScore ?? s.VelocityAdjustedScore ?? s.ConvictionScore,
+            "QualityGatedVelocityScore",
+            AllSources));
+    }
+
+    [Fact(DisplayName = "Velocity: PureVelocityScore (ScoreDelta30d, Foundation ≥ 40, RS ≥ 50, delta > 0)")]
+    public async Task TopN_ByPureVelocityScore()
+    {
+        PrintSummary(await RunScenario(
+            s => s.PureVelocityScore ?? s.ConvictionScore,
+            "PureVelocityScore",
+            AllSources));
+    }
+
+    [Fact(DisplayName = "Velocity: TwoStageVelocityScore (top 30 quality pool → velocity re-rank)")]
+    public async Task TopN_ByTwoStageVelocityScore()
+    {
+        // Pool of top 30 by ConvictionScore, then pick top N by VelocityAdjustedScore within pool.
+        // The scoredHook updates TwoStagePoolThreshold each week from the live scored universe.
+        const int PoolSize = 30;
+        PrintSummary(await RunScenario(
+            s => s.TwoStageVelocityScore,
+            "TwoStageVelocityScore (pool=30)",
+            AllSources,
+            scoredHook: scored =>
+            {
+                var ordered = scored
+                    .Where(s => s.ConvictionScore.HasValue)
+                    .OrderByDescending(s => s.ConvictionScore!.Value)
+                    .ToList();
+                ScoredStock.TwoStagePoolThreshold = ordered.Count >= PoolSize
+                    ? ordered[PoolSize - 1].ConvictionScore!.Value
+                    : 0;
+            }));
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -318,7 +384,8 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
     private async Task<Models.ScenarioSummary> RunScenario(
         Func<ScoredStock, double?> criterion,
         string criterionName,
-        DataDependency dependencies)
+        DataDependency dependencies,
+        Action<List<ScoredStock>>? scoredHook = null)
     {
         var startDate = DataAvailability.EarliestStartDate(dependencies);
         var queryService = new BacktestQueryService(Fixture.Factory);
@@ -334,7 +401,8 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
             startDate, EndDate, TopN,
             criterion, criterionName,
             msg => Output.WriteLine(msg),
-            CancellationToken.None);
+            CancellationToken.None,
+            scoredHook: scoredHook);
     }
 
     private void PrintSummary(Models.ScenarioSummary summary)
