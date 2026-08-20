@@ -73,6 +73,46 @@ internal sealed class StockAnalysisService(
         }
     }
 
+    public async Task<List<StockSummaryResult>> GetFullRankedStocks(
+        DateOnly? referenceDate,
+        CancellationToken cancellationToken)
+    {
+        var (date, stalenessCutoff) = ResolveDates(referenceDate);
+        var cacheKey = $"ranked-stocks:{date:yyyy-MM-dd}";
+        var fastCacheKey = $"ranked-stocks-fast:{date:yyyy-MM-dd}";
+        var coalescenceKey = $"ranked-full:{date:yyyy-MM-dd}";
+
+        var task = _inflightRanked.GetOrAdd(coalescenceKey, _ => ComputeFullAsync());
+
+        try
+        {
+            return await task;
+        }
+        finally
+        {
+            _inflightRanked.TryRemove(coalescenceKey, out _);
+        }
+
+        async Task<List<StockSummaryResult>> ComputeFullAsync()
+        {
+            var fullResult = await ComputeRankedStocksAsync(
+                date,
+                () => Query.GetAllActiveWithLatestData(date, stalenessCutoff, cancellationToken),
+                cancellationToken);
+
+            var bytes = CompressToJson(fullResult);
+            await Cache.SetAsync(cacheKey, bytes, new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Options.Value.RankedStocksCacheDurationMinutes)
+            }, cancellationToken);
+
+            // Full result now supersedes any stale fast-path subset for this date.
+            await Cache.RemoveAsync(fastCacheKey, cancellationToken);
+
+            return fullResult;
+        }
+    }
+
     private async Task<List<StockSummaryResult>> ComputeOrCacheRankedStocksAsync(
         DateOnly? referenceDate,
         CancellationToken cancellationToken)
@@ -1544,10 +1584,46 @@ internal sealed class StockAnalysisService(
             });
         }
 
-        return results
-            .OrderByDescending(r => r.CompositeScore)
+        return ApplySectorCap(
+                results.OrderByDescending(r => r.CompositeScore),
+                r => r.Sector,
+                Options.Value.MaxPicksPerSector)
             .Take(topN)
             .ToList();
+    }
+
+    /// <summary>
+    /// Enforces a maximum number of entries per sector while preserving overall score order.
+    /// Prevents a single macro factor (e.g. oil price) from dominating a top-N list via
+    /// several highly-correlated same-sector picks. Entries with a null sector are never capped.
+    /// </summary>
+    private static IEnumerable<T> ApplySectorCap<T>(
+        IEnumerable<T> orderedResults,
+        Func<T, string?> sectorSelector,
+        int maxPerSector)
+    {
+        if (maxPerSector <= 0 || maxPerSector == int.MaxValue)
+        {
+            foreach (var r in orderedResults) yield return r;
+            yield break;
+        }
+
+        var sectorCounts = new Dictionary<string, int>();
+        foreach (var r in orderedResults)
+        {
+            var sector = sectorSelector(r);
+            if (string.IsNullOrEmpty(sector))
+            {
+                yield return r;
+                continue;
+            }
+
+            sectorCounts.TryGetValue(sector, out var count);
+            if (count >= maxPerSector) continue;
+
+            sectorCounts[sector] = count + 1;
+            yield return r;
+        }
     }
 
     private static string BuildProfileLabel(InvestmentProfile p) =>

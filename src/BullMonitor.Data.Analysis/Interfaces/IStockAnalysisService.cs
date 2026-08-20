@@ -11,6 +11,15 @@ public interface IStockAnalysisService
     /// <param name="referenceDate">Reference date. Defaults to today (UTC) when null.</param>
     Task<List<StockSummaryResult>> GetRankedStocks(DateOnly? referenceDate, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Computes ranked scores for the entire active stock universe, bypassing the
+    /// dashboard-optimized fast-path (top-N) tier. Intended for score-history
+    /// snapshotting/backfill, where a full, complete universe is required rather
+    /// than a partial subset intended for quick dashboard responses.
+    /// </summary>
+    /// <param name="referenceDate">Reference date. Defaults to today (UTC) when null.</param>
+    Task<List<StockSummaryResult>> GetFullRankedStocks(DateOnly? referenceDate, CancellationToken cancellationToken);
+
     /// <summary>Returns the full analysis for a single stock by symbol, or null when not found.</summary>
     Task<StockDetailResult?> GetStockAnalysis(string symbol, DateOnly? referenceDate, CancellationToken cancellationToken);
 

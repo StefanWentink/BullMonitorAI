@@ -463,6 +463,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // Quality-weighted consensus from individual analyst ratings
         double? qualityWeighted = ComputeQualityWeightedConsensus(data.AnalystRatings);
 
+        // NEW (unvalidated, pending backtest): is quality-weighted consensus itself improving?
+        // Compares current 90d window vs the prior 90d window (91-180 days ago).
+        double? qualityWeightedPrior = ComputeQualityWeightedConsensus(data.AnalystRatings, 180, 90);
+        double? qualityWeightedDelta = qualityWeighted.HasValue && qualityWeightedPrior.HasValue
+            ? Sigmoid(qualityWeighted.Value - qualityWeightedPrior.Value, 0, 3)
+            : null;
+
         // Consensus from snapshot history (latest all-analysts)
         var latestAll = data.ConsensusHistory
             .Where(c => !c.IsTopAnalysts)
@@ -477,10 +484,15 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             .FirstOrDefault();
         double? topConsensusRating = latestTop is not null ? MapConsensusRating(latestTop) : null;
 
-        return BuildSubpillar("AnalystConsensus", "Analyst Consensus", "Buy/hold/sell distribution from all and top-rated analysts, quality-weighted consensus.", 0, [
+        // Weights revised 2026-08-20 (skip-period leaf quintile backtest, 48K obs):
+        //   QualityWeightedConsensusDelta zeroed (0.04→0.00): weak/inverted spread at all horizons
+        //   (12w spread 0.0058, Q1>Q5, mono=0.75 but magnitude negligible). Not a genuine signal.
+        //   BestBuyDominance restored (0.08→0.12) — budget returned since the delta leaf didn't pan out.
+        return BuildSubpillar("AnalystConsensus", "Analyst Consensus", "Buy/hold/sell distribution from all and top-rated analysts, quality-weighted consensus. ConsensusDelta zeroed: confirmed weak/inverse in leaf backtest.", 0, [
             ("AllAnalystConsensus", consensusRating, 0.00),
             ("TopAnalystConsensus", topConsensusRating, 0.10),
             ("QualityWeightedConsensus", qualityWeighted, 0.30),
+            ("QualityWeightedConsensusDelta", qualityWeightedDelta, 0.00),
             ("AllBuyDominance", allBuyDominance, 0.08),
             ("BestBuyDominance", bestBuyDominance, 0.12),
             ("AllSellAbsence", sellAbsence, 0.24),
@@ -935,6 +947,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         //   dominant leaf (0.40) so the subpillar retains its directional character.
         // Weights revised 2026-07-13:
         //   PreEarningsVolume 0.05→0.01: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
+        //   Re-checked 2026-08-20 (retroactive data-sufficiency audit, ADR-003): still only 40-81
+        //   observations with erratic/flipping quintile results — cage at 0.01 remains correct.
         //   ValuationMomentum 0.04→0.02: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
         //   Freed 0.06 → priceMomentum 0.12→0.16 (top SkipPeriod subpillar at #3-6 leaves).
         //   breakoutReadiness 0.07→0.09 (ConsolidationSqueeze 0.0027 median, decent BreakoutReadiness subpillar alpha).
@@ -1318,9 +1332,20 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         double? finraChange = data.LatestFinraShortInterest?.ChangePercent is decimal cp
             ? InverseSigmoid((double)cp / 100.0, 0, 5) : null;
 
-        return BuildSubpillar("ShortMomentum", "Short Interest Momentum", "Short volume ratio trend and FINRA short interest change — declining shorts are bullish.", 7, [
+        // NEW (unvalidated, pending backtest): is the FINRA short-position change itself accelerating?
+        // Compares the latest biweekly ChangePercent against the prior settlement's ChangePercent —
+        // e.g. short covering that is itself speeding up, not just a single declining reading.
+        double? finraChangeAccel = data.LatestFinraShortInterest?.ChangePercent is decimal latestCp
+            && data.PreviousFinraShortInterest?.ChangePercent is decimal priorCp
+            ? InverseSigmoid((double)(latestCp - priorCp) / 100.0, 0, 5) : null;
+
+        // Weights revised 2026-08-20 (skip-period leaf quintile backtest, 153K obs): confirmed noise
+        // at every horizon (4w spread -0.0003, 8w -0.0007, 12w -0.0008; mono drops to 0.25-0.50, worse
+        // than random). Zeroed. FinraShortChange restored to its original weight.
+        return BuildSubpillar("ShortMomentum", "Short Interest Momentum", "Short volume ratio trend and FINRA short interest change — declining shorts are bullish. Acceleration leaf zeroed: confirmed noise in leaf backtest.", 7, [
             ("ShortVolumeRatioTrend", svTrend, 0.30),
             ("FinraShortChange", finraChange, 0.70),
+            ("FinraShortChangeAcceleration", finraChangeAccel, 0.00),
         ]);
     }
 
@@ -1647,6 +1672,13 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
         double? beatStreak = LinearCurve(streak, 0, 8);
 
+        // NEW (unvalidated, pending backtest): within the active beat streak, are the beat magnitudes
+        // themselves growing? Distinct from EpsSurpriseTrend (unconditional slope over last 6 quarters,
+        // which mixes in misses) — this isolates the trend conditional on the streak still being active.
+        var streakSurprises = sorted.Take(streak).Where(e => e.EpsSurprisePercent.HasValue).Select(e => e.EpsSurprisePercent!.Value).ToList();
+        double? beatMagnitudeTrend = streakSurprises.Count >= 3 && CalculationUtilities.OlsSlope(streakSurprises) is double bmSlope
+            ? Sigmoid(bmSlope, 0, 10) : null;
+
         // EDGAR: Revenue growth acceleration over 6 quarters (catches inflection 2-3Q early)
         var em = data.EdgarMetrics;
         double? revenueGrowthAccel6Q = em?.RevenueGrowthAcceleration6Q is double rga ? Sigmoid(rga, 0, 15) : null;
@@ -1658,11 +1690,17 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         //   BeatStreak 0.30: unchanged — 5.00× breakout fingerprint lift (N=1164-1826) across ALL scenarios.
         //   Confirms this as a causal breakout predictor even if quintile spread is weak (characteristic signal).
         //   RevenueGrowthAccel6Q 0.15: unchanged — positive but modest (0.012@4w, 0.022@8w).
-        return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "Revenue acceleration (dominant — mono=1.00 all horizons), beat streak (5.00× breakout lift), EDGAR growth inflection, and EPS surprise trend.", 9, [
+        //   EpsBeatMagnitudeTrend added (2026-08-20): funded by trimming RevenueGrowthAccel6Q
+        //   (0.15→0.10). NOT YET EVALUABLE — skip-period leaf backtest produced zero quintile rows
+        //   for this leaf (too rare a condition: requires an active beat streak ≥3 quarters with a
+        //   computable trend). Kept at low weight as a cheap bet pending more earnings history;
+        //   re-run the leaf backtest in a future quarter once observation count is sufficient.
+        return BuildSubpillar("EarningsMomentum", "Earnings Momentum", "Revenue acceleration (dominant — mono=1.00 all horizons), beat streak (5.00× breakout lift) and its magnitude trend (unevaluated — insufficient data), EDGAR growth inflection, and EPS surprise trend.", 9, [
             ("EpsSurpriseTrend", surpriseTrend, 0.20),
             ("RevenueAcceleration", revAccel, 0.35),
             ("BeatStreak", beatStreak, 0.30),
-            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.15),
+            ("EpsBeatMagnitudeTrend", beatMagnitudeTrend, 0.05),
+            ("RevenueGrowthAccel6Q", revenueGrowthAccel6Q, 0.10),
         ]);
     }
 
@@ -1850,6 +1888,21 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
             .Count();
         double? coverageBreadth = LinearCurve(analystCount, 3, 25);
 
+        // Analyst coverage change (90d vs prior 90d). Skip-period leaf backtest (2026-08-20, 153K obs)
+        // confirmed a real but INVERTED signal: Q1 (declining/flat coverage) outperformed Q5 (rising
+        // coverage) at 12w (spread 0.0227, mono=0.75). Rising coverage likely chases momentum that's
+        // already priced in; stable/mature coverage indicates an established, less crowded thesis.
+        // Sign flipped (InverseSigmoid) accordingly — was originally Sigmoid on the assumption that
+        // rising coverage was bullish; that assumption was wrong.
+        var now180 = DateTime.UtcNow;
+        int recentCoverage90 = data.AnalystRatings
+            .Where(a => a.Date >= DateOnly.FromDateTime(now180.AddDays(-90)))
+            .Select(a => a.AnalystName).Distinct().Count();
+        int priorCoverage90 = data.AnalystRatings
+            .Where(a => a.Date >= DateOnly.FromDateTime(now180.AddDays(-180)) && a.Date < DateOnly.FromDateTime(now180.AddDays(-90)))
+            .Select(a => a.AnalystName).Distinct().Count();
+        double? coverageBreadthDelta = InverseSigmoid(recentCoverage90 - priorCoverage90, 0, 3);
+
         // 52w range position relative to sector median (using absolute as proxy)
         double? range52w = null;
         if (finviz?.FiftyTwoWeekHighDistance.HasValue == true)
@@ -1859,11 +1912,16 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         //   CoverageBreadth enabled (0.00→0.15): analyst coverage count is a genuine discriminator.
         //   InstitutionalOwnership raised (0.25→0.30): 4.98× breakout lift across all weekly/streak variants.
         //   RangePosition52W reduced (0.55→0.35) to fund both. Still strong signal (+12.81% skip-period).
-        return BuildSubpillar("MarketPosition", "Market Position", "Market cap, institutional ownership (4.98× breakout), coverage breadth (enabled), and 52-week range position.", 0, [
+        // Weights revised 2026-08-20 (skip-period leaf backtest, 153K obs):
+        //   CoverageBreadthDelta sign flipped and kept at 0.05 — confirmed real signal (12w spread
+        //   0.0227, mono=0.75) once corrected for direction. RangePosition52W stays at 0.30 (unchanged
+        //   from the flip; budget was already reserved for this leaf).
+        return BuildSubpillar("MarketPosition", "Market Position", "Market cap, institutional ownership (4.98× breakout), coverage breadth (enabled) and its trend (sign-corrected 2026-08-20), and 52-week range position.", 0, [
             ("MarketCap", marketCapScore, 0.20),
             ("InstitutionalOwnership", instOwnership, 0.30),
             ("CoverageBreadth", coverageBreadth, 0.15),
-            ("RangePosition52W", range52w, 0.35),
+            ("CoverageBreadthDelta", coverageBreadthDelta, 0.05),
+            ("RangePosition52W", range52w, 0.30),
         ]);
     }
 
@@ -2186,7 +2244,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         ["FinraShortChange"]            = 0.24,
         ["EpsGrowthYoYLatest"]          = 0.24,
         ["CoverageBreadth"]             = 0.22,   // new: enabled 2026-07-09
-        ["PegRatio"]                    = 0.22,
+        // "PegRatio" removed: leaf weight is 0.00 in ComputeValuation (confirmed inverse, sub-pillar
+        // disabled) so ApplyGemBoost's baseWeight<=0 guard meant this entry never fired — dead registry entry.
         ["Momentum6M"]                  = 0.22,
         ["EpsCurveShape"]               = 0.22,
 
@@ -2435,10 +2494,18 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
     // ── Consensus/Analyst helpers ─────────────────────────────────────────────
 
-    private static double? ComputeQualityWeightedConsensus(IReadOnlyList<TipRanksAnalystRating> ratings)
+    /// <summary>
+    /// Quality-weighted analyst consensus within a trailing window.
+    /// Default parameters (90, 0) preserve the original "last 90 days" behaviour.
+    /// Passing (180, 90) computes the prior 90-day window (91-180 days ago), used to derive
+    /// <c>QualityWeightedConsensusDelta</c> — is the quality-weighted consensus itself improving?
+    /// </summary>
+    private static double? ComputeQualityWeightedConsensus(IReadOnlyList<TipRanksAnalystRating> ratings, int windowStartDaysAgo = 90, int windowEndDaysAgo = 0)
     {
+        var start = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-windowStartDaysAgo));
+        var end = windowEndDaysAgo > 0 ? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-windowEndDaysAgo)) : (DateOnly?)null;
         var recent = ratings
-            .Where(a => a.Date >= DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-90)) && a.AnalystSuccessRate.HasValue)
+            .Where(a => a.Date >= start && (end is null || a.Date < end) && a.AnalystSuccessRate.HasValue)
             .ToList();
         if (recent.Count == 0) return null;
 

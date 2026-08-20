@@ -569,4 +569,15 @@ public class StockAnalysisOptions
     /// Default: 3.0.
     /// </summary>
     public double AccelerationBonus { get; set; } = 3.0;
+
+    // ── Sector concentration cap ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// Maximum number of stocks from the same sector allowed in any top-N leaderboard
+    /// or conviction-pick list (e.g. <c>GetConvictionLeaders</c>). Prevents a single
+    /// macro factor (e.g. oil price driving refiners VLO/DINO/PBF/MPC together) from
+    /// dominating the picks and creating hidden correlation risk.
+    /// Set to <c>int.MaxValue</c> to disable. Default: 2.
+    /// </summary>
+    public int MaxPicksPerSector { get; set; } = 2;
 }

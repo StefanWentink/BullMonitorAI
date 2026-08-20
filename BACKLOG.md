@@ -336,6 +336,17 @@ Phase D (paid API): F27.7 ❌ blocked
 - [x] ✅ `_SUMMARY.md` fully documented with all findings, weight change table, and signal surge signal set
 - [x] ✅ `BACKLOG.md` and `BACKTEST-ANALYSIS.md` updated
 
+**Completed milestone** (20-8-2026 — velocity/acceleration leaf experiment + retroactive audit, see [ADR-003](.github/docs/architecture/ADR-003-velocity-leaf-experiment-2026-08.md)):
+- [x] ✅ Backfilled `StockScoreHistory` full-universe from 2024-12-30 forward with `overwrite=true` (confirmed via `SnapshotDate` GROUP BY row-count check and `OPENJSON` presence queries against the JSON breakdowns)
+- [x] ✅ 4 new speculative leaves implemented and backtested via `LeafExtraction_SmokeTest` + `LeafQuintileAnalysis` (skip-period engine, 150K+ obs, 12w horizon):
+  - `EpsBeatMagnitudeTrend` (EarningsMomentum) — **0 quintile rows produced**; condition (active beat streak ≥3 quarters with computable trend) too rare in current data window. Kept at low weight (0.05) as an unevaluated cheap bet; re-run in Q4 2026 once more earnings history accumulates.
+  - `CoverageBreadthDelta` (MarketPosition) — real signal confirmed (12w spread +0.0227, mono=0.75) but **sign was backwards**: declining/stable analyst coverage outperforms rising coverage (new-analyst discovery lags the thesis being priced in, not leads it). **Sign flipped** (`Sigmoid`→`InverseSigmoid`); weight kept at 0.05.
+  - `QualityWeightedConsensusDelta` (AnalystConsensus) — weak/negligible spread (48K obs, 12w spread 0.0058, Q1>Q5). **Zeroed** (0.04→0.00); `BestBuyDominance` restored to 0.12.
+  - `FinraShortChangeAcceleration` (ShortMomentum) — **confirmed noise**: near-zero/negative spreads, monotonicity degrades with horizon (0.50→0.25, worse than random at 12w). **Zeroed** (0.10→0.00); `FinraShortChange` restored to 0.70.
+- [x] ✅ Retroactive data-sufficiency audit on existing conditional leaves: `SellDeclineTrend` (107K-116K obs, mono=0.50 unconditionally — matches prior documented event-conditional finding, no action needed) and `PreEarningsVolumeAnomaly` leaves (still only 40-81 obs, erratic — existing 0.01 weight cage from 2026-07-13 confirmed still correct, no change needed)
+- [x] ✅ `ScoringEngineV2.cs` comments updated with 2026-08-20 dated rationale for every weight/sign change
+- [x] ✅ ADR-003 written documenting the full experiment, results table, decisions, and lessons learned
+
 **Next milestone** (July 2026):
 - [ ] Accumulate 12+ weeks of v2 scoring snapshots (currently 6 weeks) — gate for statistical significance on individual leaf analysis
 - [ ] **RelativePositioning tie-rate investigation**: 82% tied scores despite proven +28% 30d alpha; root cause is Momentum12M dominating. Consider: decomposing into sector-adjusted sub-signal, or adding a low-correlation 4th sub-pillar
@@ -348,6 +359,10 @@ Phase D (paid API): F27.7 ❌ blocked
 - [ ] Batch-load BacktestQueryService (40+ DB round-trips → target 3)
 - [ ] Run AllSignals backtest (370 min) — deferred from last run
 - [ ] Run AllSubPillars backtest (70 min) — deferred from last run
+- [ ] **Cross-leaf correlation/redundancy matrix** (new 2026-08-20, ADR-003 follow-up): several leaves are correlated by construction (multiple analyst-consensus variants, multiple short-interest variants) — a correlation matrix across all ~170 leaves could reveal double-weighting of the same underlying signal, directly relevant to the "why do 4 stocks all score this high" concern
+- [ ] Re-run `EpsBeatMagnitudeTrend` leaf backtest once more earnings quarters accumulate (needs active beat-streak ≥3 quarters with computable trend; produced 0 quintile rows on 2026-08-20)
+- [ ] Investigate why `CoverageBreadthDelta` inverts (new 2026-08-20) — decompose "coverage growth after a run-up" vs. "coverage growth on a quiet stock" as two separate leaves
+- [ ] Revisit `QualityWeightedConsensusDelta` with a shorter window (30d vs prior-30d instead of 90d vs prior-90d) before fully abandoning — current 48K-observation sample may be too sparse/slow-moving at 90d
 
 
 **Acceptance criteria**:

@@ -124,7 +124,10 @@ internal sealed class StockScoreSnapshotService(
         await Cache.RemoveAsync(cacheKey, cancellationToken);
         await Cache.RemoveAsync(fastCacheKey, cancellationToken);
 
-        var ranked = await AnalysisService.GetRankedStocks(date, cancellationToken);
+        // Use the full-universe path (not GetRankedStocks) — the latter takes a
+        // dashboard-optimized fast path (top-N subset from score history) once
+        // history exists, which produced incomplete snapshots (~100 stocks/week).
+        var ranked = await AnalysisService.GetFullRankedStocks(date, cancellationToken);
 
         // Fetch historical snapshots for velocity computation (Phase 3)
         // Use Foundation's 60-day window (longest) — contains all shorter windows
