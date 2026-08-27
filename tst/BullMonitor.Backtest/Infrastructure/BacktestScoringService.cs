@@ -207,4 +207,80 @@ internal sealed record ScoredStock(
 
     /// <summary>Pool threshold for <see cref="TwoStageVelocityScore"/>. Set before each backtest run.</summary>
     public static double TwoStagePoolThreshold { get; set; } = 0;
+
+    /// <summary>
+    /// Two-stage composite: quality pool by ConvictionScore, re-ranked within pool by
+    /// RelativePositioning (the leading pillar — highest excess return and top-10% rate of any
+    /// single pillar tested). Mirrors <see cref="TwoStageVelocityScore"/> but swaps the
+    /// re-ranking criterion from velocity to peer-relative strength.
+    /// <para>
+    /// Uses the same <see cref="TwoStagePoolThreshold"/> (set from ConvictionScore each week),
+    /// so both two-stage scenarios share the pool-qualification mechanism.
+    /// </para>
+    /// </summary>
+    public double? TwoStageRelativePositioningScore
+    {
+        get
+        {
+            if (ConvictionScore is null || RelativePositioningScore is null) return null;
+            var poolBonus = ConvictionScore >= TwoStagePoolThreshold ? 1000.0 : 0.0;
+            return poolBonus + RelativePositioningScore.Value;
+        }
+    }
+
+    // ── Dual-percentile intersection (ConvictionScore ∩ RelativePositioning) ──────
+
+    /// <summary>Percentile rank (0–1, higher = better) of ConvictionScore within the week's universe.
+    /// Assigned per-week by the scenario's scoredHook before <see cref="DualPercentileScore"/> is read.</summary>
+    public double? ConvictionScorePercentile { get; init; }
+
+    /// <summary>Percentile rank (0–1, higher = better) of RelativePositioning within the week's universe.</summary>
+    public double? RelativePositioningPercentile { get; init; }
+
+    /// <summary>Percentile rank (0–1, higher = better) of SignalMomentum within the week's universe.
+    /// Only populated by scenarios that test the 3-axis intersection.</summary>
+    public double? SignalMomentumPercentile { get; init; }
+
+    /// <summary>Minimum percentile required on BOTH axes to qualify. Set before each backtest run.</summary>
+    public static double DualPercentileThreshold { get; set; } = 0.70;
+
+    /// <summary>
+    /// True 2D intersection: a stock only qualifies if it is simultaneously in the top
+    /// <c>1 - DualPercentileThreshold</c> slice of BOTH ConvictionScore and RelativePositioning —
+    /// unlike <see cref="TwoStageRelativePositioningScore"/>, which sequentially gates then
+    /// re-ranks (a weak-RP stock can still make the cut if the ConvictionScore pool is thin).
+    /// Here, both axes must independently clear the bar. Ranked by the sum of both percentiles
+    /// so "best of both worlds" stocks sort above those merely clearing the threshold.
+    /// Returns null (disqualified) when either axis is missing or below threshold.
+    /// </summary>
+    public double? DualPercentileScore
+    {
+        get
+        {
+            if (ConvictionScorePercentile is null || RelativePositioningPercentile is null) return null;
+            if (ConvictionScorePercentile < DualPercentileThreshold) return null;
+            if (RelativePositioningPercentile < DualPercentileThreshold) return null;
+            return ConvictionScorePercentile + RelativePositioningPercentile;
+        }
+    }
+
+    /// <summary>
+    /// True 3D intersection: extends <see cref="DualPercentileScore"/> with a third axis,
+    /// SignalMomentum (the heaviest-weighted pillar at 38%). A stock must independently clear
+    /// <see cref="DualPercentileThreshold"/> on all three axes — ConvictionScore,
+    /// RelativePositioning, AND SignalMomentum — to qualify. Ranked by summed percentile.
+    /// </summary>
+    public double? TriplePercentileScore
+    {
+        get
+        {
+            if (ConvictionScorePercentile is null
+                || RelativePositioningPercentile is null
+                || SignalMomentumPercentile is null) return null;
+            if (ConvictionScorePercentile < DualPercentileThreshold) return null;
+            if (RelativePositioningPercentile < DualPercentileThreshold) return null;
+            if (SignalMomentumPercentile < DualPercentileThreshold) return null;
+            return ConvictionScorePercentile + RelativePositioningPercentile + SignalMomentumPercentile;
+        }
+    }
 }

@@ -1521,6 +1521,16 @@ internal sealed class StockAnalysisService(
         var history7d = await ScoreHistoryQuery.GetClosestPastPerStockAsync(
             today.AddDays(-7), searchWindowDays: 7, cancellationToken: cancellationToken);
 
+        // Dual-percentile intersection support: rank ConvictionScore (FinalScore) and
+        // RelativePositioningScore independently across the full scored universe, so we can flag
+        // "best pick" stocks that clear the top-30% bar on BOTH simultaneously. This mirrors the
+        // backtest-validated strategy in tst/BullMonitor.Backtest (see IsBestPick doc comment).
+        const double BestPickPercentileThreshold = 0.70;
+        var convictionPercentiles = ComputePercentiles(
+            scoreHistory.Values, h => h.FinalScore);
+        var relativePositioningPercentiles = ComputePercentiles(
+            scoreHistory.Values, h => h.RelativePositioningScore);
+
         // Candidates: must have OverallScore AND appear in at least one other list
         var results = new List<ConvictionLeaderEntry>();
 
@@ -1567,6 +1577,11 @@ internal sealed class StockAnalysisService(
             var name = hasRm ? rm!.Name : ac!.Name;
             var sector = hasRm ? rm!.Sector : null;
 
+            var convictionPct = convictionPercentiles.GetValueOrDefault(stockId);
+            var rpPct = relativePositioningPercentiles.GetValueOrDefault(stockId);
+            var isBestPick = convictionPct is >= BestPickPercentileThreshold
+                           && rpPct is >= BestPickPercentileThreshold;
+
             results.Add(new ConvictionLeaderEntry
             {
                 StockId = stockId,
@@ -1581,15 +1596,41 @@ internal sealed class StockAnalysisService(
                 Velocity7d = velocity7d.HasValue ? Math.Round(velocity7d.Value, 1) : null,
                 HasStarAnalyst = hasAc && ac!.HasStarAnalyst,
                 MetricCount = metricCount,
+                ConvictionPercentile = convictionPct,
+                RelativePositioningPercentile = rpPct,
+                IsBestPick = isBestPick,
             });
         }
 
         return ApplySectorCap(
-                results.OrderByDescending(r => r.CompositeScore),
+                results
+                    .OrderByDescending(r => r.IsBestPick)
+                    .ThenByDescending(r => r.CompositeScore),
                 r => r.Sector,
                 Options.Value.MaxPicksPerSector)
             .Take(topN)
             .ToList();
+    }
+
+    /// <summary>
+    /// Computes percentile rank (0–1, higher = better) for a given score selector across a set of
+    /// stock score snapshots, keyed by StockId. Snapshots with a null score are excluded from
+    /// ranking entirely (not assigned rank 0).
+    /// </summary>
+    private static Dictionary<int, double> ComputePercentiles(
+        IEnumerable<StockScoreHistory> snapshots,
+        Func<StockScoreHistory, double?> selector)
+    {
+        var ordered = snapshots
+            .Where(h => selector(h).HasValue)
+            .OrderBy(h => selector(h)!.Value)
+            .Select((h, rank) => (h.StockId, rank))
+            .ToList();
+
+        var count = ordered.Count;
+        return count > 1
+            ? ordered.ToDictionary(x => x.StockId, x => (double)x.rank / (count - 1))
+            : [];
     }
 
     /// <summary>

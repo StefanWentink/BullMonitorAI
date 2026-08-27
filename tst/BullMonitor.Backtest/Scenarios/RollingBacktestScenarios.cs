@@ -176,9 +176,144 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
             }));
     }
 
+    [Fact(DisplayName = "Two-Stage: ConvictionScore pool → RelativePositioning re-rank")]
+    public async Task TopN_ByTwoStageRelativePositioningScore()
+    {
+        // Pool of top 30 by ConvictionScore (quality/gate filter), then pick top N by
+        // RelativePositioning within pool. RelativePositioning is the strongest single pillar
+        // (best excess return + top-10% hit rate), so this tests whether pairing it with a
+        // quality gate improves on either pillar alone.
+        const int PoolSize = 30;
+        PrintSummary(await RunScenario(
+            s => s.TwoStageRelativePositioningScore,
+            "TwoStage: ConvictionScore→RelativePositioning (pool=30)",
+            AllSources,
+            scoredHook: scored =>
+            {
+                var ordered = scored
+                    .Where(s => s.ConvictionScore.HasValue)
+                    .OrderByDescending(s => s.ConvictionScore!.Value)
+                    .ToList();
+                ScoredStock.TwoStagePoolThreshold = ordered.Count >= PoolSize
+                    ? ordered[PoolSize - 1].ConvictionScore!.Value
+                    : 0;
+            }));
+    }
+
+    [Fact(DisplayName = "Intersection: ConvictionScore ∩ RelativePositioning (both top-30% percentile)")]
+    public async Task TopN_ByDualPercentileIntersection()
+    {
+        // TRUE 2D intersection — unlike the sequential two-stage (gate then re-rank), this requires
+        // a stock to independently rank in the top 30% (percentile ≥ 0.70) on BOTH ConvictionScore
+        // AND RelativePositioning simultaneously. No rescue: a stock weak on either axis is
+        // disqualified regardless of how strong the other axis is. Ranked within the qualifying
+        // set by summed percentile, so the "best of both worlds" stocks surface first.
+        PrintSummary(await RunScenario(
+            s => s.DualPercentileScore,
+            "Intersection: ConvictionScore∩RelativePositioning (p70)",
+            AllSources,
+            scoredHook: scored => AssignDualPercentiles(scored, 0.70)));
+    }
+
+    [Fact(DisplayName = "Intersection: ConvictionScore ∩ RelativePositioning (both top-20% percentile, p80)")]
+    public async Task TopN_ByDualPercentileIntersection_P80()
+    {
+        // Tighter cut: fewer, more elite picks. Tests whether raising the bar on both axes
+        // improves hit rate / top-10% rate at the cost of pool size.
+        PrintSummary(await RunScenario(
+            s => s.DualPercentileScore,
+            "Intersection: ConvictionScore∩RelativePositioning (p80)",
+            AllSources,
+            scoredHook: scored => AssignDualPercentiles(scored, 0.80)));
+    }
+
+    [Fact(DisplayName = "Intersection: ConvictionScore ∩ RelativePositioning (both top-15% percentile, p85)")]
+    public async Task TopN_ByDualPercentileIntersection_P85()
+    {
+        // Even tighter cut — the elite-of-elite intersection. Risk: some weeks may not have
+        // enough qualifying stocks to fill TopN; RunWeeklyBacktest skips weeks with < 5 picks.
+        PrintSummary(await RunScenario(
+            s => s.DualPercentileScore,
+            "Intersection: ConvictionScore∩RelativePositioning (p85)",
+            AllSources,
+            scoredHook: scored => AssignDualPercentiles(scored, 0.85)));
+    }
+
+    [Fact(DisplayName = "Intersection: ConvictionScore ∩ RelativePositioning ∩ SignalMomentum (top-30%, p70)")]
+    public async Task TopN_ByTriplePercentileIntersection()
+    {
+        // Adds SignalMomentum (38% weight — the heaviest single pillar) as a third required axis.
+        // A stock must clear the p70 bar on ALL THREE simultaneously: ConvictionScore (quality/gate),
+        // RelativePositioning (peer-relative strength), AND SignalMomentum (momentum/acceleration).
+        // Tests whether the extra axis filters out false positives that the 2D intersection misses.
+        PrintSummary(await RunScenario(
+            s => s.TriplePercentileScore,
+            "Intersection: ConvictionScore∩RelativePositioning∩SignalMomentum (p70)",
+            AllSources,
+            scoredHook: scored => AssignTriplePercentiles(scored, 0.70)));
+    }
+
+    /// <summary>
+    /// Computes per-week percentile rank (0–1, higher = better) for a given score selector across
+    /// the scored universe, and returns a lookup by list index. Stocks with a null score for this
+    /// axis are excluded from the percentile computation entirely (not assigned rank 0).
+    /// </summary>
+    private static Dictionary<int, double> ComputePercentiles(
+        List<ScoredStock> scored,
+        Func<ScoredStock, double?> selector)
+    {
+        var ordered = scored
+            .Select((s, i) => (s, i))
+            .Where(x => selector(x.s).HasValue)
+            .OrderBy(x => selector(x.s)!.Value)
+            .Select((x, rank) => (x.i, rank))
+            .ToList();
+
+        var count = ordered.Count;
+        return count > 1
+            ? ordered.ToDictionary(x => x.i, x => (double)x.rank / (count - 1))
+            : [];
+    }
+
+    private static void AssignDualPercentiles(List<ScoredStock> scored, double threshold)
+    {
+        ScoredStock.DualPercentileThreshold = threshold;
+
+        var byConviction = ComputePercentiles(scored, s => s.ConvictionScore);
+        var byRp = ComputePercentiles(scored, s => s.RelativePositioningScore);
+
+        for (var i = 0; i < scored.Count; i++)
+        {
+            scored[i] = scored[i] with
+            {
+                ConvictionScorePercentile = byConviction.TryGetValue(i, out var c) ? c : null,
+                RelativePositioningPercentile = byRp.TryGetValue(i, out var r) ? r : null,
+            };
+        }
+    }
+
+    private static void AssignTriplePercentiles(List<ScoredStock> scored, double threshold)
+    {
+        ScoredStock.DualPercentileThreshold = threshold;
+
+        var byConviction = ComputePercentiles(scored, s => s.ConvictionScore);
+        var byRp = ComputePercentiles(scored, s => s.RelativePositioningScore);
+        var bySm = ComputePercentiles(scored, s => s.SignalMomentumScore);
+
+        for (var i = 0; i < scored.Count; i++)
+        {
+            scored[i] = scored[i] with
+            {
+                ConvictionScorePercentile = byConviction.TryGetValue(i, out var c) ? c : null,
+                RelativePositioningPercentile = byRp.TryGetValue(i, out var r) ? r : null,
+                SignalMomentumPercentile = bySm.TryGetValue(i, out var m) ? m : null,
+            };
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // CONTRARIAN / COMBINATION SCENARIOS
-    // ═══════════════════════════════════════════════════════════════════════════════
+
 
     [Fact(DisplayName = "Contrarian: LOWEST RelativePositioning (oversold)")]
     public async Task TopN_ByLowestRelativePositioning()

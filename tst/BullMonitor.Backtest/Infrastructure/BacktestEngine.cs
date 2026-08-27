@@ -282,15 +282,25 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
             ? excessValues14[excessValues14.Count / 2]
             : 0.0;
 
-        // Score tie rate — what fraction of picks share the exact same score (lottery detection)
+        // Score tie rate — what fraction of picks share the exact same score WITHIN THE SAME WEEK
+        // (lottery detection). Must be computed per-week and averaged: pooling picks across weeks
+        // is meaningless here, since the same stocks naturally recur week-to-week with similar
+        // scores, which would look like "ties" even though within any single week's Top-N the
+        // scores are perfectly distinguishable.
         var scoreTieRate = 0.0;
-        if (allPicks.Count > 0)
         {
-            var tiedCount = allPicks
-                .GroupBy(p => Math.Round(p.Score, 1))
-                .Where(g => g.Count() > 1)
-                .Sum(g => g.Count());
-            scoreTieRate = (double)tiedCount / allPicks.Count;
+            var weeklyTieRates = weekResults
+                .Where(w => w.Picks.Count > 0)
+                .Select(w =>
+                {
+                    var tiedCount = w.Picks
+                        .GroupBy(p => Math.Round(p.Score, 1))
+                        .Where(g => g.Count() > 1)
+                        .Sum(g => g.Count());
+                    return (double)tiedCount / w.Picks.Count;
+                })
+                .ToList();
+            scoreTieRate = weeklyTieRates.Count > 0 ? weeklyTieRates.Average() : 0.0;
         }
 
         // Best/worst use raw (uncapped) values — you want to see the AGL +8012% in detail
