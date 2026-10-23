@@ -1,63 +1,63 @@
 # Skip-Period Leaf Backtest Results
 
 **Delta lookback**: 4 week(s)
-**Total observations**: 20.497.222
-**Generated**: 2026-08-11 13:33 UTC
+**Total observations**: 29.086.446
+**Generated**: 2026-10-22 15:29 UTC
 
 ## Key: Signals that predict skip-period returns (genuinely forward-looking)
 
 | Leaf | Pillar | Type | 0-4w Spread | Skip-2w-to-12w Spread | Verdict | N |
 |------|--------|------|-------------|------------------------|---------|---|
-| PerfYear | SignalMomentum | Level | +8,40% | +21,71% | ✅ PREDICTIVE | 135933 |
-| PerfRanking | RelativePositioning | Level | +7,91% | +20,38% | ✅ PREDICTIVE | 135985 |
-| Momentum12M | RelativePositioning | Level | +8,11% | +20,07% | ✅ PREDICTIVE | 135597 |
-| Perf6MRanking | RelativePositioning | Level | +7,87% | +19,84% | ✅ PREDICTIVE | 10900 |
-| PriceVsSma200 | CurrentSignal | Level | +7,18% | +18,63% | ✅ PREDICTIVE | 135985 |
-| PerfHalfYear | SignalMomentum | Level | +6,81% | +17,32% | ✅ PREDICTIVE | 135985 |
-| FiftyTwoWeekRangePosition | CurrentSignal | Level | +6,48% | +16,79% | ✅ PREDICTIVE | 135985 |
-| PerfQuarter | SignalMomentum | Level | +5,41% | +14,68% | ✅ PREDICTIVE | 135985 |
-| RangePosition52W | RelativePositioning | Level | +5,45% | +13,65% | ✅ PREDICTIVE | 135985 |
-| Perf6MRanking | RelativePositioning | Delta4w | +3,82% | +12,58% | ✅ PREDICTIVE | 10874 |
-| PTRaiseRatio30D | SignalMomentum | Level | +14,81% | +11,89% | ✅ PREDICTIVE | 11580 |
-| PriceVsSma50 | CurrentSignal | Level | +3,29% | +10,22% | ✅ PREDICTIVE | 135985 |
-| BuzzSentimentDivergence | CurrentSignal | Delta4w | +2,95% | +9,80% | ✅ PREDICTIVE | 4286 |
-| MediaBullishRatio | CurrentSignal | Level | +3,58% | +8,44% | ✅ PREDICTIVE | 132931 |
-| BuybackSupport | CurrentSignal | Delta4w | +1,64% | +8,42% | ✅ PREDICTIVE | 20835 |
-| BuybackSupport | CurrentSignal | Level | +1,68% | +8,41% | ✅ PREDICTIVE | 20856 |
-| SmartScore | CurrentSignal | Level | +3,47% | +8,26% | ✅ PREDICTIVE | 134156 |
-| InvestorHolding | CurrentSignal | Level | +2,97% | +8,24% | ✅ PREDICTIVE | 106011 |
-| PerfMonth | SignalMomentum | Level | +2,45% | +8,06% | ✅ PREDICTIVE | 135985 |
-| QualityWeightedConsensus | CurrentSignal | Level | +3,43% | +7,94% | ✅ PREDICTIVE | 134774 |
-| SentimentVelocity14D | SignalMomentum | Level | +3,99% | +7,50% | ✅ PREDICTIVE | 771 |
-| PriceVsSma20 | CurrentSignal | Level | +1,92% | +6,61% | ✅ PREDICTIVE | 135985 |
-| EpsGrowthYoYLatest | CurrentSignal | Level | +2,47% | +6,30% | ✅ PREDICTIVE | 133945 |
-| RevenuePerShareGrowth4Q | Foundation | Level | +2,59% | +6,15% | ✅ PREDICTIVE | 132528 |
-| RevenueGrowthYoYLatest | CurrentSignal | Level | +2,45% | +6,14% | ✅ PREDICTIVE | 131069 |
-| RelStr10d | RelativePositioning | Level | +2,56% | +5,93% | ✅ PREDICTIVE | 12525 |
-| ForwardPeCompression | SignalMomentum | Level | -0,46% | +5,78% | ✅ PREDICTIVE | 3370 |
-| TrSnapshotBuyRatio | SignalMomentum | Level | -3,38% | +5,69% | ✅ PREDICTIVE | 430 |
-| TechnicalScoreDelta | SignalMomentum | Level | +2,38% | +5,61% | ✅ PREDICTIVE | 11497 |
-| HighestPTUpside | CurrentSignal | Level | -1,66% | +5,52% | ✅ PREDICTIVE | 7036 |
-| InstitutionalOwnership | RelativePositioning | Level | +0,42% | +5,52% | ✅ PREDICTIVE | 135921 |
-| TopAnalystPTUpside | CurrentSignal | Level | -3,70% | +5,50% | ✅ PREDICTIVE | 6609 |
-| EpsGrowthRanking | RelativePositioning | Level | +1,88% | +5,48% | ✅ PREDICTIVE | 9284 |
-| ZacksRank | CurrentSignal | Level | +2,17% | +5,14% | ✅ PREDICTIVE | 119639 |
-| PeCompression | SignalMomentum | Level | -0,03% | +4,98% | ✅ PREDICTIVE | 3010 |
-| SmartScoreDelta | SignalMomentum | Level | +2,89% | +4,88% | ✅ PREDICTIVE | 11422 |
-| DaysToCover | CurrentSignal | Level | +1,94% | +4,84% | ✅ PREDICTIVE | 135985 |
-| AllBuyDominance | CurrentSignal | Level | +1,78% | +4,81% | ✅ PREDICTIVE | 119380 |
-| MediaBearishAbsence | CurrentSignal | Level | +1,93% | +4,76% | ✅ PREDICTIVE | 132931 |
-| GrossMarginTrend | Foundation | Level | +2,61% | +4,68% | ✅ PREDICTIVE | 35321 |
-| RevenueAcceleration | SignalMomentum | Level | +1,79% | +4,46% | ✅ PREDICTIVE | 132634 |
-| RoeQuality | RelativePositioning | Level | +0,81% | +4,42% | ✅ PREDICTIVE | 135713 |
-| NewsSentimentScore | CurrentSignal | Level | +2,11% | +4,42% | ✅ PREDICTIVE | 95669 |
-| FcfMarginSlope8Q | Foundation | Level | +2,34% | +4,21% | ✅ PREDICTIVE | 69913 |
-| RelStr5d | RelativePositioning | Level | +1,51% | +4,15% | ✅ PREDICTIVE | 12527 |
-| InvestorScore | CurrentSignal | Level | +2,13% | +4,14% | ✅ PREDICTIVE | 107801 |
-| DividendGrowth | Foundation | Level | +1,50% | +4,12% | ✅ PREDICTIVE | 86078 |
-| RevenueGrowthAcceleration | CurrentSignal | Level | +1,50% | +3,91% | ✅ PREDICTIVE | 130084 |
-| RevenueBeatRate4Q | CurrentSignal | Level | +1,46% | +3,89% | ✅ PREDICTIVE | 126164 |
-| SmartScoreWeeklyDelta | SignalMomentum | Delta4w | +0,12% | +3,88% | ✅ PREDICTIVE | 329 |
+| PerfYear | SignalMomentum | Level | +6,49% | +16,89% | ✅ PREDICTIVE | 173046 |
+| Momentum12M | RelativePositioning | Level | +6,39% | +15,83% | ✅ PREDICTIVE | 172776 |
+| PriceVsSma200 | CurrentSignal | Level | +5,35% | +14,49% | ✅ PREDICTIVE | 173074 |
+| FiftyTwoWeekRangePosition | CurrentSignal | Level | +4,78% | +14,05% | ✅ PREDICTIVE | 172494 |
+| PTRaiseRatio30D | SignalMomentum | Level | +7,99% | +13,76% | ✅ PREDICTIVE | 35307 |
+| PerfHalfYear | SignalMomentum | Level | +4,99% | +13,22% | ✅ PREDICTIVE | 173074 |
+| Perf6MRanking | RelativePositioning | Level | +4,99% | +13,22% | ✅ PREDICTIVE | 173074 |
+| PerfQuarter | SignalMomentum | Level | +3,96% | +11,36% | ✅ PREDICTIVE | 173074 |
+| PerfRanking | RelativePositioning | Level | +3,96% | +11,36% | ✅ PREDICTIVE | 173074 |
+| UpDayBias | SignalMomentum | Delta4w | +2,41% | +9,52% | ✅ PREDICTIVE | 77 |
+| RangePosition52W | RelativePositioning | Level | +4,53% | +9,33% | ✅ PREDICTIVE | 173074 |
+| PriceVsSma50 | CurrentSignal | Level | +2,55% | +8,33% | ✅ PREDICTIVE | 173074 |
+| PeCompression | SignalMomentum | Level | +1,57% | +7,80% | ✅ PREDICTIVE | 21820 |
+| GrossMarginTrend | Foundation | Level | +3,42% | +7,74% | ✅ PREDICTIVE | 10800 |
+| ForwardPeCompression | SignalMomentum | Level | +2,25% | +7,64% | ✅ PREDICTIVE | 24033 |
+| InvestorHolding | CurrentSignal | Level | +2,74% | +7,53% | ✅ PREDICTIVE | 102201 |
+| HedgeFundSharesChange | CurrentSignal | Level | +3,99% | +7,17% | ✅ PREDICTIVE | 1028 |
+| QualityWeightedConsensus | CurrentSignal | Level | +2,95% | +6,54% | ✅ PREDICTIVE | 172031 |
+| HighestPTUpside | CurrentSignal | Level | +2,62% | +6,33% | ✅ PREDICTIVE | 29195 |
+| PerfMonth | SignalMomentum | Level | +1,27% | +6,25% | ✅ PREDICTIVE | 173074 |
+| RevenuePerShareGrowth4Q | Foundation | Level | +2,53% | +6,21% | ✅ PREDICTIVE | 168361 |
+| MediaBullishRatio | CurrentSignal | Level | +2,50% | +6,06% | ✅ PREDICTIVE | 164878 |
+| SmartScore | CurrentSignal | Level | +2,68% | +5,72% | ✅ PREDICTIVE | 171285 |
+| PriceVsSma20 | CurrentSignal | Level | +1,62% | +5,50% | ✅ PREDICTIVE | 173074 |
+| EpsGrowthYoYLatest | CurrentSignal | Level | +2,08% | +5,48% | ✅ PREDICTIVE | 170650 |
+| MediaBearishAbsence | CurrentSignal | Level | +2,84% | +5,37% | ✅ PREDICTIVE | 164878 |
+| ZacksRank | CurrentSignal | Level | +2,18% | +4,76% | ✅ PREDICTIVE | 152042 |
+| RevenueGrowthYoYLatest | CurrentSignal | Level | +1,90% | +4,76% | ✅ PREDICTIVE | 166221 |
+| MarketCap | RelativePositioning | Level | +2,49% | +4,46% | ✅ PREDICTIVE | 173074 |
+| RsiPosition | CurrentSignal | Level | +0,85% | +4,06% | ✅ PREDICTIVE | 173074 |
+| AllBuyDominance | CurrentSignal | Level | +1,79% | +3,90% | ✅ PREDICTIVE | 152363 |
+| DividendGrowth | Foundation | Level | +1,65% | +3,88% | ✅ PREDICTIVE | 110006 |
+| EpsGrowthYoYPrior | CurrentSignal | Level | +1,75% | +3,75% | ✅ PREDICTIVE | 170898 |
+| EpsBeatRate4Q | CurrentSignal | Level | +1,91% | +3,72% | ✅ PREDICTIVE | 161795 |
+| RdToRevenue | Foundation | Level | +1,22% | +3,64% | ✅ PREDICTIVE | 84401 |
+| EpsCurveShape | Foundation | Level | +2,00% | +3,59% | ✅ PREDICTIVE | 85870 |
+| FcfMarginSlope8Q | Foundation | Level | +1,84% | +3,58% | ✅ PREDICTIVE | 83968 |
+| RevenueBeatRate4Q | CurrentSignal | Level | +1,90% | +3,53% | ✅ PREDICTIVE | 160969 |
+| CurrentRatio | Foundation | Level | +1,19% | +3,49% | ✅ PREDICTIVE | 172044 |
+| TangibleBookPerShare | Foundation | Level | +1,59% | +3,49% | ✅ PREDICTIVE | 161581 |
+| RevenueSurpriseMagnitude4Q | CurrentSignal | Level | +1,45% | +3,47% | ✅ PREDICTIVE | 157985 |
+| DaysToCover | CurrentSignal | Level | +1,12% | +3,43% | ✅ PREDICTIVE | 172737 |
+| RevenueGrowthAcceleration | CurrentSignal | Level | +1,20% | +3,35% | ✅ PREDICTIVE | 165117 |
+| UpDayBias | SignalMomentum | Level | +9,31% | +3,32% | 🔄 MOMENTUM | 423 |
+| QuickRatio | Foundation | Level | +1,06% | +3,24% | ✅ PREDICTIVE | 172044 |
+| TopAnalystPTUpside | CurrentSignal | Level | +1,46% | +3,21% | ✅ PREDICTIVE | 27572 |
+| NetMarginSlope8Q | Foundation | Level | +1,97% | +3,19% | ✅ PREDICTIVE | 77830 |
+| HighestPTUpside | CurrentSignal | Delta4w | +1,47% | +3,15% | ✅ PREDICTIVE | 21107 |
+| EpsSurpriseMagnitude4Q | CurrentSignal | Level | +1,37% | +3,07% | ✅ PREDICTIVE | 161766 |
+| AiScoreDelta | SignalMomentum | Delta4w | +0,26% | +3,07% | ✅ PREDICTIVE | 27643 |
 
 ## Interpretation
 
