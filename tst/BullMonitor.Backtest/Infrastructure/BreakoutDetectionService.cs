@@ -290,7 +290,7 @@ internal sealed class BreakoutDetectionService(IFactory<BullMonitorDbContext> Db
             .AsNoTracking()
             .Where(p => p.Date >= startDate && p.Date <= endDate)
             .Where(p => p.Close >= MinPrice || p.StockId == spyId)
-            .Select(p => new { p.StockId, p.Date, p.Close })
+            .Select(p => new { p.StockId, p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         var byStock = allPrices

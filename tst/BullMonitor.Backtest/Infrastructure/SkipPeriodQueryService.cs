@@ -101,7 +101,7 @@ internal sealed class SkipPeriodQueryService(IFactory<BullMonitorDbContext> DbCo
         var allPrices = await db.StockPrices
             .AsNoTracking()
             .Where(p => p.Date >= earliest && p.Date <= latest)
-            .Select(p => new { p.StockId, p.Date, p.Close })
+            .Select(p => new { p.StockId, p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         return allPrices
@@ -234,7 +234,7 @@ internal sealed class SkipPeriodQueryService(IFactory<BullMonitorDbContext> DbCo
             .AsNoTracking()
             .Where(p => p.StockId == spyId && p.Date >= earliest && p.Date <= latest)
             .OrderBy(p => p.Date)
-            .Select(p => new { p.Date, p.Close })
+            .Select(p => new { p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         var priceArray = prices.Select(p => (p.Date, p.Close)).ToArray();

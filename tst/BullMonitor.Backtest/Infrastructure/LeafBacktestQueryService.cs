@@ -90,7 +90,7 @@ internal sealed class LeafBacktestQueryService(IFactory<BullMonitorDbContext> Db
         var allPrices = await db.StockPrices
             .AsNoTracking()
             .Where(p => p.Date >= earliest && p.Date <= latest)
-            .Select(p => new { p.StockId, p.Date, p.Close })
+            .Select(p => new { p.StockId, p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         var byStock = allPrices
@@ -153,7 +153,7 @@ internal sealed class LeafBacktestQueryService(IFactory<BullMonitorDbContext> Db
             .AsNoTracking()
             .Where(p => p.StockId == spyId && p.Date >= earliest && p.Date <= latest)
             .OrderBy(p => p.Date)
-            .Select(p => new { p.Date, p.Close })
+            .Select(p => new { p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         var result = new Dictionary<DateOnly, MultiHorizonForwardPrices?>();

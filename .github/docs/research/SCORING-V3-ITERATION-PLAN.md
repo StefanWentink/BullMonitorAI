@@ -233,3 +233,5 @@ mean + median excess, hit rate, IC, ICIR, top-decile rate, decile spread, turnov
 | Date | Step | Result (numbers) | Gate | Decision / next |
 |---|---|---|---|---|
 | 2026-10-22 | Baseline analysis of existing engine | Conviction +5.8% / med +2.8%; RP +7.8%; Tier-1 leaves are price momentum; delta leaves inverse | n/a | Start Phase 0; do not tune weights before Phase 3 |
+
+- 2026-10-24: Phase 0 done. Look-ahead + split fixes applied, Gate 0 not reproducible by design, new baseline in SCORING-V3-PHASE0-RESULTS.md. Phase 1 = price/volume only; start daily snapshots of non-price sources.

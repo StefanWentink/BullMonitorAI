@@ -143,14 +143,14 @@ internal sealed class StockAnalysisQuery(
             .AsNoTracking()
             .Where(p => p.Date >= anchor252Lower && p.Date <= anchor252Upper)
             .GroupBy(p => p.StockId)
-            .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).First().Close })
+            .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).Select(p => p.AdjustedClose > 0 ? p.AdjustedClose : p.Close).First() })
             .ToDictionaryAsync(x => x.StockId, x => (decimal?)x.Close, cancellationToken);
 
         var pricesLatest = await db.StockPrices
             .AsNoTracking()
             .Where(p => p.Date >= latestLower && p.Date <= referenceDate)
             .GroupBy(p => p.StockId)
-            .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).First().Close })
+            .Select(g => new { StockId = g.Key, Close = g.OrderByDescending(p => p.Date).Select(p => p.AdjustedClose > 0 ? p.AdjustedClose : p.Close).First() })
             .ToDictionaryAsync(x => x.StockId, x => (decimal?)x.Close, cancellationToken);
 
         var allIds = new HashSet<int>(prices252.Count + pricesLatest.Count);
@@ -284,27 +284,27 @@ internal sealed class StockAnalysisQuery(
                 .Where(p => p.Date <= upper)
                 .OrderByDescending(p => p.Date).Take(30))
             .Include(s => s.EarningsRecords
-                .Where(e => e.FiscalYear >= 2022)
+                .Where(e => e.FiscalYear >= 2022 && (e.Date == null || e.Date <= upper))
                 .OrderByDescending(e => e.FiscalYear)
                 .ThenByDescending(e => e.FiscalQuarter)
                 .Take(16))
             .Include(s => s.HedgeFundActivities
-                .Where(h => h.Date >= hfCutoff)
+                .Where(h => h.Date >= hfCutoff && h.Date <= upper)
                 .OrderByDescending(h => h.Date)
                 .Take(20))
             .Include(s => s.OptionsActivities
-                .Where(o => o.Date >= optionsCutoff)
+                .Where(o => o.Date >= optionsCutoff && o.Date <= upper)
                 .OrderByDescending(o => o.Date)
                 .Take(10))
             .Include(s => s.AnalystRatings
-                .Where(ar => ar.Date >= analystCutoff)
+                .Where(ar => ar.Date >= analystCutoff && ar.Date <= upper)
                 .OrderByDescending(ar => ar.Date).Take(analystRatingsTake))
             .Include(s => s.ShortInterests
-                .Where(f => f.Date >= siCutoff)
+                .Where(f => f.Date >= siCutoff && f.Date <= upper)
                 .OrderByDescending(f => f.Date)
                 .Take(2))
             .Include(s => s.InsiderTransactions
-                .Where(i => i.Date >= insiderCutoff)
+                .Where(i => i.Date >= insiderCutoff && i.Date <= upper)
                 .OrderByDescending(i => i.Date)
                 .Take(30))
             .Include(s => s.ShortVolumeDaily
@@ -319,7 +319,7 @@ internal sealed class StockAnalysisQuery(
                 .OrderBy(d => d.Stage)
                 .ThenBy(d => d.Name))
             .Include(s => s.EdgarFundamentals
-                .Where(e => e.PeriodEnd >= edgarCutoff)
+                .Where(e => e.PeriodEnd >= edgarCutoff && e.PeriodEnd <= upper)
                 .Where(e => e.PeriodStart <= upper)
                 .Where(e => e.FiscalPeriod != null)
                 .OrderByDescending(e => e.PeriodEnd)
@@ -330,7 +330,7 @@ internal sealed class StockAnalysisQuery(
                 .OrderByDescending(f => f.Date)
                 .Take(5))
             .Include(s => s.InsiderMonthlySummaries
-                .Where(m => m.Date >= lower)
+                .Where(m => m.Date >= lower && m.Date <= upper)
                 .OrderByDescending(m => m.Date)
                 .Take(6))
             .Include(s => s.QuarterlyRatios
@@ -338,20 +338,23 @@ internal sealed class StockAnalysisQuery(
                 .ThenByDescending(q => q.FiscalPeriod)
                 .Take(8))
             .Include(s => s.Kpis
+                .Where(k => k.Date <= upper)
                 .OrderByDescending(k => k.Date)
                 .Take(50))
             .Include(s => s.Dividends
+                .Where(d => d.Date <= upper)
                 .OrderByDescending(d => d.Date)
                 .Take(12))
             .Include(s => s.Buybacks
+                .Where(b => b.Date <= upper)
                 .OrderByDescending(b => b.Date)
                 .Take(8))
             .Include(s => s.MediaCoverages
-                .Where(m => m.Date >= lower)
+                .Where(m => m.Date >= lower && m.Date <= upper)
                 .OrderByDescending(m => m.Date)
                 .Take(10))
             .Include(s => s.BloggerPosts
-                .Where(b => b.Date >= lower)
+                .Where(b => b.Date >= lower && b.Date <= upper)
                 .OrderByDescending(b => b.Date)
                 .Take(20));
     }

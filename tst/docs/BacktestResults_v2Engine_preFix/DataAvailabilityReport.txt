@@ -1,0 +1,33 @@
+═══════════════════════════════════════════════════════════════════════════════
+  DATA AVAILABILITY REPORT — Event/History Tables for Inflection Backtest
+═══════════════════════════════════════════════════════════════════════════════
+
+Table                                    First Date   Last Date          Rows   Stocks Interval    
+────────────────────────────────────────────────────────────────────────────────────────────────
+  StockPrice                             2018-12-20   2026-10-21    7.290.827     6699 Daily       
+  TipRanksAnalystRating                  2025-03-05   2026-10-22    1.751.656     4927 Event       
+  TipRanksConsensusSnapshot              2009-01-26   2026-10-01      186.364     4947 Weekly      
+  TipRanksEarningsRecord                 2017-03-15   2027-09-30      135.139     4960 Quarterly   
+  TipRanksHedgeFundActivity              2023-06-30   2026-06-30       40.443     4342 Quarterly   
+  TipRanksInsiderTransaction             2025-03-05   2026-10-21    5.039.947     4561 Event       
+  TipRanksInsiderMonthlySummary          2025-05-01   2026-10-01       39.580     4536 Monthly     
+  TipRanksOptionsActivity                2024-10-14   2026-10-20       58.242     3715 Daily       
+  TipRanksMediaCoverage                  2025-11-16   2026-10-18       91.455     5068 Event       
+  TipRanksBloggerPost                    2025-04-11   2026-10-22      809.401     4521 Event       
+  FinraShortVolumeDaily                  2025-04-23   2026-10-21    2.239.738     6675 Daily       
+  FinraShortInterest                     2017-12-29   2026-09-30      664.964     6663 Bi-weekly   
+  FinvizSnapshot                         2026-04-27   2026-10-19      128.543     5767 Daily       
+  EdgarFundamental                       1967-05-25   2034-03-05    4.403.142     4394 Quarterly   
+  TipRanksQuarterlyRatio                 2016-03-31   2026-12-31      163.254     5300 Quarterly   
+  TipRanksDividend                       2009-01-02   2027-06-01      115.365     2543 Event       
+  TipRanksBuyback                        2014-01-31   2026-09-30       63.085     2936 Quarterly   
+
+── Provider Availability (IsKnown = false → unavailable) ──
+  Edgar                Known= 3400  Unknown= 4506  Available=-1106
+  Finra                Known=    0  Unknown= 1251  Available=-1251
+  Finviz               Known= 5570  Unknown= 2336  Available=3234
+  TipRanks             Known= 5115  Unknown= 2791  Available=2324
+  YahooFinance         Known=    0  Unknown=  882  Available=-882
+  ZacksRank            Known= 5541  Unknown= 1986  Available=3555
+
+═══════════════════════════════════════════════════════════════════════════════

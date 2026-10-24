@@ -35,7 +35,7 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
         var allPrices = await db.StockPrices
             .AsNoTracking()
             .Where(p => p.Date >= windowStart && p.Date <= windowEnd)
-            .Select(p => new { p.StockId, p.Date, p.Close })
+            .Select(p => new { p.StockId, p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         _allPrices = allPrices
@@ -176,7 +176,7 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
 
         var allPrices = await db.StockPrices
             .Where(p => p.Date >= windowStart && p.Date <= windowEnd)
-            .Select(p => new { p.StockId, p.Date, p.Close })
+            .Select(p => new { p.StockId, p.Date, Close = p.AdjustedClose > 0 ? p.AdjustedClose : p.Close })
             .ToListAsync(cancellationToken);
 
         var byStock = allPrices

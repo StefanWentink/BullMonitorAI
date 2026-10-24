@@ -1,0 +1,5 @@
+# Backtest result files are generated per-run and should not be committed.
+# They contain machine-specific timestamps and data-dependent results.
+*
+!.gitignore
+!README.md
