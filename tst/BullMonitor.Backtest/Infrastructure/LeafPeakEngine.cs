@@ -129,7 +129,7 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
         output($"  Prices for {prices.Count} stocks.");
 
         var spySeries = await LoadSpySeries(signalMondays, cancellationToken);
-        var excluded = SnapshotService
+        var excluded = SkipPeriodQueryService
             .ComputeExcludedStocksByDrawdown(
                 signalMondays,
                 maxDrawdownThreshold,

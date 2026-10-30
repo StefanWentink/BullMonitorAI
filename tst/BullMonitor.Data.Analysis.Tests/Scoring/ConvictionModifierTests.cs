@@ -18,8 +18,7 @@ public class ConvictionModifierTests
     public void MinimalData_NoRedundantOrDuplicateModifiersFire()
     {
         var data = CreateMinimalData();
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // V2 uses multiplicative gates — no additive modifier list
         result.Should().NotBeNull();
@@ -30,8 +29,7 @@ public class ConvictionModifierTests
     public void WeakFoundation_CurrentlyDoublePenalises()
     {
         var data = CreateMinimalData();
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // V2 handles weak foundation through FoundationGateMultiplier < 1.0
         result.FoundationGateMultiplier.Should().BeLessOrEqualTo(1.0);
@@ -41,8 +39,7 @@ public class ConvictionModifierTests
     public void DistributionDays_RequiresAboveAverageVolume()
     {
         var data = CreateMinimalData();
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // Flat prices — RiskDampening gate should not penalise
         result.RiskDampeningMultiplier.Should().BeGreaterOrEqualTo(0.9);
@@ -52,8 +49,7 @@ public class ConvictionModifierTests
     public void EarningsDue_IsGenuinelyEpisodic()
     {
         var data = CreateMinimalData(nextEarningsInDays: 3);
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // Earnings proximity is now a multiplicative gate
         result.EarningsProximityMultiplier.Should().BeLessOrEqualTo(1.0,
@@ -64,8 +60,7 @@ public class ConvictionModifierTests
     public void CrossPillarModifiers_AbsorbedIntoCoherenceBridge()
     {
         var data = CreateMinimalData();
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // Coherence is now a multiplicative gate
         result.CoherenceMultiplier.Should().BeGreaterThan(0.0);
@@ -75,8 +70,7 @@ public class ConvictionModifierTests
     public void OnlyEpisodicModifiersRemain()
     {
         var data = CreateMinimalData(nextEarningsInDays: 3);
-        var engine = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions));
-        var result = engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // All modifiers are now gates — verify none exceed 1.0 (boosting is via confluence only)
         result.FoundationGateMultiplier.Should().BeLessOrEqualTo(1.0);

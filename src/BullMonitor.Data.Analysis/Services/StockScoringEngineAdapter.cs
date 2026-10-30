@@ -4,18 +4,15 @@ using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
 using BullMonitor.Data.Analysis.Services.V2;
-using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Data.Analysis.Services;
 
 /// <summary>
-/// Injectable adapter that delegates scoring to <see cref="ScoringEngineV2"/>.
+/// Injectable adapter
 /// Utility methods (meta extraction, insights, sell analysis) still delegate to the
 /// static <see cref="StockScoringEngine"/> until they are migrated.
 /// </summary>
-internal sealed class StockScoringEngineAdapter(
-    ScoringEngineV2 Engine,
-    IOptions<StockAnalysisOptions> Options) : IStockScoringEngine
+internal sealed class StockScoringEngineAdapter : IStockScoringEngine
 {
     public (IReadOnlyList<ScoreDimension> Dimensions,
             decimal? RawPriceTarget,
@@ -39,7 +36,7 @@ internal sealed class StockScoringEngineAdapter(
 
     public RingScoreResult ComputeRing(StockAnalysisData data, StockAnalysisOptions options)
     {
-        var result = Engine.Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // Map v2 pillars into RingDimensions that the analysis service expects
         var ringDimensions = new List<ScoreDimension>();

@@ -20,12 +20,11 @@ internal static class BacktestScoringService
         IReadOnlyList<StockAnalysisData> universe,
         StockAnalysisOptions options)
     {
-        var engine = new ScoringEngineV2(Options.Create(options));
         var results = new List<ScoredStock>(universe.Count);
 
         foreach (var data in universe)
         {
-            var result = engine.Score(data);
+            var result = ScoringEngineV2.Score(data);
             var fourPillar = FourPillarResult.FromScoringResult(result);
 
             results.Add(new ScoredStock(

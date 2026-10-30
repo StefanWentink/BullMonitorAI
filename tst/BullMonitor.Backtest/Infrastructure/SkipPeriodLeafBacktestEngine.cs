@@ -74,15 +74,14 @@ internal sealed class SkipPeriodLeafBacktestEngine(SkipPeriodQueryService QueryS
         output($"  Loaded prices for {allStockPrices.Count} stocks.");
 
         output("Computing forward prices (including skip-period)...");
-        var forwardPrices = QueryService.ComputeForwardPricesForMondays(signalMondays, allStockPrices);
+        var forwardPrices = SkipPeriodQueryService.ComputeForwardPricesForMondays(signalMondays, allStockPrices);
         var spyPrices = await QueryService.LoadSpyForwardPricesForMondays(signalMondays, cancellationToken);
         output("  Forward prices computed.");
 
         output($"Computing 12-month trailing drawdowns (threshold={maxDrawdownThreshold * 100:0}%)...");
-        var excludedByDrawdown = QueryService.ComputeExcludedStocksByDrawdown(signalMondays, maxDrawdownThreshold, allStockPrices);
+        var excludedByDrawdown = SkipPeriodQueryService.ComputeExcludedStocksByDrawdown(signalMondays, maxDrawdownThreshold, allStockPrices);
         var totalExcluded = excludedByDrawdown.Values.Sum(s => s.Count);
-        output($"  Excluded {totalExcluded} stock-week observations for excessive drawdown.");
-        output($"  Filters: min price=${minimumPrice}, max 12M drawdown={maxDrawdownThreshold * 100:0}%");
+        output($"  Excluded {totalExcluded} stock-week observations for excessive drawdown.");        output($"  Filters: min price=${minimumPrice}, max 12M drawdown={maxDrawdownThreshold * 100:0}%");
 
         var levelData = new Dictionary<string, List<DataPoint>>(StringComparer.Ordinal);
         var deltaData = new Dictionary<string, List<DataPoint>>(StringComparer.Ordinal);

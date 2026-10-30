@@ -17,7 +17,6 @@ public static class ServiceCollectionExtension
     public static IServiceCollection AddStockScoringEngineAdapter(
         this IServiceCollection services)
     {
-        services.TryAddSingleton<ScoringEngineV2>();
         services.TryAddSingleton<IStockScoringEngine, StockScoringEngineAdapter>();
         return services;
     }

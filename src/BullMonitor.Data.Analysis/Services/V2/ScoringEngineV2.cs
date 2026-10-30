@@ -20,12 +20,11 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 /// </list>
 /// </para>
 /// <para>
-/// Injectable singleton. Pure computation — no I/O, no DbContext.
+/// Stateless static class. Pure computation — no I/O, no DbContext, no options.
 /// All data arrives via <see cref="StockAnalysisData"/>.
 /// </para>
 /// </summary>
-/// <param name="OptionsAccessor"></param>
-internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
+internal static class ScoringEngineV2
 {
     // ── Pillar weights ─────────────────────────────────────────────────────────
     // Last updated: 2026-07-09 — post July rebalance (see BACKTEST-ANALYSIS.md §9.11)

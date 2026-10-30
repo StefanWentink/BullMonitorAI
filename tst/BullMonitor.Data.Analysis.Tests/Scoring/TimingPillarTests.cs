@@ -23,7 +23,7 @@ public class TimingPillarTests
     public void Timing_WithGoodData_CanExceed70()
     {
         var data = CreateBullishData();
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         result.AllDimensions.Should().NotBeEmpty();
         // V2 engine with synthetic data scores lower than the old engine due to stricter gating.
@@ -36,7 +36,7 @@ public class TimingPillarTests
     public void Timing_MinimalData_DoesNotCrash()
     {
         var data = CreateMinimalData();
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // With minimal data, Timing may be null or low — but must not throw
         result.Should().NotBeNull();
@@ -49,7 +49,7 @@ public class TimingPillarTests
     {
         // Earnings 30 days ago = outside 14-day PEAD window → should be ~50 (neutral), not null
         var data = CreateMinimalData(earningsDaysAgo: 30, epsSurprise: 15.0);
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // The FreshCatalysts sub-pillar should not be dragged down by null PEAD
         result.AllDimensions.Should().NotBeNull();
@@ -60,7 +60,7 @@ public class TimingPillarTests
     {
         // Earnings 5 days ago with strong beat + positive weekly perf
         var data = CreateMinimalData(earningsDaysAgo: 5, epsSurprise: 15.0);
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -72,7 +72,7 @@ public class TimingPillarTests
     {
         // Stock with market cap data but no insider buys → should be ~40, not null
         var data = CreateDataWithMarketCap(marketCap: 10_000_000_000m);
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(data);
+        var result = ScoringEngineV2.Score(data);
 
         // Should not get crushed by coverage penalty
         result.AllDimensions.Should().NotBeNull();
@@ -93,7 +93,7 @@ public class TimingPillarTests
                 new TipRanksOptionsActivity { StockId = 1, Date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1)), CallVolume = 800, PutVolume = 400 },
             ],
         };
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(dataWithOptions);
+        var result = ScoringEngineV2.Score(dataWithOptions);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -124,7 +124,7 @@ public class TimingPillarTests
                 },
             ],
         };
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(dataWithTech);
+        var result = ScoringEngineV2.Score(dataWithTech);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -169,7 +169,7 @@ public class TimingPillarTests
                 },
             ],
         };
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(dataWithSentiment);
+        var result = ScoringEngineV2.Score(dataWithSentiment);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -193,9 +193,7 @@ public class TimingPillarTests
             ],
         };
 
-        var result = new ScoringEngineV2(
-            Microsoft.Extensions.Options.Options.Create(DefaultOptions))
-            .Score(dataWithEarnings);
+        var result = ScoringEngineV2.Score(dataWithEarnings);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -225,7 +223,7 @@ public class TimingPillarTests
                 },
             ],
         };
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(dataWithFinviz);
+        var result = ScoringEngineV2.Score(dataWithFinviz);
 
         result.AllDimensions.Should().NotBeNull();
         // Obsolete engine with synthetic Finviz data — just verify pillars are produced
