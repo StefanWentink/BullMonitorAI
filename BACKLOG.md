@@ -9,7 +9,12 @@
 | ID | Title | Type | Impact | Effort | Status | Dependencies |
 |---|---|---|---|---|---|---|
 | **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Done** | — |
-| **E-26** | Dashboard redesign — clarity & correctness | UX | 🔴 High | M | **In Progress** — Signal Surge delivered; Alpha Alignment & Top Picks done | E-25 (partial) |
+| **E-29** | Risk gate ("Safety check") on top picks | SCR/UX | 🔴 High | S | **In Progress** | — |
+| **E-30** | Downside metrics in backtest | VAL | 🔴 High | S | New | E-06 |
+| **E-31** | Out-of-sample backtest vs naive baseline | VAL | 🔴 High | M | New | E-06, E-30 |
+| **E-32** | Portfolio risk: sector cap + ATR stop suggestion | SCR | 🟡 Med | M | New | E-29 |
+| **E-33** | Leaf redundancy / correlation matrix | VAL | 🟡 Med | S | New | E-06 |
+| **E-26** | Dashboard redesign
 | **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | **Done** (8/10; 2 blocked on external APIs) | E-25, E-26 |
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | ✅ **Done** | — |
 | **E-23** | Insider trading activity signal | SCR | 🟡 Med | S | ✅ **Done** | — |
@@ -22,23 +27,16 @@
 
 | ID | Title | Reason |
 |---|---|---|
-| ~~E-01~~ | Absorb flags into engine | ✅ Done |
-| ~~E-03~~ | PT single source of truth | ✅ Done |
-| ~~E-16~~ | CR Round 4 | ✅ Done |
-| ~~E-04~~ | Better alternatives | Depends on E-06 backtest proof. Low urgency. |
-| ~~E-07~~ | ML training | Blocked (F1≈0). Revisit after E-06. See [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md). |
-| ~~E-09~~ | Watchlist with entry targets | Nice-to-have. After core is fast + correct. |
-| ~~E-10~~ | Notifications | After E-26 proves what alerts matter. |
-| ~~E-11~~ | Stop-loss reminders | After portfolio layer matures. |
-| ~~E-12~~ | Peer comparison | Absorbed into E-27 (sector-relative strength). |
-| ~~E-13~~ | Entry timing optimiser | Speculative. After E-06 proves alpha. |
-| ~~E-14~~ | Portfolio correlation guard | Low value until portfolio matures. |
-| ~~E-15~~ | Dip investigation engine | Research-heavy. After E-27. |
-| ~~E-17~~ | I/O & query audit | Absorbed into E-25. |
-| ~~E-18~~ | Service boundary separation | Absorbed into E-25. |
-| ~~E-19~~ | NLP / news interpretation | Absorbed into E-27 (F27.5). |
-| ~~E-20~~ | Real-time price monitoring | No use case at EOD horizon. |
-| ~~E-21~~ | Orleans / actor model | XL effort, unclear benefit. |
+| E-04 | Better alternatives | Depends on E-06 backtest proof. Low urgency. |
+| E-07 | ML training | Blocked (F1≈0). Revisit after E-06. See [ML_BACKLOG.md](docs/ML/ML_BACKLOG.md). |
+| E-09 | Watchlist with entry targets | Nice-to-have. After core is fast + correct. |
+| E-10 | Notifications | After E-26 proves what alerts matter. |
+| E-11 | Stop-loss reminders | Folded into E-32 (ATR stop suggestion). |
+| E-13 | Entry timing optimiser | Speculative. After E-06 proves alpha. |
+| E-14 | Portfolio correlation guard | Folded into E-32 (sector cap). |
+| E-15 | Dip investigation engine | Research-heavy. After E-27. |
+
+Dropped: E-20 (real-time prices, no use case at EOD horizon), E-21 (Orleans, unclear benefit). Done/absorbed: E-01, E-03, E-12, E-16, E-17, E-18, E-19.
 
 ---
 
@@ -46,18 +44,69 @@
 
 | # | Epic | Rationale |
 |---|---|---|
-| ~~1~~ | ~~**E-25** Performance overhaul~~ | ✅ Complete |
-| ~~2~~ | ~~**E-22** EPS curve & beat pattern~~ | ✅ Complete (already in scoring engine) |
-| ~~3~~ | ~~**E-23** Insider buy signal~~ | ✅ Complete (already in scoring engine) |
-| 4 | **E-26** Dashboard redesign | Once fast, fix what's shown. **Next.** |
-| 5 | **E-27** Strategic gap signals | New alpha after foundation is solid. |
-| 6 | **E-02** Timing & Environment depth | Pillar ceiling problem. |
-| 7 | **E-06** Backtesting | Gate: proves everything works. |
-| ~~8~~ | ~~**E-24** Compaction~~ | ✅ Complete (built in E-25) |
+| 1 | **E-29** Risk gate | Goal is max ROI with minimal drawdown. Cheap, inputs already ingested. **Now.** |
+| 2 | **E-30** Downside metrics | Can't claim risk minimisation without measuring it. |
+| 3 | **E-31** Out-of-sample vs baseline | Reported +25% 30d excess is implausibly high; verify. |
+| 4 | **E-26** Dashboard redesign | Fix what's shown. |
+| 5 | **E-32** Portfolio risk | Sector cap + stop suggestion. |
+| 6 | **E-33** Redundancy matrix | Avoid counting one signal many times. |
+| 7 | **E-02** Timing & Environment depth | Pillar ceiling problem. |
+| 8 | **E-06** Backtesting | Gate: proves everything works. |
+
+Completed epics (E-22, E-23, E-24, E-25, E-27) are kept below for reference.
 
 ---
 
 ## 📝 Epic Details
+
+---
+
+### E-29. Risk Gate ("Safety check") on Top Picks
+**Type**: SCR/UX | **Impact**: 🔴 High | **Effort**: S | **Status**: **In Progress**
+
+**Problem**: Beta, ATR, IV and short interest are score inputs, so a strong signal can outvote risk and a volatile or about-to-report stock still reaches the top picks.
+
+**Goal**: Every pick gets a plain-language safety verdict: 🟢 Go / 🟡 Caution / 🔴 Avoid, with human-readable reasons (e.g. "Reports earnings in 5 days"). Gate is separate from the score and never blended into it.
+
+**Checks** (all from existing data): earnings inside holding window, high ATR%, high beta, low liquidity / small market cap, price below 200-day SMA.
+
+**Acceptance criteria**:
+- [x] Pure, unit-tested gate evaluator with configurable thresholds
+- [x] Verdict + reasons exposed on pick contract (5-step `Level` + `Label`, verdict, flags)
+- [x] Reasons written for non-experts (no jargon)
+- [x] Avoid-verdict picks demoted below Go/Caution picks (Best Bet only)
+- [x] Dashboard: `bm-risk-meter` (5 segments + label + reason chips) on the Best Bet card
+- [ ] Extend gate to ranked list / leaders endpoints + compact meter column and "Hide very risky" toggle
+- [ ] Reasons with numbers in stock-detail drawer (with F26.8)
+- [ ] Tune thresholds once E-30 reports drawdown per level
+
+---
+
+### E-30. Downside Metrics in Backtest
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: S | **Status**: New
+
+Backtest reports only excess return and hit rate. Add: worst pick, P10 30d return, max drawdown within holding period, Sharpe/Sortino-style return per unit of risk. Report gated vs ungated picks (validates E-29).
+
+---
+
+### E-31. Out-of-Sample Backtest vs Naive Baseline
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: M | **Status**: New
+
+Reported +25% 30d excess / 86% hit rate is suspiciously high. Verify: non-overlapping windows only, walk-forward hold-out never used to tune weights, point-in-time data (see Scoring V3 Phase 0 fixes), survivorship, transaction costs. Compare to baselines (top RS rating, SPY). If ConvictionScore does not clearly beat baseline, simplify.
+
+---
+
+### E-32. Portfolio Risk: Sector Cap + ATR Stop Suggestion
+**Type**: SCR | **Impact**: 🟡 Med | **Effort**: M | **Status**: New
+
+Max N picks per sector in top list. Suggested stop-loss level from ATR per pick. Absorbs old E-11 and E-14.
+
+---
+
+### E-33. Leaf Redundancy / Correlation Matrix
+**Type**: VAL | **Impact**: 🟡 Med | **Effort**: S | **Status**: New
+
+Correlation matrix across ~170 leaves to detect one underlying signal being weighted several times (consensus and short-interest variants). Feeds weight cleanup.
 
 ---
 

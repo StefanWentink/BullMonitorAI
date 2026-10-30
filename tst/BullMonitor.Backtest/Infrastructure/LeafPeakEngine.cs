@@ -77,6 +77,7 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
     };
+    internal static readonly string[] body = new[] { "Level", "Delta" };
 
     private readonly record struct LeafInfo(string Name, string PillarName, string SubPillarName, double Weight, double? Score);
     private sealed record LeafMeta(string Name, string PillarName, string SubPillarName, double Weight);
@@ -117,7 +118,10 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
     {
         output($"Loading Monday snapshots {startDate:yyyy-MM-dd} → {endDate:yyyy-MM-dd}...");
         var allSnapshots = await SnapshotService.LoadMondaySnapshots(startDate.AddDays(-deltaWeeks * 7 - 7), endDate, cancellationToken);
-        var signalMondays = allSnapshots.Keys.Where(m => m >= startDate && m <= endDate).OrderBy(m => m).ToList();
+        var signalMondays = allSnapshots
+            .Keys
+            .Where(m => m >= startDate && m <= endDate).OrderBy(m => m)
+            .ToList();
         output($"  {signalMondays.Count} signal Mondays, {allSnapshots.Values.Sum(v => v.Count)} snapshots.");
 
         output("Loading prices...");
@@ -125,7 +129,11 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
         output($"  Prices for {prices.Count} stocks.");
 
         var spySeries = await LoadSpySeries(signalMondays, cancellationToken);
-        var excluded = SnapshotService.ComputeExcludedStocksByDrawdown(signalMondays, maxDrawdownThreshold, prices);
+        var excluded = SnapshotService
+            .ComputeExcludedStocksByDrawdown(
+                signalMondays,
+                maxDrawdownThreshold,
+                prices);
 
         var meta = new Dictionary<string, LeafMeta>(StringComparer.Ordinal);
         var accs = new ConcurrentDictionary<(string Leaf, string Signal, int Window), Acc>();
@@ -320,7 +328,7 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
         {
             var (leafKey, items) = (kvp.Key, kvp.Value);
 
-            foreach (var signal in new[] { "Level", "Delta" })
+            foreach (var signal in body)
             {
                 var selected = signal == "Level" ? items : items.Where(t => !double.IsNaN(t.Delta)).ToList();
                 if (selected.Count < MinimumStocksPerWeek) continue;
@@ -345,8 +353,8 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
                     AddIfFinite(acc.IcNorm, Pearson(leafRank, norm));
                     AddIfFinite(acc.IcDrawdown, Pearson(leafRank, dd));
                     AddIfFinite(acc.IcResidual, Pearson(Residualize(leafRank, mom, vol), Residualize(norm, mom, vol)));
-                                        AddIfFinite(acc.CorrMom, Pearson(leafRank, mom));
-                                        AddIfFinite(acc.CorrVol, Pearson(leafRank, vol));
+                    AddIfFinite(acc.CorrMom, Pearson(leafRank, mom));
+                    AddIfFinite(acc.CorrVol, Pearson(leafRank, vol));
                     acc.Stocks.Add(m);
                     acc.Coverage.Add(selected.Count / (double)n);
                     var weekIc = Pearson(leafRank, norm);
@@ -584,7 +592,7 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
     // ── Data loading ──────────────────────────────────────────────────────────
 
     private async Task<Dictionary<int, (DateOnly Date, decimal Close)[]>> LoadPrices(
-        IReadOnlyList<DateOnly> mondays,
+        List<DateOnly> mondays,
         CancellationToken cancellationToken)
     {
         if (mondays.Count == 0) return [];
@@ -605,7 +613,7 @@ internal sealed class LeafPeakEngine(IFactory<BullMonitorDbContext> DbContextFac
     }
 
     private async Task<(DateOnly Date, decimal Close)[]> LoadSpySeries(
-        IReadOnlyList<DateOnly> mondays,
+        List<DateOnly> mondays,
         CancellationToken cancellationToken)
     {
         if (mondays.Count == 0) return [];

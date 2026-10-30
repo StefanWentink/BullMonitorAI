@@ -24,6 +24,7 @@ namespace BullMonitor.Data.Analysis.Services.V2;
 /// All data arrives via <see cref="StockAnalysisData"/>.
 /// </para>
 /// </summary>
+/// <param name="OptionsAccessor"></param>
 internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAccessor)
 {
     // ── Pillar weights ─────────────────────────────────────────────────────────
@@ -44,7 +45,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
     // ── Main entry point ─────────────────────────────────────────────────────
 
-    public ScoringResult Score(StockAnalysisData data)
+    public static ScoringResult Score(StockAnalysisData data)
     {
         var foundation = ComputeFoundation(data);
         var currentSignal = ComputeCurrentSignal(data);
@@ -107,7 +108,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // PILLAR 1 — FOUNDATION
     // ══════════════════════════════════════════════════════════════════════════
 
-    private ScoreDimension? ComputeFoundation(StockAnalysisData data)
+    private static ScoreDimension? ComputeFoundation(StockAnalysisData data)
     {
         var profitability = ComputeProfitability(data);
         var revenueStability = ComputeRevenueStability(data);
@@ -409,7 +410,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // PILLAR 2 — CURRENT SIGNAL
     // ══════════════════════════════════════════════════════════════════════════
 
-    private ScoreDimension? ComputeCurrentSignal(StockAnalysisData data)
+    private static ScoreDimension? ComputeCurrentSignal(StockAnalysisData data)
     {
         var earningsPower = ComputeEarningsPower(data);
         var analystConsensus = ComputeAnalystConsensus(data);
@@ -425,10 +426,10 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var technicalPosition = ComputeTechnicalPosition(data);
 
         // Option 3A (2026-10-29): Keep technicalPosition allocation high (0.26), eliminate internal redundancy
-         // by reducing FiftyTwoWeekRangePosition (overlaps MomentumRanking) from 0.22 → 0.08.
-         // Restore other CurrentSignal weights to surgical rollback baseline.
-         return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, investor crowd (STRONG-graded), sentiment, and valuation.", 1, [
-             (earningsPower, 0.16),
+        // by reducing FiftyTwoWeekRangePosition (overlaps MomentumRanking) from 0.22 → 0.08.
+        // Restore other CurrentSignal weights to surgical rollback baseline.
+        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, investor crowd (STRONG-graded), sentiment, and valuation.", 1, [
+            (earningsPower, 0.16),
              (analystConsensus, 0.06),
              (priceTarget, 0.08),
              (compositeScores, 0.12),
@@ -920,7 +921,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // PILLAR 3 — SIGNAL MOMENTUM
     // ══════════════════════════════════════════════════════════════════════════
 
-    private ScoreDimension? ComputeSignalMomentum(StockAnalysisData data)
+    private static ScoreDimension? ComputeSignalMomentum(StockAnalysisData data)
     {
         var consensusMomentum = ComputeConsensusMomentum(data);
         var ptMomentum = ComputePriceTargetMomentum(data);
@@ -1581,7 +1582,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     /// pre-earnings window exceeds the 20-day average by a significant margin.
     /// Only fires when earnings are imminent (≤10 days out).
     /// </summary>
-    private ScoreDimension? ComputePreEarningsVolumeAnomaly(StockAnalysisData data)
+    private static ScoreDimension? ComputePreEarningsVolumeAnomaly(StockAnalysisData data)
     {
         var nextEarnings = data.LatestZacks?.NextEarningsDate
             ?? data.LatestFinviz?.NextEarningsDate;
@@ -1727,7 +1728,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // PILLAR 4 — RELATIVE POSITIONING
     // ══════════════════════════════════════════════════════════════════════════
 
-    private ScoreDimension? ComputeRelativePositioning(StockAnalysisData data)
+    private static ScoreDimension? ComputeRelativePositioning(StockAnalysisData data)
     {
         var marketPosition = ComputeMarketPosition(data);
         var qualityRanking = ComputeQualityRanking(data);
@@ -2049,7 +2050,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // CONVICTION GATE
     // ══════════════════════════════════════════════════════════════════════════
 
-    private (double? FinalScore, GateDetails Details) ApplyConvictionGate(
+    private static (double? FinalScore, GateDetails Details) ApplyConvictionGate(
         double? rawScore,
         ScoreDimension? foundation,
         ScoreDimension? currentSignal,
@@ -2209,44 +2210,44 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     private static readonly Dictionary<string, double> GemBoostRegistry = new(StringComparer.Ordinal)
     {
         // Tier 1: strongest backtested alpha — max boost 40%
-        ["Momentum12M"]                 = 0.40,
-        ["RsRating"]                    = 0.40,   // fixed: was "RSRating" (key mismatch, boost never fired); skip-period +23.28%
-        ["UpsideImprovement"]           = 0.38,
+        ["Momentum12M"] = 0.40,
+        ["RsRating"] = 0.40,   // fixed: was "RSRating" (key mismatch, boost never fired); skip-period +23.28%
+        ["UpsideImprovement"] = 0.38,
         ["RevenueSurpriseAcceleration"] = 0.36,
-        ["BeatStreak"]                  = 0.36,   // raised from 0.28: 5.00× breakout lift in every scenario
-        ["SmartScore"]                  = 0.35,
+        ["BeatStreak"] = 0.36,   // raised from 0.28: 5.00× breakout lift in every scenario
+        ["SmartScore"] = 0.35,
 
         // Tier 2: strong directional signals — max boost 28-34%
-        ["EpsSurpriseTrend"]            = 0.34,
-        ["PTRaiseRatio30D"]             = 0.32,
-        ["QualityWeightedConsensus"]    = 0.32,
-        ["ZacksRankWeeklyDelta"]        = 0.32,   // new: activated 2026-07-09; 4.85× breakout lift (streak 8d)
-        ["PutCallRatio"]                = 0.30,
-        ["EpsSurpriseAcceleration"]     = 0.30,
-        ["MediaBullishRatio"]           = 0.30,
-        ["SellDeclineTrend"]            = 0.30,   // raised from 0.20: 4.4–4.6× breakout lift
-        ["SmartScoreWeeklyDelta"]       = 0.28,   // new: activated 2026-07-09
+        ["EpsSurpriseTrend"] = 0.34,
+        ["PTRaiseRatio30D"] = 0.32,
+        ["QualityWeightedConsensus"] = 0.32,
+        ["ZacksRankWeeklyDelta"] = 0.32,   // new: activated 2026-07-09; 4.85× breakout lift (streak 8d)
+        ["PutCallRatio"] = 0.30,
+        ["EpsSurpriseAcceleration"] = 0.30,
+        ["MediaBullishRatio"] = 0.30,
+        ["SellDeclineTrend"] = 0.30,   // raised from 0.20: 4.4–4.6× breakout lift
+        ["SmartScoreWeeklyDelta"] = 0.28,   // new: activated 2026-07-09
 
         // Tier 3: solid confirmation signals — max boost 18-27%
-        ["FinraShortChange"]            = 0.24,
-        ["EpsGrowthYoYLatest"]          = 0.24,
-        ["CoverageBreadth"]             = 0.22,   // new: enabled 2026-07-09
+        ["FinraShortChange"] = 0.24,
+        ["EpsGrowthYoYLatest"] = 0.24,
+        ["CoverageBreadth"] = 0.22,   // new: enabled 2026-07-09
         // "PegRatio" removed: leaf weight is 0.00 in ComputeValuation (confirmed inverse, sub-pillar
         // disabled) so ApplyGemBoost's baseWeight<=0 guard meant this entry never fired — dead registry entry.
-        ["Momentum6M"]                  = 0.22,
-        ["EpsCurveShape"]               = 0.22,
+        ["Momentum6M"] = 0.22,
+        ["EpsCurveShape"] = 0.22,
 
         // Tier 4: supporting context signals — max boost 14-20%
-        ["GrossMarginTrend"]            = 0.20,
-        ["NetMarginSlope8Q"]            = 0.20,
-        ["AllSellAbsence"]              = 0.20,
-        ["BestSellAbsence"]             = 0.20,
-        ["DividendConsistency"]         = 0.18,
-        ["SmartScoreDelta"]             = 0.18,
-        ["EpsGrowthAcceleration"]       = 0.16,
-        ["BuyRatioTrend"]               = 0.16,
-        ["SellCountDecline"]            = 0.14,
-        ["ShortVolumeRatioTrend"]       = 0.14,
+        ["GrossMarginTrend"] = 0.20,
+        ["NetMarginSlope8Q"] = 0.20,
+        ["AllSellAbsence"] = 0.20,
+        ["BestSellAbsence"] = 0.20,
+        ["DividendConsistency"] = 0.18,
+        ["SmartScoreDelta"] = 0.18,
+        ["EpsGrowthAcceleration"] = 0.16,
+        ["BuyRatioTrend"] = 0.16,
+        ["SellCountDecline"] = 0.14,
+        ["ShortVolumeRatioTrend"] = 0.14,
     };
 
     /// <summary>
@@ -2341,7 +2342,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     // ── Earnings helpers ─────────────────────────────────────────────────────
 
     private static IReadOnlyList<TipRanksEarningsRecord> GetLastNQuarters(
-        IReadOnlyList<TipRanksEarningsRecord> records, int n) =>
+        List<TipRanksEarningsRecord> records, int n) =>
         records
             .Where(r => r.EpsActual.HasValue)
             .OrderByDescending(r => r.FiscalYear).ThenByDescending(r => r.FiscalQuarter)
@@ -2420,7 +2421,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         return (epsLatest, epsPrior, revLatest, epsAccel, revAccel);
     }
 
-    private static double? ComputeEpsEstimateConfidence(IReadOnlyList<TipRanksEarningsRecord> records)
+    private static double? ComputeEpsEstimateConfidence(List<TipRanksEarningsRecord> records)
     {
         var last4 = GetLastNQuarters(records, 4);
         var estimates = last4.Where(r => r.EpsEstimate.HasValue).Select(r => r.EpsEstimate!.Value).ToList();
@@ -2520,7 +2521,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
     // ── Blogger helpers ───────────────────────────────────────────────────────
 
-    private static double? ComputeBloggerQualityWeighted(IReadOnlyList<TipRanksBloggerPost> bloggers)
+    private static double? ComputeBloggerQualityWeighted(List<TipRanksBloggerPost> bloggers)
     {
         if (bloggers.Count == 0) return null;
         var withRate = bloggers.Where(b => b.BloggerSuccessRate.HasValue).ToList();
@@ -2539,7 +2540,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         return totalWeight > 0 ? weightedSum / totalWeight : null;
     }
 
-    private static double? ComputeBloggerConviction(IReadOnlyList<TipRanksBloggerPost> bloggers)
+    private static double? ComputeBloggerConviction(List<TipRanksBloggerPost> bloggers)
     {
         if (bloggers.Count == 0) return null;
         int bullish = bloggers.Count(b => b.Position.Contains("Bullish", StringComparison.OrdinalIgnoreCase));
@@ -2620,7 +2621,7 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
     /// Computes the trend of a ratio extracted from a time-series (most-recent-first order).
     /// Returns [0,1] via sigmoid of slope.
     /// </summary>
-    private static double? ComputeRatioTrend<T>(IReadOnlyList<T> items, Func<T, double> selector)
+    private static double? ComputeRatioTrend<T>(List<T> items, Func<T, double> selector)
     {
         if (items.Count < 2) return null;
         // Reverse to chronological order for OLS

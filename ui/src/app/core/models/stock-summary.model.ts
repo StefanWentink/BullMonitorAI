@@ -282,6 +282,29 @@ export interface ConvictionModifier {
   isMalus: boolean;
 }
 
+export type RiskVerdict = 'Go' | 'Caution' | 'Avoid';
+
+/** One plain-language warning from the risk gate. */
+export interface RiskFlag {
+  key: string;
+  severity: RiskVerdict;
+  title: string;
+  explanation: string;
+  /** 0 (none) to 1 (extreme). */
+  intensity: number;
+}
+
+/** Safety check for a pick. Separate from the score; never blended into it. */
+export interface RiskAssessment {
+  verdict: RiskVerdict;
+  headline: string;
+  flags: RiskFlag[];
+  /** 1 (low) to 5 (very high). */
+  level: number;
+  /** Low, Mild, Moderate, High, Very high. */
+  label: string;
+}
+
 export interface ConvictionPickResult {
   stockId: number;
   symbol: string;
@@ -306,6 +329,8 @@ export interface ConvictionPickResult {
   adjustedConvictionScore: number | null;
   /** Episodic bonus/penalty chips. Empty in legacy path. */
   convictionModifiers: ConvictionModifier[];
+  /** Plain-language safety check. Null when no raw data was available. */
+  risk: RiskAssessment | null;
 }
 
 /** Ranking Momentum dashboard entry — tracks TipRanks/Zacks rank trajectory over 4 weeks. */

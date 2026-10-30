@@ -9,12 +9,11 @@ using BullMonitor.Data.Analysis.Extensions;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
 using Microsoft.Extensions.Caching.Distributed;
-
+using Microsoft.Extensions.Options;
 using AnalystRatingTuple = (int StockId, string Symbol, string Name, string AnalystName, string? AnalystFirm,
     System.DateOnly RatingDate, string NewRating, string? Action,
     decimal? PriceTarget, decimal? PreviousPriceTarget,
     double? SuccessRate, double? AvgReturn);
-using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Data.Analysis.Services;
 
@@ -1455,14 +1454,26 @@ internal sealed class StockAnalysisService(
 
         double bestConviction = -1;
         StockSummaryResult? bestCandidate = null;
+        RiskAssessment? bestRisk = null;
 
+        // Safety first: candidates the risk gate marks "Avoid" only win when every candidate is "Avoid".
         foreach (var candidate in candidates)
         {
+            var risk = candidateDataLookup.TryGetValue(candidate.StockId, out var riskData)
+                ? RiskGateEvaluator.Evaluate(BuildRiskGateInput(riskData))
+                : null;
             var conviction = BestConvictionScore(candidate);
-            if (conviction > bestConviction)
+
+            var isAvoid = risk?.Verdict == RiskVerdict.Avoid;
+            var bestIsAvoid = bestRisk?.Verdict == RiskVerdict.Avoid;
+
+            if (bestCandidate is null
+                || (bestIsAvoid && !isAvoid)
+                || (bestIsAvoid == isAvoid && conviction > bestConviction))
             {
                 bestConviction = conviction;
                 bestCandidate = candidate;
+                bestRisk = risk;
             }
         }
 
@@ -1499,7 +1510,25 @@ internal sealed class StockAnalysisService(
             FoundationScore: foundationScore,
             OpportunityScore: opportunityScore,
             AdjustedConvictionScore: adjustedConviction,
-            ConvictionModifiers: modifiers);
+            ConvictionModifiers: modifiers,
+            Risk: bestRisk);
+    }
+
+    private static RiskGateInput BuildRiskGateInput(StockAnalysisData data)
+    {
+        var finviz = data.LatestFinviz;
+        var marketCap = finviz?.MarketCap
+            ?? (data.LatestTipRanks?.MarketCap is long tipRanksCap ? tipRanksCap : (decimal?)null);
+
+        return new RiskGateInput(
+            Today: DateOnly.FromDateTime(DateTime.UtcNow),
+            NextEarningsDate: data.LatestZacks?.NextEarningsDate ?? finviz?.NextEarningsDate,
+            Price: finviz?.Price ?? data.LatestPrice?.Close,
+            Atr14: finviz?.Atr14,
+            Beta: finviz?.Beta,
+            MarketCap: marketCap,
+            AverageVolume: finviz?.AverageVolume,
+            Sma200Distance: finviz?.Sma200Distance);
     }
 
     public async Task<List<ConvictionLeaderEntry>> GetConvictionLeaders(int topN, CancellationToken cancellationToken)
@@ -2486,7 +2515,7 @@ internal sealed class StockAnalysisService(
         foreach (var (data, etf) in sectorsByStock)
         {
             if (etfPrices.TryGetValue(etf!, out var prices) && prices.Count > 0)
-                data.SectorEtfPrices = prices;
+                data.SectorEtfPrices = [.. prices];
         }
     }
 

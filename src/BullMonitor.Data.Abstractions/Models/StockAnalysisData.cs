@@ -16,7 +16,7 @@ public record StockAnalysisData
     /// The collection is ordered descending so index 0 is always the freshest.
     /// Used for rank-shift detection across the full window.
     /// </summary>
-    public IReadOnlyList<ZacksRating> ZacksRatingHistory { get; init; } = [];
+    public List<ZacksRating> ZacksRatingHistory { get; init; } = [];
 
     /// <summary>Most-recent Zacks snapshot — shorthand for <c>ZacksRatingHistory[0]</c>.</summary>
     public ZacksRating? LatestZacks => ZacksRatingHistory.Count > 0 ? ZacksRatingHistory[0] : null;
@@ -32,7 +32,7 @@ public record StockAnalysisData
     /// The collection is ordered descending so index 0 is always the freshest.
     /// Used for SmartScore-shift detection across the full window.
     /// </summary>
-    public IReadOnlyList<TipRanksRating> TipRanksRatingHistory { get; init; } = [];
+    public List<TipRanksRating> TipRanksRatingHistory { get; init; } = [];
 
     /// <summary>Most-recent TipRanks snapshot — shorthand for <c>TipRanksRatingHistory[0]</c>.</summary>
     public TipRanksRating? LatestTipRanks => TipRanksRatingHistory.Count > 0 ? TipRanksRatingHistory[0] : null;
@@ -75,22 +75,22 @@ public record StockAnalysisData
     /// (O'Neil CAN SLIM: down ≥0.2% on above-average volume = institutional selling).
     /// Empty in single-stock detail queries that load prices separately.
     /// </summary>
-    public IReadOnlyList<StockPrice> PriceHistory { get; init; } = [];
+    public List<StockPrice> PriceHistory { get; init; } = [];
 
     /// <summary>
     /// Up to 16 earnings quarters since 2022-Q1, most-recent-first.
     /// Used for EPS beat-streak scoring, EPS curve shape, surprise consistency, and revenue-EPS divergence.
     /// </summary>
-    public IReadOnlyList<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
+    public List<TipRanksEarningsRecord> EarningsHistory { get; init; } = [];
 
     /// <summary>Last 4 quarterly hedge-fund snapshots, most-recent-first. Used for institutional accumulation signal.</summary>
-    public IReadOnlyList<TipRanksHedgeFundActivity> HedgeFundTrend { get; init; } = [];
+    public List<TipRanksHedgeFundActivity> HedgeFundTrend { get; init; } = [];
 
     /// <summary>Last 20 daily options-flow aggregates, most-recent-first. Used for put/call sentiment signal.</summary>
-    public IReadOnlyList<TipRanksOptionsActivity> OptionsFlow { get; init; } = [];
+    public List<TipRanksOptionsActivity> OptionsFlow { get; init; } = [];
 
     /// <summary>Most recent 50 individual analyst rating events, most-recent-first. Used for price-target revision velocity.</summary>
-    public IReadOnlyList<TipRanksAnalystRating> AnalystRatings { get; init; } = [];
+    public List<TipRanksAnalystRating> AnalystRatings { get; init; } = [];
 
     /// <summary>
     /// Most recent FINRA short-interest record (bi-weekly settlement snapshot), or null.
@@ -106,7 +106,7 @@ public record StockAnalysisData
     /// Used for share-weighted insider scoring and size-vs-market-cap signal.
     /// Empty list falls back to count-based scoring from <see cref="LatestTipRanks"/>.
     /// </summary>
-    public IReadOnlyList<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
+    public List<TipRanksInsiderTransaction> InsiderTransactions { get; init; } = [];
 
     /// <summary>
     /// Second-most-recent FINRA short-interest record.
@@ -120,14 +120,14 @@ public record StockAnalysisData
     /// <c>ShortVolumeTrend</c> and <c>ShortVolumeAcceleration</c> in the scoring engine.
     /// Empty list falls back gracefully (signals scored as null / unavailable).
     /// </summary>
-    public IReadOnlyList<FinraShortVolumeDaily> ShortVolumeDaily { get; init; } = [];
+    public List<FinraShortVolumeDaily> ShortVolumeDaily { get; init; } = [];
 
     /// <summary>
     /// Last 8 "all analysts" consensus snapshots, ordered ascending by date.
     /// Used for the ConsensusDrift leaf in AnalystConviction — trend of buy-ratio over ~90 days.
     /// Empty list falls back gracefully (leaf scored as null).
     /// </summary>
-    public IReadOnlyList<TipRanksConsensusSnapshot> ConsensusHistory { get; init; } = [];
+    public List<TipRanksConsensusSnapshot> ConsensusHistory { get; init; } = [];
 
     /// <summary>
     /// Relative Strength percentile rank (1–100) pre-computed across the full active stock
@@ -150,7 +150,7 @@ public record StockAnalysisData
     /// the scoring engine can scan older snapshots for the most recent non-null value.
     /// This prevents score instability when Finviz intermittently omits fields.
     /// </summary>
-    public IReadOnlyList<FinvizSnapshot> FinvizHistory { get; init; } = [];
+    public List<FinvizSnapshot> FinvizHistory { get; init; } = [];
 
     /// <summary>Most recent Finviz snapshot — shorthand for <c>FinvizHistory[0]</c>.</summary>
     public FinvizSnapshot? LatestFinviz => FinvizHistory.Count > 0 ? FinvizHistory[0] : null;
@@ -174,7 +174,7 @@ public record StockAnalysisData
     /// Sector ETF price history (last 30 days, ascending). Used for sector-relative strength calculation (F27.2).
     /// Null when sector mapping is unavailable or ETF prices not synced.
     /// </summary>
-    public IReadOnlyList<StockPrice>? SectorEtfPrices { get; set; }
+    public List<StockPrice>? SectorEtfPrices { get; set; }
 
     /// <summary>
     /// Average 5-day price return of sector peers (excluding this stock), normalised 0–100.
@@ -187,32 +187,32 @@ public record StockAnalysisData
     /// Drug pipeline entries from TipRanks.  Populated only for single-stock detail queries
     /// (not in ranking/batch queries).  Empty list for non-healthcare stocks.
     /// </summary>
-    public IReadOnlyList<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
+    public List<TipRanksDrugPipelineEntry> DrugPipeline { get; init; } = [];
 
     // ── V2 engine collections ────────────────────────────────────────────────
     // These are populated by StockAnalysisQuery for the v2 scoring engine.
     // Empty lists indicate no data synced yet; the engine handles gracefully.
 
     /// <summary>Last 12 months of TipRanks insider monthly summaries, most-recent-first.</summary>
-    public IReadOnlyList<TipRanksInsiderMonthlySummary> InsiderMonthlySummaries { get; init; } = [];
+    public List<TipRanksInsiderMonthlySummary> InsiderMonthlySummaries { get; init; } = [];
 
     /// <summary>Last 10 quarterly ratio snapshots, most-recent-first. Used for Foundation pillar.</summary>
-    public IReadOnlyList<TipRanksQuarterlyRatio> QuarterlyRatios { get; init; } = [];
+    public List<TipRanksQuarterlyRatio> QuarterlyRatios { get; init; } = [];
 
     /// <summary>KPI data (revenue segments) for revenue stability scoring.</summary>
-    public IReadOnlyList<TipRanksKpi> Kpis { get; init; } = [];
+    public List<TipRanksKpi> Kpis { get; init; } = [];
 
     /// <summary>Last 8 quarters of dividend data for shareholder returns scoring.</summary>
-    public IReadOnlyList<TipRanksDividend> Dividends { get; init; } = [];
+    public List<TipRanksDividend> Dividends { get; init; } = [];
 
     /// <summary>Last 8 quarters of buyback data for shareholder returns scoring.</summary>
-    public IReadOnlyList<TipRanksBuyback> Buybacks { get; init; } = [];
+    public List<TipRanksBuyback> Buybacks { get; init; } = [];
 
     /// <summary>Last 30 days of media coverage snapshots, most-recent-first.</summary>
-    public IReadOnlyList<TipRanksMediaCoverage> MediaCoverages { get; init; } = [];
+    public List<TipRanksMediaCoverage> MediaCoverages { get; init; } = [];
 
     /// <summary>Last 90 days of blogger posts, most-recent-first.</summary>
-    public IReadOnlyList<TipRanksBloggerPost> BloggerPosts { get; init; } = [];
+    public List<TipRanksBloggerPost> BloggerPosts { get; init; } = [];
 
     // ── Macro context (F27.4) ────────────────────────────────────────────────
 

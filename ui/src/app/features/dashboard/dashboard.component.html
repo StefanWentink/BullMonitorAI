@@ -28,6 +28,8 @@
           <div class="sc-sub conviction-name">{{ pick.name }}</div>
           <div class="conviction-profile">{{ pick.investmentProfile }}</div>
 
+          <bm-risk-meter class="conviction-risk" [risk]="pick.risk" />
+
           <!-- Foundation / Opportunity mini-scores -->
           @if (pick.foundationScore != null || pick.opportunityScore != null) {
             <div class="conviction-score-pair">

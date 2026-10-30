@@ -1,7 +1,6 @@
 using BullMonitor.Data.Abstractions.Entities;
 using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Configuration;
-using BullMonitor.Data.Analysis.Services;
 using BullMonitor.Data.Analysis.Services.V2;
 using FluentAssertions;
 using Xunit;
@@ -88,7 +87,7 @@ public class ConvictionModifierTests
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
     private static StockAnalysisData CreateMinimalData(
-        IReadOnlyList<StockPrice>? priceHistory = null,
+        List<StockPrice>? priceHistory = null,
         int? nextEarningsInDays = null)
     {
         var stock = new Stock { Id = 1, Symbol = "TEST", Name = "Test Corp" };
@@ -112,9 +111,9 @@ public class ConvictionModifierTests
         };
     }
 
-    private static IReadOnlyList<StockPrice> CreateFlatPrices(int days, decimal price = 100m)
+    private static List<StockPrice> CreateFlatPrices(int days, decimal price = 100m)
     {
-        return Enumerable.Range(0, days)
+        return [.. Enumerable.Range(0, days)
             .Select(i => new StockPrice
             {
                 StockId = 1,
@@ -124,7 +123,6 @@ public class ConvictionModifierTests
                 Low = price - 1m,
                 Close = price,
                 Volume = 1_000_000,
-            })
-            .ToList();
+            })];
     }
 }

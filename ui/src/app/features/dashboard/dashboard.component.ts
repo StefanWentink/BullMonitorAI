@@ -31,6 +31,7 @@ import { MacroRegime } from '../../core/models/macro.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
 import { AlphaAlignmentPicksComponent, computeAlphaAlignment } from '../../shared/components/alpha-alignment-picks/alpha-alignment-picks.component';
 import { SignalSurgePicksComponent, computeSignalSurge } from '../../shared/components/signal-surge-picks/signal-surge-picks.component';
+import { RiskMeterComponent } from '../../shared/components/risk-meter/risk-meter.component';
 import { adviceClass } from '../../shared/score-meta';
 
 interface SyncItem {
@@ -170,7 +171,7 @@ const MATRIX_Y_AXES: MatrixAxis[] = [
     MatProgressSpinnerModule, MatProgressBarModule, MatTooltipModule,
     MatDividerModule, MatChipsModule, MatTableModule, MatTabsModule,
     MatSelectModule, MatFormFieldModule, FormsModule,
-    ScoreBadgeComponent, AlphaAlignmentPicksComponent, SignalSurgePicksComponent,
+    ScoreBadgeComponent, AlphaAlignmentPicksComponent, SignalSurgePicksComponent, RiskMeterComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

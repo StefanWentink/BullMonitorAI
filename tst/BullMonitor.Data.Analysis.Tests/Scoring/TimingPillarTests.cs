@@ -192,7 +192,10 @@ public class TimingPillarTests
                 new TipRanksEarningsRecord { StockId = 1, Date = now.AddDays(-357), EpsSurprisePercent = 3.0, FiscalYear = 2024, FiscalQuarter = 2 },
             ],
         };
-        var result = new ScoringEngineV2(Microsoft.Extensions.Options.Options.Create(DefaultOptions)).Score(dataWithEarnings);
+
+        var result = new ScoringEngineV2(
+            Microsoft.Extensions.Options.Options.Create(DefaultOptions))
+            .Score(dataWithEarnings);
 
         result.AllDimensions.Should().NotBeNull();
     }
@@ -407,9 +410,9 @@ public class TimingPillarTests
         };
     }
 
-    private static IReadOnlyList<StockPrice> CreateFlatPrices(int days, decimal price = 100m)
+    private static List<StockPrice> CreateFlatPrices(int days, decimal price = 100m)
     {
-        return Enumerable.Range(0, days)
+        return [.. Enumerable.Range(0, days)
             .Select(i => new StockPrice
             {
                 StockId = 1,
@@ -419,14 +422,13 @@ public class TimingPillarTests
                 Low = price - 1m,
                 Close = price,
                 Volume = 1_000_000,
-            })
-            .ToList();
+            })];
     }
 
-    private static IReadOnlyList<StockPrice> CreateRisingPrices(int days, decimal startPrice, decimal endPrice)
+    private static List<StockPrice> CreateRisingPrices(int days, decimal startPrice, decimal endPrice)
     {
         var step = (endPrice - startPrice) / days;
-        return Enumerable.Range(0, days)
+        return [.. Enumerable.Range(0, days)
             .Select(i =>
             {
                 var price = endPrice - i * step; // index 0 = most recent
@@ -440,13 +442,12 @@ public class TimingPillarTests
                     Close = price,
                     Volume = 1_500_000,
                 };
-            })
-            .ToList();
+            })];
     }
 
-    private static IReadOnlyList<TipRanksAnalystRating> CreateBullishAnalystRatings(int stockId, DateOnly now)
+    private static List<TipRanksAnalystRating> CreateBullishAnalystRatings(int stockId, DateOnly now)
     {
-        return Enumerable.Range(0, 10)
+        return [.. Enumerable.Range(0, 10)
             .Select(i => new TipRanksAnalystRating
             {
                 StockId = stockId,
@@ -455,13 +456,12 @@ public class TimingPillarTests
                 PriceTarget = 135m + i * 2m,
                 PreviousPriceTarget = 125m + i * 2m,
                 AnalystSuccessRate = 0.70,
-            })
-            .ToList();
+            })];
     }
 
-    private static IReadOnlyList<TipRanksConsensusSnapshot> CreateImprovingConsensus(int stockId)
+    private static List<TipRanksConsensusSnapshot> CreateImprovingConsensus(int stockId)
     {
-        return Enumerable.Range(0, 8)
+        return [.. Enumerable.Range(0, 8)
             .Select(i => new TipRanksConsensusSnapshot
             {
                 StockId = stockId,
@@ -469,7 +469,6 @@ public class TimingPillarTests
                 BuyCount = 8 + i / 2,    // improving over time (ascending = oldest)
                 HoldCount = 3 - i / 4,
                 SellCount = 1,
-            })
-            .ToList();
+            })];
     }
 }

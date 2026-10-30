@@ -22,7 +22,6 @@
 │   │   ├── ADR-001-four-pillar-scoring.md
 │   │   ├── ADR-002-breakout-weight-changes.md
 │   │   ├── CR-0-baseline-metrics.md
-│   │   ├── E-18-service-boundary-design.md
 │   │   └── E-24-snapshot-compaction-design.md
 │   ├── research/                    # Backtest findings, empirical evidence
 │   │   ├── breakout-fingerprint-findings.md

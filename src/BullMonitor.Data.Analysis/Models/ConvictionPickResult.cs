@@ -30,4 +30,6 @@ public record ConvictionPickResult(
     /// <summary>Adjusted ConvictionScore after episodic modifiers. Null in legacy path.</summary>
     double?                         AdjustedConvictionScore = null,
     /// <summary>Episodic bonus/penalty chips. Empty in legacy path.</summary>
-    IReadOnlyList<ConvictionModifier>? ConvictionModifiers = null);
+    IReadOnlyList<ConvictionModifier>? ConvictionModifiers = null,
+    /// <summary>Plain-language safety check (Go / Caution / Avoid + reasons). Null when no raw data was available.</summary>
+    RiskAssessment?                 Risk = null);

@@ -113,7 +113,7 @@ internal sealed class SkipPeriodQueryService(IFactory<BullMonitorDbContext> DbCo
     /// Loads forward prices with both standard and skip-period returns.
     /// Uses pre-loaded price data to avoid duplicate DB queries.
     /// </summary>
-    internal Dictionary<DateOnly, Dictionary<int, SkipPeriodForwardPrices>> ComputeForwardPricesForMondays(
+    internal static Dictionary<DateOnly, Dictionary<int, SkipPeriodForwardPrices>> ComputeForwardPricesForMondays(
         IReadOnlyList<DateOnly> mondays,
         Dictionary<int, (DateOnly Date, decimal Close)[]> byStock)
     {
@@ -164,8 +164,8 @@ internal sealed class SkipPeriodQueryService(IFactory<BullMonitorDbContext> DbCo
     /// Computes the maximum drawdown from 12-month trailing peak for each stock at each Monday.
     /// Uses pre-loaded price data to avoid duplicate DB queries.
     /// </summary>
-    internal Dictionary<DateOnly, HashSet<int>> ComputeExcludedStocksByDrawdown(
-        IReadOnlyList<DateOnly> mondays,
+    internal static Dictionary<DateOnly, HashSet<int>> ComputeExcludedStocksByDrawdown(
+        List<DateOnly> mondays,
         double maxDrawdownThreshold,
         Dictionary<int, (DateOnly Date, decimal Close)[]> byStock)
     {
