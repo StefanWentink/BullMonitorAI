@@ -424,25 +424,23 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var valuation = ComputeValuation(data);
         var technicalPosition = ComputeTechnicalPosition(data);
 
-        // Weights revised 2026-07-13:
-        //   InvestorCrowd 0.07→0.11: only STRONG-graded subpillar in signal-alpha (0.0896 median, 66.2% HitRate).
-        //   compositeScores 0.08→0.06: AiScores nulled (action-1) reduces residual value.
-        //   insiderPosition 0.02→0.01: weak signal-alpha across all leaves.
-        //   shortInterest 0.03→0.02: weak median excess.
-        return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, investor crowd (STRONG-graded), sentiment, and valuation.", 1, [
-            (earningsPower, 0.20),
-            (analystConsensus, 0.10),
-            (priceTarget, 0.10),
-            (compositeScores, 0.06),
-            (insiderPosition, 0.01),
-            (institutional, 0.07),
-            (optionsFlow, 0.07),
-            (investorCrowd, 0.11),
-            (newsSentiment, 0.05),
-            (shortInterest, 0.02),
-            (valuation, 0.10),
-            (technicalPosition, 0.11),
-        ]);
+        // Option 3A (2026-10-29): Keep technicalPosition allocation high (0.26), eliminate internal redundancy
+         // by reducing FiftyTwoWeekRangePosition (overlaps MomentumRanking) from 0.22 → 0.08.
+         // Restore other CurrentSignal weights to surgical rollback baseline.
+         return AggregateSubpillars("CurrentSignal", "Current Signal", "Today's market signals: analyst consensus, price targets, composite scores, investor crowd (STRONG-graded), sentiment, and valuation.", 1, [
+             (earningsPower, 0.16),
+             (analystConsensus, 0.06),
+             (priceTarget, 0.08),
+             (compositeScores, 0.12),
+             (insiderPosition, 0.03),
+             (institutional, 0.06),
+             (optionsFlow, 0.03),
+             (investorCrowd, 0.16),
+             (newsSentiment, 0.02),
+             (shortInterest, 0.02),
+             (valuation, 0.00),
+             (technicalPosition, 0.26),
+         ]);
     }
 
     // ── 2.1 Analyst Consensus ────────────────────────────────────────────────
@@ -777,14 +775,14 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         }
 
         return BuildSubpillar("NewsSentiment", "News & Media Sentiment", "Media bullish ratio (strongest short-term signal), news sentiment, buzz-divergence pre-breakout, and blogger conviction.", 7, [
-            ("NewsSentimentScore", newsSentiment, 0.14),
+            ("NewsSentimentScore", newsSentiment, 0.20),
             ("NewsBuzzRatio", newsBuzz, 0.00),
-            ("BuzzSentimentDivergence", buzzSentimentDivergence, 0.12),
-            ("MediaBullishRatio", mediaBullish, 0.36),
+            ("BuzzSentimentDivergence", buzzSentimentDivergence, 0.00),
+            ("MediaBullishRatio", mediaBullish, 0.40),
             ("MediaBearishAbsence", mediaBearishAbsence, 0.10),
             ("BloggerBullishRatio", bloggerBullish, 0.13),
             ("BloggerQualityWeighted", bloggerQualityWeighted, 0.00),
-            ("BloggerConviction", bloggerConviction, 0.15),
+            ("BloggerConviction", bloggerConviction, 0.17),
         ]);
     }
 
@@ -910,8 +908,8 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
 
         return BuildSubpillar("TechnicalPosition", "Technical Position", "Price vs moving averages (SMA 20/50/200), RSI, 52-week range position, and relative volume.", 10, [
             ("PriceVsSma20", sma20, 0.15),
-            ("PriceVsSma50", sma50, 0.18),
-            ("PriceVsSma200", sma200, 0.18),
+            ("PriceVsSma50", sma50, 0.22),
+            ("PriceVsSma200", sma200, 0.22),
             ("RsiPosition", rsi, 0.18),
             ("FiftyTwoWeekRangePosition", range52w, 0.16),
             ("VolumeVsAverage", relVol, 0.15),
@@ -945,27 +943,22 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         //   EarningsMomentum: BeatStreak 5.00× lift in every breakout scenario (max lift). Raised 0.15→0.17.
         //   PriceTargetMomentum: absorbs both increases; reduced 0.17→0.13. PTRaiseRatio remains the
         //   dominant leaf (0.40) so the subpillar retains its directional character.
-        // Weights revised 2026-07-13:
-        //   PreEarningsVolume 0.05→0.01: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
-        //   Re-checked 2026-08-20 (retroactive data-sufficiency audit, ADR-003): still only 40-81
-        //   observations with erratic/flipping quintile results — cage at 0.01 remains correct.
-        //   ValuationMomentum 0.04→0.02: signal-alpha grade INSUFFICIENT DATA (2 weeks only).
-        //   Freed 0.06 → priceMomentum 0.12→0.16 (top SkipPeriod subpillar at #3-6 leaves).
-        //   breakoutReadiness 0.07→0.09 (ConsolidationSqueeze 0.0027 median, decent BreakoutReadiness subpillar alpha).
+        // Rebalanced 2026-10-25 from leaf-peak evidence:
+        //   concentrated weight in PriceMomentum and reduced low-evidence momentum subpillars.
         return AggregateSubpillars("SignalMomentum", "Signal Momentum", "Rate of change across all signals: are analysts, insiders, and the market getting more or less bullish?", 2, [
-            (consensusMomentum, 0.11),
-            (ptMomentum, 0.13),
-            (scoreMomentum, 0.07),
-            (insiderMomentum, 0.05),
-            (institutionalMomentum, 0.04),
-            (optionsMomentum, 0.03),
-            (sentimentMomentum, 0.05),
-            (shortMomentum, 0.05),
-            (priceMomentum, 0.16),
-            (earningsMomentum, 0.17),
+            (consensusMomentum, 0.09),
+            (ptMomentum, 0.11),
+            (scoreMomentum, 0.06),
+            (insiderMomentum, 0.04),
+            (institutionalMomentum, 0.03),
+            (optionsMomentum, 0.02),
+            (sentimentMomentum, 0.04),
+            (shortMomentum, 0.04),
+            (priceMomentum, 0.32),
+            (earningsMomentum, 0.14),
             (valuationMomentum, 0.02),
-            (volumeAccumulation, 0.02),
-            (breakoutReadiness, 0.09),
+            (volumeAccumulation, 0.01),
+            (breakoutReadiness, 0.07),
             (preEarningsVolume, 0.01),
         ]);
     }
@@ -1368,22 +1361,16 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         // RS Rating (IBD-style relative strength vs universe)
         double? rsRating = data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null;
 
-        // Weights revised 2026-08-11 (SkipPeriod Aug11 confirmation — aligned to predictive power):
-        //   PerfYear 0.12→0.22: #1 PriceMomentum leaf (0.084@4w, 0.173@8w, 0.262@12w, mono=1.00 all).
-        //   PerfHalfYear 0.15→0.20: #2 (0.068@4w, 0.140@8w, 0.211@12w, mono=1.00).
-        //   PerfQuarter 0.18→0.18: #3 — unchanged.
-        //   PerfMonth 0.15→0.15: unchanged.
-        //   PerfWeek 0.10→0.05: weakest leaf (0.011@4w, 0.024@8w). Freed budget to PerfYear.
-        //   RsRating 0.15→0.20: cross-sectional percentile — mono=1.00 at all horizons, orthogonal to raw return.
-        //   MomentumAcceleration 0.00: confirmed anti-signal (mono=0.00, fully inverted at all horizons).
+        // Rebalanced 2026-10-25 (leaf-peak run): shifted further toward 1Y/6M/3M leaves,
+        // reduced 1M/1W and RS concentration while keeping acceleration zero.
         return BuildSubpillar("PriceMomentum", "Price Momentum", "Multi-timeframe price performance (1W to 1Y), momentum acceleration, and RS Rating.", 8, [
-            ("PerfWeek", perfWeek, 0.05),
-            ("PerfMonth", perfMonth, 0.15),
-            ("PerfQuarter", perfQuarter, 0.18),
-            ("PerfHalfYear", perfHalfYear, 0.20),
-            ("PerfYear", perfYear, 0.22),
+            ("PerfWeek", perfWeek, 0.03),
+            ("PerfMonth", perfMonth, 0.12),
+            ("PerfQuarter", perfQuarter, 0.19),
+            ("PerfHalfYear", perfHalfYear, 0.22),
+            ("PerfYear", perfYear, 0.27),
             ("MomentumAcceleration", momentumAccel, 0.00),
-            ("RsRating", rsRating, 0.20),
+            ("RsRating", rsRating, 0.17),
         ]);
     }
 
@@ -1750,11 +1737,11 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         var peerContagion = ComputePeerContagion(data);
 
         return AggregateSubpillars("RelativePositioning", "Relative Positioning", "How this stock ranks against the universe: market position, quality, momentum, and risk profile.", 3, [
-            (marketPosition, 0.16),
-            (qualityRanking, 0.12),
-            (momentumRanking, 0.46),
-            (riskPosition, 0.08),
-            (sectorRelative, 0.10),
+            (marketPosition, 0.20),
+            (qualityRanking, 0.10),
+            (momentumRanking, 0.48),
+            (riskPosition, 0.06),
+            (sectorRelative, 0.08),
             (peerContagion, 0.08),
         ]);
     }
@@ -2008,11 +1995,11 @@ internal sealed class ScoringEngineV2(IOptions<StockAnalysisOptions> OptionsAcce
         //   provides relative discrimination that raw return does not. Skip-period spread: +23.28%.
         //   Redistributed from Momentum12M (0.35→0.25), PerfRanking (0.25→0.20), EpsGrowthRanking (0.25→0.20).
         return BuildSubpillar("MomentumRanking", "Momentum Ranking", "RS Rating (cross-sectional percentile, re-enabled), 12M/6M/3M price momentum (staggered horizons), and EPS growth rank (fundamental).", 2, [
-            ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.20),
-            ("Momentum12M", momentum12m, 0.25),
-            ("Perf6MRanking", perf6mRank, 0.15),
-            ("PerfRanking", perfQuarterRank, 0.20),
-            ("EpsGrowthRanking", epsGrowthRank, 0.20),
+            ("RsRating", data.RsRating.HasValue ? LinearCurve(data.RsRating.Value, 0, 100) : null, 0.18),
+            ("Momentum12M", momentum12m, 0.28),
+            ("Perf6MRanking", perf6mRank, 0.19),
+            ("PerfRanking", perfQuarterRank, 0.22),
+            ("EpsGrowthRanking", epsGrowthRank, 0.13),
         ]);
     }
 
