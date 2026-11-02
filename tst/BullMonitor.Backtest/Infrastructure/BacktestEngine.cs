@@ -32,7 +32,6 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         CancellationToken cancellationToken,
         Action<List<ScoredStock>>? scoredHook = null)
     {
-        var options = new StockAnalysisOptions();
         var weekResults = new List<WeekResult>();
 
         // Pre-load all prices in a single DB query (eliminates per-week round-trips)
@@ -74,7 +73,7 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                 }
 
                 // 3. Score universe
-                var scored = BacktestScoringService.ScoreUniverse(universe, options);
+                var scored = BacktestScoringService.ScoreUniverse(universe, refDate);
                 output($"    Scored {scored.Count} stocks");
 
                 // 3b. Inject per-pillar velocity slopes from StockScoreHistory (30-day window as-of refDate).
@@ -173,7 +172,11 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
                             : null,
                         ExcessReturn30d: fwd?.Return30d.HasValue == true
                             ? fwd.Return30d!.Value - universeMedian
-                            : null));
+                            : null,
+                        RiskLevel: stock.RiskLevel,
+                        RiskFlags: stock.RiskFlagKeys,
+                        RiskInput: stock.RiskInput,
+                        MaxDrawdown30d: fwd?.MaxDrawdown30d));
                 }
 
                 // Data coverage diagnostics
@@ -228,6 +231,9 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
         static double Winsorize(double value) => Math.Clamp(value, -ReturnCap, ReturnCap);
 
         var allPicks = weekResults.SelectMany(w => w.Picks).ToList();
+        var downside = DownsideMetrics.Compute(allPicks);
+        var gated = DownsideMetrics.ComputeGated(allPicks);
+        var avoided = DownsideMetrics.ComputeAvoided(allPicks);
         var picksWithReturn30 = allPicks.Where(p => p.Return30d.HasValue).ToList();
         var picksWithExcess30 = allPicks.Where(p => p.ExcessReturn30d.HasValue).ToList();
         var picksWithReturn14 = allPicks.Where(p => p.Return14d.HasValue).ToList();
@@ -333,7 +339,12 @@ internal sealed class BacktestEngine(BacktestQueryService QueryService)
             ScoreTieRate: scoreTieRate,
             WorstPickExcess: worstExcess,
             BestPickExcess: bestExcess,
-            WeekResults: weekResults);
+            WeekResults: weekResults,
+            Downside: downside,
+            Gated: gated,
+            Avoided: avoided,
+            FlagEffects: DownsideMetrics.ComputeFlagEffects(allPicks),
+            RiskSweep: Models.RiskSweep.Run(weekResults));
     }
 
     private static string FormatReturn(double? value) =>

@@ -12,8 +12,6 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// </summary>
 public class ConvictionModifierTests
 {
-    private static StockAnalysisOptions DefaultOptions => new();
-
     [Fact]
     public void MinimalData_NoRedundantOrDuplicateModifiersFire()
     {

@@ -83,6 +83,12 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
         PrintSummary(await RunScenario(s => s.ConvictionScore, "ConvictionScore", AllSources));
     }
 
+    [Fact(DisplayName = "Baseline: naive top RS rating (E-31)")]
+    public async Task TopN_ByRsRating_Baseline()
+    {
+        PrintSummary(await RunScenario(s => s.RsRating, "Baseline_RsRating", AllSources));
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // PILLAR-LEVEL SCORES (4 pillars)
     // ═══════════════════════════════════════════════════════════════════════════════

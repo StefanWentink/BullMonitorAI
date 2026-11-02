@@ -111,6 +111,9 @@ internal static class BacktestResultWriter
         sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "| **Grade** | {0} |", GradeScenario(summary)));
         sb.AppendLine();
 
+        AppendDownside(sb, summary);
+        AppendValidation(sb, summary);
+
         // Week-by-week detail
         sb.AppendLine("## Week-by-Week Detail");
         sb.AppendLine();
@@ -207,6 +210,122 @@ internal static class BacktestResultWriter
         }
 
         return sb.ToString();
+    }
+
+    private static void AppendValidation(StringBuilder sb, ScenarioSummary summary)
+    {
+        var rows = OutOfSampleValidation.Run(summary.WeekResults);
+        if (rows.Count == 0) return;
+
+        sb.AppendLine("## Validation: overlap, costs, significance (30d excess vs universe median)");
+        sb.AppendLine();
+        sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+            "Weekly picks overlap (30d hold). Non-overlapping rows use every {0}th week. Costs: {1:P1} round trip per holding period. |t| >= 2 is roughly significant.",
+            OutOfSampleValidation.NonOverlappingStep, OutOfSampleValidation.RoundTripCost));
+        sb.AppendLine();
+        sb.AppendLine("| Sample | Weeks | Avg excess 30d | Range across offsets | After costs | t-stat | Weeks beating median |");
+        sb.AppendLine("|--------|-------|----------------|----------------------|-------------|--------|----------------------|");
+        foreach (var row in rows)
+        {
+            var range = row.MinAcrossOffsets.HasValue && row.MaxAcrossOffsets.HasValue
+                ? string.Format(CultureInfo.InvariantCulture, "{0:+0.00%;-0.00%} to {1:+0.00%;-0.00%}", row.MinAcrossOffsets, row.MaxAcrossOffsets)
+                : "-";
+            var tStat = row.TStatistic.HasValue ? row.TStatistic.Value.ToString("0.00", CultureInfo.InvariantCulture) : "-";
+            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "| {0} | {1} | {2:+0.00%;-0.00%} | {3} | {4:+0.00%;-0.00%} | {5} | {6:P0} |",
+                row.Label, row.Weeks, row.AvgExcess30d, range, row.AvgExcess30dAfterCosts, tStat, row.WeeklyWinRate));
+        }
+
+        sb.AppendLine();
+    }
+
+    private static void AppendDownside(StringBuilder sb, ScenarioSummary summary)
+    {
+        if (summary.Downside is null) return;
+
+        sb.AppendLine("## Downside Risk (30d, returns winsorized at ±100%)");
+        sb.AppendLine();
+        sb.AppendLine("| Picks | N | Avg 30d | P10 30d | Worst 30d | Avg max drawdown | Worst drawdown | Loss rate | Return/risk | Return/downside risk |");
+        sb.AppendLine("|-------|---|---------|---------|-----------|------------------|----------------|-----------|-------------|----------------------|");
+        AppendDownsideRow(sb, "All", summary.Downside);
+        AppendDownsideRow(sb, "Risk gate: allowed (1-3)", summary.Gated);
+        AppendDownsideRow(sb, "Risk gate: avoid (4-5)", summary.Avoided);
+        sb.AppendLine();
+
+        if (summary.FlagEffects is { Count: > 0 })
+        {
+            sb.AppendLine("### Effect per risk check (fired vs not fired, worst first)");
+            sb.AppendLine();
+            sb.AppendLine("| Check | Picks | Avg 30d | P10 30d | Avg max drawdown | Loss rate |");
+            sb.AppendLine("|-------|-------|---------|---------|------------------|-----------|");
+            foreach (var effect in summary.FlagEffects)
+            {
+                AppendFlagRow(sb, $"{effect.Key} fired", effect.Fired);
+                AppendFlagRow(sb, $"{effect.Key} not fired", effect.NotFired);
+            }
+
+            sb.AppendLine();
+        }
+
+        AppendRiskSweep(sb, summary);
+    }
+
+    private static void AppendRiskSweep(StringBuilder sb, ScenarioSummary summary)
+    {
+        if (summary.RiskSweep is not { Count: > 0 }) return;
+
+        sb.AppendLine("### Threshold sweep (spread = avg 30d of allowed minus avoided; bigger is better)");
+        sb.AppendLine();
+        sb.AppendLine("| Variant | Allowed N | Avoided N | Allowed avg | Avoided avg | Spread | Allowed P10 | Avoided P10 | Spread 1st half | Spread 2nd half |");
+        sb.AppendLine("|---------|-----------|-----------|-------------|-------------|--------|-------------|-------------|-----------------|-----------------|");
+        foreach (var row in summary.RiskSweep)
+        {
+            sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                "| {0} | {1} | {2} | {3} | {4} | {5} | {6} | {7} | {8} | {9} |",
+                row.Variant,
+                row.Allowed?.Count ?? 0,
+                row.Avoided?.Count ?? 0,
+                FormatPercent(row.Allowed?.AvgReturn30d),
+                FormatPercent(row.Avoided?.AvgReturn30d),
+                FormatPercent(row.Spread),
+                FormatPercent(row.Allowed?.P10Return30d),
+                FormatPercent(row.Avoided?.P10Return30d),
+                FormatPercent(row.SpreadFirstHalf),
+                FormatPercent(row.SpreadSecondHalf)));
+        }
+
+        sb.AppendLine();
+    }
+
+    private static string FormatPercent(double? value) =>
+        value.HasValue ? value.Value.ToString("+0.00%;-0.00%", CultureInfo.InvariantCulture) : "n/a";
+
+    private static void AppendFlagRow(StringBuilder sb, string label, DownsideStats? stats)
+    {
+        if (stats is null)
+        {
+            sb.AppendLine($"| {label} | 0 | n/a | n/a | n/a | n/a |");
+            return;
+        }
+
+        sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+            "| {0} | {1} | {2:+0.00%;-0.00%} | {3:+0.00%;-0.00%} | {4:+0.00%;-0.00%} | {5:P0} |",
+            label, stats.Count, stats.AvgReturn30d, stats.P10Return30d, stats.AvgMaxDrawdown30d, stats.LossRate30d));
+    }
+
+    private static void AppendDownsideRow(StringBuilder sb, string label, DownsideStats? stats)
+    {
+        if (stats is null)
+        {
+            sb.AppendLine($"| {label} | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |");
+            return;
+        }
+
+        sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+            "| {0} | {1} | {2:+0.00%;-0.00%} | {3:+0.00%;-0.00%} | {4:+0.00%;-0.00%} | {5:+0.00%;-0.00%} | {6:+0.00%;-0.00%} | {7:P0} | {8:F2} | {9:F2} |",
+            label, stats.Count, stats.AvgReturn30d, stats.P10Return30d, stats.WorstReturn30d,
+            stats.AvgMaxDrawdown30d, stats.WorstMaxDrawdown30d, stats.LossRate30d,
+            stats.ReturnPerRisk, stats.ReturnPerDownsideRisk));
     }
 
     private static void AppendToSummary(ScenarioSummary summary)

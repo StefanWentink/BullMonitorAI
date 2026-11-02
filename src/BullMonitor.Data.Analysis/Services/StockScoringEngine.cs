@@ -15,6 +15,45 @@ namespace BullMonitor.Data.Analysis.Services;
 internal static class StockScoringEngine
 {
     /// <summary>
+    /// Runs <see cref="V2.ScoringEngineV2"/> and maps its pillars into the ring result the analysis service expects.
+    /// </summary>
+    internal static RingScoreResult ComputeRing(StockAnalysisData data)
+    {
+        var result = V2.ScoringEngineV2.Score(data);
+
+        var ringDimensions = new List<ScoreDimension>();
+
+        if (result.FinalScore.HasValue)
+            ringDimensions.Add(new ScoreDimension("Overall", "Overall", "", 0, result.FinalScore, 1.0, []));
+
+        if (result.CurrentSignalDimension is not null)
+            ringDimensions.Add(result.CurrentSignalDimension with { Name = "AnalystConviction", Label = "Analyst Conviction" });
+        if (result.SignalMomentumDimension is not null)
+            ringDimensions.Add(result.SignalMomentumDimension with { Name = "Momentum", Label = "Momentum" });
+        if (result.FoundationDimension is not null)
+            ringDimensions.Add(result.FoundationDimension with { Name = "Fundamental", Label = "Fundamental" });
+        if (result.RelativePositioningDimension is not null)
+            ringDimensions.Add(result.RelativePositioningDimension with { Name = "Growth", Label = "Growth" });
+
+        return new RingScoreResult
+        {
+            RingDimensions = ringDimensions,
+            FoundationDimensions = result.FoundationDimension?.SubScores ?? [],
+            OpportunityDimensions = result.CurrentSignalDimension?.SubScores ?? [],
+            OverallRingScore = ringDimensions.FirstOrDefault(d => d.Name == "Overall"),
+            FoundationScore = result.FoundationScore,
+            OpportunityScore = result.CurrentSignalScore,
+            ForwardMomentumScore = result.SignalMomentumDimension,
+            ConvictionScore = result.FinalScore,
+            AdjustedConvictionScore = result.FinalScore,
+            ConvictionModifiers = [],
+            ActiveForwardSignals = 0,
+            ConvergencePremiumApplied = result.ConfluenceMultiplier > 1.0,
+            FourPillar = FourPillarResult.FromScoringResult(result),
+        };
+    }
+
+    /// <summary>
     /// Lightweight metadata extraction for the v2-engine path.
     /// Uses ring pillar/bridge dimensions to classify the investment profile.
     /// </summary>

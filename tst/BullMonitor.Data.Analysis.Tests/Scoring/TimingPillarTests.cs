@@ -15,8 +15,6 @@ namespace BullMonitor.Data.Analysis.Tests.Scoring;
 /// </summary>
 public class TimingPillarTests
 {
-    private static StockAnalysisOptions DefaultOptions => new();
-
     // ── Timing ceiling fix ───────────────────────────────────────────────────────
 
     [Fact]

@@ -1,7 +1,7 @@
 using BullMonitor.Data.Abstractions.Models;
-using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Interfaces;
 using BullMonitor.Data.Analysis.Models;
+using BullMonitor.Data.Analysis.Services;
 using BullMonitor.ML.Configuration;
 using BullMonitor.ML.Data;
 using BullMonitor.ML.Features;
@@ -23,31 +23,24 @@ namespace BullMonitor.ML.Contributors;
 /// gracefully when the model file is absent — the engine re-normalises over
 /// the remaining contributors.
 ///
-/// Requires an injected <see cref="IStockScoringEngine"/> so the ring scores are
-/// computed on-demand for each stock during inference.
+/// Ring scores are computed on-demand for each stock during inference.
 /// </summary>
 public sealed class RingOutcomeScoreContributor : IScoreContributor
 {
     private readonly PredictionEngine<MlRingFeatureVector, MlPrediction>? _engine;
-    private readonly IStockScoringEngine _scoringEngine;
-    private readonly StockAnalysisOptions _analysisOptions;
     private readonly ILogger<RingOutcomeScoreContributor> _logger;
 
-    public string Name     => "RingOutcome";
-    public double Weight   { get; }
-    public bool   IsLoaded => _engine is not null;
+    public string Name => "RingOutcome";
+    public double Weight { get; }
+    public bool IsLoaded => _engine is not null;
 
     public RingOutcomeScoreContributor(
-        IStockScoringEngine scoringEngine,
         IOptions<MlOptions> options,
-        IOptions<StockAnalysisOptions> analysisOptions,
         ILogger<RingOutcomeScoreContributor> logger)
     {
-        _scoringEngine   = scoringEngine;
-        _analysisOptions = analysisOptions.Value;
-        _logger          = logger;
-        Weight           = options.Value.RingOutcomeWeight;
-        _engine          = LoadEngine(options.Value.RingOutcomeModelPath, logger);
+        _logger = logger;
+        Weight = options.Value.RingOutcomeWeight;
+        _engine = LoadEngine(options.Value.RingOutcomeModelPath, logger);
     }
 
     public Task<ScoreResult?> ComputeAsync(StockAnalysisData data, CancellationToken cancellationToken)
@@ -56,14 +49,15 @@ public sealed class RingOutcomeScoreContributor : IScoreContributor
             return Task.FromResult<ScoreResult?>(null);
 
         // Compute the ring result so RingFeatureBuilder has pillar/bridge scores available.
-        var ringResult = _scoringEngine.ComputeRing(data, _analysisOptions);
+        var ringResult = StockScoringEngine.ComputeRing(data);
+
         if (ringResult is null)
             return Task.FromResult<ScoreResult?>(null);
 
-        var features    = RingFeatureBuilder.Build(data, ringResult);
-        var prediction  = _engine.Predict(features);
+        var features = RingFeatureBuilder.Build(data, ringResult);
+        var prediction = _engine.Predict(features);
         var probability = (double)prediction.Probability;
-        var score       = Math.Round(probability * 100.0, 1);
+        var score = Math.Round(probability * 100.0, 1);
 
         var subScores = new List<ScoreSubResult>
         {
@@ -90,7 +84,7 @@ public sealed class RingOutcomeScoreContributor : IScoreContributor
         try
         {
             var mlContext = new MLContext();
-            var model     = mlContext.Model.Load(fullPath, out _);
+            var model = mlContext.Model.Load(fullPath, out _);
             logger.LogInformation("RingOutcome model loaded from {Path}", fullPath);
             return mlContext.Model.CreatePredictionEngine<MlRingFeatureVector, MlPrediction>(model);
         }

@@ -1,3 +1,4 @@
+using BullMonitor.Data.Abstractions.Models;
 using BullMonitor.Data.Analysis.Models;
 
 namespace BullMonitor.Data.Analysis.Services;
@@ -11,7 +12,26 @@ public record RiskGateInput(
     double? Beta,
     decimal? MarketCap,
     long? AverageVolume,
-    double? Sma200Distance);
+    double? Sma200Distance)
+{
+    /// <summary>Extracts the risk facts from already-loaded analysis data, as of <paramref name="today"/>.</summary>
+    public static RiskGateInput From(StockAnalysisData data, DateOnly today)
+    {
+        var finviz = data.LatestFinviz;
+        var marketCap = finviz?.MarketCap
+            ?? (data.LatestTipRanks?.MarketCap is long tipRanksCap ? tipRanksCap : (decimal?)null);
+
+        return new RiskGateInput(
+            Today: today,
+            NextEarningsDate: data.LatestZacks?.NextEarningsDate ?? finviz?.NextEarningsDate,
+            Price: finviz?.Price ?? data.LatestPrice?.Close,
+            Atr14: finviz?.Atr14,
+            Beta: finviz?.Beta,
+            MarketCap: marketCap,
+            AverageVolume: finviz?.AverageVolume,
+            Sma200Distance: finviz?.Sma200Distance);
+    }
+}
 
 /// <summary>Thresholds for the risk gate. Caution = yellow, Avoid = red.</summary>
 public record RiskGateOptions

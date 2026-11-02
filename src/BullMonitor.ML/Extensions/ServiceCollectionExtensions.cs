@@ -18,7 +18,6 @@ public static class ServiceCollectionExtensions
 
         // Scoring engine — needed by RingOutcomeScoreContributor.
         // TryAdd so hosts that already register it via AddStockAnalysis() are unaffected.
-        services.AddStockScoringEngineAdapter();
 
         // ── ML contributors DISABLED (May 2026) ──────────────────────────────────
         // All IScoreContributor registrations removed: F1 ≈ 0 across all models.

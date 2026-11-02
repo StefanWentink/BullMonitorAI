@@ -1,3 +1,5 @@
+using BullMonitor.Data.Analysis.Services;
+
 namespace BullMonitor.Backtest.Models;
 
 /// <summary>
@@ -37,7 +39,15 @@ internal sealed record PickResult(
     double? Return14d,
     double? Return30d,
     double? ExcessReturn14d,
-    double? ExcessReturn30d);
+    double? ExcessReturn30d,
+    /// <summary>Risk-gate level (1 low .. 5 very high) as-of the reference date.</summary>
+    int? RiskLevel = null,
+    /// <summary>Worst close vs entry inside the 30d holding period (0 or negative).</summary>
+    double? MaxDrawdown30d = null,
+    /// <summary>Keys of the risk checks that fired for this pick.</summary>
+    IReadOnlyList<string>? RiskFlags = null,
+    /// <summary>Raw risk facts for this pick, used by the threshold sweep.</summary>
+    RiskGateInput? RiskInput = null);
 
 /// <summary>
 /// Aggregated results across all backtest weeks for a single scenario.
@@ -69,4 +79,14 @@ internal sealed record ScenarioSummary(
     double? WorstPickExcess,
     /// <summary>Best single pick excess return across all weeks.</summary>
     double? BestPickExcess,
-    IReadOnlyList<WeekResult> WeekResults);
+    IReadOnlyList<WeekResult> WeekResults,
+    /// <summary>Downside stats for all picks.</summary>
+    DownsideStats? Downside = null,
+    /// <summary>Downside stats for picks the risk gate would have allowed (level 1-3).</summary>
+    DownsideStats? Gated = null,
+    /// <summary>Downside stats for picks the risk gate would have flagged Avoid (level 4-5).</summary>
+    DownsideStats? Avoided = null,
+    /// <summary>Effect of each individual risk check (fired vs not fired).</summary>
+    IReadOnlyList<FlagEffect>? FlagEffects = null,
+    /// <summary>Gate threshold variants evaluated on this scenario's picks.</summary>
+    IReadOnlyList<RiskSweepRow>? RiskSweep = null);

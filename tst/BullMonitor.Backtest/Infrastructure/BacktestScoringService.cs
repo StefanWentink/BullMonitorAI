@@ -1,8 +1,7 @@
 using BullMonitor.Data.Abstractions.Models;
-using BullMonitor.Data.Analysis.Configuration;
 using BullMonitor.Data.Analysis.Models;
+using BullMonitor.Data.Analysis.Services;
 using BullMonitor.Data.Analysis.Services.V2;
-using Microsoft.Extensions.Options;
 
 namespace BullMonitor.Backtest.Infrastructure;
 
@@ -18,7 +17,7 @@ internal static class BacktestScoringService
     /// </summary>
     internal static List<ScoredStock> ScoreUniverse(
         IReadOnlyList<StockAnalysisData> universe,
-        StockAnalysisOptions options)
+        DateOnly referenceDate)
     {
         var results = new List<ScoredStock>(universe.Count);
 
@@ -26,6 +25,8 @@ internal static class BacktestScoringService
         {
             var result = ScoringEngineV2.Score(data);
             var fourPillar = FourPillarResult.FromScoringResult(result);
+            var riskInput = RiskGateInput.From(data, referenceDate);
+            var risk = RiskGateEvaluator.Evaluate(riskInput);
 
             results.Add(new ScoredStock(
                 StockId: data.Stock.Id,
@@ -37,7 +38,12 @@ internal static class BacktestScoringService
                 SignalMomentumScore: result.SignalMomentumScore,
                 RelativePositioningScore: result.RelativePositioningScore,
                 FourPillar: fourPillar,
-                RsRating: data.RsRating));
+                RsRating: data.RsRating)
+            {
+                RiskLevel = risk.Level,
+                RiskFlagKeys = risk.Flags.Select(flag => flag.Key).ToList(),
+                RiskInput = riskInput,
+            });
         }
 
         return results;
@@ -60,6 +66,15 @@ internal sealed record ScoredStock(
     double? RsRating = null)
 {
     // ── Velocity fields — injected after scoring via BacktestEngine ───────────
+
+    /// <summary>Risk-gate level (1 low .. 5 very high) as-of the reference date.</summary>
+    public int RiskLevel { get; init; } = 1;
+
+    /// <summary>Keys of the risk checks that fired (Earnings, Swings, Market, Size, Liquidity, Trend).</summary>
+    public IReadOnlyList<string> RiskFlagKeys { get; init; } = [];
+
+    /// <summary>Raw risk facts as-of the reference date, kept so thresholds can be re-evaluated.</summary>
+    public RiskGateInput? RiskInput { get; init; }
 
     /// <summary>OLS slope of RelativePositioning score over the 30-day window (points/day).</summary>
     public double? RelativePositioningVelocity { get; init; }

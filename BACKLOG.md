@@ -10,8 +10,8 @@
 |---|---|---|---|---|---|---|
 | **E-25** | Performance & scalability overhaul | TEC | 🔴 High | L | **Done** | — |
 | **E-29** | Risk gate ("Safety check") on top picks | SCR/UX | 🔴 High | S | **In Progress** | — |
-| **E-30** | Downside metrics in backtest | VAL | 🔴 High | S | New | E-06 |
-| **E-31** | Out-of-sample backtest vs naive baseline | VAL | 🔴 High | M | New | E-06, E-30 |
+| VAL | 🔴 High | S | Done | E-06 |
+| **E-31**
 | **E-32** | Portfolio risk: sector cap + ATR stop suggestion | SCR | 🟡 Med | M | New | E-29 |
 | **E-33** | Leaf redundancy / correlation matrix | VAL | 🟡 Med | S | New | E-06 |
 | **E-26** | Dashboard redesign
@@ -78,14 +78,25 @@ Completed epics (E-22, E-23, E-24, E-25, E-27) are kept below for reference.
 - [x] Dashboard: `bm-risk-meter` (5 segments + label + reason chips) on the Best Bet card
 - [ ] Extend gate to ranked list / leaders endpoints + compact meter column and "Hide very risky" toggle
 - [ ] Reasons with numbers in stock-detail drawer (with F26.8)
-- [ ] Tune thresholds once E-30 reports drawdown per level
+- [x] Tune thresholds once E-30 reports drawdown per level — **decision: keep current thresholds and level formula** (see E-30 findings; re-check as history grows)
 
 ---
 
 ### E-30. Downside Metrics in Backtest
-**Type**: VAL | **Impact**: 🔴 High | **Effort**: S | **Status**: New
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: S | **Status**: Done (analysis continues weekly)
 
 Backtest reports only excess return and hit rate. Add: worst pick, P10 30d return, max drawdown within holding period, Sharpe/Sortino-style return per unit of risk. Report gated vs ungated picks (validates E-29).
+
+**Delivered**: downside table, gated vs avoided comparison, per-check fired/not-fired table, in-memory threshold sweep (Avoid-only and level 2+ exclusion, first/second-half spread), experimental weighted-level variants. Output: `Docs/BacktestResults/ConvictionScore.md`.
+
+**Findings** (ConvictionScore, top 20 weekly, 28 weeks, 499 picks, all-source overlap since ~1 Apr 2026):
+- Allowed (levels 1-3) vs avoided (4-5): +6.5% vs +1.3% avg 30d return, P10 -14.7% vs -23.0%, lower drawdown and loss rate. The gate helps overall.
+- Not stable: spread is +10% in the first half and about -1.7% in the second half, for every threshold variant tried. Overall result is driven by the first half.
+- Per-check: Market (beta) and Swings separate downside best; Earnings, Liquidity, Size and Trend less so. Size (16 picks) and Trend (1 pick) samples are too small. Checks are correlated, so this is descriptive, not causal.
+- Level formula (strongest flag intensity + 0.05 per extra flag) is hand-designed, not learned. Down-weighting Earnings/Size/Liquidity/Trend (0.6 and 0.3) gave equal or worse spread and did not fix the second half.
+- Longer history is not possible yet: Finviz snapshots start ~1 Apr 2026 (see `DataAvailability`); Beta, market cap and volume are only in Finviz.
+
+**Decision**: no threshold or weight changes. Re-run weekly; revisit when the sample has roughly doubled and the second-half spread is stable.
 
 ---
 

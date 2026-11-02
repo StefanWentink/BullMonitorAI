@@ -25,8 +25,7 @@ internal sealed class StockAnalysisService(
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
     IProviderBaselineCache BaselineCache,
-    IEnumerable<ISignalDetector> SignalDetectors,
-    IStockScoringEngine ScoringEngine) : IStockAnalysisService
+    IEnumerable<ISignalDetector> SignalDetectors) : IStockAnalysisService
 {
     /// <summary>
     /// Number of top stocks to score on the fast path (history-based pre-ranking).
@@ -452,8 +451,8 @@ internal sealed class StockAnalysisService(
             int? daysUntilEarnings;
             InvestmentProfile profile;
             int? epsBeatStreak;
-            var ring = ScoringEngine.ComputeRing(data, options);
-            var meta = ScoringEngine.ComputeMeta(data, ring, options);
+            var ring = StockScoringEngine.ComputeRing(data);
+            var meta = StockScoringEngine.ComputeMeta(data, ring, options);
             dimensions = ring.RingDimensions;
             rawPriceTarget = meta.RawPriceTarget;
             daysUntilEarnings = meta.DaysUntilEarnings;
@@ -506,7 +505,7 @@ internal sealed class StockAnalysisService(
                 FundamentalScore = fundamentalScore.HasValue ? Math.Round(fundamentalScore.Value, 1) : null,
                 GrowthScore = growthScore.HasValue ? Math.Round(growthScore.Value, 1) : null,
                 BuyAdvice = scores.BuyAdvice,
-                IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
+                IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, options),
                 ScoreVelocity = velocity.HasValue ? Math.Round(velocity.Value, 1) : null,
                 MomentumScore = Math.Round(momentumScore, 1),
                 Signals = signals,
@@ -705,7 +704,7 @@ internal sealed class StockAnalysisService(
             {
                 AnalystName = r.AnalystName,
                 AnalystFirm = r.AnalystFirm,
-                QualityScore = ScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
+                QualityScore = StockScoringEngine.ComputeAnalystQualityScore(r.SuccessRate, r.AvgReturn),
                 SuccessRate = r.SuccessRate,
                 AvgReturn = r.AvgReturn,
                 TotalRatings = r.TotalRatings,
@@ -1460,7 +1459,7 @@ internal sealed class StockAnalysisService(
         foreach (var candidate in candidates)
         {
             var risk = candidateDataLookup.TryGetValue(candidate.StockId, out var riskData)
-                ? RiskGateEvaluator.Evaluate(BuildRiskGateInput(riskData))
+                ? RiskGateEvaluator.Evaluate(RiskGateInput.From(riskData, date))
                 : null;
             var conviction = BestConvictionScore(candidate);
 
@@ -1484,7 +1483,7 @@ internal sealed class StockAnalysisService(
         IReadOnlyList<ConvictionModifier> modifiers = [];
         if (candidateDataLookup.TryGetValue(bestCandidate.StockId, out var bestRawData))
         {
-            var ring = ScoringEngine.ComputeRing(bestRawData, Options.Value);
+            var ring = StockScoringEngine.ComputeRing(bestRawData);
             foundationScore = ring.FoundationScore;
             opportunityScore = ring.OpportunityScore;
             adjustedConviction = ring.AdjustedConvictionScore;
@@ -1514,24 +1513,9 @@ internal sealed class StockAnalysisService(
             Risk: bestRisk);
     }
 
-    private static RiskGateInput BuildRiskGateInput(StockAnalysisData data)
-    {
-        var finviz = data.LatestFinviz;
-        var marketCap = finviz?.MarketCap
-            ?? (data.LatestTipRanks?.MarketCap is long tipRanksCap ? tipRanksCap : (decimal?)null);
-
-        return new RiskGateInput(
-            Today: DateOnly.FromDateTime(DateTime.UtcNow),
-            NextEarningsDate: data.LatestZacks?.NextEarningsDate ?? finviz?.NextEarningsDate,
-            Price: finviz?.Price ?? data.LatestPrice?.Close,
-            Atr14: finviz?.Atr14,
-            Beta: finviz?.Beta,
-            MarketCap: marketCap,
-            AverageVolume: finviz?.AverageVolume,
-            Sma200Distance: finviz?.Sma200Distance);
-    }
-
-    public async Task<List<ConvictionLeaderEntry>> GetConvictionLeaders(int topN, CancellationToken cancellationToken)
+    public async Task<List<ConvictionLeaderEntry>> GetConvictionLeaders(
+        int topN,
+        CancellationToken cancellationToken)
     {
         topN = Math.Clamp(topN, 5, 50);
 
@@ -1790,14 +1774,14 @@ internal sealed class StockAnalysisService(
         double? supplementInsiderScore = null, supplementShortScore = null;
         FourPillarResult? fourPillar = null;
 
-        var ring = ScoringEngine.ComputeRing(data, Options.Value);
+        var ring = StockScoringEngine.ComputeRing(data);
 
         dimensions = ring.RingDimensions;
         foundationScore = ring.FoundationScore;
         opportunityScore = ring.OpportunityScore;
         convictionModifiers = ring.ConvictionModifiers;
         fourPillar = ring.FourPillar;
-        var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
+        var meta = StockScoringEngine.ComputeMeta(data, ring, Options.Value);
         rawPriceTarget = meta.RawPriceTarget;
         analystCount = meta.AnalystCount;
         daysUntilEarnings = meta.DaysUntilEarnings;
@@ -1882,7 +1866,7 @@ internal sealed class StockAnalysisService(
             SignalMomentumVelocity = history.TryGetValue(stock.Id, out latestHistRow) ? latestHistRow.SignalMomentumVelocity : null,
             IsAccelerating = accelerating,
             ScoreStability = stabilities?.TryGetValue(stock.Id, out var stab) is true ? stab : null,
-            IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
+            IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             DaysUntilEarnings = daysUntilEarnings,
             EpsBeatStreak = epsBeatStreak,
             BreakoutSignalCount = breakoutSignals.Count >= 3 ? breakoutSignals.Count : null,
@@ -2111,8 +2095,8 @@ internal sealed class StockAnalysisService(
         IReadOnlyList<ConvictionModifier> convictionModifiers;
         FourPillarResult? fourPillar = null;
 
-        var ring = ScoringEngine.ComputeRing(data, Options.Value);
-        var meta = ScoringEngine.ComputeMeta(data, ring, Options.Value);
+        var ring = StockScoringEngine.ComputeRing(data);
+        var meta = StockScoringEngine.ComputeMeta(data, ring, Options.Value);
         dimensions = [.. ring.RingDimensions, .. ring.FoundationDimensions, .. ring.OpportunityDimensions];
         rawPriceTarget = meta.RawPriceTarget;
         var ptSnapshot = PriceTargetEngine.ComputeSnapshot(data.AnalystRatings, DateOnly.FromDateTime(DateTime.UtcNow));
@@ -2174,7 +2158,7 @@ internal sealed class StockAnalysisService(
             fallbackVelocity: velocity,
             rsRating: data.RsRating ?? 50);
 
-        var sellAnalysis = ScoringEngine.ComputeSellAnalysis(
+        var sellAnalysis = StockScoringEngine.ComputeSellAnalysis(
             overallScore, momentumScore, convictionScore, velocity,
             relativeReturn7d: relativeReturn7d,
             expectedUpsidePercent: expectedUpsidePercentage,
@@ -2219,7 +2203,7 @@ internal sealed class StockAnalysisService(
                 .DefaultIfEmpty()
                 .Max() is DateTime syncMax && syncMax != default ? syncMax : (DateTime?)null,
             BuyAdvice = dimensions.ToBuyAdvice(),
-            IsTopAnalystPick = ScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
+            IsTopAnalystPick = StockScoringEngine.ComputeIsTopAnalystPick(data.AnalystRatings, Options.Value),
             InvestmentProfile = profile,
             Meta = BuildMeta(data, expectedPrice, expectedUpsidePercentage, daysUntilEarnings,
                 epsBeatStreak, revenueBeatStreak, foundationScore, opportunityScore, convictionModifiers,
@@ -2282,7 +2266,7 @@ internal sealed class StockAnalysisService(
                 .Select(t => new SentimentHistoryPoint(t.Date, t.NewsSentimentScore, t.NewsBuzzRatio))],
             SellAnalysis = sellAnalysis,
             DrugPipeline = data.DrugPipeline,
-            StockInsights = ScoringEngine.ComputeInsights(
+            StockInsights = StockScoringEngine.ComputeInsights(
                 dimensions,
                 meta: new StockAnalysisMeta   // lightweight projection — only what ComputeInsights needs
                 {

@@ -134,10 +134,22 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
                 Price14d: i14 >= 0 ? prices[i14].Close : null,
                 Date14d: i14 >= 0 ? prices[i14].Date : null,
                 Price30d: i30 >= 0 ? prices[i30].Close : null,
-                Date30d: i30 >= 0 ? prices[i30].Date : null);
+                Date30d: i30 >= 0 ? prices[i30].Date : null,
+                MinPrice30d: i30 >= 0 ? MinCloseBetween(prices, refIdx, i30) : null);
         }
 
         return result;
+    }
+
+    private static decimal MinCloseBetween((DateOnly Date, decimal Close)[] prices, int fromIndex, int toIndex)
+    {
+        var min = prices[fromIndex].Close;
+        for (var i = fromIndex + 1; i <= toIndex; i++)
+        {
+            if (prices[i].Close > 0 && prices[i].Close < min) min = prices[i].Close;
+        }
+
+        return min;
     }
 
     private static int BinarySearchFirstOnOrAfter((DateOnly Date, decimal Close)[] prices, DateOnly target)
@@ -208,7 +220,10 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
                 Price14d: price14?.Close,
                 Date14d: price14?.Date,
                 Price30d: price30?.Close,
-                Date30d: price30?.Date);
+                Date30d: price30?.Date,
+                MinPrice30d: price30 is null
+                    ? null
+                    : prices.Where(p => p.Date >= refPrice.Date && p.Date <= price30.Date && p.Close > 0).Min(p => p.Close));
         }
 
         return result;
@@ -316,7 +331,7 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
                 data.RsRating = rs;
         }
 
-        return BacktestScoringService.ScoreUniverse(universe, new StockAnalysisOptions());
+        return BacktestScoringService.ScoreUniverse(universe, referenceDate);
     }
 }
 
@@ -331,8 +346,13 @@ internal sealed record ForwardPrices(
     decimal? Price14d,
     DateOnly? Date14d,
     decimal? Price30d,
-    DateOnly? Date30d)
+    DateOnly? Date30d,
+    decimal? MinPrice30d = null)
 {
+    /// <summary>Worst close inside the 30d holding period relative to entry (0 or negative).</summary>
+    public double? MaxDrawdown30d => MinPrice30d.HasValue && ReferencePrice > 0
+        ? Math.Min(0.0, (double)((MinPrice30d.Value - ReferencePrice) / ReferencePrice)) : null;
+
     public double? Return7d => Price7d.HasValue && ReferencePrice > 0
         ? (double)((Price7d.Value - ReferencePrice) / ReferencePrice) : null;
 
