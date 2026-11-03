@@ -59,7 +59,32 @@ internal sealed class BacktestQueryService(IFactory<BullMonitorDbContext> DbCont
     {
         var query = new StockAnalysisQuery(DbContextFactory);
         var cutoff = referenceDate.AddDays(-stalenessDays);
-        return await query.GetAllActiveWithLatestData(referenceDate, cutoff, cancellationToken);
+        var universe = await query.GetAllActiveWithLatestData(referenceDate, cutoff, cancellationToken);
+
+        return universe.Select(data => ApplyEdgarFilingLag(data, referenceDate)).ToList();
+    }
+
+    /// <summary>Days after period end before a quarterly (10-Q) result is assumed public.</summary>
+    internal const int QuarterlyFilingLagDays = 45;
+
+    /// <summary>Days after period end before an annual (10-K) result is assumed public.</summary>
+    internal const int AnnualFilingLagDays = 90;
+
+    /// <summary>
+    /// EDGAR rows carry the fiscal period end, not the filing date. Without a lag the backtest would
+    /// "know" results weeks before they were published. Drops rows not yet public and recomputes metrics.
+    /// </summary>
+    internal static StockAnalysisData ApplyEdgarFilingLag(StockAnalysisData data, DateOnly referenceDate)
+    {
+        var rows = data.Stock.EdgarFundamentals;
+        if (rows.Count == 0)
+            return data;
+
+        var visible = rows
+            .Where(row => row.PeriodEnd.AddDays(row.FiscalPeriod == "FY" ? AnnualFilingLagDays : QuarterlyFilingLagDays) <= referenceDate)
+            .ToList();
+
+        return data with { EdgarMetrics = EdgarMetricsComputer.Compute(visible) };
     }
 
     /// <summary>

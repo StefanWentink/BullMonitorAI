@@ -41,8 +41,19 @@ internal static class OutOfSampleValidation
         if (offsets.Count > 0)
         {
             var means = offsets.Select(s => s.Average()).ToList();
-            var pooled = offsets.SelectMany(s => s).ToList();
-            rows.Add(Row($"Non-overlapping (every {NonOverlappingStep}th week, {offsets.Count} offsets pooled)", pooled, means.Min(), means.Max()));
+            var tStats = offsets.Select(TStatistic).OfType<double>().ToList();
+            var wins = offsets.Sum(s => s.Count(e => e > 0)) / (double)offsets.Sum(s => s.Count);
+            var mean = means.Average();
+
+            rows.Add(new ValidationRow(
+                $"Non-overlapping (every {NonOverlappingStep}th week, average of {offsets.Count} offsets)",
+                (int)Math.Round(offsets.Average(s => s.Count)),
+                mean,
+                means.Min(),
+                means.Max(),
+                mean - RoundTripCost,
+                tStats.Count > 0 ? tStats.Average() : null,
+                wins));
         }
 
         return rows;

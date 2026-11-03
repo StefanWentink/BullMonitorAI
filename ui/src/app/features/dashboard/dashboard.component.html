@@ -380,6 +380,18 @@
                       matTooltip="Only show Diamond-rated stocks (all conviction gates passed)">
                 💎 Diamonds
               </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="hideVeryRisky()"
+                      (click)="hideVeryRisky.set(!hideVeryRisky())"
+                      matTooltip="Hide stocks with High or Very high risk (safety check, separate from the score)">
+                ⚠️ Hide very risky
+              </button>
+              <button mat-stroked-button class="pick-filter-btn"
+                      [class.pick-filter-btn--active]="capSectors()"
+                      (click)="capSectors.set(!capSectors())"
+                      matTooltip="Show at most 3 picks per sector, so one sector can't dominate the list">
+                🧺 Max 3 per sector
+              </button>
               @if (filteredTopPicks().length !== top50().length) {
                 <span class="pick-filter-count">{{ filteredTopPicks().length }} / {{ top50().length }}</span>
               }
@@ -398,6 +410,14 @@
                                     tooltip="Conviction Score" />
                   </div>
                   <div class="pick-card__name">{{ s.name }}</div>
+                  <bm-risk-meter [risk]="s.risk ?? null" [compact]="true" />
+                  @if (s.risk?.suggestedStopPrice != null) {
+                    <div class="pick-card__stop"
+                         matTooltip="Suggested stop-loss: price minus 2x the typical daily move (ATR). A guide, not advice.">
+                      Stop ${{ s.risk!.suggestedStopPrice | number:'1.2-2' }}
+                      ({{ (s.risk!.suggestedStopPercent ?? 0) * 100 | number:'1.0-0' }}% below)
+                    </div>
+                  }
                   <div class="pick-card__price">
                     {{ s.currentPrice != null ? '$' + (s.currentPrice | number:'1.2-2') : '' }}
                     @if (s.analystUpsidePercent != null) {
@@ -753,6 +773,7 @@
                     <th class="num-col" matTooltip="Analyst Conviction score">Analyst</th>
                     <th class="num-col" matTooltip="Ranking Momentum score">Momentum</th>
                     <th class="num-col" matTooltip="7-day score velocity (requires 2+ snapshots 7 days apart — run daily score snapshots)">Vel</th>
+                    <th class="num-col" matTooltip="Safety check (separate from the score)">Risk</th>
                     <th class="num-col">#</th>
                   </tr>
                 </thead>
@@ -785,13 +806,14 @@
                       <td class="num-col" [class.positive]="(l.velocity7d ?? 0) > 0" [class.negative]="(l.velocity7d ?? 0) < 0">
                         {{ l.velocity7d != null ? (l.velocity7d > 0 ? '+' : '') + (l.velocity7d | number:'1.1-1') : '–' }}
                       </td>
+                      <td class="num-col"><bm-risk-meter [risk]="l.risk ?? null" [compact]="true" /></td>
                       <td class="num-col dim">{{ l.metricCount }}/3</td>
                     </tr>
 
                     <!-- ─── Expanded accordion panel ─── -->
                     @if (isLeaderExpanded(l.symbol)) {
                       <tr class="picks-row">
-                        <td colspan="9">
+                        <td colspan="10">
                           <div class="leader-detail-panels">
 
                             <!-- ─ Scorecard Summary ─ -->

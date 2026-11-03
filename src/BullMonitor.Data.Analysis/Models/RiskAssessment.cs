@@ -40,4 +40,8 @@ public record RiskAssessment(
     /// <summary>Risk scale 1 (low) to 5 (very high). Go = 1, Caution = 2-3, Avoid = 4-5.</summary>
     int Level = 1,
     /// <summary>Label for Level: Low, Mild, Moderate, High, Very high.</summary>
-    string Label = "Low");
+    string Label = "Low",
+    /// <summary>Suggested stop-loss price: current price minus 2x the typical daily move (ATR). Null when ATR or price is unknown.</summary>
+    decimal? SuggestedStopPrice = null,
+    /// <summary>Distance from price to the suggested stop as a fraction (0.08 = 8% below).</summary>
+    double? SuggestedStopPercent = null);

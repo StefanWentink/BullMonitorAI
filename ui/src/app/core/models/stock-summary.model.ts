@@ -139,6 +139,8 @@ export interface StockSummary {
   hasActiveBuyback: boolean;
   /** Ratio of analyst PT raises to (raises + cuts) in last 30 days. Maps to PTRaiseRatio30D leaf (+2.54% Q1 spread). Null when no PT actions. */
   ptRaiseRatio30D: number | null;
+  /** Plain-language safety check. Null when no raw data was available. */
+  risk?: RiskAssessment | null;
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */
@@ -303,6 +305,10 @@ export interface RiskAssessment {
   level: number;
   /** Low, Mild, Moderate, High, Very high. */
   label: string;
+  /** Price minus 2x ATR. Null when ATR or price unknown. */
+  suggestedStopPrice?: number | null;
+  /** Distance to the suggested stop as a fraction (0.08 = 8% below). */
+  suggestedStopPercent?: number | null;
 }
 
 export interface ConvictionPickResult {
@@ -366,4 +372,6 @@ export interface ConvictionLeaderEntry {
   velocity7d: number | null;
   hasStarAnalyst: boolean;
   metricCount: number;
+  /** Safety check; null when the stock is not in the current ranked list. */
+  risk?: RiskAssessment | null;
 }

@@ -53,4 +53,7 @@ public sealed class ConvictionLeaderEntry
     /// 10% baseline). See docs/BacktestResults/Intersection__ConvictionScore_RelativePositioning__p70_.md.
     /// </summary>
     public bool IsBestPick { get; init; }
+
+    /// <summary>Risk gate result; null when the stock is not in the current ranked list.</summary>
+    public RiskAssessment? Risk { get; init; }
 }

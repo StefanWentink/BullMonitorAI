@@ -89,6 +89,15 @@ public class RollingBacktestScenarios(BacktestDbFixture Fixture, ITestOutputHelp
         PrintSummary(await RunScenario(s => s.RsRating, "Baseline_RsRating", AllSources));
     }
 
+    [Fact(DisplayName = "Baseline: naive momentum, furthest above 200d average (E-31)")]
+    public async Task TopN_ByTrendMomentum_Baseline()
+    {
+        PrintSummary(await RunScenario(
+            s => s.RiskInput?.Sma200Distance,
+            "Baseline_TrendMomentum",
+            AllSources));
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // PILLAR-LEVEL SCORES (4 pillars)
     // ═══════════════════════════════════════════════════════════════════════════════

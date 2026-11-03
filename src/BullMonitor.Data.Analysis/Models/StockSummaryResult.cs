@@ -233,6 +233,9 @@ public class StockSummaryResult
     /// </summary>
     public double? PtRaiseRatio30D { get; init; }
 
+    /// <summary>Risk gate ("safety check") for this stock. Separate from the score; never blended into it.</summary>
+    public RiskAssessment? Risk { get; init; }
+
     /// <summary>
     /// Returns a copy with FourPillar.SubScores stripped for slim API serialization.
     /// </summary>
@@ -297,5 +300,6 @@ public class StockSummaryResult
             InsiderNetBuyRatio = InsiderNetBuyRatio,
             HasActiveBuyback = HasActiveBuyback,
             PtRaiseRatio30D = PtRaiseRatio30D,
+            Risk = Risk,
         };
 }

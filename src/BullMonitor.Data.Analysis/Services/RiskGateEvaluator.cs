@@ -75,8 +75,24 @@ public static class RiskGateEvaluator
 
         var verdict = flags.Count == 0 ? RiskVerdict.Go : flags.Max(f => f.Severity);
         var level = ComputeLevel(verdict, flags);
+        var (stopPrice, stopPercent) = ComputeStop(input);
 
-        return new RiskAssessment(verdict, BuildHeadline(verdict, flags.Count), flags, level, LevelLabels[level - 1]);
+        return new RiskAssessment(verdict, BuildHeadline(verdict, flags.Count), flags, level, LevelLabels[level - 1])
+        {
+            SuggestedStopPrice = stopPrice,
+            SuggestedStopPercent = stopPercent,
+        };
+    }
+
+    private const decimal StopAtrMultiple = 2m;
+
+    private static (decimal? Price, double? Percent) ComputeStop(RiskGateInput input)
+    {
+        if (input.Atr14 is not { } atr || atr <= 0 || input.Price is not { } price || price <= 0)
+            return (null, null);
+
+        var distance = Math.Min(atr * StopAtrMultiple, price);
+        return (Math.Round(price - distance, 2), (double)(distance / price));
     }
 
     private static readonly string[] LevelLabels = ["Low", "Mild", "Moderate", "High", "Very high"];

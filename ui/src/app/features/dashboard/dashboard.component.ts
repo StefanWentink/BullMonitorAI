@@ -294,6 +294,9 @@ export class DashboardComponent implements OnInit {
   readonly filterNoPriceDrops = signal(false);
   readonly filterTopSectors = signal(false);
   readonly filterDiamonds = signal(false);
+  readonly hideVeryRisky = signal(false);
+  readonly capSectors = signal(false);
+  readonly maxPerSector = 3;
 
   // ── Curated lists (all derived from allStocks, zero extra API calls) ───────────
 
@@ -332,6 +335,17 @@ export class DashboardComponent implements OnInit {
     }
     if (this.filterDiamonds()) {
       list = list.filter(s => s.scores.investmentProfile.isDiamond);
+    }
+    if (this.hideVeryRisky()) {
+      list = list.filter(s => (s.risk?.level ?? 0) < 4);
+    }
+    if (this.capSectors()) {
+      const perSector = new Map<string, number>();
+      list = list.filter(s => {
+        const count = perSector.get(s.sector) ?? 0;
+        perSector.set(s.sector, count + 1);
+        return count < this.maxPerSector;
+      });
     }
 
     return list;

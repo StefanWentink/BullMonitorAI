@@ -1533,6 +1533,9 @@ internal sealed class StockAnalysisService(
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var history7d = await ScoreHistoryQuery.GetClosestPastPerStockAsync(
             today.AddDays(-7), searchWindowDays: 7, cancellationToken: cancellationToken);
+        var riskLookup = (await GetRankedStocks(null, cancellationToken))
+            .Where(r => r.Risk is not null)
+            .ToDictionary(r => r.StockId, r => r.Risk!);
 
         // Dual-percentile intersection support: rank ConvictionScore (FinalScore) and
         // RelativePositioningScore independently across the full scored universe, so we can flag
@@ -1612,6 +1615,7 @@ internal sealed class StockAnalysisService(
                 ConvictionPercentile = convictionPct,
                 RelativePositioningPercentile = rpPct,
                 IsBestPick = isBestPick,
+                Risk = riskLookup.GetValueOrDefault(stockId),
             });
         }
 
@@ -1905,6 +1909,7 @@ internal sealed class StockAnalysisService(
             InsiderNetBuyRatio = ComputeInsiderNetBuyRatio(data.LatestTipRanks),
             HasActiveBuyback = data.Buybacks.OrderByDescending(b => b.Date).Take(4).Any(b => b.Value > 0),
             PtRaiseRatio30D = ComputePtRaiseRatio30D(data),
+            Risk = RiskGateEvaluator.Evaluate(RiskGateInput.From(data, DateOnly.FromDateTime(DateTime.UtcNow))),
         };
     }
 

@@ -76,7 +76,7 @@ Completed epics (E-22, E-23, E-24, E-25, E-27) are kept below for reference.
 - [x] Reasons written for non-experts (no jargon)
 - [x] Avoid-verdict picks demoted below Go/Caution picks (Best Bet only)
 - [x] Dashboard: `bm-risk-meter` (5 segments + label + reason chips) on the Best Bet card
-- [ ] Extend gate to ranked list / leaders endpoints + compact meter column and "Hide very risky" toggle
+- [x] Extend gate to ranked list / leaders endpoints + compact meter column and "Hide very risky" toggle (Top Picks cards + leaders table)
 - [ ] Reasons with numbers in stock-detail drawer (with F26.8)
 - [x] Tune thresholds once E-30 reports drawdown per level — **decision: keep current thresholds and level formula** (see E-30 findings; re-check as history grows)
 
@@ -101,23 +101,52 @@ Backtest reports only excess return and hit rate. Add: worst pick, P10 30d retur
 ---
 
 ### E-31. Out-of-Sample Backtest vs Naive Baseline
-**Type**: VAL | **Impact**: 🔴 High | **Effort**: M | **Status**: New
+**Type**: VAL | **Impact**: 🔴 High | **Effort**: M | **Status**: In Progress
 
 Reported +25% 30d excess / 86% hit rate is suspiciously high. Verify: non-overlapping windows only, walk-forward hold-out never used to tune weights, point-in-time data (see Scoring V3 Phase 0 fixes), survivorship, transaction costs. Compare to baselines (top RS rating, SPY). If ConvictionScore does not clearly beat baseline, simplify.
+
+**Delivered**: validation section in each scenario report (non-overlapping weeks across 5 start offsets, 0.3% round-trip cost, t-stat), naive baseline `TopN_ByTrendMomentum_Baseline`.
+
+**Findings** (28 weeks since ~1 Apr 2026, top 20 weekly, 30d excess vs universe median):
+- The +25% claim does not hold. Honest figure: ConvictionScore +4.7% avg, +3.8% median, 59% hit rate, +4.4% after costs, positive at all 5 start offsets (+2.1% to +7.5%).
+- Significance: t=2.06 on all weeks, but only 0.89 on independent (non-overlapping) weeks (5 data points). Promising, not proven. One market regime.
+- Baselines are weak: top RS rating is mostly tied scores (lottery, -5.0%); stretched-above-200d-average momentum -5.7%, avg worst drawdown -23%. Beating them proves little.
+
+**Open**:
+- [x] Equal-weight comparison: already covered. Excess is measured against the universe median each week, which is the equal-weight "buy everything" baseline.
+- [x] Point-in-time review. Found one look-ahead leak: EDGAR rows are filtered by fiscal period end, but filings are published 45-90 days later. The backtest now applies a filing lag (45d quarterly, 90d annual) in `BacktestQueryService.ApplyEdgarFilingLag`. Other sources are filtered by snapshot date and look correct. Production is unaffected (it always uses today).
+- [x] Re-run `TopN_ByConvictionScore` after the lag fix (3 Nov 2026): **+5.33% avg, +4.13% median 30d excess, 59.9% hit, +5.03% after costs, positive at all offsets (+2.7% to +7.1%)**. t=2.23 on overlapping weeks, 0.95 on independent weeks (5 points). The result did not drop as expected, it rose slightly. Only 25 weeks have data now (was 28), because the earliest weeks lack lagged EDGAR rows, so this is not a like-for-like sample. Conclusion: EDGAR look-ahead was not what drove the edge; evidence is still promising but unproven. Trend-momentum baseline unchanged at -5.7% (its EDGAR use is nil).
+- [ ] Not fixable from here: survivorship (only currently active stocks are in the universe; delisted names are missing) and short history. Treat results as an upper bound.
+- [ ] Re-check independent-week t-stat as weeks accumulate (target > 2)
 
 ---
 
 ### E-32. Portfolio Risk: Sector Cap + ATR Stop Suggestion
-**Type**: SCR | **Impact**: 🟡 Med | **Effort**: M | **Status**: New
+**Type**: SCR | **Impact**: 🟡 Med | **Effort**: M | **Status**: Done (first version)
 
 Max N picks per sector in top list. Suggested stop-loss level from ATR per pick. Absorbs old E-11 and E-14.
+
+**Delivered**: `RiskAssessment.SuggestedStopPrice/Percent` (price minus 2x ATR14, null when unknown), shown on Top Picks cards. "Max 3 per sector" toggle on Top Picks (keeps the highest ranked 3 per sector).
+**Open**: validate the 2x ATR multiple in the backtest (how often would the stop have been hit vs. the loss avoided); portfolio-level sector concentration warning for held positions.
 
 ---
 
 ### E-33. Leaf Redundancy / Correlation Matrix
-**Type**: VAL | **Impact**: 🟡 Med | **Effort**: S | **Status**: New
+**Status**: ✅ Complete (analysis done, de-duplication tested and rejected)
 
 Correlation matrix across ~170 leaves to detect one underlying signal being weighted several times (consensus and short-interest variants). Feeds weight cleanup.
+
+**Delivered**: `LeafCorrelationScenarios.LeafCorrelationMatrix` (8 Mondays, every 2nd week, Pearson on leaf scores, pairs with >= 200 shared observations). Writes `docs/BacktestResults/LeafAnalysis/leaf_correlation.md` with pairs at |r| >= 0.80, combined weight, and the leaves that appear in the most strong pairs. Analysis only; changes no weights.
+**Open**: [x] run it and review (3 Nov 2026); [ ] decide per cluster whether to merge leaves or lower weights (check against leaf quintile results first; do not cut a leaf that predicts well just because it is correlated).
+
+**Findings** (22,974 stock-weeks, 14,232 pairs, 41 with |r| >= 0.80; weights below are within-sub-pillar weights, not global):
+- **Exact duplicates (r = 1.00) across pillars, both sides carry weight**: `RsRating` (RelativePositioning 0.16 + SignalMomentum 0.17), `Perf6MRanking` = `PerfHalfYear` (0.20 + 0.22), `PerfRanking` = `PerfQuarter` (0.24 + 0.19), `IncomeQuality` (Foundation 0.08 + RelativePositioning 0.19), `EpsBeatRate8Q` = `EarningsConsistency` (0.04 + 0.23).
+- **Largest cluster: price momentum counted in three pillars.** `PerfRanking`, `Perf6MRanking`, `PerfQuarter`, `PerfHalfYear` and `PriceVsSma200` correlate 0.83 to 1.00 and carry about 0.2 each in RelativePositioning, SignalMomentum and CurrentSignal. One idea is paid for about five times. Notable because the plain trend-momentum baseline lost -5.7% in E-31.
+- **Strong but not identical (0.90 to 0.95), both weighted**: `CallDominance` vs `PutCallRatio` (0.45 + 0.45), `ObvSlopeNorm` vs `UpVolumeDominance` (0.25 + 0.30), `CurrentRatio` vs `QuickRatio` (0.22 + 0.38), `AllBuyDominance` vs `BestBuyDominance`, `AllSellAbsence` vs `BestSellAbsence`.
+- **Zero-weight pairs** (margins, ROA/ROCE, insider variants, PT upside variants): harmless, no action.
+- **De-duplication experiment** (proxy, `MomentumDeduplicationScenarios`): Top 20 current +5.16% avg 30d, +3.88% median, 58.3% hit vs variant +5.19%, +3.96%, 58.9%. Equal within noise.
+- **De-duplication in the real engine (3 Nov 2026)**: zeroed the exact r=1.00 duplicates (`RsRating`, `Perf6MRanking`, `PerfRanking` in RelativePositioning; Foundation `IncomeQuality`, `EpsBeatRate8Q`) and reran `TopN_ByConvictionScore`. Before vs after: avg 30d +5.33% vs +5.28%, median +4.13% vs +3.77%, hit 59.9% vs 57.5%, after costs +5.03% vs +5.02%, t overlapping 2.23 vs 2.09, t independent 0.95 vs 0.89. Slightly worse on every metric, so **reverted; weights unchanged**. Duplication is real but removing it gives no gain and would force a score-history re-snapshot.
+- **Not decided**: duplicates are redundant by construction,
 
 ---
 
