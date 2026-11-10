@@ -198,8 +198,16 @@
             <ng-container [matColumnDef]="col.key">
               <th mat-header-cell *matHeaderCellDef mat-sort-header
                   [matTooltip]="col.tooltip" matTooltipPosition="above">{{ col.label }}</th>
-              <td mat-cell *matCellDef="let row">
-                <bm-score-badge [value]="scoreOf(row, col.key)" [tooltip]="col.tooltip" />
+              <td mat-cell *matCellDef="let row" class="score-cell">
+                <div class="score-with-badge">
+                  <bm-score-badge [value]="scoreOf(row, col.key)" [tooltip]="col.tooltip" />
+                  <!-- Contribution badge for overall score only -->
+                  @if (col.key === 'overallScore' && row.contributionBreakdown) {
+                    <bm-score-contribution-badge
+                      [breakdown]="row.contributionBreakdown"
+                      (detailsClicked)="onContributionBadgeClicked(row, $event)" />
+                  }
+                </div>
               </td>
             </ng-container>
           }
@@ -237,9 +245,19 @@
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-            class="data-row"
-            (click)="navigate(row)"></tr>
+        <ng-container *matRowDef="let row; columns: displayedColumns;">
+          <tr mat-row class="data-row" (click)="navigate(row)"></tr>
+          <!-- Expandable contributor details row -->
+          @if (expandedContributionSymbol() === row.symbol && selectedContributionBreakdown()) {
+            <tr class="details-row">
+              <td [attr.colspan]="displayedColumns.length" class="details-cell">
+                <bm-score-contribution-details
+                  [breakdown]="selectedContributionBreakdown()"
+                  (closed)="expandedContributionSymbol.set(null)" />
+              </td>
+            </tr>
+          }
+        </ng-container>
 
         <tr class="mat-row" *matNoDataRow>
           <td class="mat-cell no-data" [attr.colspan]="displayedColumns.length">

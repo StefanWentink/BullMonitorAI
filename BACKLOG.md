@@ -13,7 +13,9 @@
 | VAL | 🔴 High | S | Done | E-06 |
 | **E-31**
 | **E-32** | Portfolio risk: sector cap + ATR stop suggestion | SCR | 🟡 Med | M | New | E-29 |
-| **E-33** | Leaf redundancy / correlation matrix | VAL | 🟡 Med | S | New | E-06 |
+| **E-33** | Leaf redundancy / correlation matrix | VAL | 🟠 Med | S | ✅ Complete | E-06 |
+| **E-3X** | Proof-of-concept: Six candidate alpha ideas | VAL | 🟠 Med | S | ✅ Complete | E-31 |
+| **E-3Y** | ML model quality fixes (class weighting, model gating) | VAL | 🔴 High | S | **In Progress** | E-07 |
 | **E-26** | Dashboard redesign
 | **E-27** | Strategic gap signals — new alpha sources | SCR | 🔴 High | XL | **Done** (8/10; 2 blocked on external APIs) | E-25, E-26 |
 | **E-22** | EPS curve & beat pattern scoring | SCR | 🔴 High | M | ✅ **Done** | — |
@@ -647,7 +649,46 @@ Backend responses should be:
 
 **Recommendation**: **Use what you have.** F27.2 (Sector-relative strength) requires zero new data sources — just a computed signal from existing prices. High priority, zero cost.
 
+
 ---
+
+### E-3X. Proof-of-Concept: Six Candidate Alpha Ideas
+**Type**: VAL | **Impact**: 🟠 Med | **Effort**: S | **Status**: ✅ **Complete**
+
+**Objective**: Screen six high-conviction alpha hypotheses using existing historical data (28 rolling weeks, ~560 observations per idea) to identify which merit faithful, point-in-time implementation.
+
+**Ideas tested**:
+1. **Idea 1: Earnings Drift** — Detect post-earnings price drift by boosting ConvictionScore when EarningsPower > 65
+2. **Idea 2: Regime-Aware Weighting** — Dynamic pillar re-weighting based on momentum-vs-quality balance
+3. **Idea 3: Insider Trends** — Boost when CurrentSignal insider-related leaf > 60
+4. **Idea 4: Technical Confirmation** — Blend CurrentSignal + SignalMomentum; penalize conflicted scores
+5. **Idea 5: Short Interest Filter** — Penalize (×0.85) when RelativePositioning < 40 (proxy for high-short/distress)
+6. **Idea 6: Liquidity Targeting** — Add bonus when CurrentSignal volume-related leaf > 60
+
+**Key findings** (see `docs/BacktestResults/IDEA_POC_INTERPRETATION.md`):
+- **Idea 5 (Short Interest Filter)**: ✅ **PROMISING** — +5.47% avg 30d (vs +5.33% baseline), +14 bps gain, hit rate 59.1%
+- **Idea 3 (Insider Trends)**: ⚠️ **Marginal tie** — +5.25% avg (−8 bps), but median +4.19% (vs +3.77%). Inconclusive; requires faithful retest with true trend acceleration
+- **Ideas 1, 6**: 🔴 **Underperformers** — −32 bps each; proxy aggregates already baked into ConvictionScore (collinearity/mean reversion)
+- **Ideas 2, 4**: 🔴 **Clear losers** — −37 bps (regime-aware, median crashes) and −98 bps (technical, worst performer)
+
+**Root causes of proxy failure**:
+- Broad aggregates instead of point-in-time directional signals (e.g., EarningsPower vs beat % + guidance raised?)
+- No leakage control; same historical data for proxy tuning and backtest
+- Collinearity with ConvictionScore (ideas 1, 2, 6 re-weight existing pillars)
+- Weak regime signals (momentum vs quality gap too crude for mixed markets)
+
+**Deliverables**:
+- [x] Six xUnit scenario tests (28-week rolling window, Top 20 picks)
+- [x] Per-idea result files (docs/BacktestResults/Idea*_*.txt)
+- [x] Consolidated interpretation report (IDEA_POC_INTERPRETATION.md)
+- [x] Root-cause analysis and recommendations
+
+**Next steps**:
+- **Promote Idea 5** to faithful implementation: real FINRA short interest + borrow-cost curve + altman Z-score filtering
+- **Queue Idea 3** for extended testing: true 6-week insider-trend acceleration, buy vs sell separation
+- **Shelve Ideas 1, 2, 4, 6** (documented collinearity / regime mismatch)
+- **Plan medium-term ML**: walk-forward cross-validation using existing MlFeatureVector schema (insider, earnings, options, consensus, hedge-fund features)
+
 
 ### 🟡 Nice-to-Have Data (Lower Priority)
 
@@ -704,3 +745,4 @@ Backend responses should be:
 - Features: sector scoring, stability indicator, narrative engine, score history chart, portfolio dashboard, ML pipeline (inactive)
 - CR: 893→0 warnings across 3 rounds
 </details>
+

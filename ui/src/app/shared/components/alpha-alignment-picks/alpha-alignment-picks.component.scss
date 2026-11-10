@@ -61,6 +61,21 @@
   gap: 6px;
 }
 
+.score-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+
+  bm-score-badge {
+    flex-shrink: 0;
+  }
+
+  bm-score-contribution-badge {
+    flex-shrink: 0;
+  }
+}
+
 .alpha-card__symbol {
   font-size: 1.05rem;
   font-weight: 700;

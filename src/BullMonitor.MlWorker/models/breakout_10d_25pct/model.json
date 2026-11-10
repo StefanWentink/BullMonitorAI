@@ -1,12 +1,12 @@
 {
-  "TrainedUtc": "2026-05-12T20:43:05.3482535Z",
-  "TotalRows": 159091,
-  "PositiveRows": 2441,
-  "PositiveRatePct": 1.5,
+  "TrainedUtc": "2026-11-03T20:06:29.3371181Z",
+  "TotalRows": 217165,
+  "PositiveRows": 3519,
+  "PositiveRatePct": 1.6,
   "TrainingFrom": "2025-04-01",
-  "TrainingTo": "2026-04-12",
-  "Accuracy": 0.9833,
-  "Auc": 0.7881,
-  "F1Score": 0.0194,
-  "LogLoss": 0.1512
+  "TrainingTo": "2026-10-04",
+  "Accuracy": 0.9814,
+  "Auc": 0.7134,
+  "F1Score": 0.0078,
+  "LogLoss": 0.1571
 }

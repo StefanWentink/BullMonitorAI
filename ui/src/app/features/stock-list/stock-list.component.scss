@@ -115,3 +115,38 @@ td.mat-cell {
 .trend-up   { color: #69f0ae; }
 .trend-down { color: #ef5350; }
 .trend-flat { color: #90a4ae; }
+
+// ────── Score badge with contribution indicator
+.score-cell {
+  vertical-align: middle;
+}
+
+.score-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+
+  bm-score-badge {
+    flex-shrink: 0;
+  }
+
+  bm-score-contribution-badge {
+    flex-shrink: 0;
+  }
+}
+
+// ────── Expandable details row
+.details-row {
+  background: rgba(63, 81, 181, 0.05) !important;
+
+  .details-cell {
+    padding: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .035) !important;
+  }
+
+  bm-score-contribution-details {
+    display: block;
+    width: 100%;
+  }
+}

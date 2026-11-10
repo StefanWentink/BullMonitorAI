@@ -119,6 +119,11 @@ public static class FeatureColumns
         nameof(MlFeatureVector.EpsSurpriseSlopeQ3),
         // L: multi-signal confluence
         nameof(MlFeatureVector.BullishConfluenceCount),
+        // M: Volatility and sector momentum (for class-imbalance and signal quality improvement)
+        nameof(MlFeatureVector.VolatileAtr),
+        nameof(MlFeatureVector.VolatilitySpike),
+        nameof(MlFeatureVector.SectorMomentum28D),
+        nameof(MlFeatureVector.NetInsiderSentiment30DExtended),
     ];
 
     /// <summary>

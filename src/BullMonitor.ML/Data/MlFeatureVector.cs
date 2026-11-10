@@ -316,6 +316,14 @@ public sealed class MlFeatureVector
     /// </summary>
     [LoadColumn(95)] public float BullishConfluenceCount { get; set; }
 
+    [LoadColumn(96)] public float VolatileAtr { get; set; }
+
+    [LoadColumn(97)] public float VolatilitySpike { get; set; }
+
+    [LoadColumn(98)] public float SectorMomentum28D { get; set; }
+
+    [LoadColumn(99)] public float NetInsiderSentiment30DExtended { get; set; }
+
     // ── Meta / training-only columns ──────────────────────────────────────────
 
     /// <summary>

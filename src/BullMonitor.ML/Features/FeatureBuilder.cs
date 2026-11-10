@@ -140,6 +140,12 @@ public static class FeatureBuilder
             // ── L: multi-signal confluence ─────────────────────────────────────
             BullishConfluenceCount = ComputeBullishConfluence(row),
 
+            // ── M: volatility, sector momentum, extended insider sentiment ────────────────────
+            VolatileAtr = ComputeVolatileAtr(row.Prices30D, row.SnapshotDate),
+            VolatilitySpike = ComputeVolatilitySpike(row.Prices30D, row.SnapshotDate),
+            SectorMomentum28D = ComputeSectorMomentum28D(row.SectorPrices, row.SpyPrices, row.SnapshotDate),
+            NetInsiderSentiment30DExtended = ComputeNetInsiderSentiment30DExtended(row.InsiderEvents, row.SnapshotDate),
+
             // Label assigned later by LabelAssigner
             IsTopQuintileRiser28D = false,
         };
@@ -656,5 +662,160 @@ public static class FeatureBuilder
             count++;
 
         return count;
+    }
+
+    // ───────────────────────────────────────────────────────────────────────────────────────
+    // M: volatility, sector momentum, and extended insider sentiment
+    // ───────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Compute volatility as coefficient of variation of returns.
+    /// Uses 14 days of close prices to estimate realized volatility.
+    /// Returns missing value if fewer than 5 bars available.
+    /// </summary>
+    private static float ComputeVolatileAtr(IReadOnlyList<DailyPrice> prices, DateOnly date)
+    {
+        if (prices.Count < 5) return MlMissing.Value;
+
+        var sortedPrices = prices.Where(p => p.Date <= date)
+            .OrderBy(p => p.Date)
+            .TakeLast(14)
+            .ToList();
+
+        if (sortedPrices.Count < 2) return MlMissing.Value;
+
+        var returns = new List<double>();
+        for (int i = 1; i < sortedPrices.Count; i++)
+        {
+            var prevClose = (double)sortedPrices[i - 1].Close;
+            var currClose = (double)sortedPrices[i].Close;
+            if (prevClose > 0)
+            {
+                var dailyReturn = (currClose - prevClose) / prevClose;
+                returns.Add(dailyReturn);
+            }
+        }
+
+        if (returns.Count < 2) return MlMissing.Value;
+
+        var mean = returns.Average();
+        var variance = returns.Sum(r => Math.Pow(r - mean, 2)) / returns.Count;
+        var stdDev = Math.Sqrt(variance);
+
+        return (float)stdDev;
+    }
+
+    /// <summary>
+    /// Compute volatility expansion: (recent 5D volatility / baseline 20D volatility).
+    /// A spike > 1.0 indicates current volatility above recent baseline.
+    /// Uses coefficient of variation of close-to-close returns.
+    /// </summary>
+    private static float ComputeVolatilitySpike(IReadOnlyList<DailyPrice> prices, DateOnly date)
+    {
+        if (prices.Count < 20) return MlMissing.Value;
+
+        var sortedPrices = prices.Where(p => p.Date <= date)
+            .OrderBy(p => p.Date)
+            .ToList();
+
+        if (sortedPrices.Count < 20) return MlMissing.Value;
+
+        // Recent volatility: last 5 trading days
+        var recent5 = sortedPrices.TakeLast(5).ToList();
+        var recentReturns = new List<double>();
+        for (int i = 1; i < recent5.Count; i++)
+        {
+            var prevClose = (double)recent5[i - 1].Close;
+            var currClose = (double)recent5[i].Close;
+            if (prevClose > 0)
+            {
+                var ret = (currClose - prevClose) / prevClose;
+                recentReturns.Add(ret);
+            }
+        }
+
+        if (recentReturns.Count < 1) return MlMissing.Value;
+
+        var recentMean = recentReturns.Average();
+        var recentVar = recentReturns.Sum(r => Math.Pow(r - recentMean, 2)) / recentReturns.Count;
+        var recentVol = Math.Sqrt(recentVar);
+
+        // Baseline volatility: 20 trading days
+        var baseline20 = sortedPrices.TakeLast(20).ToList();
+        var baselineReturns = new List<double>();
+        for (int i = 1; i < baseline20.Count; i++)
+        {
+            var prevClose = (double)baseline20[i - 1].Close;
+            var currClose = (double)baseline20[i].Close;
+            if (prevClose > 0)
+            {
+                var ret = (currClose - prevClose) / prevClose;
+                baselineReturns.Add(ret);
+            }
+        }
+
+        if (baselineReturns.Count < 2) return MlMissing.Value;
+
+        var baselineMean = baselineReturns.Average();
+        var baselineVar = baselineReturns.Sum(r => Math.Pow(r - baselineMean, 2)) / baselineReturns.Count;
+        var baselineVol = Math.Sqrt(baselineVar);
+
+        if (baselineVol == 0 || baselineVol < 0.0001) return MlMissing.Value;
+
+        return (float)(recentVol / baselineVol);
+    }
+
+    /// <summary>
+    /// Compute sector momentum relative to market (sector 28D return minus market 28D return).
+    /// Isolates sector alpha independent of broad market trend.
+    /// </summary>
+    private static float ComputeSectorMomentum28D(
+        IReadOnlyList<DailyPrice> sectorPrices, 
+        IReadOnlyList<DailyPrice> spyPrices, 
+        DateOnly date)
+    {
+        var sectorRet = BenchmarkReturn(sectorPrices, date, 28);
+        var spyRet = BenchmarkReturn(spyPrices, date, 28);
+
+        if (sectorRet == MlMissing.Value || spyRet == MlMissing.Value)
+            return MlMissing.Value;
+
+        return sectorRet - spyRet;
+    }
+
+    /// <summary>
+    /// Net insider sentiment extended: recency-weighted insider buy/sell tally over 14 days.
+    /// Enhances the existing 30D NET insider metric by focusing on recent positioning.
+    /// Score = (weighted buys - weighted sells) / (weighted buys + weighted sells)
+    /// where recency decay = exp(-daysSinceEvent / 7.0).
+    /// </summary>
+    private static float ComputeNetInsiderSentiment30DExtended(
+        IReadOnlyList<InsiderEvent> events, 
+        DateOnly date)
+    {
+        var cutoff = date.AddDays(-14);
+        var relevant = events.Where(e => e.TransactionDate > cutoff && e.TransactionDate <= date).ToList();
+
+        if (relevant.Count == 0) return MlMissing.Value;
+
+        var buyWeight = 0.0;
+        var sellWeight = 0.0;
+
+        foreach (var evt in relevant)
+        {
+            var daysSince = (date.DayNumber - evt.TransactionDate.DayNumber);
+            var recencyDecay = Math.Exp(-daysSince / 7.0);
+
+            var weight = recencyDecay;
+            if (evt.TransactionType.Equals("Buy", StringComparison.OrdinalIgnoreCase))
+                buyWeight += weight;
+            else if (evt.TransactionType.Equals("Sell", StringComparison.OrdinalIgnoreCase))
+                sellWeight += weight;
+        }
+
+        var total = buyWeight + sellWeight;
+        if (total == 0) return MlMissing.Value;
+
+        return (float)((buyWeight - sellWeight) / total);
     }
 }

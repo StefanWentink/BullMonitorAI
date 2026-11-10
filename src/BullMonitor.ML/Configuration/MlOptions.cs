@@ -69,6 +69,16 @@ public sealed class MlOptions
     public double PennyCohortWeight { get; set; } = 0.08;
 
     /// <summary>
+    /// Weight of the defensive-overlay contributor (Idea 5: short-interest filter).
+    /// Single-model gate designed to dampen high-short, low-conviction picks.
+    /// PoC: +5.47% avg 28D return (AUC 0.9366, 59.1% win rate).
+    /// Keep low (0.02) — acts as insurance overlay, not a primary upside engine.
+    /// Status: PROXY IMPLEMENTATION (uses DaysToCover as short-interest proxy).
+    /// Next: Real FINRA borrow-cost curves + Altman Z-score (E-3X-Idea5-Implementation).
+    /// </summary>
+    public double DefensiveOverlayWeight { get; set; } = 0.02;
+
+    /// <summary>
     /// Minimum AUC a loaded model must have in its sidecar metrics before it is used for
     /// inference. Models with AUC below this threshold are skipped gracefully.
     /// </summary>

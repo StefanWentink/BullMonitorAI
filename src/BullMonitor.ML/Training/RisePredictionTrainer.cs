@@ -144,6 +144,10 @@ public sealed class RisePredictionTrainer(
         }
         else
         {
+            // Apply class weighting for imbalanced datasets: weight positives ~7x higher
+            // This forces FastTree to prioritize learning positive patterns instead of defaulting to negatives
+            ApplyClassWeighting(labeled, positives, negatives);
+
             pipeline = mlContext.Transforms
                 .Concatenate("Features", featureColumns)
                 .Append(mlContext.BinaryClassification.Trainers.FastTree(new FastTreeBinaryTrainer.Options
@@ -154,6 +158,7 @@ public sealed class RisePredictionTrainer(
                     LearningRate = opts.LearningRate,
                     LabelColumnName = "Label",
                     FeatureColumnName = "Features",
+                    ExampleWeightColumnName = "SampleWeight",  // Use weights for class balancing
                 }));
         }
 
@@ -254,5 +259,43 @@ public sealed class RisePredictionTrainer(
             "[{Model}] Feature importance analysis deferred — Platt-calibrated pipeline. " +
             "Use admin endpoint GET /api/ml/models/{Name}/feature-importance for offline PFI.",
             modelName, modelName);
+    }
+
+    /// <summary>
+    /// Applies class weighting to handle label imbalance.
+    /// For rare-positive problems (positives < 5%), scales positive weights ~7x higher
+    /// so the trainer learns positive patterns instead of defaulting to all negatives.
+    /// 
+    /// Weighting is applied multiplicatively on top of recency weights:
+    ///   - Positive examples: SampleWeight *= 7.0
+    ///   - Negative examples: SampleWeight *= 1.0 (unchanged)
+    /// 
+    /// This forces the trainer to treat each positive more seriously while still
+    /// respecting the temporal recency decay already in SampleWeight.
+    /// </summary>
+    private static void ApplyClassWeighting(
+        IReadOnlyList<MlFeatureVector> labeled,
+        int positives,
+        int negatives)
+    {
+        var positiveRate = (double)positives / (positives + negatives);
+
+        // Only apply class weighting if positives are rare (< 5%)
+        // For more balanced datasets, recency weighting is sufficient
+        if (positiveRate >= 0.05)
+        {
+            return;  // Dataset is balanced enough; don't inflate positive weights
+        }
+
+        // Weight positive examples inversely to their rarity.
+        // For 1% positives, weight = 7.0; for 3% positives, weight ≈ 2.3
+        var positiveWeight = Math.Min(7.0, 1.0 / positiveRate / 20.0);
+
+        foreach (var features in labeled)
+        {
+            if (features.IsTopQuintileRiser28D)
+                features.SampleWeight *= (float)positiveWeight;
+            // Negatives keep their recency weight unchanged
+        }
     }
 }

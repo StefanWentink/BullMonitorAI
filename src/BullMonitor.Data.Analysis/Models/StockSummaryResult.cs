@@ -1,5 +1,7 @@
 namespace BullMonitor.Data.Analysis.Models;
 
+using BullMonitor.Data.Abstractions.Models;
+
 /// <summary>
 /// Slim analysis result used for ranked list views.
 /// Contains identity, key raw metrics, data freshness and the named per-dimension
@@ -62,6 +64,15 @@ public class StockSummaryResult
     /// <see cref="StockScores.ShortInterestPercent"/>.
     /// </summary>
     public StockScores Scores { get; init; } = new();
+
+    /// <summary>
+    /// Breakdown of how different ML model contributors influenced the overall score.
+    /// Shows which models participated, their weights, actual contributions, and reasoning.
+    /// Enables transparency into ML-driven scoring decisions (e.g., Idea 5 defensive gate,
+    /// Idea 3 insider trend signal).
+    /// Null when score attribution is not requested or not applicable.
+    /// </summary>
+    public ScoreContributionBreakdown? ContributionBreakdown { get; init; }
 
     /// <summary>
     /// 1-based ordinal rank in the scored active-stock universe (1 = highest OverallScore).

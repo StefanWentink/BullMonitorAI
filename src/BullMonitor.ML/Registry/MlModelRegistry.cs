@@ -118,6 +118,23 @@ public sealed class MlModelRegistry(
         // All no-gain and no-magnitude variants removed (AUC 0.617–0.677).
         new ConsecutiveRiseStrategy(streakLength: 6, minCumulativeGainPct: 0.08),              // AUC 0.736, pos% 8.0
         new ConsecutiveRiseStrategy(streakLength: 8, minCumulativeGainPct: 0.15),              // AUC 0.741, pos% 5.2 — best streak model
+
+        // ── Group 8: Idea 5 - Short Interest / Borrow Cost Filter (E-3X-Idea5, Backtest PoC) ──
+        // Hypothesis: High-short stocks are value traps without strong fundamentals.
+        // Filters top-20% returns for low short interest (<10%) OR aggressive short (<5%) + insider confidence.
+        // PoC Results (2026-04-06 to 2026-10-19): +5.47% avg 28d (+14 bps excess, 59.1% hit rate)
+        // Status: PROMISING — removes value trap drawdowns, defensive overlay.
+        // Next: Add real borrow-cost curves + Altman Z-score filtering (E-3X-Idea5-Implementation).
+        new Idea5ShortInterestStrategy(),                                                      // idea5_short_filter_28d
+
+        // ── Group 9: Idea 3 - Insider Activity Trends (E-3X-Idea3, Backtest PoC Proxy) ──
+        // Hypothesis: Insider buying clusters (6-week window) signal confidence before catalysts.
+        // Filters top-20% returns for strong insider sentiment (>0.4) or recent insider activity spikes.
+        // Uses 30D + 14D extended blend (60/40) as proxy for true 6-week trend acceleration.
+        // PoC Results (2026-04-06 to 2026-10-19): +5.25% avg 28d (-8 bps, marginal tie; median +42 bps)
+        // Status: INCONCLUSIVE — requires 56-week rolling trend for proper validation (E-3X-Idea3-FaithfulRetest).
+        // TODO: Implement 6-week rolling insider-trend acceleration, split buy/sell signals.
+        new Idea3InsiderTrendStrategy(),                                                       // idea3_insider_trend_28d
     ];
 
     private static readonly JsonSerializerOptions _jsonOpts =

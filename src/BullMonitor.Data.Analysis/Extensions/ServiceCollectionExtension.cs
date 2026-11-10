@@ -25,6 +25,7 @@ public static class ServiceCollectionExtension
         services.TryAddSingleton<IStockScoreSnapshotService, StockScoreSnapshotService>();
         services.TryAddSingleton<IPortfolioIntelligenceService, PortfolioIntelligenceService>();
         services.TryAddSingleton<IThesisTrackerService, ThesisTrackerService>();
+        services.TryAddSingleton<ScoreContributorDiagnosticService>();
 
         // Signal detectors — executed in registration order by GetMomentumWatch
         // All detectors are stateless; registered as Singleton consistent with project convention.

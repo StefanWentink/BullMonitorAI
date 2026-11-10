@@ -25,7 +25,10 @@ import { MatCardModule } from '@angular/material/card';
 import { StockAnalysisService } from '../../core/services/stock-analysis.service';
 import { PortfolioService } from '../../core/services/portfolio.service';
 import { StockSummary } from '../../core/models/stock-summary.model';
+import { ScoreContributionBreakdown } from '../../core/models/score-contribution.model';
 import { ScoreBadgeComponent } from '../../shared/components/score-badge/score-badge.component';
+import { ScoreContributionBadgeComponent } from '../../shared/components/score-contribution-badge/score-contribution-badge.component';
+import { ScoreContributionDetailsComponent } from '../../shared/components/score-contribution-details/score-contribution-details.component';
 import { SCORE_META, adviceClass } from '../../shared/score-meta';
 
 type ProfileFilter = 'all' | 'foundation' | 'opportunity';
@@ -49,6 +52,8 @@ interface ColumnDef {
     MatMenuModule, MatTooltipModule, MatProgressSpinnerModule,
     MatChipsModule, MatCardModule,
     ScoreBadgeComponent,
+    ScoreContributionBadgeComponent,
+    ScoreContributionDetailsComponent,
   ],
   templateUrl: './stock-list.component.html',
   styleUrl: './stock-list.component.scss',
@@ -68,6 +73,10 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly totalItems   = signal(0);
   readonly dataSource   = new MatTableDataSource<StockSummary>([]);
   readonly ownedSymbols = signal<Set<string>>(new Set());
+
+  // \u2500\u2500 Score contribution details \u2500\u2500
+  readonly expandedContributionSymbol = signal<string | null>(null);
+  readonly selectedContributionBreakdown = signal<ScoreContributionBreakdown | null>(null);
 
   private allItems: StockSummary[] = [];
 
@@ -259,6 +268,23 @@ export class StockListComponent implements OnInit, AfterViewInit, OnDestroy {
 
   navigate(row: StockSummary): void {
     this.router.navigate(['/stocks', row.symbol]);
+  }
+
+  /**
+   * Handle badge click to expand contributor details.
+   * Only one row can show details at a time.
+   */
+  onContributionBadgeClicked(row: StockSummary, breakdown: ScoreContributionBreakdown): void {
+    const symbol = row.symbol;
+
+    // Toggle: if already expanded, close it; otherwise open this one
+    if (this.expandedContributionSymbol() === symbol) {
+      this.expandedContributionSymbol.set(null);
+      this.selectedContributionBreakdown.set(null);
+    } else {
+      this.expandedContributionSymbol.set(symbol);
+      this.selectedContributionBreakdown.set(breakdown);
+    }
   }
 
   trendLabel(v7d: number | null, v28d: number | null): string {

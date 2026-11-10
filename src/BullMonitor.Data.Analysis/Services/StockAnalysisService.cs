@@ -25,7 +25,8 @@ internal sealed class StockAnalysisService(
     IOptions<StockAnalysisOptions> Options,
     IDistributedCache Cache,
     IProviderBaselineCache BaselineCache,
-    IEnumerable<ISignalDetector> SignalDetectors) : IStockAnalysisService
+    IEnumerable<ISignalDetector> SignalDetectors,
+    ScoreContributorDiagnosticService ContributorDiagnostics) : IStockAnalysisService
 {
     /// <summary>
     /// Number of top stocks to score on the fast path (history-based pre-ranking).
@@ -1910,6 +1911,9 @@ internal sealed class StockAnalysisService(
             HasActiveBuyback = data.Buybacks.OrderByDescending(b => b.Date).Take(4).Any(b => b.Value > 0),
             PtRaiseRatio30D = ComputePtRaiseRatio30D(data),
             Risk = RiskGateEvaluator.Evaluate(RiskGateInput.From(data, DateOnly.FromDateTime(DateTime.UtcNow))),
+            ContributionBreakdown = ContributorDiagnostics.BuildContributionBreakdownAsync(data, CancellationToken.None)
+                .GetAwaiter()
+                .GetResult()
         };
     }
 

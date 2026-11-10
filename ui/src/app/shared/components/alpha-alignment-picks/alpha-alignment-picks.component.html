@@ -10,9 +10,14 @@
 
       <div class="alpha-card__header">
         <span class="alpha-card__symbol">{{ entry.stock.symbol }}</span>
-        <bm-score-badge
-          [value]="entry.alignmentScore"
-          [tooltip]="'Alpha Alignment Score: weighted signal coverage across ' + signals.length + ' backtested leaves (price signals discounted ×0.55)'" />
+        <div class="score-with-badge">
+          <bm-score-badge
+            [value]="entry.alignmentScore"
+            [tooltip]="'Alpha Alignment Score: weighted signal coverage across ' + signals.length + ' backtested leaves (price signals discounted ×0.55)'" />
+          @if (entry.stock.contributionBreakdown) {
+            <bm-score-contribution-badge [breakdown]="entry.stock.contributionBreakdown" />
+          }
+        </div>
       </div>
 
       <div class="alpha-card__name">{{ entry.stock.name }}</div>

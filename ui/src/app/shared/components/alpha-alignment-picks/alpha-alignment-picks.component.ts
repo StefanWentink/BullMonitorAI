@@ -5,6 +5,7 @@ import { DecimalPipe, SlicePipe } from '@angular/common';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatIconModule } from '@angular/material/icon';
 import { ScoreBadgeComponent } from '../score-badge/score-badge.component';
+import { ScoreContributionBadgeComponent } from '../score-contribution-badge/score-contribution-badge.component';
 import { StockSummary } from '../../../core/models/stock-summary.model';
 import { adviceClass } from '../../score-meta';
 
@@ -165,7 +166,7 @@ export function computeAlphaAlignment(stocks: StockSummary[], topN = 20): AlphaA
 @Component({
   selector: 'bm-alpha-alignment-picks',
   standalone: true,
-  imports: [DecimalPipe, SlicePipe, MatTooltipModule, MatIconModule, ScoreBadgeComponent],
+  imports: [DecimalPipe, SlicePipe, MatTooltipModule, MatIconModule, ScoreBadgeComponent, ScoreContributionBadgeComponent],
   templateUrl: './alpha-alignment-picks.component.html',
   styleUrl: './alpha-alignment-picks.component.scss',
 })

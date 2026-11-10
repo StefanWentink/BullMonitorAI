@@ -1,4 +1,5 @@
 import { PillarScoreEntry } from './stock-detail.model';
+import { ScoreContributionBreakdown } from './score-contribution.model';
 
 /** Four-pillar scores available on summary views — dynamic pillar array. */
 export interface FourPillarSummary {
@@ -141,6 +142,8 @@ export interface StockSummary {
   ptRaiseRatio30D: number | null;
   /** Plain-language safety check. Null when no raw data was available. */
   risk?: RiskAssessment | null;
+  /** Breakdown of per-contributor participation in overall score (e.g., Idea 5 defensive gate, Idea 3 insider trend). Null when not requested or no contributors registered. */
+  contributionBreakdown?: ScoreContributionBreakdown | null;
 }
 
 /** One analyst row from GET /api/analysis/analyst-leaderboard */
