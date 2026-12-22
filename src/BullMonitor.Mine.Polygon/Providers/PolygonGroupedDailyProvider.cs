@@ -58,36 +58,45 @@ internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<Pol
             var result = await FetchJsonAsync<PolygonGroupedDailyResponse>(client, url, dateStr, cancellationToken);
 
             if (!result.IsSuccess)
+            {
+                if (result.ErrorMessage is "HTTP 403")
                 {
-                    // 403 = free-tier data not available yet for this date.
-                    // Return a typed result so the caller can stop requesting later dates.
-                    if (result.ErrorMessage is "HTTP 403")
-                    {
-                        Logger.LogInformation(
-                            "Polygon returned 403 for {Date} — free-tier data not yet available",
-                            dateStr);
-                        return new PolygonGroupedDailyResult { Date = date, IsForbidden = true };
-                    }
-
-                    Logger.LogWarning(
-                        "Polygon grouped daily failed for {Date}: {Error}",
-                        dateStr, result.ErrorMessage ?? "unknown error");
-                    return null;
+                    Logger.LogWarning("Polygon denied grouped daily access for {Date}", dateStr);
+                    return new PolygonGroupedDailyResult { Date = date, IsForbidden = true };
                 }
 
-            if (result.Result?.Results is null || result.Result.Results.Count == 0)
+                Logger.LogWarning(
+                    "Polygon grouped daily failed for {Date}: {Error}",
+                    dateStr, result.ErrorMessage ?? "unknown error");
+                return null;
+            }
+
+            if (result.Result is { Status: "OK", QueryCount: 0, ResultsCount: 0 }
+                && (result.Result.Results is null || result.Result.Results.Count == 0))
+            {
+                Logger.LogInformation("Polygon grouped daily returned no market session for {Date}", dateStr);
+                return new PolygonGroupedDailyResult { Date = date };
+            }
+
+            if (result.Result is not { Status: "OK", Results.Count: > 0 }
+                || (result.Result.ResultsCount.HasValue && result.Result.ResultsCount != result.Result.Results.Count))
             {
                 Logger.LogWarning(
-                    "Polygon grouped daily returned 0 results for {Date} (status: {Status}, queryCount: {QueryCount})",
-                    dateStr, result.Result?.Status ?? "null", result.Result?.QueryCount ?? 0);
+                    "Polygon grouped daily returned an invalid response for {Date} (status: {Status}, queryCount: {QueryCount}, resultsCount: {ResultsCount})",
+                    dateStr, result.Result?.Status ?? "null", result.Result?.QueryCount, result.Result?.ResultsCount);
                 return null;
             }
 
             var bars = new Dictionary<string, StockPriceData>(result.Result.Results.Count, StringComparer.OrdinalIgnoreCase);
+            var invalidBars = 0;
 
             foreach (var bar in result.Result.Results)
             {
-                if (bar.Ticker is null || bar.Close <= 0) continue;
+                if (string.IsNullOrWhiteSpace(bar.Ticker) || bar.Close <= 0)
+                {
+                    invalidBars++;
+                    continue;
+                }
 
                 bars.TryAdd(bar.Ticker, new StockPriceData
                 {
@@ -102,6 +111,14 @@ internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<Pol
                 });
             }
 
+            if (invalidBars > 0)
+                Logger.LogWarning("Polygon grouped daily for {Date} contained {Count} invalid bars", dateStr, invalidBars);
+            if (bars.Count == 0)
+            {
+                Logger.LogWarning("Polygon grouped daily for {Date} contained no usable bars", dateStr);
+                return null;
+            }
+
             Logger.LogInformation(
                 "Polygon grouped daily for {Date}: {Count} tickers",
                 dateStr, bars.Count);
@@ -111,6 +128,10 @@ internal sealed class PolygonGroupedDailyProvider : ExternalDataProviderBase<Pol
                 Date = date,
                 Bars = bars,
             };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

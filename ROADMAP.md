@@ -1,5 +1,13 @@
 # BullMonitor — Development Roadmap
 
+## New direction: Signal Forge
+
+**Signal Forge** is the proposed parallel rebuild in this repository. Preserve BullMonitor's data and Aspire conventions while redesigning syncing, calculation, API and portal in new `SignalForge.*` projects. Reused implementation is copied, reviewed and tested in SignalForge rather than linked to legacy implementation projects. The existing application and its data remain intact during the transition.
+
+The [Signal Forge plan](docs/architecture/SIGNALFORGE-PLAN.md) owns the architecture, data-safety rules, phases and links to prior research; the [SignalForge backlog](BACKLOG.md#signalforge-rebuild) owns actionable work and status. Investment horizon, audience, source selection, budget and storage topology remain open. No new project or cutover is implied by this plan.
+
+The BullMonitor-specific architecture and completed phases below are historical reference, not the SignalForge design. Legacy work remains recorded in the backlog; its priorities require an explicit decision during the rebuild.
+
 ## North Star
 
 > **Q1** — "I have 500 euros this month. Which stock should I buy now?"

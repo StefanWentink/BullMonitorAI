@@ -12,10 +12,10 @@ internal sealed class PolygonGroupedDailyResponse
     public string? Status { get; set; }
 
     [JsonPropertyName("queryCount")]
-    public int QueryCount { get; set; }
+    public int? QueryCount { get; set; }
 
     [JsonPropertyName("resultsCount")]
-    public int ResultsCount { get; set; }
+    public int? ResultsCount { get; set; }
 
     [JsonPropertyName("results")]
     public List<PolygonAggBar>? Results { get; set; }

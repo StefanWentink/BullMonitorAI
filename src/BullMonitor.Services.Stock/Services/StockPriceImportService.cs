@@ -143,13 +143,10 @@ internal sealed class StockPriceImportService(
         if (stocksWithPrices.Count == 0)
             return StockImportResult.Success(0, 0, 0, stopwatch.Elapsed);
 
-        // Find the earliest gap: the oldest "latest stored" date across the portfolio
-        // (or 7 days ago if no prices exist at all). We only need to fill from there to today.
+        // Stocks without history start with the most recent seven calendar days.
+        var initialHistoryCutoff = lastTradingDay.AddDays(-7);
         var oldestLatest = stocksWithPrices
-            .Where(s => s.LatestPrice.HasValue
-                && s.LatestPrice >= lastTradingDay.AddDays(14))
-            .Select(s => s.LatestPrice!.Value)
-            .DefaultIfEmpty(lastTradingDay.AddDays(-7))
+            .Select(stock => stock.LatestPrice ?? initialHistoryCutoff)
             .Min();
 
         // Polygon free tier has a ~1-day delay on grouped daily data.
@@ -202,26 +199,28 @@ internal sealed class StockPriceImportService(
         {
             var result = await polygonProvider.GetGroupedDaily(date, cancellationToken);
 
-            if (result is null)
+            if (result is null || result.IsForbidden)
             {
-                logger.LogDebug("Polygon returned no data for {Date} — skipping", date);
+                stopwatch.Stop();
+                var message = result is null
+                    ? $"Polygon price sync stopped: failed to fetch {date:yyyy-MM-dd}"
+                    : $"Polygon price sync stopped: access forbidden for {date:yyyy-MM-dd}";
+                logger.LogWarning("{Message}", message);
                 syncProgress.Tick("polygon-prices");
-                continue;
-            }
-
-            if (result.IsForbidden)
-            {
-                logger.LogInformation(
-                    "Polygon returned 403 for {Date} — free-tier data not yet available, stopping bulk fill",
-                    date);
-                syncProgress.Tick("polygon-prices");
-                break;
+                syncProgress.Finish("polygon-prices", message);
+                return new StockImportResult
+                {
+                    IsSuccess = false,
+                    ErrorMessage = message,
+                    ItemsImported = totalInserted,
+                    Duration = stopwatch.Elapsed
+                };
             }
 
             var toInsert = new List<StockPrice>();
 
             var stockWithPriceMissingForDate = stockLookup
-                .Where(x => x.Value.LatestPrice < date)
+                .Where(x => (x.Value.LatestPrice ?? initialHistoryCutoff) < date)
                 .ToList();
 
             var missingSymbols = new HashSet<string>(
@@ -242,7 +241,9 @@ internal sealed class StockPriceImportService(
                 .ToList();
 
             logger.LogDebug("Polygon {Date}: found price data for {Count} stock", date, stocksWithFoundPrices.Count);
-            logger.LogDebug("Polygon {Date}: misses price data for {Count} stock", date, stocksWithoutFoundPrices.Count);
+            if (result.Bars.Count > 0 && stocksWithoutFoundPrices.Count > 0)
+                logger.LogWarning("Polygon {Date}: no bar for {Count} tracked stocks; later prices may leave interior gaps", date, stocksWithoutFoundPrices.Count);
+            logger.LogDebug("Polygon {Date}: missing symbols: {Symbols}", date, string.Join(", ", stocksWithoutFoundPrices.Select(stock => stock.Key)));
 
             foreach (var kvp in stocksWithFoundPrices)
             {

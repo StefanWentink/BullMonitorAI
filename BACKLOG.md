@@ -2,9 +2,82 @@
 
 > Single source of truth for all future work. See [ROADMAP.md](ROADMAP.md) for methodology, vision, and ground rules.
 
+## SignalForge rebuild
+
+Signal Forge is a parallel rebuild; see the [plan and architectural boundaries](docs/architecture/SIGNALFORGE-PLAN.md). The epics below track new work. Existing BullMonitor epics and statuses remain below as historical and operational context; they are not automatically SignalForge commitments, and their priority has not been changed without a decision.
+
+| ID | Epic | Type | Status | Dependencies |
+|---|---|---|---|---|
+| **SF-00** | Data safety, inventory and product decisions | ARC | New | — |
+| **SF-01** | Dataset discovery and authorized probes | VAL | New | SF-00 inventory |
+| **SF-02** | Isolated Aspire data-laboratory slice | ARC | New | SF-00 safety; SF-01 source selection |
+| **SF-03** | Point-in-time research foundation | VAL | New | SF-02 |
+| **SF-04** | Baselines and scoring experiments | SCR/VAL | New | SF-03; investment objective |
+| **SF-05** | Portal, portfolio and responsible AI | FUN/UX | New | SF-02; scoring-dependent features require SF-04 |
+| **SF-06** | Parallel operation and migration | ARC | New | SF-00 through SF-05 as applicable |
+
+### SF-00 — Data safety, inventory and product decisions
+
+**Goal:** Protect accumulated data and make ownership explicit before new writers exist.
+
+- [ ] Inventory databases, important tables, identities, portfolios, source provenance, current writers and historical availability limitations.
+- [ ] Demonstrate backup and restore on an isolated copy; define least-privilege legacy reads and independent SignalForge write/migration ownership.
+- [ ] Record decisions on investment objective and horizon, audience, universe, data budget, deployment and storage topology before the relevant dependent work.
+- [ ] Document known stale-data and potential historical look-ahead risks without treating their unmeasured impact as established.
+
+### SF-01 — Dataset discovery and authorized probes
+
+**Goal:** Select useful, diverse data based on evidence, not assumed free access.
+
+- [ ] Compare candidate prices, fundamentals, insider, institutional, short, macro, analyst and event datasets against history, point-in-time availability, coverage, cost, terms, storage and AI rights.
+- [ ] Run small authorized probes, record successes, errors and blocked access, and select the first dataset with the user.
+- [ ] Identify which historical legacy data can be used, with known limitations and retention rights.
+
+### SF-02 — Isolated Aspire data-laboratory slice
+
+**Goal:** Prove the architecture end to end without changing legacy data.
+
+- [ ] Create only the necessary new `SignalForge.*` projects and Aspire hosts for sync, calculation and portal, with inward dependency boundaries and architecture tests.
+- [ ] Read a representative legacy sample using read-only credentials; write new data only to an independently owned isolated development store.
+- [ ] Import the selected authorized dataset with provenance, idempotency, observable progress, cancellation and explicit failure/recovery behavior.
+- [ ] Display source health, coverage and gaps in a minimal portal and execute a reproducible initial baseline where data permits.
+- [ ] Copy any reused implementation into SignalForge, documenting origin, dependency and licensing review; test the copied behavior independently.
+
+### SF-03 — Point-in-time research foundation
+
+**Goal:** Make historical datasets and experiments reproducible and honest about uncertainty.
+
+- [ ] Model identity, publication/availability dates, revisions, corporate actions, calendar and missingness; exclude or separately report records with unknown availability.
+- [ ] Version datasets, feature definitions and configurations; test that future data cannot enter a past decision and repeated runs reproduce results.
+- [ ] Record universe and delisting limitations, and validate data quality against source samples.
+
+### SF-04 — Baselines and scoring experiments
+
+**Goal:** Design a new model from verified data rather than copying old weights.
+
+- [ ] Agree the decision question, horizon and universe; establish market/universe and simple strategy baselines.
+- [ ] Add independent data categories incrementally; compare chronological out-of-sample results with transaction costs, downside, uncertainty and coverage.
+- [ ] Document negative results and protect a held-out evaluation from repeated tuning; make scores explainable and versioned.
+
+### SF-05 — Portal, portfolio and responsible AI
+
+**Goal:** Deliver useful decisions with visible evidence and uncertainty.
+
+- [ ] Design versioned use-case APIs and portal views for data health, research, stock inputs, provenance and coverage; keep business rules on the backend.
+- [ ] Introduce portfolio and AI workflows only after their data, permissions, evaluation and failure behavior are defined.
+- [ ] Verify accessibility and trace a displayed result to its inputs and model version.
+
+### SF-06 — Parallel operation and migration
+
+**Goal:** Transition without data loss or a forced cutover.
+
+- [ ] Reconcile old and new records and run selected workflows in parallel; document differing definitions.
+- [ ] Define and test resumable migration, restore and rollback; secure user approval before cutover or retirement.
+- [ ] Retain historical data and legacy services until the agreed verification and cutover criteria are met.
+
 ---
 
-## 📊 Epic Summary
+## 📊 Epic Summary — BullMonitor legacy
 
 | ID | Title | Type | Impact | Effort | Status | Dependencies |
 |---|---|---|---|---|---|---|
@@ -42,7 +115,9 @@ Dropped: E-20 (real-time prices, no use case at EOD horizon), E-21 (Orleans, unc
 
 ---
 
-## 📋 Execution Order
+## 📋 Execution Order — BullMonitor legacy
+
+This is the previous BullMonitor order, retained for context. SignalForge sequencing and dependencies are listed above; legacy reprioritization remains an open decision.
 
 | # | Epic | Rationale |
 |---|---|---|
@@ -517,6 +592,8 @@ Backend responses should be:
 ### Current Data Inventory
 
 > **22 Dec 2026:** legacy TipRanks payload endpoints return 404 in several checks. Pause TipRanks-dependent syncs; see [incident and recovery](docs/TipRanks-Analysis.md#incident-and-recovery-22-december-2026). Review false-unavailable flags and stale data before resuming. Alternative sources and their licenses need evaluation.
+>
+> **Next data-source work:** verify Polygon grouped-daily entitlement and historical limits with a real authorized account; investigate interior price gaps. Design and backtest date-aware provider fallback and data-coverage reporting before changing recommendations. Prototype SEC insider ingestion with source identity and publication-date provenance; live SEC access was not verified. See [offline probes](docs/TipRanks-Analysis.md#offline-recovery-and-data-quality-probes).
 
 | Provider | Data | Frequency | Limitation |
 |---|---|---|---|

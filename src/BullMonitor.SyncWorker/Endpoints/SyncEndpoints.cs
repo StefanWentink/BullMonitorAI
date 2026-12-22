@@ -111,7 +111,9 @@ internal static class SyncEndpoints
             async (sp, ct) =>
             {
                 var svc = sp.GetRequiredService<IPriceImportService>();
-                await svc.BulkFillFromPolygon(ct);
+                var result = await svc.BulkFillFromPolygon(ct);
+                if (!result.IsSuccess)
+                    throw new InvalidOperationException(result.ErrorMessage ?? "Polygon price sync failed");
             },
             "polygon-prices", scopeFactory, progressService);
 
