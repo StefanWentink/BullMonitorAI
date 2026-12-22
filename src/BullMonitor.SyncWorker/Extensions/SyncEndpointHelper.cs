@@ -1,4 +1,5 @@
 using BullMonitor.Application.Mediator.Interfaces;
+using BullMonitor.Services.Stock.Models;
 using BullMonitor.Services.Stock.Services;
 
 namespace BullMonitor.SyncWorker.Extensions;
@@ -43,6 +44,11 @@ internal static class SyncEndpointHelper
         IServiceScopeFactory scopeFactory,
         SyncProgressService progressService) =>
         AcceptAsync(
-            async (sp, ct) => { await sp.GetRequiredService<ISender>().Send(command, ct); },
+            async (sp, ct) =>
+            {
+                var result = await sp.GetRequiredService<ISender>().Send(command, ct);
+                if (result is StockImportResult { IsSuccess: false } failure)
+                    throw new InvalidOperationException(failure.ErrorMessage ?? "Sync failed");
+            },
             progressKey, scopeFactory, progressService);
 }

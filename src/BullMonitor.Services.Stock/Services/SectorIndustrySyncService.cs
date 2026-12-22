@@ -80,10 +80,16 @@ internal sealed class SectorIndustrySyncService(
 
                 if (providerResult is not { IsSuccess: true, Result.Snapshot: { } snap })
                 {
-                    Logger.LogDebug(
-                        "SectorIndustrySync {Symbol}: TipRanks fetch failed or snapshot missing", stock.Symbol);
-                    skipped++;
-                    continue;
+                    var message = $"Sector/industry sync stopped: TipRanks fetch failed for {stock.Symbol}: {providerResult?.ErrorMessage ?? "snapshot missing"}";
+                    Logger.LogWarning("{Message}", message);
+                    return new StockImportResult
+                    {
+                        IsSuccess = false,
+                        ErrorMessage = message,
+                        ItemsUpdated = updated,
+                        ItemsSkipped = skipped,
+                        Duration = sw.Elapsed
+                    };
                 }
 
                 if (snap.Sector is null && snap.Industry is null)

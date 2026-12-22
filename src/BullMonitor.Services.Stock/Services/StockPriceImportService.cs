@@ -100,6 +100,8 @@ internal sealed class StockPriceImportService(
             {
                 failed++;
                 logger.LogWarning("Failed to update price for {Symbol}: {Error}", stockIncludingLatestPrice.Stock.Symbol, result.ErrorMessage);
+                syncProgress.Tick("prices");
+                break;
             }
             syncProgress.Tick("prices");
         }
@@ -108,8 +110,22 @@ internal sealed class StockPriceImportService(
         logger.LogInformation(
             "Price sync completed: {Imported} inserted, {Updated} updated, {Failed} failed in {Elapsed}",
             imported, updated, failed, stopwatch.Elapsed);
-        syncProgress.Finish("prices", $"{imported} inserted, {updated} updated in {stopwatch.Elapsed.TotalSeconds:F1}s");
+        var summary = $"{imported} inserted, {updated} updated, {failed} failed in {stopwatch.Elapsed.TotalSeconds:F1}s";
+        if (failed > 0)
+        {
+            var message = $"Price sync stopped after a failure: {summary}";
+            syncProgress.Finish("prices", message);
+            return new StockImportResult
+            {
+                IsSuccess = false,
+                ErrorMessage = message,
+                ItemsImported = imported,
+                ItemsUpdated = updated,
+                Duration = stopwatch.Elapsed
+            };
+        }
 
+        syncProgress.Finish("prices", summary);
         return StockImportResult.Success(imported, 0, updated, stopwatch.Elapsed);
     }
 
@@ -461,8 +477,9 @@ internal sealed class StockPriceImportService(
 
         if (snapshot?.IsSuccess != true || snapshot.Result is null)
         {
-            logger.LogDebug("Price fetch for {Symbol} via {Provider} was unsuccessful", stock.Symbol, provider.ProviderName);
-            return (StockImportResult.Success(0, 1, 0, stopwatch.Elapsed), false);
+            var message = $"Price fetch for {stock.Symbol} via {provider.ProviderName} failed: {snapshot?.ErrorMessage ?? "no data returned"}";
+            logger.LogWarning("{Message}", message);
+            return (StockImportResult.Failure(message), false);
         }
 
         var priceHistory = getPriceHistory(snapshot.Result);

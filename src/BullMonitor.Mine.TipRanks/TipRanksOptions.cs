@@ -3,8 +3,8 @@ using BullMonitor.Mine.Abstractions.Interfaces;
 namespace BullMonitor.Mine.TipRanks;
 
 /// <summary>
-/// Configuration options for the TipRanks provider.
-/// TipRanks' public API does not require an API key.
+/// Configuration for the legacy, undocumented TipRanks payload provider.
+/// These options do not configure the official TipRanks MCP API.
 /// </summary>
 public sealed class TipRanksOptions : IExternalDataProviderOptions
 {

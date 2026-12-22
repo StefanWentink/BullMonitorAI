@@ -1,4 +1,5 @@
 using System.Globalization;
+using BullMonitor.Common.Enums;
 using BullMonitor.Common.Interfaces;
 using BullMonitor.Data.Abstractions.Interfaces;
 using BullMonitor.Mine.Abstractions;
@@ -108,6 +109,9 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
 
         await Parallel.ForEachAsync(stocks, parallelOptions, async (stock, ct) =>
         {
+            if (provider == ProviderName.TipRanks && Volatile.Read(ref failed) > 0)
+                return;
+
             if (alreadySynced.Contains(stock.Id))
             {
                 Interlocked.Increment(ref skipped);
@@ -133,8 +137,22 @@ internal abstract class RatingImportServiceBase<TData, TEntity>(
             "{Provider} sync completed: {Imported} imported, {Skipped} skipped, {Failed} failed in {Elapsed}",
             provider, imported, skipped, failed, stopwatch.Elapsed);
 
-        SyncProgress.Finish(progressKey, $"{imported} imported, {skipped} skipped in {stopwatch.Elapsed.TotalSeconds:F1}s");
+        var summary = $"{imported} imported, {skipped} skipped, {failed} failed in {stopwatch.Elapsed.TotalSeconds:F1}s";
+        if (provider == ProviderName.TipRanks && failed > 0)
+        {
+            var message = $"TipRanks sync stopped after a failure: {summary}";
+            SyncProgress.Finish(progressKey, message);
+            return new StockImportResult
+            {
+                IsSuccess = false,
+                ErrorMessage = message,
+                ItemsImported = imported,
+                ItemsSkipped = skipped,
+                Duration = stopwatch.Elapsed
+            };
+        }
 
+        SyncProgress.Finish(progressKey, summary);
         return StockImportResult.Success(imported, skipped, 0, stopwatch.Elapsed);
     }
 

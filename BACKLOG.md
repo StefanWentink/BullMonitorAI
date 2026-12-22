@@ -516,9 +516,11 @@ Backend responses should be:
 
 ### Current Data Inventory
 
+> **22 Dec 2026:** legacy TipRanks payload endpoints return 404 in several checks. Pause TipRanks-dependent syncs; see [incident and recovery](docs/TipRanks-Analysis.md#incident-and-recovery-22-december-2026). Review false-unavailable flags and stale data before resuming. Alternative sources and their licenses need evaluation.
+
 | Provider | Data | Frequency | Limitation |
 |---|---|---|---|
-| **TipRanks** | SmartScore, analyst ratings, PT, consensus, insiders, news sentiment, buzz | Weekly scrape | Unofficial API, rate-sensitive |
+| **TipRanks** | SmartScore, analyst ratings, PT, consensus, insiders, news sentiment, buzz | Previously weekly scrape | Legacy undocumented endpoints currently failing; stored data becomes stale |
 | **Zacks** | Rank (1-5), EPS estimates, earnings dates | Weekly scrape | Unofficial, limited history |
 | **EDGAR/SEC** | Revenue, EPS, assets, equity, Piotroski, all XBRL | Quarterly (filing lag) | 30-60 day lag behind reality |
 | **FINRA** | Short interest (bi-monthly), daily short volume | 2×/month + daily | 2-week delay on short interest |
@@ -546,7 +548,7 @@ Backend responses should be:
 | **SEC EDGAR** | 10 req/sec | ⭐⭐⭐ | Already used. Has actual EPS but NOT estimates. |
 | **Nasdaq Data Link (Quandl)** | 50 calls/day free | ⭐⭐ | Deprecated datasets. Unreliable. |
 
-**Recommendation**: **FMP free tier** (250/day). With ~100 stocks, one daily refresh cycle = 3-4 calls per stock (estimates + calendar + surprises) = ~350 calls. Just fits with careful caching. Alternatively: $14/mo starter removes all limits.
+**Follow-up (Dec 2026)**: Verify FMP free-tier symbol and endpoint access, retention terms, and current pricing before relying on it. At 3-4 calls per stock, 100 stocks require 300-400 calls per refresh, exceeding a 250/day allowance without reduced scope or caching. Compare Finnhub and Alpha Vantage, including Alpha Vantage's advertised eligibility-based open-source allowance.
 
 ---
 

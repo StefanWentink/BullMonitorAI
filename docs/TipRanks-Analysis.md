@@ -1,5 +1,25 @@
 # TipRanks - API & Scraping Analysis
 
+## Incident and recovery (22 December 2026)
+
+The legacy `stocks/{symbol}/{tab}/payload.json` endpoints returned HTTP 404 in checks for ATHM earnings and MSFT technical analysis, AI analyst, forecast, and historical prices. The exact cause and behavior in other sessions remain unconfirmed. The legacy provider is not the official API. Avoid TipRanks rating, price, and sector/industry syncs until access is verified and licensed.
+
+A 400 or 404 from these routes is ambiguous: it no longer marks the stock unavailable. TipRanks bulk rating and sector syncs and bulk price sync stop on a failure; rating requests already in flight may finish. Failures are reported in sync progress. A missing stock in the primary rating or price payload is also treated as an error rather than proof of unavailability. Supplementary rating tabs remain optional: a failed tab is logged, but a successful primary snapshot may still be imported with incomplete supplementary data. Price sync does not automatically invoke Yahoo on a provider failure; the existing optional fallback still handles confirmed unavailable stocks and empty price histories. Polygon bulk price sync remains independent.
+
+**Recovery:** inspect `StockProviderAvailabilities` for `ProviderName = 'TipRanks'`, `IsKnown = 0`, and `LastUnavailableAt` during the incident window. Correlate timestamps, symbols, and logs with failed syncs; the time the incident began is unknown, and some entries may be legitimately unavailable. Back up the database and restore only individually verified false positives after a working provider is available. Do not blanket-reset availability or delete historical data. Existing records and scores may become stale; monitor their dates.
+
+### Supported alternatives to investigate
+
+- [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces): free company facts and filings, including Form 4 and 13F filings; filing data is not analyst forecasts. BullMonitor already uses EDGAR for fundamentals. Respect the [SEC fair-access limit](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data).
+- [Massive/Polygon](https://massive.com/pricing): free US end-of-day prices and technical indicators, currently 5 calls/minute and two years of history. BullMonitor already has Polygon price sync. Verify endpoint and license coverage.
+- [Finnhub](https://finnhub.io/pricing): a free personal-use tier advertises 60 calls/minute. Verify entitlement, history, coverage, and terms for each analyst, earnings and insider endpoint before planning an integration; EPS estimates are not shown in the free plan.
+- [Alpha Vantage](https://www.alphavantage.co/support/#api-key): 25 free calls/day; it also advertises unlimited calls for **verified** open-source or educational projects. Eligibility and specific endpoint access require confirmation.
+- [FMP](https://site.financialmodelingprep.com/developer/docs): an existing BullMonitor option to evaluate for targeted datasets. Free-tier symbols and endpoints vary; do not assume advertised paid datasets are free.
+
+None is an established drop-in replacement for TipRanks Smart Score or its analyst and sentiment history. Compare fields, quotas, licenses and scoring behavior before migration. TipRanks' [official MCP API](https://mcp.tipranks.com/docs) advertises a free tier, but its [terms](https://mcp.tipranks.com/terms) restrict data accumulation and ML/AI use; assess these before use.
+
+The remainder of this document is historical research; older cost, availability, and implementation claims may be outdated.
+
 ## 🔍 **TipRanks Overview**
 
 TipRanks (https://www.tipranks.com) is a popular stock analysis platform that provides:
@@ -15,28 +35,9 @@ TipRanks (https://www.tipranks.com) is a popular stock analysis platform that pr
 
 ## 📡 **API Availability**
 
-### **Official API Status:**
+### **Official API Status**
 
-❌ **No Public Free API Available**
-
-TipRanks does NOT offer a public free API. Their data access options are:
-
-#### **1. TipRanks Premium Subscription (~$30-50/month)**
-- Web interface access only
-- No documented public API
-- Data export features limited
-- Primarily for manual research
-
-#### **2. TipRanks Professional/Enterprise**
-- May include API access (not publicly documented)
-- Pricing: Contact sales (likely $500+/month)
-- Designed for institutional clients
-- Would need to contact them directly
-
-#### **3. Partner Integrations**
-- Some brokers (e.g., TD Ameritrade, Fidelity) have TipRanks widgets
-- These use internal APIs not accessible to public
-- Data is embedded in broker platforms
+TipRanks offers an [MCP connector and API](https://mcp.tipranks.com/docs) with free and paid quotas, and [enterprise data access](https://enterprise.tipranks.com/). Both require an assessment of dataset coverage, quotas and licensing before integration. The legacy website payload routes used by BullMonitor are separate and undocumented.
 
 ---
 

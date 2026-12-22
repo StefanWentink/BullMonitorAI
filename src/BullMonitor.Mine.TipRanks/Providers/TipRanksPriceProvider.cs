@@ -12,8 +12,8 @@ using Microsoft.Extensions.Options;
 namespace BullMonitor.Mine.TipRanks.Providers;
 
 /// <summary>
-/// Fetches OHLCV price history from TipRanks' <c>stock-historical-prices/payload.json</c>
-/// endpoint (no cookie / Cloudflare protection required) and exposes it as
+/// Fetches OHLCV price history from TipRanks' undocumented
+/// <c>stock-historical-prices/payload.json</c> endpoint and exposes it as
 /// <see cref="TipRanksPriceData"/> for use by <c>StockPriceImportService</c>.
 /// </summary>
 internal sealed class TipRanksPriceProvider
@@ -52,7 +52,7 @@ internal sealed class TipRanksPriceProvider
             // Symbol must be UPPERCASE; stock-historical-prices requires no cookie.
             var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/stock-historical-prices/payload.json";
 
-            var raw = await FetchJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
+            var raw = await FetchTipRanksJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
             if (!raw.IsSuccess)
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(raw);
 
@@ -70,7 +70,7 @@ internal sealed class TipRanksPriceProvider
             {
                 Logger.LogWarning("TipRanks price history payload contained no stock entry for {Symbol}", symbol);
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPriceData>>(
-                    symbol, ProviderName, $"No stock entry for {symbol} in price history payload", isNotFound: true);
+                    symbol, ProviderName, $"No stock entry for {symbol} in price history payload; symbol availability is unknown");
             }
 
             var priceHistory = stockExtra.ToPriceHistory(symbol);

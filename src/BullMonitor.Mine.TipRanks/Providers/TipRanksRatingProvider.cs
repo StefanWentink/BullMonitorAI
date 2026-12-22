@@ -78,6 +78,14 @@ internal sealed class TipRanksRatingProvider
             }
 
             var models = raw.Result!.Models;
+            var stock = models?.Stocks?.FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
+            if (stock is null)
+            {
+                await cancellationTokenSource.CancelAsync();
+                Logger.LogWarning("TipRanks snapshot payload contained no stock entry for {Symbol}", symbol);
+                return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(
+                    symbol, ProviderName, $"No stock entry for {symbol} in snapshot payload; symbol availability is unknown");
+            }
 
             var snapshot = TipRanksSnapshotExtensions.ToSnapshotData(symbol, models);
 
@@ -87,9 +95,7 @@ internal sealed class TipRanksRatingProvider
                 return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksData>>(symbol, ProviderName, "Failed to map TipRanks snapshot data");
             }
 
-            var stock = models?.Stocks?.FirstOrDefault(s => string.Equals(s.Ticker, symbol, StringComparison.OrdinalIgnoreCase));
-
-            var latestPrice = stock?.ToLatestPrice(symbol);
+            var latestPrice = stock.ToLatestPrice(symbol);
             var priceHistory = stock?.ToPriceHistory(symbol) ?? [];
             var ratingEvents = models?.ToRatingEvents(symbol, null) ?? [];
             var ratingConsensus = models?.ToRatingConsensus(symbol);
@@ -468,7 +474,7 @@ internal sealed class TipRanksRatingProvider
         using var client = CreateClient();
         var url = $"stocks/{TickerSymbolUtilities.CleanUrlTicker(symbol)}/{tab}/payload.json";
 
-        var raw = await FetchJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
+        var raw = await FetchTipRanksJsonAsync<TipRanksPayloadDto>(client, url, symbol, cancellationToken);
         if (!raw.IsSuccess)
             return ProviderResultFactory.CreateFailure<ProviderResult<TipRanksPayloadModelsDto>>(raw);
 

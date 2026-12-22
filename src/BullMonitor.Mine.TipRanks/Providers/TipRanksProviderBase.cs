@@ -1,4 +1,6 @@
 using BullMonitor.Common.Enums;
+using BullMonitor.Mine.Abstractions;
+using BullMonitor.Mine.Abstractions.Factories;
 using BullMonitor.Mine.Abstractions.Providers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -22,6 +24,20 @@ internal abstract class TipRanksProviderBase : ExternalDataProviderBase<TipRanks
     public override ProviderName ProviderName => ProviderName.TipRanks;
 
     protected HttpClient CreateClient() => _httpClientFactory.CreateClient(ClientName);
+
+    protected async Task<ProviderResult<TDto>> FetchTipRanksJsonAsync<TDto>(
+        HttpClient client, string url, string symbol, CancellationToken cancellationToken)
+        where TDto : class
+    {
+        var result = await FetchJsonAsync<TDto>(client, url, symbol, cancellationToken);
+        if (!result.IsNotFound) return result;
+
+        Logger.LogWarning(
+            "TipRanks returned an ambiguous HTTP error for {Symbol} at {Url}; the endpoint or symbol may be unavailable",
+            symbol, url);
+        return ProviderResultFactory.CreateFailure<ProviderResult<TDto>>(
+            symbol, ProviderName, $"{result.ErrorMessage} from TipRanks endpoint {url}; symbol availability is unknown");
+    }
 
     protected string GetCookieHeader()
         => string.IsNullOrWhiteSpace(Options.Cookie)
