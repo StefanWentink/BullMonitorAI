@@ -2,6 +2,8 @@
 
 Stock market data aggregation platform built on .NET 10. Fetches historical prices and analyst ratings from multiple external providers, persists them in a relational database, and exposes the data via a minimal REST API.
 
+Licensed under the [MIT License](LICENSE). Data from external providers remains subject to their own terms.
+
 ## Documentation
 
 | | |
