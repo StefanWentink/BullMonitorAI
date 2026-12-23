@@ -1,18 +1,15 @@
-using Microsoft.EntityFrameworkCore;
 using SignalForge.Application.Sync;
 using SignalForge.Infrastructure.Persistence;
-using SignalForge.Infrastructure.Persistence.Configurations;
 using SignalForge.Infrastructure.Sync;
 
 namespace SignalForge.Infrastructure.Finra;
 
 internal sealed class FinraSyncJob(
-    IDbContextFactory<SignalForgeDbContext> ContextFactory,
-    FinraDailyFileClient Client,
-    SyncJobQueue Queue,
+    IFinraImportStore Store,
+    IFinraDailyFileClient Client,
+    ISyncJobProgress Queue,
     TimeProvider TimeProvider) : ISyncSourceJob
 {
-    private const int MinimumRequestsForAccessSuspicion = 5;
     private static readonly TimeSpan RequestDelay = TimeSpan.FromMilliseconds(250);
 
     public string Source => SyncSources.FinraDailyShortSaleVolume;
@@ -22,6 +19,15 @@ internal sealed class FinraSyncJob(
         if (job.FromDate is not { } fromDate || job.ToDate is not { } toDate)
         {
             return new SyncJobOutcome(SyncJobStatus.Failed, "Invalid job", "MissingDateRange", "The job has no date range.");
+        }
+
+        var request = new SubmitSyncJobRequest(job.Source, fromDate, toDate);
+        var today = DateOnly.FromDateTime(TimeProvider.GetUtcNow().UtcDateTime);
+        var errors = SyncJobRequestValidator.Validate(request, today);
+        if (errors.Count > 0)
+        {
+            var message = string.Join(" ", errors.SelectMany(error => error.Value));
+            return new SyncJobOutcome(SyncJobStatus.Failed, "Invalid job", "InvalidJobRequest", message);
         }
 
         var days = WeekdayRange.Enumerate(fromDate, toDate);
@@ -35,99 +41,56 @@ internal sealed class FinraSyncJob(
                 return new SyncJobOutcome(SyncJobStatus.Cancelled, $"Cancelled. {counts.Describe()}");
             }
 
-            await ProcessDayAsync(job, days[index], counts, cancellationToken);
+            var earliestAttempt = await ProcessDayAsync(job, days[index], counts, cancellationToken);
+            if (earliestAttempt is { } due)
+            {
+                return new SyncJobOutcome(
+                    SyncJobStatus.Failed,
+                    $"Before scheduled check. {counts.Describe()}",
+                    "BeforePublicationCheck",
+                    $"The scheduled FINRA check for {days[index]:yyyy-MM-dd} starts at {due:O}; the file may be published earlier. Submit another job after that time.");
+            }
+
             await Queue.ReportProgressAsync(job.Id, index + 1, days.Count, $"{days[index]:yyyy-MM-dd} done. {counts.Describe()}", cancellationToken);
-        }
-
-        return Finish(counts);
-    }
-
-    private async Task ProcessDayAsync(SyncJobRecord job, DateOnly day, Counts counts, CancellationToken cancellationToken)
-    {
-        if (await IsAlreadyImportedAsync(day, cancellationToken))
-        {
-            counts.AlreadyImported++;
-            return;
-        }
-
-        var file = await Client.DownloadAsync(day, cancellationToken);
-        if (file is null)
-        {
-            counts.NotPublished++;
-        }
-        else
-        {
-            var records = DailyShortSaleVolumeParser.Parse(new StringReader(file.Content), day, cancellationToken);
-            await SaveAsync(job, day, file, records, cancellationToken);
-            counts.Imported++;
-        }
-
-        await Task.Delay(RequestDelay, cancellationToken);
-    }
-
-    private static SyncJobOutcome Finish(Counts counts)
-    {
-        var requests = counts.Imported + counts.NotPublished;
-        if (counts.Imported == 0 && requests >= MinimumRequestsForAccessSuspicion)
-        {
-            return new SyncJobOutcome(
-                SyncJobStatus.Failed,
-                counts.Describe(),
-                "NoFilesAvailable",
-                $"All {requests} requests returned 403 or 404. The range may predate the archive, or access may have changed; verify before trusting this source.");
         }
 
         return new SyncJobOutcome(SyncJobStatus.Completed, counts.Describe());
     }
 
-    private async Task<bool> IsAlreadyImportedAsync(DateOnly day, CancellationToken cancellationToken)
+    private async Task<DateTimeOffset?> ProcessDayAsync(SyncJobRecord job, DateOnly day, Counts counts, CancellationToken cancellationToken)
     {
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        return await context.FinraFiles.AnyAsync(file => file.TradeDate == day, cancellationToken);
-    }
-
-    private async Task SaveAsync(
-        SyncJobRecord job,
-        DateOnly day,
-        FinraDownloadedFile file,
-        IReadOnlyList<DailyShortSaleVolume> records,
-        CancellationToken cancellationToken)
-    {
-        var retrieval = new RetrievalRecord
+        if (await Store.IsAlreadyImportedAsync(day, cancellationToken))
         {
-            Id = Guid.NewGuid(),
-            SourceKey = DataSourceConfiguration.FinraDailyShortSaleVolumeKey,
-            Origin = file.Origin.ToString(),
-            RetrievedAt = TimeProvider.GetUtcNow(),
-            ContentHash = file.ContentHash,
-            ContentLength = file.ContentLength,
-            RecordCount = records.Count,
-            JobId = job.Id
-        };
-        var fileRecord = new FinraFileRecord { Id = Guid.NewGuid(), TradeDate = day, RetrievalId = retrieval.Id };
+            counts.AlreadyImported++;
+            return null;
+        }
 
-        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
-        context.Retrievals.Add(retrieval);
-        context.FinraFiles.Add(fileRecord);
-        context.FinraVolumes.AddRange(records.Select(record => new FinraVolumeRecord
+        var earliestAttempt = FinraPublicationSchedule.GetEarliestAttempt(day);
+        if (TimeProvider.GetUtcNow() < earliestAttempt)
         {
-            FileId = fileRecord.Id,
-            Symbol = record.Symbol,
-            ShortVolume = record.ShortVolume,
-            ShortExemptVolume = record.ShortExemptVolume,
-            TotalVolume = record.TotalVolume,
-            Market = record.Market
-        }));
-        await context.SaveChangesAsync(cancellationToken);
+            return earliestAttempt;
+        }
+
+        var file = await Client.DownloadAsync(day, cancellationToken);
+        var records = DailyShortSaleVolumeParser.Parse(new StringReader(file.Content), day, cancellationToken);
+        if (records.Count == 0)
+        {
+            throw new FormatException($"FINRA returned a zero-record file for {day:yyyy-MM-dd}; it cannot be treated as a complete trading-day file.");
+        }
+
+        await Store.SaveAsync(job.Id, day, file, records, cancellationToken);
+        counts.Imported++;
+
+        await Task.Delay(RequestDelay, cancellationToken);
+        return null;
     }
 
     private sealed class Counts
     {
         internal int Imported { get; set; }
         internal int AlreadyImported { get; set; }
-        internal int NotPublished { get; set; }
 
         internal string Describe() =>
-            $"Imported {Imported}, already present {AlreadyImported}, no file (holiday or unpublished) {NotPublished}.";
+            $"Imported {Imported}, already present {AlreadyImported}.";
     }
 }

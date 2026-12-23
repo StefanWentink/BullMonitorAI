@@ -5,7 +5,7 @@ namespace SignalForge.Infrastructure.Persistence;
 
 internal sealed class SyncJobService(
     IDbContextFactory<SignalForgeDbContext> ContextFactory,
-    TimeProvider TimeProvider) : ISyncJobService
+    TimeProvider TimeProvider) : ISyncJobCommands, ISyncJobQueries
 {
     private const int MaximumListLimit = 100;
 

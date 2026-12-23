@@ -1,6 +1,6 @@
 # Signal Forge — prices and fundamentals: initial discovery
 
-**Status:** SF-01 in progress, 22 December 2026. Both historical prices and company fundamentals are selected for investigation. These are source-discovery observations, not SignalForge ingestion, validated historical coverage or investment results. No credentials or personal data were used; this investigation did not change a database or project. For broader and more recent research see the [source catalogue](SIGNALFORGE-DATA-SOURCE-CATALOG.md).
+**Status:** SF-01 in progress; initial discovery on 22 December 2026, updated with limited account probes on 23 December. Both historical prices and company fundamentals are selected for investigation. These observations are not SignalForge ingestion, validated historical coverage or investment results. Initial discovery used no credentials; the later account samples used locally configured credentials with user permission, without disclosing them or changing a database. For broader and more recent research see the [source catalogue](SIGNALFORGE-DATA-SOURCE-CATALOG.md).
 
 ## Historical prices
 
@@ -10,13 +10,13 @@ The official [custom bars](https://massive.com/docs/rest/stocks/aggregates/custo
 
 The documentation states `adjusted` controls **split** adjustment; do not assume it also adjusts cash dividends. Custom bars use inclusive date bounds, may paginate via `next_url`, and omit intervals without qualifying trades. From 7 December 2026, the documented daily custom-bar timestamp is the preceding evening at 9 PM Eastern; do not derive the trade date by blindly taking its UTC or local calendar date. The daily market summary documents its timestamp differently; validate each endpoint's actual behavior, calendar and timezone independently. A missing bar for one security is not proof of a market holiday.
 
-**Prior test:** synthetic BullMonitor provider/import tests only. No live Massive request with the user's account has been made in this investigation. Existing `StockPrices` does not identify provider or adjustment provenance per row; do not assume all old bars match a new feed.
+**Account samples, 23 December 2026:** authorized unadjusted AAPL daily requests returned a usable bar for 2025-01-06 and 2026-11-02; 2021-01-04 returned HTTP 403. The older failure does not prove a missing bar or establish the plan's exact limits. A later case-sensitive grouped-daily probe succeeded for 2025-01-06 and 2026-12-21, returning 10,786 and 12,906 symbols respectively in one request per date; the previous inconclusive result came from local parsing, not proven denial. Existing `StockPrices` does not identify provider or adjustment provenance per row; do not assume all old bars match a new feed.
 
 ### Alpha Vantage comparison
 
 Official [documentation](https://www.alphavantage.co/documentation/) says `TIME_SERIES_DAILY` returns raw daily OHLCV; `compact` returns the latest 100 points and is available for free and premium keys, while `full` requires a premium key. Their [support page](https://www.alphavantage.co/support/) advertises 25 free calls/day and unlimited requests for verified open-source/educational projects; verification does not itself establish full-history entitlement or rights for particular endpoints.
 
-**Public demo probe:** the documented IBM `TIME_SERIES_DAILY` demo returned a JSON object with metadata and daily OHLCV on 22 December 2026. The returned metadata identified a compact output and an Eastern timezone. This is a sample response, not a test of a personal key, historical depth, plan, large-scale coverage or permission to retain data.
+**Account sample, 23 December 2026:** IBM compact daily returned 100 observations from 2026-08-03 through 2026-12-22. A `full` request did not return a usable series; its cause was not established. The earlier public IBM demo also returned a compact-shaped response. These samples do not establish plan, large-scale coverage or permission to retain data.
 
 ## Company fundamentals
 
@@ -30,7 +30,7 @@ A period end is not a filing/publication time. The existing BullMonitor `EdgarFu
 
 ### Alpha Vantage comparison
 
-**Public demo probe:** the documented IBM `INCOME_STATEMENT` demo returned annual financial report objects with fiscal period end, currency and metrics on 22 December 2026. This shows a response shape only. The truncated sample does not establish historical publication/filing timestamps, amendment handling, coverage, free-account entitlement or redistribution/AI-use rights. In particular, do not treat `fiscalDateEnding` as public availability.
+**Account sample, 23 December 2026:** IBM `INCOME_STATEMENT` returned 20 annual reports from 2006-12-31 through 2025-12-31 and 81 quarterly reports. The earlier public demo showed response shape. Neither sample establishes historical publication/filing timestamps, amendment handling, broader coverage, account entitlement or redistribution/AI-use rights. In particular, do not treat `fiscalDateEnding` as public availability.
 
 ## Proposed SignalForge proof-of-concept acceptance criteria
 

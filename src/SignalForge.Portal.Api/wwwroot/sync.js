@@ -7,6 +7,7 @@ const jobsContainer = document.getElementById('jobs');
 const formMessage = document.getElementById('form-message');
 const sourceSelect = document.getElementById('source');
 const sourceDescription = document.getElementById('source-description');
+const previewContainer = document.getElementById('preview');
 
 function isoDate(date) {
   return date.toISOString().slice(0, 10);
@@ -58,7 +59,30 @@ function renderJob(job) {
     button.addEventListener('click', () => cancelJob(job.id));
     article.append(button);
   }
+  if ((job.status === 'Failed' || job.status === 'Cancelled') && job.fromDate && job.toDate) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Prepare retry';
+    button.addEventListener('click', () => prepareRetry(job));
+    article.append(button);
+  }
   return article;
+}
+
+function prepareRetry(job) {
+  const source = sources.find(item => item.key === job.source);
+  if (!source) {
+    formMessage.textContent = 'This job source is no longer available. A retry cannot be prepared.';
+    return;
+  }
+
+  sourceSelect.value = source.key;
+  sourceDescription.textContent = source.description;
+  document.getElementById('from-date').value = job.fromDate;
+  document.getElementById('to-date').value = job.toDate;
+  previewContainer.replaceChildren();
+  formMessage.textContent = 'Range loaded. Preview before queuing a new job; nothing has been submitted.';
+  document.getElementById('preview-button').focus();
 }
 
 async function refreshJobs() {
@@ -82,6 +106,56 @@ async function cancelJob(id) {
   await refreshJobs();
 }
 
+function currentRequest() {
+  return {
+    source: sourceSelect.value,
+    fromDate: document.getElementById('from-date').value,
+    toDate: document.getElementById('to-date').value
+  };
+}
+
+async function previewJob() {
+  const form = document.getElementById('job-form');
+  if (!form.reportValidity()) return;
+  const button = document.getElementById('preview-button');
+  const request = currentRequest();
+  button.disabled = true;
+  previewContainer.textContent = 'Checking local records...';
+  try {
+    const response = await fetch('/api/sync/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request)
+    });
+    if (!response.ok) {
+      const problem = await response.json();
+      const messages = problem.errors ? Object.values(problem.errors).flat() : [problem.title ?? `HTTP ${response.status}`];
+      throw new Error(messages.join(' '));
+    }
+    const preview = await response.json();
+    if (JSON.stringify(request) !== JSON.stringify(currentRequest())) {
+      previewContainer.textContent = 'Inputs changed; preview again.';
+      return;
+    }
+    previewContainer.replaceChildren();
+    addLine(previewContainer, 'Already stored', `${preview.alreadyImportedDates.length} weekdays`);
+    addLine(previewContainer, 'Ready to attempt', `${preview.datesToAttempt.length} weekdays`);
+    if (preview.datesToAttempt.length) addLine(previewContainer, 'Dates', preview.datesToAttempt.join(', '));
+    addLine(previewContainer, 'Waiting for scheduled check', `${preview.deferredDates.length} weekdays`);
+    for (const waiting of preview.deferredDates) {
+      addLine(previewContainer, waiting.date, `Try after ${formatTime(waiting.earliestAttemptAt)}`);
+    }
+    const notice = document.createElement('p');
+    notice.textContent = 'Stored dates may be provisional. Weekday holidays are not yet identified; an unavailable file stops the job, so later dates may not be reached. If a date is not due, the job stops and must be submitted again after the shown time. The worker checks again before downloading.';
+    previewContainer.append(notice);
+  } catch (error) {
+    previewContainer.textContent = `Could not preview sync: ${error.message}`;
+    console.error('Failed to preview sync', error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function submitJob(event) {
   event.preventDefault();
   const button = document.getElementById('submit-button');
@@ -90,11 +164,7 @@ async function submitJob(event) {
     const response = await fetch('/api/sync/jobs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        source: sourceSelect.value,
-        fromDate: document.getElementById('from-date').value,
-        toDate: document.getElementById('to-date').value
-      })
+      body: JSON.stringify(currentRequest())
     });
     if (response.status === 202) {
       formMessage.textContent = 'Job queued.';
@@ -119,6 +189,8 @@ async function initialize() {
   document.getElementById('from-date').value = isoDate(start);
   document.getElementById('to-date').value = isoDate(today);
   document.getElementById('job-form').addEventListener('submit', submitJob);
+  document.getElementById('job-form').addEventListener('input', () => { previewContainer.replaceChildren(); });
+  document.getElementById('preview-button').addEventListener('click', previewJob);
 
   try {
     const response = await fetch('/api/sync/sources');

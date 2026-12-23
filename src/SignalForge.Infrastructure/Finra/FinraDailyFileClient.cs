@@ -6,15 +6,19 @@ namespace SignalForge.Infrastructure.Finra;
 
 internal sealed record FinraDownloadedFile(Uri Origin, string Content, byte[] ContentHash, long ContentLength);
 
-internal sealed class FinraDailyFileClient(IHttpClientFactory HttpClientFactory)
+internal interface IFinraDailyFileClient
+{
+    Task<FinraDownloadedFile> DownloadAsync(DateOnly tradeDate, CancellationToken cancellationToken);
+}
+
+internal sealed class FinraDailyFileClient(IHttpClientFactory HttpClientFactory) : IFinraDailyFileClient
 {
     internal const string HttpClientName = "finra";
 
     internal static Uri BuildUri(DateOnly tradeDate) =>
         new($"https://cdn.finra.org/equity/regsho/daily/CNMSshvol{tradeDate:yyyyMMdd}.txt");
 
-    /// <summary>Returns null when FINRA has no file for the date. FINRA's CDN answers 403 or 404 for unpublished files.</summary>
-    internal async Task<FinraDownloadedFile?> DownloadAsync(DateOnly tradeDate, CancellationToken cancellationToken)
+    public async Task<FinraDownloadedFile> DownloadAsync(DateOnly tradeDate, CancellationToken cancellationToken)
     {
         var uri = BuildUri(tradeDate);
         using var client = HttpClientFactory.CreateClient(HttpClientName);
@@ -22,7 +26,10 @@ internal sealed class FinraDailyFileClient(IHttpClientFactory HttpClientFactory)
 
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
         {
-            return null;
+            throw new HttpRequestException(
+                $"FINRA returned HTTP {(int)response.StatusCode} for {tradeDate:yyyy-MM-dd}. The file may be unavailable, unpublished, or access may be denied; the date cannot be classified as a holiday.",
+                null,
+                response.StatusCode);
         }
 
         response.EnsureSuccessStatusCode();

@@ -18,6 +18,9 @@ internal static class SyncEndpoints
         group.MapGet("/jobs/{id:guid}", GetJob)
             .WithName("GetSyncJob")
             .WithSummary("Returns one sync job.");
+        group.MapPost("/preview", PreviewJob)
+            .WithName("PreviewSyncJob")
+            .WithSummary("Previews stored and missing dates without contacting the source.");
         group.MapPost("/jobs", SubmitJob)
             .WithName("SubmitSyncJob")
             .WithSummary("Queues a sync job; the separate worker executes it.");
@@ -27,20 +30,31 @@ internal static class SyncEndpoints
     }
 
     private static async Task<Ok<IReadOnlyList<SyncJobView>>> ListJobs(
-        ISyncJobService service,
+        ISyncJobQueries service,
         CancellationToken cancellationToken,
         int limit = 20)
         => TypedResults.Ok(await service.ListRecentAsync(limit, cancellationToken));
 
     private static async Task<Results<Ok<SyncJobView>, NotFound>> GetJob(
         Guid id,
-        ISyncJobService service,
+        ISyncJobQueries service,
         CancellationToken cancellationToken)
         => await service.GetAsync(id, cancellationToken) is { } job ? TypedResults.Ok(job) : TypedResults.NotFound();
 
+    private static async Task<Results<Ok<SyncPreview>, ValidationProblem>> PreviewJob(
+        SubmitSyncJobRequest request,
+        ISyncPreviewService service,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.PreviewAsync(request, cancellationToken);
+        return result.Preview is { } preview
+            ? TypedResults.Ok(preview)
+            : TypedResults.ValidationProblem(result.Errors.ToDictionary(pair => pair.Key, pair => pair.Value));
+    }
+
     private static async Task<Results<Accepted<SyncJobView>, ValidationProblem, Conflict<ProblemDetails>>> SubmitJob(
         SubmitSyncJobRequest request,
-        ISyncJobService service,
+        ISyncJobCommands service,
         CancellationToken cancellationToken)
     {
         var result = await service.SubmitAsync(request, cancellationToken);
@@ -58,7 +72,7 @@ internal static class SyncEndpoints
 
     private static async Task<Results<Accepted, NotFound, Conflict<ProblemDetails>>> CancelJob(
         Guid id,
-        ISyncJobService service,
+        ISyncJobCommands service,
         CancellationToken cancellationToken)
         => await service.RequestCancellationAsync(id, cancellationToken) switch
         {

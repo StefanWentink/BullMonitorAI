@@ -2,7 +2,7 @@ namespace SignalForge.Infrastructure.Finra;
 
 internal static class WeekdayRange
 {
-    /// <summary>Weekdays only: FINRA publishes no files for weekends. Holidays are discovered by a missing file.</summary>
+    /// <summary>Enumerates weekdays without assuming missing files are holidays.</summary>
     internal static IReadOnlyList<DateOnly> Enumerate(DateOnly fromDate, DateOnly toDate)
     {
         var days = new List<DateOnly>();

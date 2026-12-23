@@ -20,14 +20,3 @@ public enum CancelSyncJobOutcome
     Requested,
     AlreadyFinished
 }
-
-public interface ISyncJobService
-{
-    Task<SubmitSyncJobResult> SubmitAsync(SubmitSyncJobRequest request, CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<SyncJobView>> ListRecentAsync(int limit, CancellationToken cancellationToken);
-
-    Task<SyncJobView?> GetAsync(Guid id, CancellationToken cancellationToken);
-
-    Task<CancelSyncJobOutcome> RequestCancellationAsync(Guid id, CancellationToken cancellationToken);
-}

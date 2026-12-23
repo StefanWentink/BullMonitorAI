@@ -7,7 +7,7 @@ namespace SignalForge.Infrastructure.Sync;
 /// <summary>Worker-side durable job state transitions. Assumes a single worker instance.</summary>
 internal sealed class SyncJobQueue(
     IDbContextFactory<SignalForgeDbContext> ContextFactory,
-    TimeProvider TimeProvider)
+    TimeProvider TimeProvider) : ISyncJobProgress
 {
     internal const int MaximumErrorMessageLength = 2000;
 
@@ -49,7 +49,7 @@ internal sealed class SyncJobQueue(
         return null;
     }
 
-    internal async Task ReportProgressAsync(Guid jobId, long completed, long total, string stage, CancellationToken cancellationToken)
+    public async Task ReportProgressAsync(Guid jobId, long completed, long total, string stage, CancellationToken cancellationToken)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         await context.SyncJobs
@@ -60,7 +60,7 @@ internal sealed class SyncJobQueue(
                 .SetProperty(job => job.Stage, stage), cancellationToken);
     }
 
-    internal async Task<bool> IsCancellationRequestedAsync(Guid jobId, CancellationToken cancellationToken)
+    public async Task<bool> IsCancellationRequestedAsync(Guid jobId, CancellationToken cancellationToken)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
         return await context.SyncJobs.AnyAsync(job => job.Id == jobId && job.CancellationRequestedAt != null, cancellationToken);

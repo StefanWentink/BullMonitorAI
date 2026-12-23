@@ -58,4 +58,24 @@ public sealed class SyncJobRequestValidatorTests
 
         SyncJobRequestValidator.Validate(request, Today).Should().ContainKey(nameof(SubmitSyncJobRequest.FromDate));
     }
+
+    [Theory]
+    [InlineData(2018, 7, 31, false)]
+    [InlineData(2018, 8, 1, true)]
+    public void Validate_FinraHistoryBoundary_EnforcesDocumentedEarliestDate(int year, int month, int day, bool valid)
+    {
+        var date = new DateOnly(year, month, day);
+        var request = new SubmitSyncJobRequest(SyncSources.FinraDailyShortSaleVolume, date, date);
+
+        var errors = SyncJobRequestValidator.Validate(request, Today);
+
+        if (valid)
+        {
+            errors.Should().BeEmpty();
+        }
+        else
+        {
+            errors[nameof(request.FromDate)].Should().ContainSingle().Which.Should().Contain("2018-08-01");
+        }
+    }
 }

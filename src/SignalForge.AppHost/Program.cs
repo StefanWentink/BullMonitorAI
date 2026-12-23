@@ -5,7 +5,7 @@ var database = builder.AddConnectionString("signalforge");
 
 var worker = builder.AddProject<Projects.SignalForge_Sync_Worker>("sync-worker")
     .WithReference(database)
-    .WithEnvironment("SignalForge__MigrateOnStartup", "true");
+    .WithEnvironment("SignalForge__MigrateOnStartup", "false");
 
 builder.AddProject<Projects.SignalForge_Portal_Api>("portal")
     .WithReference(database)

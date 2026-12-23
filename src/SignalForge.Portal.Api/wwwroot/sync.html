@@ -28,9 +28,11 @@
         <label>To
           <input id="to-date" name="to" type="date" required>
         </label>
+        <button type="button" id="preview-button">Preview</button>
         <button type="submit" id="submit-button">Queue job</button>
       </form>
       <p id="source-description" class="hint"></p>
+      <div id="preview" role="status" aria-live="polite"></div>
       <p id="form-message" role="status" aria-live="polite"></p>
     </section>
     <section aria-labelledby="jobs-heading">

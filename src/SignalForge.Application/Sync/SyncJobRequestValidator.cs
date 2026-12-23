@@ -15,9 +15,12 @@ public static class SyncJobRequestValidator
             errors[nameof(request.Source)] = ["The source is not supported."];
         }
 
-        if (request.FromDate < EarliestDate)
+        var earliestDate = request.Source == SyncSources.FinraDailyShortSaleVolume
+            ? SyncSources.FinraDailyShortSaleVolumeEarliestDate
+            : EarliestDate;
+        if (request.FromDate < earliestDate)
         {
-            errors[nameof(request.FromDate)] = [$"The start date cannot be before {EarliestDate:yyyy-MM-dd}."];
+            errors[nameof(request.FromDate)] = [$"The start date cannot be before {earliestDate:yyyy-MM-dd} for this source."];
         }
 
         if (request.ToDate > today)

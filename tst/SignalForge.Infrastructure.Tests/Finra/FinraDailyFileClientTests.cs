@@ -14,19 +14,22 @@ public sealed class FinraDailyFileClientTests
     [Theory]
     [InlineData(HttpStatusCode.Forbidden)]
     [InlineData(HttpStatusCode.NotFound)]
-    public async Task DownloadAsync_UnpublishedFile_ReturnsNull(HttpStatusCode statusCode)
+    public async Task DownloadAsync_AmbiguousResponse_ReportsDateAndStatus(HttpStatusCode statusCode)
     {
-        var client = CreateClient(_ => new HttpResponseMessage(statusCode));
+        var client = CreateFileClient(_ => new HttpResponseMessage(statusCode));
 
-        var file = await client.DownloadAsync(Day, CancellationToken.None);
+        var act = () => client.DownloadAsync(Day, CancellationToken.None);
 
-        file.Should().BeNull();
+        var error = await act.Should().ThrowAsync<HttpRequestException>();
+        error.Which.StatusCode.Should().Be(statusCode);
+        error.Which.Message.Should().Contain("2026-12-18").And.Contain($"HTTP {(int)statusCode}")
+            .And.Contain("cannot be classified as a holiday");
     }
 
     [Fact]
     public async Task DownloadAsync_ServerError_Throws()
     {
-        var client = CreateClient(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
+        var client = CreateFileClient(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
         var act = () => client.DownloadAsync(Day, CancellationToken.None);
 
@@ -38,7 +41,7 @@ public sealed class FinraDailyFileClientTests
     {
         const string content = "Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market\n0\n";
         Uri? requested = null;
-        var client = CreateClient(request =>
+        var client = CreateFileClient(request =>
         {
             requested = request.RequestUri;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(content) };
@@ -47,7 +50,7 @@ public sealed class FinraDailyFileClientTests
         var file = await client.DownloadAsync(Day, CancellationToken.None);
 
         file.Should().NotBeNull();
-        file!.Content.Should().Be(content);
+        file.Content.Should().Be(content);
         file.ContentLength.Should().Be(Encoding.UTF8.GetByteCount(content));
         file.ContentHash.Should().Equal(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
         requested!.ToString().Should().Be("https://cdn.finra.org/equity/regsho/daily/CNMSshvol20261218.txt");
@@ -62,7 +65,7 @@ public sealed class FinraDailyFileClientTests
         days.Should().Equal(new DateOnly(2026, 12, 18), new DateOnly(2026, 12, 21), new DateOnly(2026, 12, 22));
     }
 
-    private static FinraDailyFileClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
+    private static FinraDailyFileClient CreateFileClient(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
         new(new StubHttpClientFactory(respond));
 
     private sealed class StubHttpClientFactory(Func<HttpRequestMessage, HttpResponseMessage> Respond) : IHttpClientFactory
