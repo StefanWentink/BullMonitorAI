@@ -1,17 +1,22 @@
 # Signal Forge — parallel rebuild plan
 
-**Status:** Proposed architecture and execution plan; no SignalForge projects or migrations have been created.  
-**Product name:** Signal Forge. Project and namespace prefix: `SignalForge`.  
-**Backlog:** [SignalForge epics and acceptance criteria](../../BACKLOG.md#signalforge-rebuild).  
+**Status:** Architecture and execution plan in progress. A separate SignalForge solution contains application, infrastructure, portal API/static research prototype, Aspire AppHost and infrastructure tests. The portal and HTTPS AppHost were smoke-tested. A FINRA parser, downloader and durable import, a SQL Server model with migration, a sync worker and a portal sync page (`/sync.html`: queue, progress, cancel) exist. They were verified with 29 offline tests and a real run via a local SQL Server `SignalForge` database (a separate database; BullMonitor was not touched): a 59-day FINRA import, cancellation, duplicate rejection, an all-403 failure guard and worker-restart recovery. Progress is durable job state polled every 2 seconds. FINRA completion is provisional: the current client can classify denied 403/404 dates as missing files, and does not check imported dates for corrections; see the [source catalogue](SIGNALFORGE-DATA-SOURCE-CATALOG.md#critical-finra-quality-caveat). Only FINRA is a source so far; no calculation host exists. The AppHost runs the worker (which applies migrations on startup in development) and the portal. The AppHost still uses SDK 13.6.5 despite the installed CLI upgrade; warning ASPIRE010 remains and CLI-bundle-dependent features are unavailable.
+
+**Product name:** Signal Forge. Project and namespace prefix: `SignalForge`.
+
+**Backlog:** [SignalForge epics and acceptance criteria](../../BACKLOG.md#signalforge-rebuild).
+
 **Legacy reference:** [BullMonitor roadmap](../../ROADMAP.md), [data-source incident and probes](../TipRanks-Analysis.md#incident-and-recovery-22-december-2026).
+
+**SF-00 progress:** [Initial source-code inventory](SIGNALFORGE-LEGACY-INVENTORY.md); actual database and backup/restore remain unverified.
 
 ## 1. Purpose and decisions
 
 Build a trustworthy, explainable investment-research application around data we can actually obtain, understand, retain and validate. Preserve the existing data and Aspire-based conventions while redesigning syncing, calculation, API and portal. Support learning both AI-assisted development and, where useful and permitted, AI features in the application.
 
-**Agreed:** work in parallel in the existing repository; use new `SignalForge.*` projects for new infrastructure and services; copy, adapt and test any reused implementation in those projects instead of referencing BullMonitor implementation projects. Preserve the existing application and its data throughout the transition. Aspire remains the orchestration approach, with distinct syncing, calculation and portal responsibilities.
+**Agreed:** work in parallel in the existing repository; use new `SignalForge.*` projects for new infrastructure and services; copy, adapt and test any reused implementation in those projects instead of referencing BullMonitor implementation projects. Preserve the existing application and its data throughout the transition. Aspire remains the orchestration approach, with distinct syncing, calculation and portal responsibilities. For development, use the existing SQL Server instance with a separate SignalForge database, not the BullMonitor database.
 
-**Not yet decided:** primary investment horizon and audience, stock universe, acceptable budget, deployment model, first source, and precise database/storage topology. Do not treat 2–12 weeks, free-only access, a particular provider or a deployment target as approved requirements. Make these decisions before the affected implementation is committed.
+**Not yet decided:** primary investment horizon and audience, stock universe, acceptable budget, deployment model, first production source, exact database name, access credentials, backup/recovery arrangement and data-retention policy. Do not treat 2–12 weeks, free-only access, a particular provider or a deployment target as approved requirements. Make these decisions before the affected implementation is committed.
 
 **Why a parallel rebuild?** The current application contains valuable data and research, but the TipRanks outage exposed reliance on a fragile source and assumptions about freshness. Replacing a provider inside the existing scoring engine would retain those assumptions. A new track allows each part to be verified without destabilizing the current system.
 
@@ -39,15 +44,26 @@ Copy selectively, with attribution to the original location and review of correc
 
 1. Inventory source tables, schemas, keys, row counts, date ranges, portfolios, identity mappings, provider history, and existing job writers. Do not treat a table name or an import timestamp as proof of data meaning or historical availability.
 2. Verify backup **and restore** on an isolated copy before any migration experiment. Never run experimental migrations or cleanups against the only copy of user data.
-3. Begin with a least-privilege, read-only legacy adapter and an isolated development database. New writes belong in an independently owned database or schema, selected after inventory and access-control review. Separate migration ownership and database credentials; do not allow two applications to write the same logical records without an explicitly approved transition design.
+3. Begin with a least-privilege, read-only legacy adapter and an isolated development database. New writes belong in a separate SignalForge database on the existing SQL Server instance, with independent migration ownership and credentials. Confirm the target database and access controls before connecting; do not allow both applications to write the same logical records.
 4. Catalogue provenance, event/effective date, filing/publication and actual source-availability date where known, ingestion time, revisions and license restrictions. Unknown availability remains unknown; do not fabricate historical timestamps.
 5. Reconcile imports by identity, counts and representative values; preserve corporate-action semantics and original records. Design resumable migration, verification, rollback, backup and recovery before any cutover. No automatic deletion or production cutover.
+
+The initial EF model separates sync jobs, FINRA file retrievals and per-file volumes, retaining trade date, retrieval time and nullable source-publication time. Separate file records can represent later corrections; they do not themselves guarantee deduplication, correction detection, transactional imports, leases or restart recovery. SQL `rowversion` supports optimistic concurrency but is not a job claim mechanism. For example, two retrieved versions can have different volumes without silently overwriting the earlier record. The design-time factory intentionally targets an unusable placeholder server and is for offline migration generation only; no runtime connection, migration application or database creation is configured. Require an explicit, independently verified target and least-privilege credentials before enabling any database operation. The local EF CLI 10.0.5 warned that it is older than EF runtime 10.0.14; align tooling before relying on migrations operationally.
 
 Historical records may still be useful even when exact point-in-time availability is unknown, but must be excluded from strict historical claims or reported separately with that limitation. Confirm retention and AI-use rights for each source, including historical TipRanks data.
 
 ## 4. Source discovery
 
-Compare independent information categories rather than maximizing field count. For each dataset record provider and endpoint, live probe outcome, allowed uses, cost, rate limit, market/universe coverage, historical depth, update/publication lag, revisions, identifier mapping, supported export, maintenance risk and data-quality tests. Mark claims as verified, unverified or blocked; do not bypass access restrictions.
+Compare independent information categories rather than maximizing field count. For each dataset record provider and endpoint, live probe outcome, allowed uses, cost, rate limit, market/universe coverage, historical depth, update/publication lag, revisions, identifier mapping, supported export, maintenance risk and data-quality tests. Mark claims as verified, unverified or blocked; do not bypass access restrictions. See the [prioritized source catalogue](SIGNALFORGE-DATA-SOURCE-CATALOG.md) for current evidence and probe order.
+
+### Multi-source ingestion architecture
+
+FINRA is only the first vertical slice used to prove the pipeline; it is not the data strategy. The current priority is broad, deep history, with value judged later by analysis. Sources are independent adapters:
+
+- **Shared layer:** sync jobs, a `DataSources` registry (a source can be marked retired without touching others, as with TipRanks) and `Retrievals` (origin, retrieved-at, published-at if known, SHA-256 content hash, length, record count, job). Never invent a publication time.
+- **Per-source layer:** each adapter owns its parser, normalized tables and tests; tables are not forced into one generic shape. Source files such as FINRA reference a retrieval for provenance.
+- **Raw first:** keep raw content (storage location and retention still to be decided) so parsers can be re-run. Corrections and revisions are new rows; event, publication and ingestion dates stay separate.
+- **Legacy adapter:** BullMonitor data is imported read-only as another source, labelled as legacy with unreliable dates; it may be the only copy of the TipRanks history.
 
 | Category | Candidates, not yet approved | Particular concern |
 |---|---|---|
@@ -76,6 +92,14 @@ Represent missing information as missing, not negative or neutral by default; ex
 - **Calculation:** repeatable jobs isolated from live source requests, explicit dataset/model versions, explainable features and backtest results. No shared mutable calculation state assumed.
 - **Portal API:** versioned, use-case-oriented contracts; server-owned calculations; provenance, coverage and error states exposed consistently. Secure administrative operations before exposure.
 - **Portal:** start with data health, sync results, research/baseline comparisons and a stock view linking results to inputs. Defer feature parity until it supports a validated use case. Preserve accessible, usable status and error reporting.
+
+### Sync control and progress direction
+
+Start with a single portal-facing API for both reads and sync controls, and a distinct background sync worker. Separate API areas and permissions; do not perform imports inside HTTP requests or create a separate deployable sync API without a demonstrated security, scaling or deployment need. The API and worker coordinate through application-owned ports and a durable job store, not direct worker-to-browser calls. Storage, scheduler and transport remain unselected; no job routes or worker exist yet.
+
+The planned contract supports job submission, status retrieval, cancellation requests and progress events, with stable IDs, queued/running/completed/partial/failed/cancelled states, stages, counts, timestamps and explicit errors. A total or percentage is optional when unknowable. Progress streaming is a convenience over durable status: reconnecting clients must be able to recover state, and terminal results and cancellation outcomes must not be inferred from a disconnected stream. Include authentication and authorization for administrative controls before exposure; define duplicate submissions, concurrent execution, recovery and idempotent writes before implementation.
+
+**Rationale and example:** keeping one API avoids a second deployment and duplicate frontend integration while the worker keeps long imports out of request lifetimes. If a browser closes during an import, durable job status must still show its actual result when the user returns; an in-memory-only progress feed cannot meet that requirement. A future separate API can reuse the application contracts when isolation is justified.
 
 ## 7. Phases and gates
 

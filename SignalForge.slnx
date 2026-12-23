@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SignalForge.Application/SignalForge.Application.csproj" />
+    <Project Path="src/SignalForge.Portal.Api/SignalForge.Portal.Api.csproj" />
+    <Project Path="src/SignalForge.AppHost/SignalForge.AppHost.csproj" />
+    <Project Path="src/SignalForge.Sync.Worker/SignalForge.Sync.Worker.csproj" />
+  </Folder>
+  <Project Path="src/SignalForge.Infrastructure/SignalForge.Infrastructure.csproj" />
+  <Project Path="tst/SignalForge.Infrastructure.Tests/SignalForge.Infrastructure.Tests.csproj" />
+</Solution>

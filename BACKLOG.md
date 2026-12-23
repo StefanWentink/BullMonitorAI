@@ -8,9 +8,9 @@ Signal Forge is a parallel rebuild; see the [plan and architectural boundaries](
 
 | ID | Epic | Type | Status | Dependencies |
 |---|---|---|---|---|
-| **SF-00** | Data safety, inventory and product decisions | ARC | New | — |
-| **SF-01** | Dataset discovery and authorized probes | VAL | New | SF-00 inventory |
-| **SF-02** | Isolated Aspire data-laboratory slice | ARC | New | SF-00 safety; SF-01 source selection |
+| **SF-00** | Data safety, inventory and product decisions | ARC | In Progress | — |
+| **SF-01** | Dataset discovery and authorized probes | VAL | In Progress | SF-00 inventory |
+| **SF-02** | Isolated Aspire data-laboratory slice | ARC | In Progress | SF-00 safety; SF-01 source selection |
 | **SF-03** | Point-in-time research foundation | VAL | New | SF-02 |
 | **SF-04** | Baselines and scoring experiments | SCR/VAL | New | SF-03; investment objective |
 | **SF-05** | Portal, portfolio and responsible AI | FUN/UX | New | SF-02; scoring-dependent features require SF-04 |
@@ -20,26 +20,38 @@ Signal Forge is a parallel rebuild; see the [plan and architectural boundaries](
 
 **Goal:** Protect accumulated data and make ownership explicit before new writers exist.
 
-- [ ] Inventory databases, important tables, identities, portfolios, source provenance, current writers and historical availability limitations.
+- [ ] Inventory databases, important tables, identities, portfolios, source provenance, current writers and historical availability limitations. The [initial code-based inventory](docs/architecture/SIGNALFORGE-LEGACY-INVENTORY.md) identifies candidate mappings and writers; actual database, contents and full writer inventory remain unverified.
 - [ ] Demonstrate backup and restore on an isolated copy; define least-privilege legacy reads and independent SignalForge write/migration ownership.
-- [ ] Record decisions on investment objective and horizon, audience, universe, data budget, deployment and storage topology before the relevant dependent work.
-- [ ] Document known stale-data and potential historical look-ahead risks without treating their unmeasured impact as established.
+- [ ] Record decisions on investment objective and horizon, audience, universe, data budget and deployment. The user selected the existing SQL Server instance with a separate SignalForge database; exact name, credentials and recovery policy remain open.
+- [x] Document known stale-data and potential historical look-ahead risks without treating their unmeasured impact as established.
 
 ### SF-01 — Dataset discovery and authorized probes
 
 **Goal:** Select useful, diverse data based on evidence, not assumed free access.
 
-- [ ] Compare candidate prices, fundamentals, insider, institutional, short, macro, analyst and event datasets against history, point-in-time availability, coverage, cost, terms, storage and AI rights.
-- [ ] Run small authorized probes, record successes, errors and blocked access, and select the first dataset with the user.
-- [ ] Identify which historical legacy data can be used, with known limitations and retention rights.
+- [ ] Compare candidate prices, fundamentals, insider, institutional, short, macro, analyst and event datasets against history, point-in-time availability, coverage, cost, terms, storage and AI rights. The [prioritized source catalogue](docs/architecture/SIGNALFORGE-DATA-SOURCE-CATALOG.md) and [initial price/fundamentals findings](docs/architecture/SIGNALFORGE-PRICE-FUNDAMENTAL-PROBES.md) document research; account access and terms remain open.
+- [ ] Run authorized SignalForge price probes against a selected account, including historical depth, adjustments, gaps and date mapping; verify account entitlement and terms. Evaluate a deep, licensed, delisting-aware historical-price option.
+- [ ] Run authorized SignalForge fundamentals probes, retaining filing identity and demonstrable availability; SEC access from the investigation web environment returned 403.
+- [ ] Probe issuer/security identifiers and corporate actions on active, renamed, delisted and multiple-share-class examples; determine date-valid mapping and total-return limitations.
+- [ ] Probe FRED/ALFRED vintages, FINRA daily short-sale files and SEC insider samples; separately establish historical listed short-interest and 13F coverage and publication lags. SignalForge has performed a FINRA test import; historical completeness and corrections remain unverified.
+- [ ] Complete provider selection and terms review, including retention, redistribution and AI rights; public Alpha Vantage demo responses are samples, not account entitlement or historical coverage verification.
+- [ ] Identify which historical legacy data can be used, with known limitations and retention rights. The updated catalogue inventories current provider projects and candidate data; table contents and historical coverage remain unverified without an approved read-only inspection.
+- [ ] Correct SignalForge FINRA handling of ambiguous 403/404 responses: individual missing or denied dates must be visible and must not silently produce a complete result; verify against a trusted calendar and access checks. The current all-403 guard does not protect short or mixed ranges.
 
 ### SF-02 — Isolated Aspire data-laboratory slice
 
 **Goal:** Prove the architecture end to end without changing legacy data.
 
-- [ ] Create only the necessary new `SignalForge.*` projects and Aspire hosts for sync, calculation and portal, with inward dependency boundaries and architecture tests.
+A separate solution contains the application, infrastructure, portal API/static research prototype, Aspire AppHost and infrastructure tests. The user confirmed the portal starts in Visual Studio. An initial SQL Server EF model and generated migration exist for jobs, a shared source registry (`DataSources`), shared retrieval provenance (`Retrievals`: origin, retrieved/published time, content hash, length, record count, job) and FINRA files that reference a retrieval; offline SQL generation and 29 infrastructure tests pass. A local SQL Server `SignalForge` database (separate from BullMonitor) was created and migrated by the development worker. The worker downloads and imports FINRA files durably, and the portal sync page (`/sync.html`) queues jobs and shows durable progress; a 59-day import, cancellation, duplicate rejection, an all-403 failure guard and restart recovery were verified. No calculation host exists, FINRA is the only source, and corrections/versioning and authorization are not done. The installed Aspire CLI is 17.0.2 while the AppHost SDK remains 13.6.5; ASPIRE010 is non-blocking for observed startup but CLI-bundle-dependent features remain unavailable. The SQL provider dependency audit reports no vulnerable SignalForge packages after pinning a patched transitive dependency.
+
+- [ ] Multi-source scope: collect broadly with long history first and let analysis decide value. Each source is an independent adapter (own parser, tables, tests) on the shared job/retrieval layer; store raw content so parsers can be re-run; keep corrections as new rows; read the legacy BullMonitor data read-only as a labelled, unreliable-date source. Planned adapter order: legacy import (needs a read-only connection decision), Massive prices, SEC fundamentals, FRED, identity/corporate actions, then insiders, 13F and true short interest.
+- [ ] Decide raw-content storage (database vs file/blob store), size and retention. The existing FINRA downloader does not retain raw files.
+- [ ] Create only the necessary new `SignalForge.*` projects and Aspire hosts for sync, calculation and portal, with inward dependency boundaries and architecture tests; investigate the remaining Aspire configuration warning.
+- [ ] Review the existing local `SignalForge` database target, credentials, permissions, backup/restore, job recovery and source retention before further use; never point SignalForge writers at BullMonitor.
+- [ ] Align the EF command-line tools with the 10.0.14 runtime and review the already-applied initial migration; test further migrations only against an explicitly isolated database after safety gates.
+- [~] Implement FINRA acquisition, correction/version handling and isolated durable import with provenance, idempotency, cancellation and explicit failure/recovery. Done: download, import, idempotent skip, cancellation, failure guard. Open: corrections/revisions (a changed file for an already imported date is currently skipped), raw content retention.
+- [~] Design and implement durable provider-neutral job status and progress through the portal API and separate worker. Done: submit/list/get/cancel API, restart recovery, basic polling sync page. Open: authorization, push updates (SSE/SignalR), multiple worker instances (single worker assumed), more sources.
 - [ ] Read a representative legacy sample using read-only credentials; write new data only to an independently owned isolated development store.
-- [ ] Import the selected authorized dataset with provenance, idempotency, observable progress, cancellation and explicit failure/recovery behavior.
 - [ ] Display source health, coverage and gaps in a minimal portal and execute a reproducible initial baseline where data permits.
 - [ ] Copy any reused implementation into SignalForge, documenting origin, dependency and licensing review; test the copied behavior independently.
 

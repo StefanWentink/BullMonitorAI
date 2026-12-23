@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signal Forge | Data sync</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/sync.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <p class="eyebrow"><a href="/" class="nav-link">Research</a> / Data sync</p>
+      <h1>Data sync</h1>
+      <p>Queue a data import and follow its durable progress. A separate worker executes the jobs.</p>
+    </div>
+  </header>
+  <main class="container">
+    <section aria-labelledby="new-job-heading">
+      <h2 id="new-job-heading">New sync job</h2>
+      <form id="job-form" class="job-form">
+        <label>Source
+          <select id="source" name="source" required></select>
+        </label>
+        <label>From
+          <input id="from-date" name="from" type="date" required>
+        </label>
+        <label>To
+          <input id="to-date" name="to" type="date" required>
+        </label>
+        <button type="submit" id="submit-button">Queue job</button>
+      </form>
+      <p id="source-description" class="hint"></p>
+      <p id="form-message" role="status" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="jobs-heading">
+      <h2 id="jobs-heading">Jobs</h2>
+      <p id="status" role="status" aria-live="polite">Loading jobs...</p>
+      <div id="jobs" class="jobs"></div>
+    </section>
+  </main>
+  <footer class="container">Progress is read from durable job state and refreshes every 2 seconds.</footer>
+</body>
+</html>
