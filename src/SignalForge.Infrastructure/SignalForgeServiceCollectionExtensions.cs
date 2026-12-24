@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SignalForge.Application.Reference;
 using SignalForge.Application.Sync;
 using SignalForge.Infrastructure.Finra;
 using SignalForge.Infrastructure.Persistence;
@@ -20,6 +21,16 @@ public static class SignalForgeServiceCollectionExtensions
         services.AddSingleton<SyncJobService>();
         services.AddSingleton<ISyncJobCommands>(provider => provider.GetRequiredService<SyncJobService>());
         services.AddSingleton<ISyncJobQueries>(provider => provider.GetRequiredService<SyncJobService>());
+        services.AddSingleton<ISnapshotCheckPlanner, SnapshotCheckPlanner>();
+        services.AddSingleton<SnapshotCheckPlanBuilder>();
+        services.AddSingleton<ISnapshotCheckStateReader, SnapshotCheckStateReader>();
+        services.AddSingleton<SnapshotCheckPlanService>();
+        services.AddSingleton<SnapshotCheckPlanRequestService>();
+        services.AddSingleton<ISnapshotCheckClaimStore, SnapshotCheckClaimStore>();
+        services.AddSingleton<SnapshotCheckClaimService>();
+        services.AddSingleton<ISnapshotCheckOutcomeStore, SnapshotCheckOutcomeStore>();
+        services.AddSingleton<SnapshotCheckOutcomeService>();
+        services.AddSingleton<IReferenceCatalogQueries, ReferenceCatalogQueries>();
         services.AddSingleton<IFinraImportedDateReader, FinraImportedDateReader>();
         services.AddSingleton<ISyncPreviewService, SyncPreviewService>();
         return services;

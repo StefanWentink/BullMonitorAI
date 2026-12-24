@@ -77,6 +77,27 @@ public sealed class SnapshotCheckPlannerTests
         result.Should().Be(new SnapshotCheckDecision(Company, SnapshotCheckAction.Fetch, SnapshotCheckReason.RetryDue, CheckedAt));
     }
 
+    [Fact]
+    public void Decide_ActiveClaim_WaitsUntilLeaseExpires()
+    {
+        var leaseExpiresAt = CheckedAt.AddMinutes(2);
+        var state = new SnapshotCheckState(Company, SnapshotCheckStatus.Pending, null, null, null, leaseExpiresAt);
+
+        var result = _planner.Decide(Company, state, CheckedAt);
+
+        result.Should().Be(new SnapshotCheckDecision(Company, SnapshotCheckAction.Wait, SnapshotCheckReason.Pending, leaseExpiresAt));
+    }
+
+    [Fact]
+    public void Decide_ExpiredFirstAttemptClaim_BecomesEligibleAgain()
+    {
+        var state = new SnapshotCheckState(Company, SnapshotCheckStatus.Pending, null, null, null, CheckedAt);
+
+        var result = _planner.Decide(Company, state, CheckedAt);
+
+        result.Should().Be(new SnapshotCheckDecision(Company, SnapshotCheckAction.Fetch, SnapshotCheckReason.NeverChecked, null));
+    }
+
     [Theory]
     [InlineData(SnapshotCheckStatus.Pending, SnapshotCheckAction.Wait, SnapshotCheckReason.Pending)]
     [InlineData(SnapshotCheckStatus.Unavailable, SnapshotCheckAction.Blocked, SnapshotCheckReason.Unavailable)]

@@ -22,6 +22,66 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ClassificationNodeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SchemeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SchemeId", "Code")
+                        .IsUnique();
+
+                    b.HasIndex("SchemeId", "ParentId");
+
+                    b.ToTable("ClassificationNodes", (string)null);
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ClassificationSchemeRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceKey", "Name", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ClassificationSchemes", (string)null);
+                });
+
             modelBuilder.Entity("SignalForge.Infrastructure.Persistence.DataSourceRecord", b =>
                 {
                     b.Property<string>("Key")
@@ -117,6 +177,125 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
                     b.ToTable("FinraVolumes", (string)null);
                 });
 
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.IssuerClassificationEvidenceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClassificationNodeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveThrough")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("IssuerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassificationNodeId");
+
+                    b.HasIndex("SourceKey");
+
+                    b.HasIndex("IssuerId", "EffectiveFrom", "EffectiveThrough");
+
+                    b.ToTable("IssuerClassificationEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_IssuerClassificationEvidence_Dates", "[EffectiveFrom] IS NULL OR [EffectiveThrough] IS NULL OR [EffectiveFrom] <= [EffectiveThrough]");
+                        });
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.IssuerRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Issuers", (string)null);
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ReferenceIdentifierEvidenceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveThrough")
+                        .HasColumnType("date");
+
+                    b.Property<string>("IdentifierType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid?>("IssuerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("SecurityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssuerId");
+
+                    b.HasIndex("SecurityId");
+
+                    b.HasIndex("SourceKey");
+
+                    b.HasIndex("IdentifierType", "Value", "EffectiveFrom", "EffectiveThrough");
+
+                    b.ToTable("ReferenceIdentifierEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReferenceIdentifierEvidence_Dates", "[EffectiveFrom] IS NULL OR [EffectiveThrough] IS NULL OR [EffectiveFrom] <= [EffectiveThrough]");
+
+                            t.HasCheckConstraint("CK_ReferenceIdentifierEvidence_Target", "([IssuerId] IS NULL AND [SecurityId] IS NOT NULL) OR ([IssuerId] IS NOT NULL AND [SecurityId] IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("SignalForge.Infrastructure.Persistence.RetrievalRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -160,6 +339,196 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceKey", "Origin", "RetrievedAt");
 
                     b.ToTable("Retrievals", (string)null);
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SecurityIssuerEvidenceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveThrough")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("IssuerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("SecurityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssuerId");
+
+                    b.HasIndex("SourceKey");
+
+                    b.HasIndex("SecurityId", "EffectiveFrom", "EffectiveThrough");
+
+                    b.ToTable("SecurityIssuerEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SecurityIssuerEvidence_Dates", "[EffectiveFrom] IS NULL OR [EffectiveThrough] IS NULL OR [EffectiveFrom] <= [EffectiveThrough]");
+                        });
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SecurityListingEvidenceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveThrough")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Exchange")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("SecurityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Ticker")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SecurityId");
+
+                    b.HasIndex("SourceKey");
+
+                    b.HasIndex("Exchange", "Ticker", "EffectiveFrom", "EffectiveThrough");
+
+                    b.ToTable("SecurityListingEvidence", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SecurityListingEvidence_Dates", "[EffectiveFrom] IS NULL OR [EffectiveThrough] IS NULL OR [EffectiveFrom] <= [EffectiveThrough]");
+                        });
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SecurityRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SecurityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Securities", (string)null);
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SnapshotCoverageRecord", b =>
+                {
+                    b.Property<byte[]>("ScopeKeyHash")
+                        .HasColumnType("binary(32)");
+
+                    b.Property<DateTimeOffset?>("ClaimExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ClaimToken")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Dataset")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Entity")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long?>("ExpectedItemCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("LastAttemptAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("LastJobId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LastSuccessfulCheckAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("NextDueAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("RetryNotBefore")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<long?>("ValidatedItemCount")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("ScopeKeyHash");
+
+                    b.HasIndex("ClaimExpiresAt");
+
+                    b.HasIndex("LastJobId");
+
+                    b.HasIndex("Source", "Dataset", "Entity");
+
+                    b.ToTable("SnapshotCoverage", (string)null);
                 });
 
             modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SyncJobRecord", b =>
@@ -233,6 +602,36 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
                     b.ToTable("SyncJobs", (string)null);
                 });
 
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ClassificationNodeRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.ClassificationSchemeRecord", "Scheme")
+                        .WithMany()
+                        .HasForeignKey("SchemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.ClassificationNodeRecord", "Parent")
+                        .WithMany()
+                        .HasForeignKey("SchemeId", "ParentId")
+                        .HasPrincipalKey("SchemeId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("Scheme");
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ClassificationSchemeRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.DataSourceRecord", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Source");
+                });
+
             modelBuilder.Entity("SignalForge.Infrastructure.Persistence.FinraFileRecord", b =>
                 {
                     b.HasOne("SignalForge.Infrastructure.Persistence.RetrievalRecord", "Retrieval")
@@ -255,6 +654,58 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
                     b.Navigation("File");
                 });
 
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.IssuerClassificationEvidenceRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.ClassificationNodeRecord", "ClassificationNode")
+                        .WithMany()
+                        .HasForeignKey("ClassificationNodeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.IssuerRecord", "Issuer")
+                        .WithMany()
+                        .HasForeignKey("IssuerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.DataSourceRecord", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClassificationNode");
+
+                    b.Navigation("Issuer");
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.ReferenceIdentifierEvidenceRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.IssuerRecord", "Issuer")
+                        .WithMany()
+                        .HasForeignKey("IssuerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.SecurityRecord", "Security")
+                        .WithMany()
+                        .HasForeignKey("SecurityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.DataSourceRecord", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Issuer");
+
+                    b.Navigation("Security");
+
+                    b.Navigation("Source");
+                });
+
             modelBuilder.Entity("SignalForge.Infrastructure.Persistence.RetrievalRecord", b =>
                 {
                     b.HasOne("SignalForge.Infrastructure.Persistence.SyncJobRecord", "Job")
@@ -270,6 +721,52 @@ namespace SignalForge.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Job");
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SecurityIssuerEvidenceRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.IssuerRecord", "Issuer")
+                        .WithMany()
+                        .HasForeignKey("IssuerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.SecurityRecord", "Security")
+                        .WithMany()
+                        .HasForeignKey("SecurityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.DataSourceRecord", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Issuer");
+
+                    b.Navigation("Security");
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("SignalForge.Infrastructure.Persistence.SecurityListingEvidenceRecord", b =>
+                {
+                    b.HasOne("SignalForge.Infrastructure.Persistence.SecurityRecord", "Security")
+                        .WithMany()
+                        .HasForeignKey("SecurityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignalForge.Infrastructure.Persistence.DataSourceRecord", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Security");
 
                     b.Navigation("Source");
                 });

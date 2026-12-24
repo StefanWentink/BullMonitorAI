@@ -8,7 +8,8 @@ internal static class SyncEndpoints
 {
     internal static void MapSyncEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/sync");
+        var group = app.MapGroup("/api/sync")
+            .WithTags("Sync");
         group.MapGet("/sources", () => TypedResults.Ok(SyncSources.All))
             .WithName("GetSyncSources")
             .WithSummary("Lists the data sources that can be synchronized.");
@@ -21,6 +22,12 @@ internal static class SyncEndpoints
         group.MapPost("/preview", PreviewJob)
             .WithName("PreviewSyncJob")
             .WithSummary("Previews stored and missing dates without contacting the source.");
+        group.MapPost("/snapshot-plan", BuildSnapshotPlan)
+            .WithName("BuildSnapshotCheckPlan")
+            .WithSummary("Builds a read-only freshness plan for exact requested snapshot scopes.")
+            .WithDescription("Reads local snapshot coverage only; this endpoint does not claim scopes or contact data providers.")
+            .Produces<SnapshotCheckPlan>()
+            .ProducesValidationProblem();
         group.MapPost("/jobs", SubmitJob)
             .WithName("SubmitSyncJob")
             .WithSummary("Queues a sync job; the separate worker executes it.");
@@ -50,6 +57,17 @@ internal static class SyncEndpoints
         return result.Preview is { } preview
             ? TypedResults.Ok(preview)
             : TypedResults.ValidationProblem(result.Errors.ToDictionary(pair => pair.Key, pair => pair.Value));
+    }
+
+    private static async Task<Results<Ok<SnapshotCheckPlan>, ValidationProblem>> BuildSnapshotPlan(
+        SnapshotCheckPlanRequest request,
+        SnapshotCheckPlanRequestService service,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.BuildAsync(request, cancellationToken);
+        return result.Plan is { } plan
+            ? TypedResults.Ok(plan)
+            : TypedResults.ValidationProblem(result.Errors);
     }
 
     private static async Task<Results<Accepted<SyncJobView>, ValidationProblem, Conflict<ProblemDetails>>> SubmitJob(

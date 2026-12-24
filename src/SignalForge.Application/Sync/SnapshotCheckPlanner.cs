@@ -20,6 +20,16 @@ public sealed class SnapshotCheckPlanner : ISnapshotCheckPlanner
         }
 
         ValidateState(scope, state, now);
+        if (state.ClaimExpiresAt > now)
+        {
+            return new(scope, SnapshotCheckAction.Wait, SnapshotCheckReason.Pending, state.ClaimExpiresAt);
+        }
+
+        if (state.Status == SnapshotCheckStatus.Pending && state.ClaimExpiresAt <= now && state.LastSuccessfulCheckAt is null)
+        {
+            return new(scope, SnapshotCheckAction.Fetch, SnapshotCheckReason.NeverChecked, null);
+        }
+
         return state.Status switch
         {
             SnapshotCheckStatus.ValidatedComplete or SnapshotCheckStatus.ValidatedEmpty => DecideFreshness(scope, state.NextDueAt!.Value, now),

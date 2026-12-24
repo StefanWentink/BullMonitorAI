@@ -6,6 +6,7 @@
   <title>Signal Forge | Data sync</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/sync.js" defer></script>
+  <script src="/snapshot-plan.js" defer></script>
 </head>
 <body>
   <header>
@@ -34,6 +35,26 @@
       <p id="source-description" class="hint"></p>
       <div id="preview" role="status" aria-live="polite"></div>
       <p id="form-message" role="status" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="snapshot-heading">
+      <h2 id="snapshot-heading">Snapshot coverage diagnostic</h2>
+      <p class="hint">Enter the exact, case-sensitive scope components. No snapshot sources are connected yet. An unknown or mistyped scope can appear as never checked; a result is not permission to fetch or proof that a source exists. This check only reads local coverage.</p>
+      <form id="snapshot-form" class="job-form">
+        <label>Source
+          <input id="snapshot-source" type="text" maxlength="100" required>
+        </label>
+        <label>Dataset
+          <input id="snapshot-dataset" type="text" maxlength="100" required>
+        </label>
+        <label>Entity
+          <input id="snapshot-entity" type="text" maxlength="200" required>
+        </label>
+        <label>Scope
+          <input id="snapshot-scope" type="text" maxlength="400" required>
+        </label>
+        <button id="snapshot-button" type="submit">Check local coverage</button>
+      </form>
+      <div id="snapshot-result" role="status" aria-live="polite"></div>
     </section>
     <section aria-labelledby="jobs-heading">
       <h2 id="jobs-heading">Jobs</h2>
