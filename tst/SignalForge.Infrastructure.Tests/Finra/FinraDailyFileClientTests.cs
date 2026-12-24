@@ -58,6 +58,33 @@ public sealed class FinraDailyFileClientTests
     }
 
     [Fact]
+    public async Task DownloadAsync_InvalidUtf8_RejectsRatherThanReplaceBytes()
+    {
+        byte[] bytes = [0x44, 0x61, 0x74, 0x65, 0xFF];
+        var client = CreateFileClient(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
+
+        var action = () => client.DownloadAsync(Day, CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FormatException>();
+        exception.Which.Message.Should().Contain("2026-12-18").And.Contain("not valid UTF-8");
+        exception.Which.InnerException.Should().BeOfType<DecoderFallbackException>();
+    }
+
+    [Fact]
+    public async Task DownloadAsync_ValidMultibyteUtf8_PreservesContentAndByteLength()
+    {
+        const string content = "symbol \u00e9";
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var client = CreateFileClient(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
+
+        var file = await client.DownloadAsync(Day, CancellationToken.None);
+
+        file.Content.Should().Be(content);
+        file.ContentLength.Should().Be(bytes.Length);
+        file.ContentHash.Should().Equal(SHA256.HashData(bytes));
+    }
+
+    [Fact]
     public void WeekdayRange_SkipsWeekends()
     {
         var days = WeekdayRange.Enumerate(new DateOnly(2026, 12, 18), new DateOnly(2026, 12, 22));

@@ -59,16 +59,19 @@ internal sealed class FinraSyncJob(
 
     private async Task<DateTimeOffset?> ProcessDayAsync(SyncJobRecord job, DateOnly day, Counts counts, CancellationToken cancellationToken)
     {
-        if (await Store.IsAlreadyImportedAsync(day, cancellationToken))
+        var alreadyImported = await Store.IsAlreadyImportedAsync(day, cancellationToken);
+        var decision = FinraDateEligibility.Decide(day, alreadyImported, TimeProvider.GetUtcNow());
+        switch (decision.Action)
         {
-            counts.AlreadyImported++;
-            return null;
-        }
-
-        var earliestAttempt = FinraPublicationSchedule.GetEarliestAttempt(day);
-        if (TimeProvider.GetUtcNow() < earliestAttempt)
-        {
-            return earliestAttempt;
+            case FinraDateAction.AlreadyImported:
+                counts.AlreadyImported++;
+                return null;
+            case FinraDateAction.Wait:
+                return decision.EarliestAttempt!.Value;
+            case FinraDateAction.Fetch:
+                break;
+            default:
+                throw new InvalidOperationException("Unknown FINRA date eligibility decision.");
         }
 
         var file = await Client.DownloadAsync(day, cancellationToken);

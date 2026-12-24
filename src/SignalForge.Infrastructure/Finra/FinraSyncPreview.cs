@@ -13,20 +13,20 @@ internal static class FinraSyncPreview
 
         foreach (var date in WeekdayRange.Enumerate(fromDate, toDate))
         {
-            if (imported.Contains(date))
+            var decision = FinraDateEligibility.Decide(date, imported.Contains(date), now);
+            switch (decision.Action)
             {
-                alreadyImported.Add(date);
-                continue;
-            }
-
-            var earliestAttempt = FinraPublicationSchedule.GetEarliestAttempt(date);
-            if (now < earliestAttempt)
-            {
-                deferredDates.Add(new DeferredSyncDate(date, earliestAttempt));
-            }
-            else
-            {
-                datesToAttempt.Add(date);
+                case FinraDateAction.AlreadyImported:
+                    alreadyImported.Add(date);
+                    break;
+                case FinraDateAction.Wait:
+                    deferredDates.Add(new DeferredSyncDate(date, decision.EarliestAttempt!.Value));
+                    break;
+                case FinraDateAction.Fetch:
+                    datesToAttempt.Add(date);
+                    break;
+                default:
+                    throw new InvalidOperationException("Unknown FINRA date eligibility decision.");
             }
         }
 

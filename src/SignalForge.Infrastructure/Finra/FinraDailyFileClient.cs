@@ -14,6 +14,7 @@ internal interface IFinraDailyFileClient
 internal sealed class FinraDailyFileClient(IHttpClientFactory HttpClientFactory) : IFinraDailyFileClient
 {
     internal const string HttpClientName = "finra";
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     internal static Uri BuildUri(DateOnly tradeDate) =>
         new($"https://cdn.finra.org/equity/regsho/daily/CNMSshvol{tradeDate:yyyyMMdd}.txt");
@@ -34,6 +35,16 @@ internal sealed class FinraDailyFileClient(IHttpClientFactory HttpClientFactory)
 
         response.EnsureSuccessStatusCode();
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-        return new FinraDownloadedFile(uri, Encoding.UTF8.GetString(bytes), SHA256.HashData(bytes), bytes.LongLength);
+        string content;
+        try
+        {
+            content = StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException exception)
+        {
+            throw new FormatException($"The FINRA file for {tradeDate:yyyy-MM-dd} is not valid UTF-8.", exception);
+        }
+
+        return new FinraDownloadedFile(uri, content, SHA256.HashData(bytes), bytes.LongLength);
     }
 }

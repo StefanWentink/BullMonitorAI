@@ -119,6 +119,38 @@ public sealed class FinraSyncJobTests
     }
 
     [Fact]
+    public async Task RunAsync_UnrepresentableVolume_DoesNotSaveOrMarkDateComplete()
+    {
+        var store = new FakeStore([]);
+        var client = new FakeClient { Content = "Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market\n20261221|MSFT|0.0000001|0|20|Q\n1\n" };
+        var progress = new FakeProgress();
+        var job = new FinraSyncJob(store, client, progress, AfterDates);
+
+        var action = () => job.RunAsync(CreateJob(Monday, Monday), CancellationToken.None);
+
+        await action.Should().ThrowAsync<FormatException>().WithMessage("*line 2*2026-12-21*");
+        client.Requests.Should().Equal(Monday);
+        store.SavedDates.Should().BeEmpty();
+        progress.Completed.Should().Equal(0);
+    }
+
+    [Fact]
+    public async Task RunAsync_ClientRejectsInvalidEncoding_DoesNotSaveOrMarkDateComplete()
+    {
+        var store = new FakeStore([]);
+        var client = new FakeClient { Failure = new FormatException("Invalid UTF-8") };
+        var progress = new FakeProgress();
+        var job = new FinraSyncJob(store, client, progress, AfterDates);
+
+        var action = () => job.RunAsync(CreateJob(Monday, Monday), CancellationToken.None);
+
+        await action.Should().ThrowAsync<FormatException>().WithMessage("Invalid UTF-8");
+        client.Requests.Should().Equal(Monday);
+        store.SavedDates.Should().BeEmpty();
+        progress.Completed.Should().Equal(0);
+    }
+
+    [Fact]
     public async Task RunAsync_EmptyFile_DoesNotMarkDateCompleteAndCanRetry()
     {
         var store = new FakeStore([]);
@@ -228,6 +260,42 @@ public sealed class FinraSyncJobTests
         progress.Completed.Should().Equal(0, 1);
     }
 
+    [Fact]
+    public async Task RunAsync_DateImportedAfterPreview_RechecksAndDoesNotDownload()
+    {
+        var now = AfterDates.GetUtcNow();
+        var preview = FinraSyncPreview.Build(Tuesday, Tuesday, [], now);
+        var store = new FakeStore([Tuesday]);
+        var client = new FakeClient();
+        var job = new FinraSyncJob(store, client, new FakeProgress(), AfterDates);
+
+        var outcome = await job.RunAsync(CreateJob(Tuesday, Tuesday), CancellationToken.None);
+
+        preview.DatesToAttempt.Should().Equal(Tuesday);
+        outcome.Status.Should().Be(SyncJobStatus.Completed);
+        outcome.Stage.Should().Contain("already present 1");
+        client.Requests.Should().BeEmpty();
+        store.SavedDates.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RunAsync_PreviewBeforeDueAndWorkerAtDue_AttemptsOnce()
+    {
+        var beforeDue = new DateTimeOffset(2026, 12, 23, 22, 59, 59, TimeSpan.Zero);
+        var preview = FinraSyncPreview.Build(Wednesday, Wednesday, [], beforeDue);
+        var store = new FakeStore([]);
+        var client = new FakeClient();
+        var clock = new FixedTimeProvider(beforeDue.AddSeconds(1));
+        var job = new FinraSyncJob(store, client, new FakeProgress(), clock);
+
+        var outcome = await job.RunAsync(CreateJob(Wednesday, Wednesday), CancellationToken.None);
+
+        preview.DeferredDates.Should().ContainSingle().Which.EarliestAttemptAt.Should().Be(clock.Now);
+        outcome.Status.Should().Be(SyncJobStatus.Completed);
+        client.Requests.Should().Equal(Wednesday);
+        store.SavedDates.Should().Equal(Wednesday);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset InitialTime) : TimeProvider
     {
         internal DateTimeOffset Now { get; set; } = InitialTime;
@@ -267,7 +335,7 @@ public sealed class FinraSyncJobTests
     private sealed class FakeClient : IFinraDailyFileClient
     {
         internal List<DateOnly> Requests { get; } = [];
-        internal HttpRequestException? Failure { get; init; }
+        internal Exception? Failure { get; init; }
         internal string? Content { get; set; }
 
         public Task<FinraDownloadedFile> DownloadAsync(DateOnly tradeDate, CancellationToken cancellationToken)

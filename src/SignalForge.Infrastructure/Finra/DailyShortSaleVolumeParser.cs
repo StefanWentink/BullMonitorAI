@@ -5,6 +5,8 @@ namespace SignalForge.Infrastructure.Finra;
 internal static class DailyShortSaleVolumeParser
 {
     private const string Header = "Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market";
+    private const decimal MaximumStoredVolume = 9999999999999999999999.999999m;
+    private const int StoredFractionalDigits = 6;
 
     internal static IReadOnlyList<DailyShortSaleVolume> Parse(
         TextReader reader,
@@ -54,8 +56,17 @@ internal static class DailyShortSaleVolumeParser
         return new DailyShortSaleVolume(tradeDate, fields[1], shortVolume, shortExemptVolume, totalVolume, fields[5]);
     }
 
-    private static bool TryParseVolume(string value, out decimal volume) =>
-        decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out volume) && volume >= 0;
+    private static bool TryParseVolume(string value, out decimal volume)
+    {
+        if (!decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out volume) ||
+            volume < 0 || volume > MaximumStoredVolume)
+        {
+            return false;
+        }
+
+        var separator = value.IndexOf('.', StringComparison.Ordinal);
+        return separator < 0 || value.AsSpan(separator + 1).TrimEnd('0').Length <= StoredFractionalDigits;
+    }
 
     private static void ValidateTrailer(TextReader reader, string trailer, int recordCount)
     {
